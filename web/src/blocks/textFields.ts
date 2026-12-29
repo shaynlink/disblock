@@ -22,6 +22,9 @@ const NAMED_USES: Readonly<Record<Exclude<TextUse, "id">, Readonly<Record<string
     execute_webhook: "CONTENT",
     direct_message_member: "CONTENT",
     message_attachment: "CONTENT",
+    layout_text: "CONTENT",
+    layout_section: "CONTENT",
+    layout_image: "URL DESCRIPTION",
     embed: "TITLE DESCRIPTION",
     embed_field: "NAME VALUE",
     embed_author: "NAME",
@@ -152,7 +155,8 @@ export function showsMarkdown(type: string, field: string): boolean {
     (textUse(type, field) === "message" &&
       (field === "CONTENT" || field === "DESCRIPTION" || type === "embed_field") &&
       field !== "NAME" &&
-      type !== "message_attachment") ||
+      type !== "message_attachment" &&
+      type !== "layout_image") ||
     (type === "create_forum_post" && field === "CONTENT")
   );
 }

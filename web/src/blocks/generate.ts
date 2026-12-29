@@ -33,6 +33,7 @@ import type {
   GuildChannelKind,
   Handler,
   HttpMethod,
+  ImageSpec,
   Localizations,
   MathOp,
   MentionKind,
@@ -50,6 +51,7 @@ import type {
   ScheduleUnit,
   ScheduledEventKind,
   Scope,
+  SectionAccessory,
   SelectOption,
   StageEventKind,
   Statement,
@@ -92,7 +94,10 @@ export interface EmbedNode {
 export interface ComponentRowNode {
   blockId: string;
   buttonBlockIds?: string[];
+  /** The options of a menu, or the images of a gallery. */
   optionBlockIds?: string[];
+  /** What a container holds. */
+  children?: ComponentRowNode[];
 }
 
 export interface StatementNode {
@@ -2079,6 +2084,60 @@ function readSelectOption(block: Blockly.Block): { option: SelectOption; blockId
   };
 }
 
+function readButton(block: Blockly.Block): ButtonSpec {
+  const label = text(block, "LABEL");
+  const emoji = text(block, "EMOJI").trim();
+  const face = {
+    ...(label.trim() ? { label } : {}),
+    ...(emoji ? { emoji } : {}),
+  };
+  return block.type === "component_link_button"
+    ? {
+        type: "link",
+        url: text(block, "URL").trim(),
+        ...face,
+        disabled: checked(block, "DISABLED"),
+      }
+    : {
+        type: "action",
+        id: text(block, "ID").trim(),
+        ...face,
+        style: oneOf(block, "STYLE", BUTTON_STYLES),
+        disabled: checked(block, "DISABLED"),
+      };
+}
+
+function readImage(block: Blockly.Block): ImageSpec {
+  if (block.type !== "layout_image") {
+    throw new GenerateError("Only image blocks can go inside a gallery.", block.id);
+  }
+  const description = text(block, "DESCRIPTION");
+  return {
+    url: text(block, "URL").trim(),
+    ...(description.trim() ? { description } : {}),
+    spoiler: checked(block, "SPOILER"),
+  };
+}
+
+function readAccessory(section: Blockly.Block): { accessory: SectionAccessory; blockId: string } {
+  const [block, extra] = stack(section, "ACCESSORY");
+  if (!block || extra) {
+    throw new GenerateError(
+      "A section needs one image or one button on its right.",
+      (extra ?? section).id,
+    );
+  }
+  switch (block.type) {
+    case "layout_image":
+      return { accessory: { type: "image", image: readImage(block) }, blockId: block.id };
+    case "component_button":
+    case "component_link_button":
+      return { accessory: { type: "button", button: readButton(block) }, blockId: block.id };
+    default:
+      throw new GenerateError("A section needs one image or one button on its right.", block.id);
+  }
+}
+
 function readComponents(block: Blockly.Block): {
   components: ComponentRow[];
   nodes: ComponentRowNode[];
@@ -2106,37 +2165,10 @@ function readComponents(block: Blockly.Block): {
 
   for (const item of stack(block, "COMPONENTS")) {
     switch (item.type) {
-      case "component_button": {
-        const label = text(item, "LABEL");
-        const emoji = text(item, "EMOJI").trim();
-        pushButton(
-          {
-            type: "action",
-            id: text(item, "ID").trim(),
-            ...(label.trim() ? { label } : {}),
-            ...(emoji ? { emoji } : {}),
-            style: oneOf(item, "STYLE", BUTTON_STYLES),
-            disabled: checked(item, "DISABLED"),
-          },
-          item.id,
-        );
+      case "component_button":
+      case "component_link_button":
+        pushButton(readButton(item), item.id);
         break;
-      }
-      case "component_link_button": {
-        const label = text(item, "LABEL");
-        const emoji = text(item, "EMOJI").trim();
-        pushButton(
-          {
-            type: "link",
-            url: text(item, "URL").trim(),
-            ...(label.trim() ? { label } : {}),
-            ...(emoji ? { emoji } : {}),
-            disabled: checked(item, "DISABLED"),
-          },
-          item.id,
-        );
-        break;
-      }
       case "component_new_row":
         flushButtons();
         break;
@@ -2175,6 +2207,47 @@ function readComponents(block: Blockly.Block): {
           ...(channelTypes.length > 0 ? { channel_types: channelTypes } : {}),
         });
         nodes.push({ blockId: item.id });
+        break;
+      }
+      case "layout_text":
+        flushButtons();
+        rows.push({ type: "text", content: text(item, "CONTENT") });
+        nodes.push({ blockId: item.id });
+        break;
+      case "layout_section": {
+        flushButtons();
+        const { accessory, blockId } = readAccessory(item);
+        rows.push({ type: "section", content: text(item, "CONTENT"), accessory });
+        nodes.push({ blockId: item.id, buttonBlockIds: [blockId] });
+        break;
+      }
+      case "layout_gallery": {
+        flushButtons();
+        const images = stack(item, "IMAGES");
+        rows.push({ type: "gallery", images: images.map(readImage) });
+        nodes.push({ blockId: item.id, optionBlockIds: images.map((image) => image.id) });
+        break;
+      }
+      case "layout_separator":
+        flushButtons();
+        rows.push({
+          type: "separator",
+          line: checked(item, "LINE"),
+          large: text(item, "SPACE") === "large",
+        });
+        nodes.push({ blockId: item.id });
+        break;
+      case "layout_container": {
+        flushButtons();
+        const color = text(item, "COLOR").trim();
+        const held = readComponents(item);
+        rows.push({
+          type: "container",
+          ...(color ? { color } : {}),
+          spoiler: checked(item, "SPOILER"),
+          components: held.components,
+        });
+        nodes.push({ blockId: item.id, children: held.nodes });
         break;
       }
       default:
@@ -4061,7 +4134,11 @@ export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): s
   }
 
   if (location.component) {
-    const rowNode = currentStmt.components?.[location.component.row];
+    const topNode = currentStmt.components?.[location.component.row];
+    const rowNode =
+      location.component.child === undefined
+        ? topNode
+        : (topNode?.children?.[location.component.child] ?? topNode);
     if (rowNode) {
       best = rowNode.blockId;
       if (location.component.button !== undefined) {

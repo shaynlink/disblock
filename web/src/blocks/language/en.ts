@@ -249,6 +249,12 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
     "description {DESCRIPTION} emoji {EMOJI} preselected {DEFAULT}",
   ],
   component_new_row: ["new row"],
+  layout_text: ["text {CONTENT}"],
+  layout_section: ["section {CONTENT}", "on the right {ACCESSORY}"],
+  layout_image: ["image URL {URL}", "description {DESCRIPTION} spoiler {SPOILER}"],
+  layout_gallery: ["image gallery {IMAGES}"],
+  layout_separator: ["separator line {LINE} space {SPACE}"],
+  layout_container: ["container color {COLOR} spoiler {SPOILER}", "components {COMPONENTS}"],
   show_modal: ["open form {ID} titled {TITLE}", "fields {INPUTS}"],
   modal_text_input: [
     "form field {ID} label {LABEL} style {STYLE}",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { ComponentRow } from "../types.ts";
+import type { ActionRowSpec } from "../types.ts";
 import { DISCORD_LIMITS } from "./discordLimits.ts";
 import {
   ComponentsJsonError,
@@ -12,7 +12,7 @@ import {
 
 describe("Discord components builder", () => {
   it("validates a valid mix of buttons, string select and entity select rows", () => {
-    const rows: ComponentRow[] = [
+    const rows: ActionRowSpec[] = [
       {
         type: "buttons",
         buttons: [
@@ -51,7 +51,7 @@ describe("Discord components builder", () => {
   });
 
   it("enforces row and button limits at both edges", () => {
-    const row = (index: number): ComponentRow => ({
+    const row = (index: number): ActionRowSpec => ({
       type: "buttons",
       buttons: Array.from({ length: DISCORD_LIMITS.MAX_ROW_BUTTONS }, (_, b) => ({
         type: "action",
@@ -72,7 +72,7 @@ describe("Discord components builder", () => {
       value: DISCORD_LIMITS.MAX_COMPONENT_ROWS,
     });
 
-    const sixButtons: ComponentRow[] = [
+    const sixButtons: ActionRowSpec[] = [
       {
         type: "buttons",
         buttons: Array.from({ length: DISCORD_LIMITS.MAX_ROW_BUTTONS + 1 }, (_, b) => ({
@@ -90,7 +90,7 @@ describe("Discord components builder", () => {
       value: DISCORD_LIMITS.MAX_ROW_BUTTONS,
     });
 
-    const longLabel: ComponentRow[] = [
+    const longLabel: ActionRowSpec[] = [
       {
         type: "buttons",
         buttons: [
@@ -112,7 +112,7 @@ describe("Discord components builder", () => {
   });
 
   it("enforces unique custom_id and link button URL exclusivity", () => {
-    const duplicateRows: ComponentRow[] = [
+    const duplicateRows: ActionRowSpec[] = [
       {
         type: "buttons",
         buttons: [
@@ -167,7 +167,7 @@ describe("Discord components builder", () => {
   });
 
   it("checks select menu bounds min <= max <= options.length and option limits", () => {
-    const badBounds: ComponentRow[] = [
+    const badBounds: ActionRowSpec[] = [
       {
         type: "select_menu",
         id: "m1",
@@ -184,7 +184,7 @@ describe("Discord components builder", () => {
     expect(errors.map((e) => e.code)).toContain("select_min_exceeds_max");
     expect(errors.map((e) => e.code)).toContain("duplicate_option_value");
 
-    const maxExceedsOptions: ComponentRow[] = [
+    const maxExceedsOptions: ActionRowSpec[] = [
       {
         type: "select_menu",
         id: "m2",

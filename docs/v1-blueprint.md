@@ -279,7 +279,9 @@ Tasks:
    messages: "Made with Disblock" with the Disblock icon, only when the
    embed has no footer of its own; a footer of its own replaces the mention
    (changed on 24 December 2026, it was appended before).
-2. Plain text messages are not changed.
+2. Plain text messages are not changed. Messages made with layout blocks
+   (Components V2) refuse embeds: the mention is their last line, in small
+   text (added on 28 December 2026).
 3. Pro removes it. The simulator and Discord preview in the editor show it
    for Free bots, so what you see is what is sent.
 4. Mention it in the pricing table and the terms.

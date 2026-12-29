@@ -1,5 +1,5 @@
 {
-  "about": "Cases for the Free plan's embed footer watermark, shared by crates/program/src/watermark.rs and web/src/blocks/watermark.test.ts so the editor preview matches what the runtime sends. A text is a string, or a list of strings and [string, count] repeats joined together.",
+  "about": "Cases for the Free plan's watermark, in the footer of embeds and at the end of layouts, shared by crates/program/src/watermark.rs and web/src/blocks/watermark.test.ts so the editor preview matches what the runtime sends. A text is a string, or a list of strings and [string, count] repeats joined together.",
   "cases": [
     {
       "name": "a message without embeds is unchanged",
@@ -115,6 +115,47 @@
       "icon_url": "https://disblock.org/disblock-icon.png",
       "embeds": [{ "description": [["d", 4096]] }, { "description": [["d", 1887]] }],
       "expected": [{ "description": [["d", 4096]] }, { "description": [["d", 1887]] }]
+    }
+  ],
+  "layouts": [
+    {
+      "name": "a layout gets the mark in small text",
+      "content": "Welcome",
+      "texts": ["Read the rules"],
+      "marked": true
+    },
+    { "name": "a layout without texts gets it too", "separators": 1, "marked": true },
+    {
+      "name": "the mark can be the 40th component",
+      "content": "Welcome",
+      "files": 2,
+      "separators": 36,
+      "marked": true
+    },
+    {
+      "name": "a 41st component would be refused",
+      "content": "Welcome",
+      "files": 2,
+      "separators": 37,
+      "marked": false
+    },
+    {
+      "name": "a container and what it holds count",
+      "separators": 39,
+      "in_container": true,
+      "marked": false
+    },
+    {
+      "name": "the mark fills a layout up to 4,000 characters",
+      "content": [["c", 1979]],
+      "texts": [[["t", 2000]]],
+      "marked": true
+    },
+    {
+      "name": "without room for the mark the layout is unchanged",
+      "content": [["c", 1980]],
+      "texts": [[["t", 2000]]],
+      "marked": false
     }
   ]
 }

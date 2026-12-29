@@ -958,6 +958,7 @@ fn diagnoses_embed_and_component_locations() {
             embed: None,
             component: Some(ComponentLocation {
                 row: 0,
+                child: None,
                 button: None,
                 option: Some(1),
             }),
@@ -2724,4 +2725,130 @@ fn refuses_calendar_triggers_that_never_run() {
         let error = calendar(trigger).expect_err("refused").to_string();
         assert!(error.contains(reason), "{error}");
     }
+}
+
+/// Compiles a reply of `/p` whose fields are `message`.
+fn reply_error(message: serde_json::Value) -> Option<CompileFailure> {
+    let mut reply = message;
+    reply["type"] = "reply".into();
+    serde_json::from_value::<Program>(serde_json::json!({"handlers": [{
+        "trigger": {"type": "slash_command", "name": "p", "description": "p"},
+        "actions": [reply],
+    }]}))
+    .expect("program")
+    .compile_diagnosed()
+    .err()
+}
+
+#[test]
+fn accepts_a_layout_without_content() {
+    let error = reply_error(serde_json::json!({"components": [
+        {"type": "container", "color": "#5865F2", "components": [
+            {"type": "text", "content": "# Rules"},
+            {"type": "separator"},
+            {"type": "section", "content": "Hello {user}", "accessory":
+                {"type": "image", "image": {"url": "{user.avatar}"}}},
+            {"type": "section", "content": "Read more", "accessory":
+                {"type": "button", "button": {"type": "link", "url": "https://disblock.org", "label": "Open"}}},
+            {"type": "buttons", "buttons": [{"type": "action", "id": "ok", "label": "OK", "style": "primary"}]},
+        ]},
+        {"type": "gallery", "images": [{"url": "https://disblock.org/a.png", "description": "A"}]},
+    ]}));
+    assert!(error.is_none(), "{error:?}");
+}
+
+#[test]
+fn refuses_what_discord_refuses_in_a_layout() {
+    let text = |length: usize| serde_json::json!({"type": "text", "content": "t".repeat(length)});
+    let separators = |count: usize| vec![serde_json::json!({"type": "separator"}); count];
+    let image = serde_json::json!({"url": "https://disblock.org/a.png"});
+    for (message, reason) in [
+        (
+            serde_json::json!({"components": [text(1)], "embeds": [{"title": "A"}]}),
+            StepError::LayoutWithEmbedsOrPoll,
+        ),
+        (
+            serde_json::json!({"components": [text(1)],
+                "poll": {"question": "Q", "answers": [{"text": "A"}, {"text": "B"}]}}),
+            StepError::LayoutWithEmbedsOrPoll,
+        ),
+        (
+            serde_json::json!({"components": separators(41)}),
+            StepError::TooManyLayoutComponents,
+        ),
+        (
+            serde_json::json!({"content": "c", "components": separators(40)}),
+            StepError::TooManyLayoutComponents,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "container", "components": separators(40)}]}),
+            StepError::TooManyLayoutComponents,
+        ),
+        (
+            serde_json::json!({"content": "c", "components": [text(2000), text(2000)]}),
+            StepError::LayoutTextTooLong,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "container", "components": []}]}),
+            StepError::InvalidContainer,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "gallery", "images": []}]}),
+            StepError::InvalidGallery,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "gallery", "images": vec![image; 11]}]}),
+            StepError::InvalidGallery,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "gallery", "images": [{"url": "a.png"}]}]}),
+            StepError::InvalidUrl("a.png".to_owned()),
+        ),
+    ] {
+        let error = reply_error(message).expect("refused");
+        assert!(
+            error.error.to_string().contains(&reason.to_string()),
+            "{} instead of {reason}",
+            error.error
+        );
+    }
+    assert!(reply_error(serde_json::json!({"components": separators(40)})).is_none());
+}
+
+#[test]
+fn locates_an_error_inside_a_container() {
+    let error = reply_error(serde_json::json!({"components": [
+        {"type": "separator"},
+        {"type": "container", "components": [
+            {"type": "text", "content": "Pick"},
+            {"type": "container", "components": [{"type": "separator"}]},
+        ]},
+    ]}))
+    .expect("a container in a container");
+    assert_eq!(
+        error.location.component,
+        Some(ComponentLocation {
+            row: 1,
+            child: Some(1),
+            button: None,
+            option: None,
+        })
+    );
+    let duplicate = reply_error(serde_json::json!({"components": [
+        {"type": "buttons", "buttons": [{"type": "action", "id": "ok", "label": "OK", "style": "primary"}]},
+        {"type": "container", "components": [
+            {"type": "section", "content": "Again", "accessory":
+                {"type": "button", "button": {"type": "action", "id": "ok", "label": "OK", "style": "primary"}}},
+        ]},
+    ]}))
+    .expect("the same button id twice");
+    assert_eq!(
+        duplicate.location.component,
+        Some(ComponentLocation {
+            row: 1,
+            child: Some(0),
+            button: Some(0),
+            option: None,
+        })
+    );
 }

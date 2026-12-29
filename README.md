@@ -18,10 +18,11 @@ changes only when test is promoted.
 
 ## Features
 
-- **331 blocks** over the Discord platform: slash, user and message commands,
+- **337 blocks** over the Discord platform: slash, user and message commands,
   buttons, select menus and modals; member, message, reaction, channel, role,
   thread and server events; embeds, threads, emojis, stickers, AutoMod rules,
-  scheduled events, webhooks and server settings.
+  scheduled events, webhooks and server settings. Messages take embeds or a
+  layout: containers, sections, image galleries and separators.
 - **Logic and state**: conditions, exact decimal math, text and CSV helpers,
   variables per run, bot, server, channel, member, user or message with
   expiry, scores and leaderboards, atomic storage transactions and mutexes,

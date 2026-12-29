@@ -14,6 +14,8 @@ import type {
   Embed,
   Expr,
   Handler,
+  ImageSpec,
+  LayoutComponent,
   Localizations,
   ModalInputSpec,
   PollSpec,
@@ -21,6 +23,7 @@ import type {
   Subflow,
   Trigger,
 } from "../types.ts";
+import { isLayoutComponent } from "../discord/layout.ts";
 import { blockArgs, blockStructures } from "./blocks.ts";
 import { MAX_COLLECTION_SIZE } from "./collectionSlots.ts";
 import { balanced, numberExpr, TIMEOUT_UNITS } from "./generate.ts";
@@ -439,7 +442,48 @@ function buttonState(button: ButtonSpec): BlockState {
   });
 }
 
+function imageState(image: ImageSpec): BlockState {
+  return fill("layout_image", { ...image });
+}
+
+function layoutState(component: LayoutComponent): BlockState {
+  switch (component.type) {
+    case "text":
+      return fill("layout_text", { content: component.content });
+    case "section": {
+      const { accessory, content } = component;
+      return withParts(
+        fill("layout_section", { content }),
+        {},
+        stacked("ACCESSORY", [
+          accessory.type === "image" ? imageState(accessory.image) : buttonState(accessory.button),
+        ]),
+      );
+    }
+    case "gallery":
+      return withParts(
+        { type: "layout_gallery" },
+        {},
+        stacked("IMAGES", component.images.map(imageState)),
+      );
+    case "separator":
+      return {
+        type: "layout_separator",
+        fields: { LINE: component.line !== false, SPACE: component.large ? "large" : "small" },
+      };
+    case "container":
+      return withParts(
+        fill("layout_container", { color: component.color, spoiler: component.spoiler }),
+        {},
+        stacked("COMPONENTS", componentStates(component.components)),
+      );
+  }
+}
+
 function rowState(row: Exclude<ComponentRow, { type: "buttons" }>): BlockState {
+  if (isLayoutComponent(row)) {
+    return layoutState(row);
+  }
   const bounds = { MIN: row.min_values ?? 1, MAX: row.max_values ?? 1 };
   if (row.type === "entity_select_menu") {
     return withParts(fill("component_entity_select_menu", { ...row }), {

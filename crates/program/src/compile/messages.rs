@@ -5,24 +5,25 @@ use std::collections::HashSet;
 
 use crate::model::{
     AttachmentSpec, ButtonSpec, ChannelFilter, ComponentRow, EmbedFieldSpec, EmbedSpec,
-    EntitySelectKind, PollSpec, Scope, SelectOptionSpec,
+    EntitySelectKind, ImageSpec, PollSpec, Scope, SectionAccessory, SelectOptionSpec,
 };
 use crate::template::MAX_MESSAGE_LEN;
 
 use super::parse::{check_filename, optional_url, parse_color, parse_emoji, parse_id, parse_url};
 use super::{
-    Checker, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed,
-    CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji, CompiledMessage,
-    CompiledPoll, CompiledPollAnswer, CompiledSelectOption, ComponentLocation, EmbedLocation,
-    EmbedPart, MAX_ATTACHMENT_CONTENT_LEN, MAX_ATTACHMENTS, MAX_BUTTON_LABEL_LEN,
-    MAX_BUTTON_URL_LEN, MAX_COMPONENT_ROWS, MAX_CUSTOM_ID_LEN, MAX_EMBED_AUTHOR_NAME_LEN,
-    MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
-    MAX_EMBED_FIELDS, MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN,
-    MAX_EMBEDS, MAX_EMOJI_TEMPLATE_LEN, MAX_ENTITY_SELECT_VALUES, MAX_ID_TEMPLATE_LEN,
-    MAX_NAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_ANSWERS, MAX_POLL_HOURS, MAX_POLL_QUESTION_LEN,
-    MAX_ROW_BUTTONS, MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN,
-    MAX_SELECT_OPTION_VALUE_LEN, MAX_SELECT_OPTIONS, MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN,
-    StepError,
+    Checker, CompiledAccessory, CompiledAttachment, CompiledButton, CompiledComponentRow,
+    CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji,
+    CompiledImage, CompiledMessage, CompiledPoll, CompiledPollAnswer, CompiledSelectOption,
+    ComponentLocation, EmbedLocation, EmbedPart, MAX_ATTACHMENT_CONTENT_LEN, MAX_ATTACHMENTS,
+    MAX_BUTTON_LABEL_LEN, MAX_BUTTON_URL_LEN, MAX_COMPONENT_ROWS, MAX_CUSTOM_ID_LEN,
+    MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN,
+    MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FIELDS, MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN,
+    MAX_EMBED_TOTAL_LEN, MAX_EMBEDS, MAX_EMOJI_TEMPLATE_LEN, MAX_ENTITY_SELECT_VALUES,
+    MAX_GALLERY_IMAGES, MAX_ID_TEMPLATE_LEN, MAX_IMAGE_DESCRIPTION_LEN, MAX_LAYOUT_COMPONENTS,
+    MAX_LAYOUT_TEXT_LEN, MAX_NAME_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_ANSWERS, MAX_POLL_HOURS,
+    MAX_POLL_QUESTION_LEN, MAX_ROW_BUTTONS, MAX_SELECT_OPTION_DESCRIPTION_LEN,
+    MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_OPTION_VALUE_LEN, MAX_SELECT_OPTIONS,
+    MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN, StepError,
 };
 
 impl Checker<'_> {
@@ -67,11 +68,19 @@ impl Checker<'_> {
         let content = self.optional_content(content)?;
         let compiled_embeds = self.compile_embeds(embeds)?;
         let compiled_components = self.components(components)?;
+        let layout = components.iter().any(is_layout);
+        if layout {
+            check_layout(content.as_deref(), components, attachments.len())?;
+        }
         self.component_loc = None;
+        if layout && (!embeds.is_empty() || poll.is_some()) {
+            return Err(StepError::LayoutWithEmbedsOrPoll);
+        }
         let compiled_poll = poll.map(|spec| self.poll(spec)).transpose()?;
         let compiled_attachments = self.attachments(attachments)?;
 
         if require_body
+            && !layout
             && content.is_none()
             && compiled_embeds.is_empty()
             && compiled_poll.is_none()
@@ -93,6 +102,7 @@ impl Checker<'_> {
             components: compiled_components,
             poll: compiled_poll,
             attachments: compiled_attachments,
+            layout,
         })
     }
 
@@ -353,82 +363,165 @@ impl Checker<'_> {
 
     pub(super) fn components(
         &mut self,
-        rows: &[ComponentRow],
+        components: &[ComponentRow],
     ) -> Result<Vec<CompiledComponentRow>, StepError> {
-        if rows.len() > MAX_COMPONENT_ROWS {
-            self.component_loc = Some(ComponentLocation {
-                row: MAX_COMPONENT_ROWS,
-                button: None,
-                option: None,
-            });
+        if components.len() > MAX_COMPONENT_ROWS && !components.iter().any(is_layout) {
+            self.component_loc = Some(ComponentLocation::row(MAX_COMPONENT_ROWS));
             return Err(StepError::TooManyComponentRows);
         }
         let mut seen_ids = HashSet::new();
-        let mut compiled = Vec::with_capacity(rows.len());
-        for (row_idx, row) in rows.iter().enumerate() {
-            self.component_loc = Some(ComponentLocation {
-                row: row_idx,
-                button: None,
-                option: None,
-            });
-            compiled.push(match row {
-                ComponentRow::Buttons { buttons } => {
-                    if buttons.is_empty() || buttons.len() > MAX_ROW_BUTTONS {
-                        return Err(StepError::InvalidRowButtons);
-                    }
-                    let mut compiled_buttons = Vec::with_capacity(buttons.len());
-                    for (btn_idx, button) in buttons.iter().enumerate() {
-                        self.component_loc = Some(ComponentLocation {
-                            row: row_idx,
-                            button: Some(btn_idx),
-                            option: None,
-                        });
-                        compiled_buttons.push(self.button(button, &mut seen_ids)?);
-                    }
-                    CompiledComponentRow::Buttons(compiled_buttons)
+        components
+            .iter()
+            .enumerate()
+            .map(|(row, component)| {
+                self.component(ComponentLocation::row(row), component, &mut seen_ids)
+            })
+            .collect()
+    }
+
+    /// Check the component at `location`.
+    fn component(
+        &mut self,
+        location: ComponentLocation,
+        component: &ComponentRow,
+        seen_ids: &mut HashSet<String>,
+    ) -> Result<CompiledComponentRow, StepError> {
+        self.component_loc = Some(location);
+        Ok(match component {
+            ComponentRow::Text { content } => {
+                CompiledComponentRow::Text(self.required_text(content, MAX_MESSAGE_LEN, "text")?)
+            }
+            ComponentRow::Section { content, accessory } => {
+                let content = self.required_text(content, MAX_MESSAGE_LEN, "section text")?;
+                self.component_loc = Some(ComponentLocation {
+                    button: Some(0),
+                    ..location
+                });
+                CompiledComponentRow::Section {
+                    content,
+                    accessory: match accessory {
+                        SectionAccessory::Image { image } => {
+                            CompiledAccessory::Image(self.image(image)?)
+                        }
+                        SectionAccessory::Button { button } => {
+                            CompiledAccessory::Button(self.button(button, seen_ids)?)
+                        }
+                    },
                 }
-                ComponentRow::SelectMenu {
+            }
+            ComponentRow::Gallery { images } => {
+                if images.is_empty() || images.len() > MAX_GALLERY_IMAGES {
+                    return Err(StepError::InvalidGallery);
+                }
+                let mut compiled = Vec::with_capacity(images.len());
+                for (index, image) in images.iter().enumerate() {
+                    self.component_loc = Some(ComponentLocation {
+                        option: Some(index),
+                        ..location
+                    });
+                    compiled.push(self.image(image)?);
+                }
+                CompiledComponentRow::Gallery(compiled)
+            }
+            ComponentRow::Separator { line, large } => CompiledComponentRow::Separator {
+                line: *line,
+                large: *large,
+            },
+            ComponentRow::Container {
+                color,
+                spoiler,
+                components,
+            } => {
+                if location.child.is_some() || components.is_empty() {
+                    return Err(StepError::InvalidContainer);
+                }
+                let color = color.as_deref().map(parse_color).transpose()?.flatten();
+                let mut compiled = Vec::with_capacity(components.len());
+                for (index, component) in components.iter().enumerate() {
+                    let child = ComponentLocation {
+                        child: Some(index),
+                        ..location
+                    };
+                    compiled.push(self.component(child, component, seen_ids)?);
+                }
+                CompiledComponentRow::Container {
+                    color,
+                    spoiler: *spoiler,
+                    components: compiled,
+                }
+            }
+            ComponentRow::Buttons { buttons } => {
+                if buttons.is_empty() || buttons.len() > MAX_ROW_BUTTONS {
+                    return Err(StepError::InvalidRowButtons);
+                }
+                let mut compiled_buttons = Vec::with_capacity(buttons.len());
+                for (index, button) in buttons.iter().enumerate() {
+                    self.component_loc = Some(ComponentLocation {
+                        button: Some(index),
+                        ..location
+                    });
+                    compiled_buttons.push(self.button(button, seen_ids)?);
+                }
+                CompiledComponentRow::Buttons(compiled_buttons)
+            }
+            ComponentRow::SelectMenu {
+                id,
+                placeholder,
+                min_values,
+                max_values,
+                disabled,
+                options,
+            } => self.select_menu(
+                location,
+                SelectHeader {
                     id,
-                    placeholder,
-                    min_values,
-                    max_values,
-                    disabled,
-                    options,
-                } => self.select_menu(
-                    row_idx,
-                    SelectHeader {
-                        id,
-                        placeholder: placeholder.as_deref(),
-                        min_values: *min_values,
-                        max_values: *max_values,
-                        disabled: *disabled,
-                    },
-                    options,
-                    &mut seen_ids,
-                )?,
-                ComponentRow::EntitySelectMenu {
+                    placeholder: placeholder.as_deref(),
+                    min_values: *min_values,
+                    max_values: *max_values,
+                    disabled: *disabled,
+                },
+                options,
+                seen_ids,
+            )?,
+            ComponentRow::EntitySelectMenu {
+                id,
+                kind,
+                placeholder,
+                min_values,
+                max_values,
+                disabled,
+                channel_types,
+            } => self.entity_select_menu(
+                SelectHeader {
                     id,
-                    kind,
-                    placeholder,
-                    min_values,
-                    max_values,
-                    disabled,
-                    channel_types,
-                } => self.entity_select_menu(
-                    SelectHeader {
-                        id,
-                        placeholder: placeholder.as_deref(),
-                        min_values: *min_values,
-                        max_values: *max_values,
-                        disabled: *disabled,
-                    },
-                    *kind,
-                    channel_types,
-                    &mut seen_ids,
-                )?,
-            });
-        }
-        Ok(compiled)
+                    placeholder: placeholder.as_deref(),
+                    min_values: *min_values,
+                    max_values: *max_values,
+                    disabled: *disabled,
+                },
+                *kind,
+                channel_types,
+                seen_ids,
+            )?,
+        })
+    }
+
+    /// An image by its address, checked now unless it holds placeholders.
+    fn image(&mut self, spec: &ImageSpec) -> Result<CompiledImage, StepError> {
+        let url = if spec.url.contains('{') {
+            self.required_text(spec.url.trim(), MAX_URL_LEN, "image address")?
+        } else {
+            parse_url(&spec.url, MAX_URL_LEN)?
+        };
+        Ok(CompiledImage {
+            url,
+            description: self.optional_text(
+                spec.description.as_deref(),
+                MAX_IMAGE_DESCRIPTION_LEN,
+                "image description",
+            )?,
+            spoiler: spec.spoiler,
+        })
     }
 
     pub(super) fn button(
@@ -509,7 +602,7 @@ impl Checker<'_> {
 
     pub(super) fn select_menu(
         &mut self,
-        row_idx: usize,
+        location: ComponentLocation,
         header: SelectHeader<'_>,
         options: &[SelectOptionSpec],
         seen_ids: &mut HashSet<String>,
@@ -525,9 +618,8 @@ impl Checker<'_> {
         let mut defaults = 0usize;
         for (opt_idx, option) in options.iter().enumerate() {
             self.component_loc = Some(ComponentLocation {
-                row: row_idx,
-                button: None,
                 option: Some(opt_idx),
+                ..location
             });
             let label = self.required_text(
                 &option.label,
@@ -555,11 +647,7 @@ impl Checker<'_> {
                 default: option.default,
             });
         }
-        self.component_loc = Some(ComponentLocation {
-            row: row_idx,
-            button: None,
-            option: None,
-        });
+        self.component_loc = Some(location);
         if defaults > usize::from(max) {
             return Err(StepError::TooManyDefaultOptions);
         }
@@ -665,6 +753,59 @@ impl Checker<'_> {
             }
         }
     }
+}
+
+/// Whether a component turns its message into a layout.
+const fn is_layout(component: &ComponentRow) -> bool {
+    !matches!(
+        component,
+        ComponentRow::Buttons { .. }
+            | ComponentRow::SelectMenu { .. }
+            | ComponentRow::EntitySelectMenu { .. }
+    )
+}
+
+/// The components a component counts for, and the characters of its texts.
+fn layout_size(component: &ComponentRow) -> (usize, usize) {
+    match component {
+        ComponentRow::Text { content } => (1, content.chars().count()),
+        // The section, its text and its image or button.
+        ComponentRow::Section { content, .. } => (3, content.chars().count()),
+        ComponentRow::Gallery { .. } | ComponentRow::Separator { .. } => (1, 0),
+        ComponentRow::Buttons { buttons } => (1 + buttons.len(), 0),
+        ComponentRow::SelectMenu { .. } | ComponentRow::EntitySelectMenu { .. } => (2, 0),
+        ComponentRow::Container { components, .. } => components
+            .iter()
+            .map(layout_size)
+            .fold((1, 0), |(count, chars), size| {
+                (count + size.0, chars + size.1)
+            }),
+    }
+}
+
+/// Discord's limits on a whole layout, where the content and each file are components.
+fn check_layout(
+    content: Option<&str>,
+    components: &[ComponentRow],
+    files: usize,
+) -> Result<(), StepError> {
+    let start = (
+        files + usize::from(content.is_some()),
+        content.map_or(0, |content| content.chars().count()),
+    );
+    let (count, chars) = components
+        .iter()
+        .map(layout_size)
+        .fold(start, |(count, chars), size| {
+            (count + size.0, chars + size.1)
+        });
+    if count > MAX_LAYOUT_COMPONENTS {
+        return Err(StepError::TooManyLayoutComponents);
+    }
+    if chars > MAX_LAYOUT_TEXT_LEN {
+        return Err(StepError::LayoutTextTooLong);
+    }
+    Ok(())
 }
 
 pub(super) fn embed_chars(embed: &CompiledEmbed) -> usize {

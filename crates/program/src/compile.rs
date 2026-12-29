@@ -28,11 +28,11 @@ mod triggers;
 
 pub(crate) use self::commands::validate_choice_value;
 pub(crate) use self::ir::{
-    AtTimeEntry, AutoModMatcher, AutocompleteEntry, Calc, CalendarEntry, CompiledAttachment,
-    CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField,
-    CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledMessage, CompiledModalInput,
-    CompiledPoll, CompiledPollAnswer, CompiledSelectOption, HttpBody, MessageMatcher,
-    ReactionMatcher, ScheduleEntry, Step,
+    AtTimeEntry, AutoModMatcher, AutocompleteEntry, Calc, CalendarEntry, CompiledAccessory,
+    CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor,
+    CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledImage,
+    CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer, CompiledSelectOption,
+    HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
 };
 pub(crate) use self::parse::parse_emoji;
 
@@ -102,10 +102,15 @@ pub(crate) const MAX_EMBED_FOOTER_TEXT_LEN: usize = 2048;
 pub(crate) const MAX_EMBED_FIELD_NAME_LEN: usize = 256;
 pub(crate) const MAX_EMBED_FIELD_VALUE_LEN: usize = 1024;
 const MAX_EMBED_FIELDS: usize = 25;
-const MAX_URL_LEN: usize = 2048;
+pub(crate) const MAX_URL_LEN: usize = 2048;
 const MAX_BUTTON_URL_LEN: usize = 512;
 const MAX_COMPONENT_ROWS: usize = 5;
 const MAX_ROW_BUTTONS: usize = 5;
+/// Every component of a layout counts, inside sections, rows and containers too.
+pub(crate) const MAX_LAYOUT_COMPONENTS: usize = 40;
+pub(crate) const MAX_LAYOUT_TEXT_LEN: usize = 4000;
+const MAX_GALLERY_IMAGES: usize = 10;
+pub(crate) const MAX_IMAGE_DESCRIPTION_LEN: usize = 1024;
 pub(crate) const MAX_BUTTON_LABEL_LEN: usize = 80;
 pub(crate) const MAX_SELECT_PLACEHOLDER_LEN: usize = 150;
 const MAX_SELECT_OPTIONS: usize = 25;
@@ -299,10 +304,25 @@ pub enum EmbedPart {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComponentLocation {
     pub row: usize,
+    /// The component inside the container at `row`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub child: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub button: Option<usize>,
+    /// The option of a menu, or the image of a gallery.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub option: Option<usize>,
+}
+
+impl ComponentLocation {
+    const fn row(row: usize) -> Self {
+        Self {
+            row,
+            child: None,
+            button: None,
+            option: None,
+        }
+    }
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -562,6 +582,20 @@ pub enum StepError {
     EmptySystemChannelUpdate,
     #[error("a message can have at most {MAX_COMPONENT_ROWS} component rows")]
     TooManyComponentRows,
+    #[error(
+        "a message with text, sections, galleries, separators or containers cannot have embeds or a poll"
+    )]
+    LayoutWithEmbedsOrPoll,
+    #[error(
+        "a message can have at most {MAX_LAYOUT_COMPONENTS} components, counting its text, its files, each button and what containers and sections hold"
+    )]
+    TooManyLayoutComponents,
+    #[error("the texts of one message can total at most {MAX_LAYOUT_TEXT_LEN} characters")]
+    LayoutTextTooLong,
+    #[error("a container needs at least one component, and cannot hold another container")]
+    InvalidContainer,
+    #[error("a gallery needs 1 to {MAX_GALLERY_IMAGES} images")]
+    InvalidGallery,
     #[error("a button row must have 1 to {MAX_ROW_BUTTONS} buttons")]
     InvalidRowButtons,
     #[error("`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters")]
@@ -3763,6 +3797,22 @@ mod discord_limits_fixture {
             (
                 "MAX_COMPONENT_ROWS",
                 u64::try_from(MAX_COMPONENT_ROWS).expect("a positive limit"),
+            ),
+            (
+                "MAX_LAYOUT_COMPONENTS",
+                u64::try_from(MAX_LAYOUT_COMPONENTS).expect("a positive limit"),
+            ),
+            (
+                "MAX_LAYOUT_TEXT_LEN",
+                u64::try_from(MAX_LAYOUT_TEXT_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_GALLERY_IMAGES",
+                u64::try_from(MAX_GALLERY_IMAGES).expect("a positive limit"),
+            ),
+            (
+                "MAX_IMAGE_DESCRIPTION_LEN",
+                u64::try_from(MAX_IMAGE_DESCRIPTION_LEN).expect("a positive limit"),
             ),
             (
                 "MAX_ROW_BUTTONS",

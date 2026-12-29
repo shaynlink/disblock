@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { ComponentRow, Embed } from "../types.ts";
+import type { ActionRowSpec, Embed } from "../types.ts";
 import {
   DiscordJsonReadError,
   colorIntToHex,
@@ -57,7 +57,7 @@ describe("Discord JSON", () => {
   });
 
   it("writes components as action rows and reads buttons and select menus back", () => {
-    const rows: ComponentRow[] = [
+    const rows: ActionRowSpec[] = [
       {
         type: "buttons",
         buttons: [

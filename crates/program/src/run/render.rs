@@ -2,14 +2,15 @@
 //! inputs and components for the effects a run emits.
 
 use crate::compile::{
-    CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmoji,
-    CompiledMessage, CompiledModalInput, CompiledPoll, MAX_ATTACHMENT_CONTENT_LEN,
-    MAX_BUTTON_LABEL_LEN, MAX_EMBED_AUTHOR_NAME_LEN, MAX_EMBED_DESCRIPTION_LEN,
-    MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN, MAX_EMBED_FOOTER_TEXT_LEN,
-    MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EMOJI_TEMPLATE_LEN, MAX_MODAL_LABEL_LEN,
-    MAX_MODAL_PLACEHOLDER_LEN, MAX_MODAL_VALUE_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
+    CompiledAccessory, CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed,
+    CompiledEmoji, CompiledImage, CompiledMessage, CompiledModalInput, CompiledPoll,
+    MAX_ATTACHMENT_CONTENT_LEN, MAX_BUTTON_LABEL_LEN, MAX_EMBED_AUTHOR_NAME_LEN,
+    MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_FIELD_NAME_LEN, MAX_EMBED_FIELD_VALUE_LEN,
+    MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TITLE_LEN, MAX_EMBED_TOTAL_LEN, MAX_EMOJI_TEMPLATE_LEN,
+    MAX_IMAGE_DESCRIPTION_LEN, MAX_LAYOUT_TEXT_LEN, MAX_MODAL_LABEL_LEN, MAX_MODAL_PLACEHOLDER_LEN,
+    MAX_MODAL_VALUE_LEN, MAX_POLL_ANSWER_LEN, MAX_POLL_QUESTION_LEN,
     MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_PLACEHOLDER_LEN,
-    parse_emoji,
+    MAX_URL_LEN, parse_emoji,
 };
 use crate::model::Scope;
 use crate::template::{MAX_MESSAGE_LEN, current_unix_seconds, render_max};
@@ -17,11 +18,11 @@ use crate::template::{MAX_MESSAGE_LEN, current_unix_seconds, render_max};
 use super::dates::validate_timestamp;
 use super::text::parse_snowflake_or_mention;
 use super::{
-    ChannelTarget, EmojiRef, EmojiTarget, InviteTarget, MessagePayload, Random, RenderedAttachment,
-    RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
-    RenderedEmbedFooter, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
-    RenderedSelectOption, RoleTarget, RunError, Runner, ScheduledEventTarget, StickerTarget,
-    TaskTarget, WebhookTarget,
+    ChannelTarget, EmojiRef, EmojiTarget, InviteTarget, MessagePayload, Random, RenderedAccessory,
+    RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor,
+    RenderedEmbedField, RenderedEmbedFooter, RenderedImage, RenderedModalInput, RenderedPoll,
+    RenderedPollAnswer, RenderedSelectOption, RoleTarget, RunError, Runner, ScheduledEventTarget,
+    StickerTarget, TaskTarget, WebhookTarget,
 };
 
 impl<R: Random> Runner<'_, R> {
@@ -217,7 +218,7 @@ impl<R: Random> Runner<'_, R> {
 
         let mut components = Vec::with_capacity(compiled.components.len());
         for row in &compiled.components {
-            components.push(self.component_row(row)?);
+            components.extend(self.component(row)?);
         }
 
         let poll = compiled
@@ -227,7 +228,23 @@ impl<R: Random> Runner<'_, R> {
             .transpose()?;
         let attachments = self.attachments(&compiled.attachments)?;
 
+        if compiled.layout {
+            let chars = content.as_deref().map_or(0, |text| text.chars().count())
+                + components
+                    .iter()
+                    .map(RenderedComponentRow::text_len)
+                    .sum::<usize>();
+            if chars > MAX_LAYOUT_TEXT_LEN {
+                return Err(RunError::LayoutTextTooLong);
+            }
+        }
+
+        let has_layout_body = compiled.layout
+            && components
+                .iter()
+                .any(|component| !matches!(component, RenderedComponentRow::Separator { .. }));
         if require_body
+            && !has_layout_body
             && content.is_none()
             && embeds.is_empty()
             && poll.is_none()
@@ -245,7 +262,132 @@ impl<R: Random> Runner<'_, R> {
             components,
             poll,
             attachments,
+            layout: compiled.layout,
         })
+    }
+
+    /// A component of a message, or nothing when variables left it empty:
+    /// Discord refuses a text or a container without anything in it.
+    fn component(
+        &self,
+        component: &CompiledComponentRow,
+    ) -> Result<Option<RenderedComponentRow>, RunError> {
+        Ok(match component {
+            CompiledComponentRow::Text(content) => self
+                .render_optional(Some(content), MAX_MESSAGE_LEN)
+                .map(RenderedComponentRow::Text),
+            CompiledComponentRow::Section { content, accessory } => {
+                let content = self.render_required(content, MAX_MESSAGE_LEN, "section text")?;
+                Some(RenderedComponentRow::Section {
+                    content,
+                    accessory: match accessory {
+                        CompiledAccessory::Image(image) => {
+                            RenderedAccessory::Image(self.image(image))
+                        }
+                        CompiledAccessory::Button(button) => {
+                            RenderedAccessory::Button(self.button(button)?)
+                        }
+                    },
+                })
+            }
+            CompiledComponentRow::Gallery(images) => Some(RenderedComponentRow::Gallery(
+                images.iter().map(|image| self.image(image)).collect(),
+            )),
+            CompiledComponentRow::Separator { line, large } => {
+                Some(RenderedComponentRow::Separator {
+                    line: *line,
+                    large: *large,
+                })
+            }
+            CompiledComponentRow::Container {
+                color,
+                spoiler,
+                components,
+            } => {
+                let mut rendered = Vec::with_capacity(components.len());
+                for component in components {
+                    rendered.extend(self.component(component)?);
+                }
+                (!rendered.is_empty()).then_some(RenderedComponentRow::Container {
+                    color: *color,
+                    spoiler: *spoiler,
+                    components: rendered,
+                })
+            }
+            CompiledComponentRow::Buttons(buttons) => Some(RenderedComponentRow::Buttons(
+                buttons
+                    .iter()
+                    .map(|button| self.button(button))
+                    .collect::<Result<_, _>>()?,
+            )),
+            CompiledComponentRow::SelectMenu {
+                id,
+                placeholder,
+                min_values,
+                max_values,
+                disabled,
+                options,
+            } => {
+                let placeholder =
+                    self.render_optional(placeholder.as_deref(), MAX_SELECT_PLACEHOLDER_LEN);
+                let mut rendered_options = Vec::with_capacity(options.len());
+                for option in options {
+                    rendered_options.push(RenderedSelectOption {
+                        label: self.render_required(
+                            &option.label,
+                            MAX_SELECT_OPTION_LABEL_LEN,
+                            "select option label",
+                        )?,
+                        value: option.value.clone(),
+                        description: self.render_optional(
+                            option.description.as_deref(),
+                            MAX_SELECT_OPTION_DESCRIPTION_LEN,
+                        ),
+                        emoji: self.optional_emoji(option.emoji.as_ref())?,
+                        default: option.default,
+                    });
+                }
+                Some(RenderedComponentRow::SelectMenu {
+                    id: id.clone(),
+                    placeholder,
+                    min_values: *min_values,
+                    max_values: *max_values,
+                    disabled: *disabled,
+                    options: rendered_options,
+                })
+            }
+            CompiledComponentRow::EntitySelectMenu {
+                id,
+                kind,
+                placeholder,
+                min_values,
+                max_values,
+                disabled,
+                channel_types,
+            } => Some(RenderedComponentRow::EntitySelectMenu {
+                id: id.clone(),
+                kind: *kind,
+                placeholder: self
+                    .render_optional(placeholder.as_deref(), MAX_SELECT_PLACEHOLDER_LEN),
+                min_values: *min_values,
+                max_values: *max_values,
+                disabled: *disabled,
+                channel_types: channel_types.clone(),
+            }),
+        })
+    }
+
+    /// The address may still hold placeholders only the runtime knows, such as
+    /// the answer to an HTTP request: it is checked when the message is sent.
+    fn image(&self, compiled: &CompiledImage) -> RenderedImage {
+        RenderedImage {
+            url: self
+                .render_optional(Some(&compiled.url), MAX_URL_LEN)
+                .unwrap_or_default(),
+            description: self
+                .render_optional(compiled.description.as_deref(), MAX_IMAGE_DESCRIPTION_LEN),
+            spoiler: compiled.spoiler,
+        }
     }
 
     pub(super) fn poll(&self, compiled: &CompiledPoll) -> Result<RenderedPoll, RunError> {
@@ -403,113 +545,33 @@ impl<R: Random> Runner<'_, R> {
         ))
     }
 
-    pub(super) fn component_row(
-        &self,
-        row: &CompiledComponentRow,
-    ) -> Result<RenderedComponentRow, RunError> {
-        match row {
-            CompiledComponentRow::Buttons(buttons) => {
-                let mut rendered = Vec::with_capacity(buttons.len());
-                for button in buttons {
-                    rendered.push(match button {
-                        CompiledButton::Action {
-                            id,
-                            label,
-                            emoji,
-                            style,
-                            disabled,
-                        } => {
-                            let label =
-                                self.render_optional(label.as_deref(), MAX_BUTTON_LABEL_LEN);
-                            let emoji = self.optional_emoji(emoji.as_ref())?;
-                            if label.is_none() && emoji.is_none() {
-                                return Err(RunError::EmptyButton);
-                            }
-                            RenderedButton::Action {
-                                id: id.clone(),
-                                label,
-                                emoji,
-                                style: *style,
-                                disabled: *disabled,
-                            }
-                        }
-                        CompiledButton::Link {
-                            url,
-                            label,
-                            emoji,
-                            disabled,
-                        } => {
-                            let label =
-                                self.render_optional(label.as_deref(), MAX_BUTTON_LABEL_LEN);
-                            let emoji = self.optional_emoji(emoji.as_ref())?;
-                            if label.is_none() && emoji.is_none() {
-                                return Err(RunError::EmptyButton);
-                            }
-                            RenderedButton::Link {
-                                url: url.clone(),
-                                label,
-                                emoji,
-                                disabled: *disabled,
-                            }
-                        }
-                    });
-                }
-                Ok(RenderedComponentRow::Buttons(rendered))
-            }
-            CompiledComponentRow::SelectMenu {
-                id,
-                placeholder,
-                min_values,
-                max_values,
-                disabled,
-                options,
-            } => {
-                let placeholder =
-                    self.render_optional(placeholder.as_deref(), MAX_SELECT_PLACEHOLDER_LEN);
-                let mut rendered_options = Vec::with_capacity(options.len());
-                for option in options {
-                    rendered_options.push(RenderedSelectOption {
-                        label: self.render_required(
-                            &option.label,
-                            MAX_SELECT_OPTION_LABEL_LEN,
-                            "select option label",
-                        )?,
-                        value: option.value.clone(),
-                        description: self.render_optional(
-                            option.description.as_deref(),
-                            MAX_SELECT_OPTION_DESCRIPTION_LEN,
-                        ),
-                        emoji: self.optional_emoji(option.emoji.as_ref())?,
-                        default: option.default,
-                    });
-                }
-                Ok(RenderedComponentRow::SelectMenu {
-                    id: id.clone(),
-                    placeholder,
-                    min_values: *min_values,
-                    max_values: *max_values,
-                    disabled: *disabled,
-                    options: rendered_options,
-                })
-            }
-            CompiledComponentRow::EntitySelectMenu {
-                id,
-                kind,
-                placeholder,
-                min_values,
-                max_values,
-                disabled,
-                channel_types,
-            } => Ok(RenderedComponentRow::EntitySelectMenu {
-                id: id.clone(),
-                kind: *kind,
-                placeholder: self
-                    .render_optional(placeholder.as_deref(), MAX_SELECT_PLACEHOLDER_LEN),
-                min_values: *min_values,
-                max_values: *max_values,
-                disabled: *disabled,
-                channel_types: channel_types.clone(),
-            }),
+    fn button(&self, button: &CompiledButton) -> Result<RenderedButton, RunError> {
+        let (CompiledButton::Action { label, emoji, .. }
+        | CompiledButton::Link { label, emoji, .. }) = button;
+        let label = self.render_optional(label.as_deref(), MAX_BUTTON_LABEL_LEN);
+        let emoji = self.optional_emoji(emoji.as_ref())?;
+        if label.is_none() && emoji.is_none() {
+            return Err(RunError::EmptyButton);
         }
+        Ok(match button {
+            CompiledButton::Action {
+                id,
+                style,
+                disabled,
+                ..
+            } => RenderedButton::Action {
+                id: id.clone(),
+                label,
+                emoji,
+                style: *style,
+                disabled: *disabled,
+            },
+            CompiledButton::Link { url, disabled, .. } => RenderedButton::Link {
+                url: url.clone(),
+                label,
+                emoji,
+                disabled: *disabled,
+            },
+        })
     }
 }

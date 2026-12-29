@@ -10,6 +10,7 @@ use twilight_model::application::interaction::application_command::{
 };
 use twilight_model::application::interaction::modal::ModalInteractionComponent;
 use twilight_model::application::interaction::{Interaction, InteractionData, InteractionType};
+use twilight_model::channel::message::MessageFlags;
 use twilight_model::channel::message::component::ComponentType;
 use twilight_model::id::Id;
 use twilight_model::id::marker::{ChannelMarker, MessageMarker, UserMarker};
@@ -420,6 +421,12 @@ pub(super) fn interaction_reply(
         is_component,
         source_message,
         original_is_source: false,
+        source_is_layout: interaction.message.as_ref().is_some_and(|message| {
+            message
+                .flags
+                .is_some_and(|flags| flags.contains(MessageFlags::IS_COMPONENTS_V2))
+        }),
+        reply_is_layout: false,
         state: ReplyState::Pending,
         answered: false,
         ack,

@@ -257,6 +257,12 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
     "description {DESCRIPTION} emoji {EMOJI} présélectionnée {DEFAULT}",
   ],
   component_new_row: ["nouvelle ligne"],
+  layout_text: ["texte {CONTENT}"],
+  layout_section: ["section {CONTENT}", "à droite {ACCESSORY}"],
+  layout_image: ["image URL {URL}", "description {DESCRIPTION} spoiler {SPOILER}"],
+  layout_gallery: ["galerie d'images {IMAGES}"],
+  layout_separator: ["séparateur trait {LINE} espace {SPACE}"],
+  layout_container: ["conteneur couleur {COLOR} spoiler {SPOILER}", "composants {COMPONENTS}"],
   show_modal: ["ouvrir le formulaire {ID} intitulé {TITLE}", "champs {INPUTS}"],
   modal_text_input: [
     "champ de formulaire {ID} libellé {LABEL} style {STYLE}",

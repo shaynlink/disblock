@@ -323,7 +323,8 @@ export type ChannelFilter =
   | "category"
   | "media";
 
-export type ComponentRow =
+/** A row of buttons or a menu, which any message can have below its text. */
+export type ActionRowSpec =
   | { type: "buttons"; buttons: ButtonSpec[] }
   | {
       type: "select_menu";
@@ -344,6 +345,27 @@ export type ComponentRow =
       disabled: boolean;
       channel_types?: ChannelFilter[];
     };
+
+/** An image by its address. Left out of the message when its variables are empty. */
+export interface ImageSpec {
+  url: string;
+  description?: string;
+  spoiler: boolean;
+}
+
+export type SectionAccessory =
+  | { type: "image"; image: ImageSpec }
+  | { type: "button"; button: ButtonSpec };
+
+/** A component that turns its whole message into a layout. */
+export type LayoutComponent =
+  | { type: "text"; content: string }
+  | { type: "section"; content: string; accessory: SectionAccessory }
+  | { type: "gallery"; images: ImageSpec[] }
+  | { type: "separator"; line: boolean; large: boolean }
+  | { type: "container"; color?: string; spoiler: boolean; components: ComponentRow[] };
+
+export type ComponentRow = ActionRowSpec | LayoutComponent;
 
 export type TextInputStyle = "short" | "paragraph";
 
@@ -1146,6 +1168,8 @@ export interface EmbedLocation {
 
 export interface ComponentLocation {
   row: number;
+  /** The component inside the container at `row`. */
+  child?: number;
   button?: number;
   option?: number;
 }

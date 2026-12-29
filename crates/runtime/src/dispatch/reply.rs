@@ -16,6 +16,7 @@ use crate::interaction_ack::{DeferKind, FirstResponse, InteractionAck};
 use super::describe;
 use super::payloads::{
     allowed_mentions, build_attachments, build_modal_components, build_poll, build_rich,
+    build_rich_for,
 };
 
 /// Where `Reply` effects go.
@@ -37,6 +38,10 @@ pub(super) struct InteractionReply<'a> {
     pub(super) source_message: Option<(Id<ChannelMarker>, Id<MessageMarker>)>,
     /// Whether `@original` points to the clicked message rather than a reply.
     pub(super) original_is_source: bool,
+    /// Whether Discord keeps the clicked message as a layout.
+    pub(super) source_is_layout: bool,
+    /// Whether the first reply was sent as a layout.
+    pub(super) reply_is_layout: bool,
     pub(super) state: ReplyState,
     /// Whether the current execution showed something to the person.
     pub(super) answered: bool,
@@ -267,26 +272,32 @@ impl Reply<'_> {
         payload: &MessagePayload,
         ephemeral: bool,
     ) -> Result<(), String> {
-        let (embeds, components) = build_rich(payload)?;
+        let rich = build_rich(payload)?;
         let poll = payload.poll.as_ref().map(build_poll);
-        let attachments = build_attachments(&payload.attachments);
+        let attachments = build_attachments(payload);
         match self {
             Self::Interaction(interaction) => {
                 let first = interaction.settle();
                 let client = bot.http.interaction(bot.application_id);
+                if matches!(
+                    interaction.state,
+                    ReplyState::Pending | ReplyState::DeferredMessage
+                ) {
+                    interaction.reply_is_layout = rich.layout;
+                }
                 let result = match interaction.state {
                     ReplyState::Pending => {
                         let mut builder = ChannelMessageBuilder::new()
                             .allowed_mentions(allowed_mentions())
-                            .flags(flags(ephemeral));
-                        if let Some(content) = payload.content.as_deref() {
+                            .flags(flags(ephemeral) | rich.flags());
+                        if let Some(content) = rich.content {
                             builder = builder.content(content);
                         }
-                        if !embeds.is_empty() {
-                            builder = builder.embeds(embeds);
+                        if !rich.embeds.is_empty() {
+                            builder = builder.embeds(rich.embeds);
                         }
-                        if !components.is_empty() {
-                            builder = builder.components(components);
+                        if !rich.components.is_empty() {
+                            builder = builder.components(rich.components);
                         }
                         if let Some(poll) = poll {
                             builder = builder.poll(poll);
@@ -301,12 +312,15 @@ impl Reply<'_> {
                     ReplyState::DeferredMessage => {
                         let mut req = client
                             .update_response(interaction.token)
-                            .content(payload.content.as_deref());
-                        if !embeds.is_empty() {
-                            req = req.embeds(Some(&embeds));
+                            .content(rich.content);
+                        if rich.layout {
+                            req = req.flags(rich.flags());
                         }
-                        if !components.is_empty() {
-                            req = req.components(Some(&components));
+                        if !rich.embeds.is_empty() {
+                            req = req.embeds(Some(&rich.embeds));
+                        }
+                        if !rich.components.is_empty() {
+                            req = req.components(Some(&rich.components));
                         }
                         if !attachments.is_empty() {
                             req = req.attachments(&attachments);
@@ -316,15 +330,15 @@ impl Reply<'_> {
                     ReplyState::DeferredUpdate | ReplyState::Sent => {
                         let mut req = client
                             .create_followup(interaction.token)
-                            .flags(flags(ephemeral));
-                        if let Some(content) = payload.content.as_deref() {
+                            .flags(flags(ephemeral) | rich.flags());
+                        if let Some(content) = rich.content {
                             req = req.content(content);
                         }
-                        if !embeds.is_empty() {
-                            req = req.embeds(&embeds);
+                        if !rich.embeds.is_empty() {
+                            req = req.embeds(&rich.embeds);
                         }
-                        if !components.is_empty() {
-                            req = req.components(&components);
+                        if !rich.components.is_empty() {
+                            req = req.components(&rich.components);
                         }
                         if let Some(poll) = poll {
                             req = req.poll(poll);
@@ -346,16 +360,17 @@ impl Reply<'_> {
                 let mut req = bot
                     .http
                     .create_message(*channel_id)
+                    .flags(rich.flags())
                     .reply(*message_id)
                     .fail_if_not_exists(false);
-                if let Some(content) = payload.content.as_deref() {
+                if let Some(content) = rich.content {
                     req = req.content(content);
                 }
-                if !embeds.is_empty() {
-                    req = req.embeds(&embeds);
+                if !rich.embeds.is_empty() {
+                    req = req.embeds(&rich.embeds);
                 }
-                if !components.is_empty() {
-                    req = req.components(&components);
+                if !rich.components.is_empty() {
+                    req = req.components(&rich.components);
                 }
                 if let Some(poll) = poll.as_ref() {
                     req = req.poll(poll);
@@ -387,20 +402,33 @@ impl Reply<'_> {
                 "only button and select menu triggers can update the clicked message".to_owned(),
             );
         }
-        let (embeds, components) = build_rich(payload)?;
-        let keep_body = payload.content.is_none() && embeds.is_empty();
-        let first = interaction.settle();
+        let source_was_layout = interaction.source_is_layout;
+        let rich = build_rich_for(payload, source_was_layout)?;
+        let mut first = interaction.settle();
+        if interaction.state == ReplyState::Pending && rich.layout && !source_was_layout {
+            // A first response cannot clear the text and embeds the message has,
+            // which a layout refuses: acknowledge, then edit.
+            interaction
+                .create_initial(bot, first.take(), DeferKind::Update.response())
+                .await
+                .map_err(|error| describe(&error, "update the message"))?;
+            interaction.apply_defer(DeferKind::Update);
+        }
         let client = bot.http.interaction(bot.application_id);
 
+        let keeps_body = rich.keeps_body();
+        let layout = rich.layout;
         let result = match (interaction.state, interaction.original_is_source) {
             (ReplyState::Pending, _) => {
                 let mut builder = UpdateMessageBuilder::new()
                     .allowed_mentions(allowed_mentions())
-                    .components(components);
-                if !keep_body {
+                    .components(rich.components);
+                if rich.layout {
+                    builder = builder.flags(MessageFlags::IS_COMPONENTS_V2);
+                } else if !keeps_body {
                     builder = builder
-                        .content(payload.content.as_deref().unwrap_or(""))
-                        .embeds(embeds);
+                        .content(rich.content.unwrap_or(""))
+                        .embeds(rich.embeds);
                 }
                 let response = builder.build();
                 interaction.original_is_source = true;
@@ -411,11 +439,12 @@ impl Reply<'_> {
                 interaction.state = ReplyState::Sent;
                 let mut req = client
                     .update_response(interaction.token)
-                    .components(Some(&components));
-                if !keep_body {
-                    req = req
-                        .content(payload.content.as_deref())
-                        .embeds(Some(&embeds));
+                    .components(Some(&rich.components));
+                if layout {
+                    req = req.flags(rich.flags());
+                }
+                if !keeps_body {
+                    req = req.content(rich.content).embeds(Some(&rich.embeds));
                 }
                 req.await.map(drop)
             }
@@ -426,16 +455,19 @@ impl Reply<'_> {
                 let mut req = bot
                     .http
                     .update_message(channel_id, message_id)
-                    .components(Some(&components));
-                if !keep_body {
-                    req = req
-                        .content(payload.content.as_deref())
-                        .embeds(Some(&embeds));
+                    .components(Some(&rich.components));
+                if layout {
+                    req = req.flags(rich.flags());
+                }
+                if !keeps_body {
+                    req = req.content(rich.content).embeds(Some(&rich.embeds));
                 }
                 req.await.map(drop)
             }
         };
-        result.map_err(|error| describe(&error, "update the message"))
+        result.map_err(|error| describe(&error, "update the message"))?;
+        interaction.source_is_layout = layout;
+        Ok(())
     }
 
     pub(super) async fn followup(
@@ -452,21 +484,21 @@ impl Reply<'_> {
                 "send or defer the initial interaction response before a follow-up".to_owned(),
             );
         }
-        let (embeds, components) = build_rich(payload)?;
+        let rich = build_rich(payload)?;
         let poll = payload.poll.as_ref().map(build_poll);
-        let attachments = build_attachments(&payload.attachments);
+        let attachments = build_attachments(payload);
         let client = bot.http.interaction(bot.application_id);
         let mut req = client
             .create_followup(interaction.token)
-            .flags(flags(ephemeral));
-        if let Some(content) = payload.content.as_deref() {
+            .flags(flags(ephemeral) | rich.flags());
+        if let Some(content) = rich.content {
             req = req.content(content);
         }
-        if !embeds.is_empty() {
-            req = req.embeds(&embeds);
+        if !rich.embeds.is_empty() {
+            req = req.embeds(&rich.embeds);
         }
-        if !components.is_empty() {
-            req = req.components(&components);
+        if !rich.components.is_empty() {
+            req = req.components(&rich.components);
         }
         if let Some(poll) = poll {
             req = req.poll(poll);
@@ -492,21 +524,31 @@ impl Reply<'_> {
         if interaction.state == ReplyState::Pending {
             return Err("the original interaction response has not been created yet".to_owned());
         }
-        let (embeds, components) = build_rich(payload)?;
-        let keep_body = payload.content.is_none() && embeds.is_empty();
+        let target_is_layout = if interaction.original_is_source {
+            interaction.source_is_layout
+        } else {
+            interaction.reply_is_layout
+        };
+        let rich = build_rich_for(payload, target_is_layout)?;
         let client = bot.http.interaction(bot.application_id);
         let mut request = client
             .update_response(interaction.token)
-            .components(Some(&components));
-        if !keep_body {
-            request = request
-                .content(payload.content.as_deref())
-                .embeds(Some(&embeds));
+            .components(Some(&rich.components));
+        if rich.layout {
+            request = request.flags(rich.flags());
+        }
+        if !rich.keeps_body() {
+            request = request.content(rich.content).embeds(Some(&rich.embeds));
         }
         request
             .await
             .map(drop)
             .map_err(|error| describe(&error, "edit the original interaction response"))?;
+        if interaction.original_is_source {
+            interaction.source_is_layout = rich.layout;
+        } else {
+            interaction.reply_is_layout = rich.layout;
+        }
         interaction.state = ReplyState::Sent;
         Ok(())
     }

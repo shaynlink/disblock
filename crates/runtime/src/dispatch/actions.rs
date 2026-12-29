@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use disblock_program::{
     ChannelPermissionPreset, EmojiRef, GuildChannelKind, MessagePayload, MessageTransferKind,
-    PermissionTargetKind, RoleChangeAction, VoiceModAction, WebhookTarget,
+    PermissionTargetKind, RoleChangeAction, VoiceModAction, WebhookTarget, apply_layout_watermark,
 };
 use time::OffsetDateTime;
 use twilight_http::request::AuditLogReason;
@@ -39,8 +39,12 @@ pub(super) fn finish_message<'a>(
     created: &RunCreatedState,
 ) -> Cow<'a, MessagePayload> {
     let mut message = apply_created_placeholders(message, created);
-    if bot.watermarks() && !message.embeds.is_empty() {
-        bot.watermark(&mut message.to_mut().embeds);
+    if bot.watermarks() {
+        if message.layout {
+            apply_layout_watermark(message.to_mut());
+        } else if !message.embeds.is_empty() {
+            bot.watermark(&mut message.to_mut().embeds);
+        }
     }
     message
 }
@@ -82,6 +86,9 @@ fn apply_created_placeholders<'a>(
             field.value = replace_created_placeholders(&field.value, created);
         }
     }
+    for component in &mut updated.components {
+        component.for_each_text(&mut |text| *text = replace_created_placeholders(text, created));
+    }
     for attachment in &mut updated.attachments {
         attachment.content = replace_created_placeholders(&attachment.content, created);
     }
@@ -94,15 +101,19 @@ pub(super) async fn perform_edit_message(
     message_id: Id<MessageMarker>,
     message: &MessagePayload,
 ) -> Result<(), String> {
-    let (embeds, components) = build_rich(message)?;
+    let rich = build_rich(message)?;
     let mut req = http
         .update_message(channel_id, message_id)
-        .content(message.content.as_deref());
-    if !embeds.is_empty() {
-        req = req.embeds(Some(&embeds));
+        .content(rich.content);
+    if rich.layout {
+        req = req.flags(rich.flags());
     }
-    if !components.is_empty() {
-        req = req.components(Some(&components));
+    // A layout refuses the embeds the message had until now.
+    if rich.layout || !rich.embeds.is_empty() {
+        req = req.embeds(Some(&rich.embeds));
+    }
+    if !rich.components.is_empty() {
+        req = req.components(Some(&rich.components));
     }
     req.await
         .map(drop)
@@ -291,7 +302,7 @@ pub(super) async fn perform_execute_webhook(
     let (webhook_id, token) =
         resolve_webhook_credentials(http, guild_id, exec.target, exec.last_created).await?;
     let token = token.ok_or_else(|| "this webhook has no execution token".to_owned())?;
-    let (embeds, _) = build_rich(exec.message)?;
+    let rich = build_rich(exec.message)?;
     let mut req = http.execute_webhook(webhook_id, &token);
     if let Some(thread_id) = exec.thread_id {
         req = req.thread_id(thread_id);
@@ -302,11 +313,11 @@ pub(super) async fn perform_execute_webhook(
     if let Some(avatar_url) = exec.avatar_url {
         req = req.avatar_url(avatar_url);
     }
-    if let Some(content) = exec.message.content.as_deref() {
+    if let Some(content) = rich.content {
         req = req.content(content);
     }
-    if !embeds.is_empty() {
-        req = req.embeds(&embeds);
+    if !rich.embeds.is_empty() {
+        req = req.embeds(&rich.embeds);
     }
     req.await
         .map(drop)
@@ -697,18 +708,18 @@ pub(super) async fn send_channel_message(
     message: &MessagePayload,
     reply_to_message_id: Option<u64>,
 ) -> Result<(), String> {
-    let (embeds, components) = build_rich(message)?;
+    let rich = build_rich(message)?;
     let poll = message.poll.as_ref().map(build_poll);
-    let attachments = build_attachments(&message.attachments);
-    let mut req = http.create_message(channel_id);
-    if let Some(content) = message.content.as_deref() {
+    let attachments = build_attachments(message);
+    let mut req = http.create_message(channel_id).flags(rich.flags());
+    if let Some(content) = rich.content {
         req = req.content(content);
     }
-    if !embeds.is_empty() {
-        req = req.embeds(&embeds);
+    if !rich.embeds.is_empty() {
+        req = req.embeds(&rich.embeds);
     }
-    if !components.is_empty() {
-        req = req.components(&components);
+    if !rich.components.is_empty() {
+        req = req.components(&rich.components);
     }
     if let Some(poll) = poll.as_ref() {
         req = req.poll(poll);
@@ -732,16 +743,16 @@ pub(super) async fn send_temporary_channel_message(
     message: &MessagePayload,
     delete_after_seconds: u32,
 ) -> Result<(), String> {
-    let (embeds, components) = build_rich(message)?;
-    let mut req = http.create_message(channel_id);
-    if let Some(content) = message.content.as_deref() {
+    let rich = build_rich(message)?;
+    let mut req = http.create_message(channel_id).flags(rich.flags());
+    if let Some(content) = rich.content {
         req = req.content(content);
     }
-    if !embeds.is_empty() {
-        req = req.embeds(&embeds);
+    if !rich.embeds.is_empty() {
+        req = req.embeds(&rich.embeds);
     }
-    if !components.is_empty() {
-        req = req.components(&components);
+    if !rich.components.is_empty() {
+        req = req.components(&rich.components);
     }
     let created = req
         .await

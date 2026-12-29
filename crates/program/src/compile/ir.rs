@@ -594,6 +594,8 @@ pub(crate) struct CompiledMessage {
     pub(crate) components: Vec<CompiledComponentRow>,
     pub(crate) poll: Option<CompiledPoll>,
     pub(crate) attachments: Vec<CompiledAttachment>,
+    /// Whether a component makes the whole message a layout.
+    pub(crate) layout: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -672,6 +674,21 @@ pub(crate) struct CompiledEmbedField {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CompiledComponentRow {
+    Text(String),
+    Section {
+        content: String,
+        accessory: CompiledAccessory,
+    },
+    Gallery(Vec<CompiledImage>),
+    Separator {
+        line: bool,
+        large: bool,
+    },
+    Container {
+        color: Option<u32>,
+        spoiler: bool,
+        components: Vec<CompiledComponentRow>,
+    },
     Buttons(Vec<CompiledButton>),
     SelectMenu {
         id: String,
@@ -690,6 +707,19 @@ pub(crate) enum CompiledComponentRow {
         disabled: bool,
         channel_types: Vec<ChannelFilter>,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CompiledImage {
+    pub(crate) url: String,
+    pub(crate) description: Option<String>,
+    pub(crate) spoiler: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CompiledAccessory {
+    Image(CompiledImage),
+    Button(CompiledButton),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

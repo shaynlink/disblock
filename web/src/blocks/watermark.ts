@@ -1,15 +1,19 @@
 import type { Plan } from "../api.ts";
-import type { BotPresence, Embed, EmbedFooter } from "../types.ts";
+import type { BotPresence, ComponentRow, Embed, EmbedFooter } from "../types.ts";
 import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
+import { layoutSize } from "../discord/layout.ts";
 
 /**
- * The embed footer watermark of Free bots, as the runtime adds it
+ * The watermark of Free bots, in the footer of embeds and at the end of layouts, as the runtime adds it
  * (`crates/program/src/watermark.rs`): both follow
  * `crates/program/fixtures/watermark.json`, so the preview shows what is sent.
  */
 export const WATERMARK_TEXT = "Made with Disblock";
 
-/** The watermark a bot's plan adds to its embeds, with the icon shown next to it. */
+/** The mark of a layout, which has no footer: a last line in Discord's small text. */
+export const LAYOUT_WATERMARK = `-# ${WATERMARK_TEXT}`;
+
+/** The watermark a bot's plan adds to its messages, with the icon shown next to it in embeds. */
 export interface Watermark {
   iconUrl: string | null;
 }
@@ -53,9 +57,32 @@ export function applyWatermark(embeds: Embed[], iconUrl: string | null): Embed[]
   return [...embeds.slice(0, -1), { ...last, footer }];
 }
 
-/** Whether `embeds` carry the mark {@link applyWatermark} adds. */
-export function isWatermarked(embeds: readonly Embed[] | undefined): boolean {
-  return embeds?.at(-1)?.footer?.text === WATERMARK_TEXT;
+/**
+ * Add the mark as the last component of a layout. When Discord's limits leave no room for it, the
+ * components are returned unchanged.
+ */
+export function applyLayoutWatermark(message: {
+  content: string;
+  components: ComponentRow[];
+  files: number;
+}): ComponentRow[] {
+  const size = layoutSize(message);
+  return size.components < DISCORD_LIMITS.MAX_LAYOUT_COMPONENTS &&
+    size.characters + charCount(LAYOUT_WATERMARK) <= DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN
+    ? [...message.components, { type: "text", content: LAYOUT_WATERMARK }]
+    : message.components;
+}
+
+/** Whether a message carries the mark {@link applyWatermark} or {@link applyLayoutWatermark} adds. */
+export function isWatermarked(message: {
+  embeds?: readonly Embed[];
+  components?: readonly ComponentRow[];
+}): boolean {
+  const last = message.components?.at(-1);
+  return (
+    message.embeds?.at(-1)?.footer?.text === WATERMARK_TEXT ||
+    (last?.type === "text" && last.content === LAYOUT_WATERMARK)
+  );
 }
 
 /** The Disblock icon, served by the web app; the runtime links it on the public URL. */

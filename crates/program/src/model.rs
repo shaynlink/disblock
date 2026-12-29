@@ -2384,10 +2384,41 @@ pub enum ChannelFilter {
     Media,
 }
 
-/// One action row below a message: up to 5 buttons or 1 select menu.
+/// One component of a message. Buttons and menus go below any message. With a
+/// text, section, gallery, separator or container, the message becomes a layout:
+/// its components show in order, its `content` first, without embeds nor poll.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ComponentRow {
+    /// Formatted text, as in the content of a message.
+    Text {
+        content: String,
+    },
+    /// Text with an image or a button on its right.
+    Section {
+        content: String,
+        accessory: SectionAccessory,
+    },
+    /// 1 to 10 images shown together.
+    Gallery {
+        images: Vec<ImageSpec>,
+    },
+    /// Space between two components, with a line unless `line` is false.
+    Separator {
+        #[serde(default = "default_true")]
+        line: bool,
+        #[serde(default)]
+        large: bool,
+    },
+    /// A box around other components, with an optional color on its side. It
+    /// cannot hold another container.
+    Container {
+        #[serde(default)]
+        color: Option<String>,
+        #[serde(default)]
+        spoiler: bool,
+        components: Vec<ComponentRow>,
+    },
     Buttons {
         buttons: Vec<ButtonSpec>,
     },
@@ -2417,6 +2448,27 @@ pub enum ComponentRow {
         #[serde(default)]
         channel_types: Vec<ChannelFilter>,
     },
+}
+
+/// An image of a layout, by its address. The address may hold placeholders,
+/// such as `{user.avatar}`; an image whose address comes out empty is left out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImageSpec {
+    pub url: String,
+    /// What the image shows, for those who cannot see it.
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub spoiler: bool,
+}
+
+/// What a section shows on the right of its text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SectionAccessory {
+    Image { image: ImageSpec },
+    Button { button: ButtonSpec },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

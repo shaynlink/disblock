@@ -531,6 +531,17 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           blocks: ["component_select_menu", "select_option", "component_entity_select_menu"],
         },
         {
+          name: { en: "Layout", fr: "Mise en page" },
+          blocks: [
+            "layout_text",
+            "layout_section",
+            "layout_image",
+            "layout_gallery",
+            "layout_separator",
+            "layout_container",
+          ],
+        },
+        {
           name: { en: "Forms", fr: "Formulaires" },
           blocks: ["show_modal", "modal_text_input"],
         },

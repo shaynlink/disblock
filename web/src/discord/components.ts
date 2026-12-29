@@ -1,7 +1,7 @@
 import type {
   ButtonSpec,
   ChannelFilter,
-  ComponentRow,
+  ActionRowSpec,
   EntitySelectKind,
   SelectOption,
 } from "../types.ts";
@@ -14,7 +14,7 @@ import { DISCORD_LIMITS } from "./discordLimits.ts";
 
 export interface PendingComponentsSpec {
   content: string;
-  rows: ComponentRow[];
+  rows: ActionRowSpec[];
 }
 
 export type ComponentErrorCode =
@@ -154,7 +154,7 @@ function validateSelectBounds(
 }
 
 /** Checks component rows against Discord's limits and structural constraints. */
-export function validateComponentRows(rows: ComponentRow[]): ComponentValidationError[] {
+export function validateComponentRows(rows: ActionRowSpec[]): ComponentValidationError[] {
   const errors: ComponentValidationError[] = [];
   if (rows.length > DISCORD_LIMITS.MAX_COMPONENT_ROWS) {
     errors.push({
@@ -327,7 +327,7 @@ export function validateComponentRows(rows: ComponentRow[]): ComponentValidation
 }
 
 /** Exports component rows to Discord's `components` array JSON. */
-export function exportComponentRowsJson(rows: ComponentRow[]): DiscordActionRowJson[] {
+export function exportComponentRowsJson(rows: ActionRowSpec[]): DiscordActionRowJson[] {
   return componentRowsToJson(rows);
 }
 
@@ -338,7 +338,7 @@ export function exportComponentRowsJson(rows: ComponentRow[]): DiscordActionRowJ
  */
 export function parseComponentsJson(source: string): {
   content?: string;
-  rows: ComponentRow[];
+  rows: ActionRowSpec[];
   errors: ComponentValidationError[];
 } {
   let parsed: unknown;
@@ -527,7 +527,7 @@ export function isPendingComponentsSpec(value: unknown): value is PendingCompone
 export type ComponentEditorAdjustment = "min_values_zero" | "multiple_channel_types";
 
 /** Notes any Discord-only component details adjusted when converted to Disblock blocks. */
-export function componentEditorAdjustments(rows: ComponentRow[]): ComponentEditorAdjustment[] {
+export function componentEditorAdjustments(rows: ActionRowSpec[]): ComponentEditorAdjustment[] {
   const notes = new Set<ComponentEditorAdjustment>();
   for (const row of rows) {
     if (row.type === "select_menu" || row.type === "entity_select_menu") {

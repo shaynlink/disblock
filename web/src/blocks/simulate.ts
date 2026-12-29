@@ -1,10 +1,12 @@
 import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
 import type {
+  ButtonSpec,
   CommandOption,
   CommandPermission,
   ComponentRow,
   Embed,
   Expr,
+  ImageSpec,
   ModalInputSpec,
   PollSpec,
   Program,
@@ -16,7 +18,8 @@ import { commandOptions } from "./autocomplete.ts";
 import { serverTriggerLabel } from "./activity.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type PreviewMessage, triggerLabel } from "./preview.ts";
-import { type Watermark, applyWatermark } from "./watermark.ts";
+import { isLayout } from "../discord/layout.ts";
+import { type Watermark, applyLayoutWatermark, applyWatermark } from "./watermark.ts";
 
 export const COMMAND_PERMISSION_LABELS: Record<CommandPermission, string> = {
   everyone: "Everyone",
@@ -1930,41 +1933,140 @@ function renderEmbeds(
   return input.watermark ? applyWatermark(rendered, input.watermark.iconUrl) : rendered;
 }
 
-function renderComponents(
-  components: ComponentRow[] | undefined,
+/** An image as it is sent, or nothing when its variables left its URL empty. */
+function renderImage(image: ImageSpec, input: SimulationInput, state: SimState): ImageSpec[] {
+  const url = renderSimText(image.url, input, state).trim();
+  if (!url) {
+    return [];
+  }
+  return [
+    {
+      ...image,
+      url,
+      ...(image.description ? { description: renderSimText(image.description, input, state) } : {}),
+    },
+  ];
+}
+
+function renderButton(button: ButtonSpec, input: SimulationInput, state: SimState): ButtonSpec {
+  return {
+    ...button,
+    ...(button.label ? { label: renderSimText(button.label, input, state) } : {}),
+    ...(button.emoji ? { emoji: renderSimText(button.emoji, input, state) } : {}),
+  };
+}
+
+/** A component as it is sent, without what variables left empty, as the runtime does. */
+function renderComponent(
+  component: ComponentRow,
   input: SimulationInput,
   state: SimState,
-): ComponentRow[] | undefined {
-  if (!components || components.length === 0) {
-    return undefined;
-  }
-  return components.map((row) =>
-    row.type === "buttons"
-      ? {
+): ComponentRow[] {
+  switch (component.type) {
+    case "text": {
+      const content = renderSimText(component.content, input, state);
+      return content.trim() ? [{ type: "text", content }] : [];
+    }
+    case "section": {
+      const content = renderSimText(component.content, input, state);
+      const { accessory } = component;
+      if (accessory.type === "button") {
+        const button = renderButton(accessory.button, input, state);
+        return [{ type: "section", content, accessory: { type: "button", button } }];
+      }
+      const [image] = renderImage(accessory.image, input, state);
+      return image
+        ? [{ type: "section", content, accessory: { type: "image", image } }]
+        : [{ type: "text", content }];
+    }
+    case "gallery": {
+      const images = component.images.flatMap((image) => renderImage(image, input, state));
+      return images.length > 0 ? [{ type: "gallery", images }] : [];
+    }
+    case "separator":
+      return [component];
+    case "container": {
+      const components = component.components.flatMap((child) =>
+        renderComponent(child, input, state),
+      );
+      return components.length > 0 ? [{ ...component, components }] : [];
+    }
+    case "buttons":
+      return [
+        {
           type: "buttons",
-          buttons: row.buttons.map((button) => ({
-            ...button,
-            ...(button.label ? { label: renderSimText(button.label, input, state) } : {}),
-            ...(button.emoji ? { emoji: renderSimText(button.emoji, input, state) } : {}),
-          })),
-        }
-      : row.type === "select_menu"
-        ? {
-            ...row,
-            ...(row.placeholder
-              ? { placeholder: renderSimText(row.placeholder, input, state) }
+          buttons: component.buttons.map((button) => renderButton(button, input, state)),
+        },
+      ];
+    case "select_menu":
+      return [
+        {
+          ...component,
+          ...(component.placeholder
+            ? { placeholder: renderSimText(component.placeholder, input, state) }
+            : {}),
+          options: component.options.map((option) => ({
+            ...option,
+            label: renderSimText(option.label, input, state),
+            ...(option.description
+              ? { description: renderSimText(option.description, input, state) }
               : {}),
-            options: row.options.map((option) => ({
-              ...option,
-              label: renderSimText(option.label, input, state),
-              ...(option.description
-                ? { description: renderSimText(option.description, input, state) }
-                : {}),
-              ...(option.emoji ? { emoji: renderSimText(option.emoji, input, state) } : {}),
-            })),
-          }
-        : row,
-  );
+            ...(option.emoji ? { emoji: renderSimText(option.emoji, input, state) } : {}),
+          })),
+        },
+      ];
+    case "entity_select_menu":
+      return [component];
+  }
+}
+
+/** The images of a layout, wherever they are. */
+function imagesOf(component: ComponentRow): ImageSpec[] {
+  switch (component.type) {
+    case "section":
+      return component.accessory.type === "image" ? [component.accessory.image] : [];
+    case "gallery":
+      return component.images;
+    case "container":
+      return component.components.flatMap(imagesOf);
+    default:
+      return [];
+  }
+}
+
+/**
+ * The components of a message as they are sent, with the mark of a Free bot when they make a
+ * layout, or the reason why Discord would not get them.
+ */
+function renderComponents(
+  components: ComponentRow[] | undefined,
+  message: { content: string; files: number },
+  input: SimulationInput,
+  state: SimState,
+): { components?: ComponentRow[]; error?: string } {
+  if (!components || components.length === 0) {
+    return {};
+  }
+  const rendered = components.flatMap((component) => renderComponent(component, input, state));
+  if (!isLayout(components)) {
+    return { components: rendered };
+  }
+  const broken = rendered
+    .flatMap(imagesOf)
+    .find(({ url }) => !/^https?:\/\//.test(url) && !url.includes("{"));
+  if (broken) {
+    return {
+      error: `"${broken.url}" is not the address of an image: it must start with http:// or https://`,
+    };
+  }
+  if (rendered.length === 0 && message.files === 0 && !message.content.trim()) {
+    return { error: "a message ended up empty after replacing placeholders" };
+  }
+  return {
+    components: input.watermark
+      ? applyLayoutWatermark({ ...message, components: rendered })
+      : rendered,
+  };
 }
 
 function renderPoll(
@@ -2914,6 +3016,19 @@ export function simulateHandler(
                     ? "temporary message"
                     : "updated message";
           const rendered = renderSimText(stmt.content, input, state);
+          const { components, error: componentError } = renderComponents(
+            "components" in stmt ? stmt.components : undefined,
+            {
+              content: rendered,
+              files: "attachments" in stmt ? (stmt.attachments?.length ?? 0) : 0,
+            },
+            input,
+            state,
+          );
+          if (componentError) {
+            pushTrace(blockId, stmt.type, "error", componentError);
+            return componentError;
+          }
           messages.push({
             handlerIndex,
             ...(blockId ? { blockId } : {}),
@@ -2921,11 +3036,7 @@ export function simulateHandler(
             kind,
             content: rendered,
             embeds: renderEmbeds("embeds" in stmt ? stmt.embeds : undefined, input, state),
-            components: renderComponents(
-              "components" in stmt ? stmt.components : undefined,
-              input,
-              state,
-            ),
+            components,
             ...("poll" in stmt && stmt.poll ? { poll: renderPoll(stmt.poll, input, state) } : {}),
             ...("attachments" in stmt && stmt.attachments
               ? {

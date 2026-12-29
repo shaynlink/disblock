@@ -41,6 +41,8 @@ async fn slash_ban(bot: &BotContext, program: &CompiledProgram) {
         is_component: false,
         source_message: None,
         original_is_source: false,
+        source_is_layout: false,
+        reply_is_layout: false,
         state: ReplyState::Pending,
         answered: false,
         ack: None,

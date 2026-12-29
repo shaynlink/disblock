@@ -10,6 +10,7 @@ export interface DiscordMessageCopy {
   timestamp: string;
   thumbnailAlt: string;
   imageAlt: string;
+  layoutImageAlt: string;
   buttonFallback: string;
   previewOnly: (label: string) => string;
   simulateClick: (customId: string) => string;
@@ -26,6 +27,7 @@ export interface DiscordMessageCopy {
   typeSample: string;
   userTypesHere: string;
   submitModal: (modalId: string) => string;
+  spoiler: string;
   revealSpoiler: string;
   hideSpoiler: string;
   /** The language Discord formats `<t:…>` timestamps in. */
@@ -39,6 +41,7 @@ export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
     timestamp: "Today at 12:00",
     thumbnailAlt: "Embed thumbnail",
     imageAlt: "Embed image",
+    layoutImageAlt: "Image",
     buttonFallback: "Button",
     previewOnly: (label) => `${label}, preview only`,
     simulateClick: (customId) => `Simulate click on button "${customId}"`,
@@ -60,6 +63,7 @@ export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
     typeSample: "Type sample input…",
     userTypesHere: "User types here…",
     submitModal: (modalId) => `Submit modal (${modalId || "modal"})`,
+    spoiler: "Spoiler",
     revealSpoiler: "Click to reveal spoiler",
     hideSpoiler: "Click to hide spoiler",
     dateLocale: "en-US",
@@ -70,6 +74,7 @@ export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
     timestamp: "Aujourd'hui à 12:00",
     thumbnailAlt: "Miniature de l'embed",
     imageAlt: "Image de l'embed",
+    layoutImageAlt: "Image",
     buttonFallback: "Bouton",
     previewOnly: (label) => `${label}, aperçu seulement`,
     simulateClick: (customId) => `Simuler un clic sur le bouton « ${customId} »`,
@@ -91,6 +96,7 @@ export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
     typeSample: "Saisissez une réponse d'essai…",
     userTypesHere: "Le membre écrit ici…",
     submitModal: (modalId) => `Envoyer le formulaire (${modalId || "formulaire"})`,
+    spoiler: "Spoiler",
     revealSpoiler: "Cliquez pour révéler le spoiler",
     hideSpoiler: "Cliquez pour masquer le spoiler",
     dateLocale: "fr-FR",

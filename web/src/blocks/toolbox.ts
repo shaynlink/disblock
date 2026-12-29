@@ -146,6 +146,19 @@ const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
       },
     },
   },
+  layout_section: {
+    inputs: {
+      ACCESSORY: { block: { type: "layout_image", fields: { URL: "{user.avatar}" } } },
+    },
+  },
+  layout_gallery: { inputs: { IMAGES: { block: { type: "layout_image" } } } },
+  layout_container: {
+    inputs: {
+      COMPONENTS: {
+        block: { type: "layout_text", fields: { CONTENT: "# Title\nMessage text" } },
+      },
+    },
+  },
   show_modal: {
     inputs: {
       INPUTS: {

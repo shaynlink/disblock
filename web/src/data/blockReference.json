@@ -2717,6 +2717,66 @@
       "trigger": false
     },
     {
+      "type": "layout_text",
+      "category": "components",
+      "label": {
+        "en": "text …",
+        "fr": "texte …"
+      },
+      "description": "Text placed among the other components, with Discord formatting (# for a title). Like every layout block, it turns the message into a layout: its parts show in order, and it cannot have embeds or a poll.",
+      "trigger": false
+    },
+    {
+      "type": "layout_section",
+      "category": "components",
+      "label": {
+        "en": "section …",
+        "fr": "section …"
+      },
+      "description": "Text with one image or one button on its right.",
+      "trigger": false
+    },
+    {
+      "type": "layout_image",
+      "category": "components",
+      "label": {
+        "en": "image URL …",
+        "fr": "image URL …"
+      },
+      "description": "An image for a gallery or a section (http:// or https://). The URL can hold variables such as {user.avatar}; an image whose URL is empty when the message is sent is left out.",
+      "trigger": false
+    },
+    {
+      "type": "layout_gallery",
+      "category": "components",
+      "label": {
+        "en": "image gallery …",
+        "fr": "galerie d'images …"
+      },
+      "description": "Shows 1 to 10 images together.",
+      "trigger": false
+    },
+    {
+      "type": "layout_separator",
+      "category": "components",
+      "label": {
+        "en": "separator line space small",
+        "fr": "séparateur trait espace petit"
+      },
+      "description": "Space between two components, with or without a line.",
+      "trigger": false
+    },
+    {
+      "type": "layout_container",
+      "category": "components",
+      "label": {
+        "en": "container color … spoiler",
+        "fr": "conteneur couleur … spoiler"
+      },
+      "description": "A box around texts, sections, galleries, separators, buttons and menus, with a color on its side. It cannot hold another container. A message has at most 40 components in all.",
+      "trigger": false
+    },
+    {
       "type": "show_modal",
       "category": "components",
       "label": {

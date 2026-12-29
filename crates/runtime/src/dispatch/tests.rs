@@ -21,7 +21,9 @@ use twilight_util::builder::interaction_response::ModalBuilder;
 
 use super::http_request::{is_sensitive_http_header, replace_created_placeholders};
 use super::interactions::extract_modal_fields;
-use super::payloads::{build_attachments, build_modal_components, build_poll, build_rich};
+use super::payloads::{
+    RichMessage, build_attachments, build_modal_components, build_poll, build_rich,
+};
 use super::reply::{FirstResponsePlan, first_response_plan};
 use super::secrets::{SecretResolver, is_secret_name, secret_names_for_effects};
 use super::*;
@@ -147,7 +149,9 @@ async fn watermarked_embeds_stay_valid_for_discord() {
         Some("https://disblock.org/disblock-icon.png"),
     );
 
-    let (embeds, _) = build_rich(&payload).expect("valid watermarked embed");
+    let embeds = build_rich(&payload)
+        .expect("valid watermarked embed")
+        .embeds;
     let footer = embeds[0].footer.as_ref().expect("footer");
     assert_eq!(footer.text, WATERMARK_TEXT);
     assert_eq!(
@@ -251,11 +255,14 @@ async fn builds_valid_discord_embeds_and_components() {
             filename: "summary.txt".to_owned(),
             content: "Hello attachment".to_owned(),
         }],
+        layout: false,
     };
 
-    let (embeds, components) = build_rich(&payload).expect("valid rich payload");
+    let RichMessage {
+        embeds, components, ..
+    } = build_rich(&payload).expect("valid rich payload");
     let poll = build_poll(payload.poll.as_ref().unwrap());
-    let attachments = build_attachments(&payload.attachments);
+    let attachments = build_attachments(&payload);
     assert_eq!(embeds.len(), 1);
     assert!(embeds[0].timestamp.is_some());
     assert_eq!(components.len(), 3);
