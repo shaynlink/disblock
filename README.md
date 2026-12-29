@@ -18,7 +18,7 @@ changes only when test is promoted.
 
 ## Features
 
-- **344 blocks** over the Discord platform: slash, user and message commands,
+- **347 blocks** over the Discord platform: slash, user and message commands,
   buttons, select menus and modals; member, message, reaction, channel, role,
   thread and server events; embeds, threads, emojis, stickers, AutoMod rules,
   scheduled events, webhooks and server settings. Messages take embeds or a

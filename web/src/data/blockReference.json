@@ -327,13 +327,43 @@
       "trigger": true
     },
     {
+      "type": "voice_join",
+      "category": "gateway-events",
+      "label": {
+        "en": "when a member joins voice channel …",
+        "fr": "quand un membre rejoint le salon vocal …"
+      },
+      "description": "Runs when a member connects to voice. With a channel, runs when they enter it, even from another channel. Muting does not run it. Use {user} and {channel}.",
+      "trigger": true
+    },
+    {
+      "type": "voice_leave",
+      "category": "gateway-events",
+      "label": {
+        "en": "when a member leaves voice channel …",
+        "fr": "quand un membre quitte le salon vocal …"
+      },
+      "description": "Runs when a member disconnects from voice. With a channel, runs when they leave it, even for another channel. {channel} is the channel they left.",
+      "trigger": true
+    },
+    {
+      "type": "voice_move",
+      "category": "gateway-events",
+      "label": {
+        "en": "when a member switches to voice channel …",
+        "fr": "quand un membre passe dans le salon vocal …"
+      },
+      "description": "Runs when a member goes from one voice channel to another: the one you choose, or any. Use {user}, {voice.previous_channel} and {channel}.",
+      "trigger": true
+    },
+    {
       "type": "voice_state_update",
       "category": "gateway-events",
       "label": {
         "en": "when a member's voice state changes",
         "fr": "quand l'état vocal d'un membre change"
       },
-      "description": "Runs when a member joins, leaves, or switches a voice channel. Use {user} and {channel}.",
+      "description": "Runs at any change of a member in voice: they join, leave or switch channel, but also mute themselves or turn their camera on. Use {user} and {channel}.",
       "trigger": true
     },
     {

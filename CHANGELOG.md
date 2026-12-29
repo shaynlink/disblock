@@ -9,6 +9,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Voice triggers: when a member joins, leaves or switches voice channel, for one
+  channel or any. Muting or turning a camera on does not run them, even for a
+  member who was in voice before the bot restarted. With a channel, joining and
+  leaving also count members who come from or go to another channel.
+  `{voice.previous_channel}` is the channel they come from. "When a member's voice
+  state changes" is unchanged.
 - Warnings of members: blocks to warn a member with a reason, count their
   warnings, list them, and erase one or all of them. "At the third warning, time
   out" works in a single flow, and two moderators who warn the same member at

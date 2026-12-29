@@ -45,6 +45,9 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "member_ban":
     case "member_unban":
     case "voice_state_update":
+    case "voice_join":
+    case "voice_leave":
+    case "voice_move":
       return "members";
     case "thread_create":
     case "channel_create":
@@ -124,6 +127,12 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return "member unban";
     case "voice_state_update":
       return "voice update";
+    case "voice_join":
+      return trigger.channel_id ? `voice join ${trigger.channel_id}` : "voice join";
+    case "voice_leave":
+      return trigger.channel_id ? `voice leave ${trigger.channel_id}` : "voice leave";
+    case "voice_move":
+      return trigger.channel_id ? `voice switch ${trigger.channel_id}` : "voice switch";
     case "thread_create":
       return "thread create";
     case "channel_create":

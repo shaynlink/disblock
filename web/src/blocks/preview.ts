@@ -122,6 +122,12 @@ export function triggerLabel(trigger: Trigger): string {
       return "someone removing a poll vote";
     case "voice_state_update":
       return "a voice state changing";
+    case "voice_join":
+      return "a member joining a voice channel";
+    case "voice_leave":
+      return "a member leaving a voice channel";
+    case "voice_move":
+      return "a member switching voice channel";
     case "button_click":
       return `button “${trigger.id || "…"}”`;
     case "select_menu":
@@ -499,6 +505,8 @@ export function previewText(value: string): string {
     .replaceAll("{audit.target_id}", "987654321012345678")
     .replaceAll("{audit.reason}", "Violation of server rules")
     .replaceAll("{stage.topic}", "Community Town Hall")
+    .replaceAll("{voice.previous_channel}", "#Lobby")
+    .replaceAll("{voice.previous_channel_id}", "123456789012345685")
     .replaceAll("{expression.count}", "42")
     .replaceAll("{now.unix}", "1700000000")
     .replaceAll("{automod.rule_id}", "111222333444555666")

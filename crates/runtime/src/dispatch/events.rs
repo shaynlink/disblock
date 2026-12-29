@@ -17,6 +17,7 @@ use twilight_model::id::marker::{
 use twilight_model::user::User;
 
 use crate::BotContext;
+use crate::voice::VoiceChange;
 
 use super::reply::Reply;
 use super::{
@@ -887,6 +888,7 @@ pub(super) async fn on_voice_state_update(
     bot: &BotContext,
     program: &CompiledProgram,
     voice: &twilight_model::voice::VoiceState,
+    change: Option<VoiceChange>,
 ) {
     let Some(guild_id) = voice.guild_id else {
         return;
@@ -925,24 +927,71 @@ pub(super) async fn on_voice_state_update(
             .map(|timestamp| timestamp.as_secs()),
         roles: &roles,
         guild_id: Some(guild_id.get()),
-        channel_id: voice.channel_id.map(Id::get),
         ..Context::default()
     };
     let target = Target {
         guild_id: Some(guild_id),
         user_id: Some(voice.user_id),
     };
-    let event = Event {
-        kind: EventKind::VoiceStateUpdate,
-        context,
-    };
-    run_many(
-        bot,
-        program,
-        &event,
-        target,
-        || Reply::Unavailable,
+    let runs = std::iter::once((
+        EventKind::VoiceStateUpdate,
+        voice.channel_id,
         "voice state update",
-    )
-    .await;
+    ))
+    .chain(change.into_iter().flat_map(voice_events));
+    for (kind, channel_id, failure_label) in runs {
+        // Most voice events trigger nothing: they do not count against the bot's limit.
+        if !program.reacts_to(kind) {
+            continue;
+        }
+        let event = Event {
+            kind,
+            context: Context {
+                channel_id: channel_id.map(Id::get),
+                voice_previous_channel_id: change
+                    .filter(|change| change.to.is_some() && change.to == channel_id)
+                    .and_then(|change| change.from)
+                    .map(Id::get),
+                ..context.clone()
+            },
+        };
+        run_many(
+            bot,
+            program,
+            &event,
+            target,
+            || Reply::Unavailable,
+            failure_label,
+        )
+        .await;
+    }
+}
+
+/// What a change of voice channel triggers, with the channel it is about and the name of the
+/// trigger. Going from a channel to another one is leaving the first and entering the second.
+fn voice_events(
+    change: VoiceChange,
+) -> impl Iterator<Item = (EventKind<'static>, Option<Id<ChannelMarker>>, &'static str)> {
+    let VoiceChange { from, to } = change;
+    let moved = from.is_some() && to.is_some();
+    [
+        from.map(|channel| {
+            let channel_id = channel.get();
+            (
+                EventKind::VoiceLeave { channel_id, moved },
+                from,
+                "voice leave",
+            )
+        }),
+        to.map(|channel| {
+            let channel_id = channel.get();
+            (EventKind::VoiceJoin { channel_id, moved }, to, "voice join")
+        }),
+        to.filter(|_| moved).map(|channel| {
+            let channel_id = channel.get();
+            (EventKind::VoiceMove { channel_id }, to, "voice move")
+        }),
+    ]
+    .into_iter()
+    .flatten()
 }

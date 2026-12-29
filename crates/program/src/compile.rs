@@ -34,7 +34,7 @@ pub(crate) use self::ir::{
     CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor,
     CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledImage,
     CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer, CompiledSelectOption,
-    Confirmation, HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
+    Confirmation, HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step, VoiceMatcher,
 };
 pub(crate) use self::parse::parse_emoji;
 
@@ -424,6 +424,8 @@ pub enum HandlerError {
     InvalidMessageId(String),
     #[error("`{0}` is not a valid AutoMod rule ID")]
     InvalidRuleId(String),
+    #[error("`{0}` is not a valid voice channel ID")]
+    InvalidVoiceChannelId(String),
     #[error("scheduled triggers must run every 1 minute to 30 days")]
     InvalidSchedule,
     #[error("a calendar trigger needs a time between 00:00 and 23:59")]
@@ -895,6 +897,9 @@ pub struct CompiledProgram {
     pub(crate) poll_vote_add: Vec<usize>,
     pub(crate) poll_vote_remove: Vec<usize>,
     pub(crate) voice_state_update: Vec<usize>,
+    pub(crate) voice_join: Vec<VoiceMatcher>,
+    pub(crate) voice_leave: Vec<VoiceMatcher>,
+    pub(crate) voice_move: Vec<VoiceMatcher>,
     pub(crate) buttons: HashMap<String, usize>,
     pub(crate) selects: HashMap<String, usize>,
     pub(crate) schedules: Vec<ScheduleEntry>,
@@ -1043,7 +1048,10 @@ impl CompiledProgram {
                 || !self.audit_log_entry_create.is_empty(),
             invites: !self.invite_create.is_empty() || !self.invite_delete.is_empty(),
             scheduled_events: !self.scheduled_events.is_empty(),
-            voice_states: !self.voice_state_update.is_empty(),
+            voice_states: !self.voice_state_update.is_empty()
+                || !self.voice_join.is_empty()
+                || !self.voice_leave.is_empty()
+                || !self.voice_move.is_empty(),
             automod: !self.automod_execution.is_empty(),
             polls: !self.poll_vote_add.is_empty() || !self.poll_vote_remove.is_empty(),
             webhooks: !self.webhooks_update.is_empty(),
@@ -1129,6 +1137,9 @@ enum TriggerKind {
     PollVoteAdd,
     PollVoteRemove,
     VoiceStateUpdate,
+    VoiceJoin,
+    VoiceLeave,
+    VoiceMove,
     ButtonClick,
     SelectMenu,
     Schedule,
@@ -1176,6 +1187,9 @@ impl TriggerKind {
             Self::PollVoteAdd => "poll vote added",
             Self::PollVoteRemove => "poll vote removed",
             Self::VoiceStateUpdate => "voice state update",
+            Self::VoiceJoin => "voice join",
+            Self::VoiceLeave => "voice leave",
+            Self::VoiceMove => "voice move",
             Self::ButtonClick => "button click",
             Self::SelectMenu => "select menu",
             Self::Schedule => "scheduled task",

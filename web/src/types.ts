@@ -131,6 +131,9 @@ export type Trigger =
   | { type: "poll_vote_add" }
   | { type: "poll_vote_remove" }
   | { type: "voice_state_update" }
+  | { type: "voice_join"; channel_id?: string }
+  | { type: "voice_leave"; channel_id?: string }
+  | { type: "voice_move"; channel_id?: string }
   | { type: "button_click"; id: string }
   | { type: "select_menu"; id: string }
   | { type: "schedule"; interval: number; unit: ScheduleUnit }

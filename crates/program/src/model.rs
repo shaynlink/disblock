@@ -230,8 +230,25 @@ pub enum Trigger {
     PollVoteAdd {},
     /// A vote is removed from a poll.
     PollVoteRemove {},
-    /// A member joins, leaves, or moves in a voice channel.
+    /// A member joins, leaves, or moves in a voice channel, mutes or deafens themself, or
+    /// starts a video.
     VoiceStateUpdate {},
+    /// A member connects to voice. With a channel, a member enters it, also from another one.
+    VoiceJoin {
+        #[serde(default)]
+        channel_id: Option<String>,
+    },
+    /// A member disconnects from voice. With a channel, a member leaves it, also for
+    /// another one.
+    VoiceLeave {
+        #[serde(default)]
+        channel_id: Option<String>,
+    },
+    /// A member goes from a voice channel to another one: the given one, or any.
+    VoiceMove {
+        #[serde(default)]
+        channel_id: Option<String>,
+    },
     /// A button on a message is clicked.
     ButtonClick { id: String },
     /// An option is chosen from a select menu on a message.
@@ -334,7 +351,10 @@ impl Trigger {
             | Self::AutoModExecution { .. }
             | Self::PollVoteAdd {}
             | Self::PollVoteRemove {}
-            | Self::VoiceStateUpdate {} => Transport::Gateway,
+            | Self::VoiceStateUpdate {}
+            | Self::VoiceJoin { .. }
+            | Self::VoiceLeave { .. }
+            | Self::VoiceMove { .. } => Transport::Gateway,
             Self::Schedule { .. } | Self::AtTime { .. } | Self::Calendar { .. } => {
                 Transport::Schedule
             }

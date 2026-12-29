@@ -13,11 +13,12 @@ pub mod pending;
 mod permits;
 mod quota;
 mod schedules;
-mod sessions;
+pub mod sessions;
 mod tasks;
 #[cfg(test)]
 mod test_support;
 mod variables;
+mod voice;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -94,6 +95,16 @@ const EVENTS: EventTypeFlags = EventTypeFlags::READY
     .union(EventTypeFlags::MESSAGE_POLL_VOTE_ADD)
     .union(EventTypeFlags::MESSAGE_POLL_VOTE_REMOVE)
     .union(EventTypeFlags::VOICE_STATE_UPDATE);
+
+/// The events a shard reads: a session that follows voice also needs who is in each channel
+/// when it starts, which only the description of the servers tells.
+fn events_of(session: &sessions::ShardSession) -> EventTypeFlags {
+    if session.follows_voice() {
+        EVENTS | EventTypeFlags::GUILD_CREATE | EventTypeFlags::GUILD_DELETE
+    } else {
+        EVENTS
+    }
+}
 
 const MAX_RESOURCE_GUILDS: usize = 10;
 
@@ -2059,8 +2070,12 @@ async fn run_bot(
         let builder = ConfigBuilder::new(token.clone(), intents(needs))
             .queue(queue.clone())
             .presence(initial_presence.clone());
-        let saved = saved_sessions.remove(&shard_id.number());
-        let config = if let Some(saved) = &saved {
+        // A session stored without the members in voice could trigger nothing: start a new one,
+        // where Discord tells who is there.
+        let saved = saved_sessions
+            .remove(&shard_id.number())
+            .filter(|saved| !needs.voice_states || saved.voice.is_some());
+        let config = if let Some(sessions::StoredShard { session: saved, .. }) = &saved {
             builder
                 .session(Session::new(saved.sequence, saved.session_id.clone()))
                 .resume_url(saved.resume_url.clone())
@@ -2069,7 +2084,12 @@ async fn run_bot(
             builder.build()
         };
         let shard = Shard::with_config(shard_id, config);
-        let stored = sessions::ShardSession::new(bot.environment_id, shard_id.number(), saved);
+        let stored = sessions::ShardSession::new(
+            bot.environment_id,
+            shard_id.number(),
+            saved,
+            needs.voice_states,
+        );
         shard_tasks.spawn(run_shard(
             runtime.clone(),
             bot.clone(),
@@ -2327,6 +2347,7 @@ async fn run_shard(
     cancel: CancellationToken,
 ) -> Option<RuntimeError> {
     let mut last_close = None;
+    let events = events_of(&stored);
     let _ = presence.borrow_and_update();
     let mut flush = tokio::time::interval(sessions::FLUSH_INTERVAL);
     flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -2348,7 +2369,7 @@ async fn run_shard(
                 }
                 continue;
             }
-            item = shard.next_event(EVENTS) => item,
+            item = shard.next_event(events) => item,
         };
 
         match item {
@@ -2356,34 +2377,39 @@ async fn run_shard(
                 flush_session(&bot, &shard, &mut stored).await;
                 return Some(close_reason(last_close));
             }
-            Some(Ok(event)) => match event {
-                Event::GatewayInvalidateSession(false) => {
-                    if let Err(error) = stored.invalidate(&bot.db).await {
-                        tracing::warn!(bot = %bot.id, shard = %shard.id(), %error, "could not forget the gateway resume session");
+            Some(Ok(event)) => {
+                // Before anything else reads the shard: what is stored matches its sequence.
+                let voice_change = stored.follow(&event);
+                match event {
+                    Event::GatewayInvalidateSession(false) => {
+                        if let Err(error) = stored.invalidate(&bot.db).await {
+                            tracing::warn!(bot = %bot.id, shard = %shard.id(), %error, "could not forget the gateway resume session");
+                        }
+                    }
+                    Event::Ready(ready) => {
+                        let _ = bot.bot_user_id.set(ready.user.id);
+                        tracing::info!(bot = %bot.id, shard = %shard.id(), "shard ready");
+                        flush_session(&bot, &shard, &mut stored).await;
+                        runtime.set_status(bot.environment_id, "online", None).await;
+                    }
+                    Event::Resumed => {
+                        tracing::info!(bot = %bot.id, shard = %shard.id(), "shard session resumed");
+                        flush_session(&bot, &shard, &mut stored).await;
+                        runtime.set_status(bot.environment_id, "online", None).await;
+                    }
+                    Event::GatewayClose(frame) => last_close = frame.map(|frame| frame.code),
+                    Event::GuildCreate(_) | Event::GuildDelete(_) => {}
+                    event => {
+                        let program = program.borrow().clone();
+                        let permits = Arc::clone(&runtime.inner.events);
+                        let bot = bot.clone();
+                        tokio::spawn(async move {
+                            let _permit = permits.acquire(bot.id).await;
+                            dispatch::handle(bot, program, event, voice_change).await;
+                        });
                     }
                 }
-                Event::Ready(ready) => {
-                    let _ = bot.bot_user_id.set(ready.user.id);
-                    tracing::info!(bot = %bot.id, shard = %shard.id(), "shard ready");
-                    flush_session(&bot, &shard, &mut stored).await;
-                    runtime.set_status(bot.environment_id, "online", None).await;
-                }
-                Event::Resumed => {
-                    tracing::info!(bot = %bot.id, shard = %shard.id(), "shard session resumed");
-                    flush_session(&bot, &shard, &mut stored).await;
-                    runtime.set_status(bot.environment_id, "online", None).await;
-                }
-                Event::GatewayClose(frame) => last_close = frame.map(|frame| frame.code),
-                event => {
-                    let program = program.borrow().clone();
-                    let permits = Arc::clone(&runtime.inner.events);
-                    let bot = bot.clone();
-                    tokio::spawn(async move {
-                        let _permit = permits.acquire(bot.id).await;
-                        dispatch::handle(bot, program, event).await;
-                    });
-                }
-            },
+            }
             Some(Err(error)) => tracing::warn!(bot = %bot.id, %error, "gateway error"),
         }
     }
@@ -2977,6 +3003,14 @@ mod tests {
             Some("https://disblock.org/disblock-icon.png")
         );
         assert_eq!(watermark_icon("http://localhost:5173"), None);
+    }
+
+    #[test]
+    fn only_a_session_that_follows_voice_reads_whole_servers() {
+        let session = |voice| sessions::ShardSession::new(Uuid::nil(), 0, None, voice);
+        let servers = EventTypeFlags::GUILD_CREATE | EventTypeFlags::GUILD_DELETE;
+        assert!(events_of(&session(true)).contains(servers | EVENTS));
+        assert!(!events_of(&session(false)).intersects(servers));
     }
 
     #[test]
