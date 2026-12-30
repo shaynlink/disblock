@@ -972,7 +972,7 @@ export function createDevMockHandler(
         return analyticsAnswer(path.slice(analyticsPath.length), executions, {
           status: bot.status,
           token_rejected: bot.token_rejected,
-          historyDays: PLAN_LIMITS[plan].history_days,
+          historyDays: gridLimits(plan).history_days,
         }) as T;
       }
       if (method === "GET" && path.startsWith(`/bots/${bot.id}/stats`)) {
