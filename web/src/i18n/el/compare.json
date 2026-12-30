@@ -1,6 +1,6 @@
 {
   "seo.title": "Disblock vs BotGhost – σύγκριση δημιουργών bot για Discord",
-  "seo.description": "Το Disblock και το BotGhost δίπλα δίπλα: όρια του δωρεάν προγράμματος, αν τα δωρεάν bot σβήνουν, τιμή ανά bot, προγράμματα για κάθε bot και ιστορικό εκδόσεων, με πηγές.",
+  "seo.description": "Disblock και BotGhost δίπλα δίπλα: όρια δωρεάν προγράμματος, αν τα δωρεάν bot σβήνουν, τιμή ανά bot, προγράμματα για κάθε bot και ιστορικό εκδόσεων, με πηγές.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Σύγκριση",
   "hero.title": "Disblock vs BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Παραμένει online: απαντά μέσω αλληλεπιδράσεων HTTP και δεν κρατά σύνδεση",
   "rows.4.botghost": "Σβήνει μετά από 7 ημέρες χωρίς δραστηριότητα",
   "rows.5.topic": "Σήμανση επωνυμίας στο δωρεάν πρόγραμμα",
-  "rows.5.disblock": "Το “Made with Disblock” κάτω από το τελευταίο embed ενός μηνύματος",
+  "rows.5.disblock": "«Made with Disblock» κάτω από το τελευταίο embed ενός μηνύματος, και «Made by Disblock» στο προφίλ του bot",
   "rows.5.botghost": "Το “Made with BotGhost.com” ως κατάσταση του bot",
   "rows.6.topic": "Πληρωμένο πρόγραμμα για ένα bot",
   "rows.6.disblock": "Pro: {month} τον μήνα ή {year} τον χρόνο",

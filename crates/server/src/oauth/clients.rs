@@ -16,6 +16,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::AppState;
+use disblock_program::French;
 use disblock_runtime::outbound;
 
 const METADATA_TIMEOUT: Duration = Duration::from_secs(5);
@@ -96,6 +97,18 @@ pub enum ClientError {
     Metadata(String),
     #[error("internal error")]
     Database(#[from] sqlx::Error),
+}
+
+impl French for ClientError {
+    fn french(&self) -> String {
+        match self {
+            Self::Unknown => "cette application n'est pas enregistrée sur Disblock, reconnectez-la depuis l'application".to_owned(),
+            Self::Metadata(reason) => {
+                format!("le document de métadonnées de l'application est inutilisable : {reason}")
+            }
+            Self::Database(_) => "erreur interne".to_owned(),
+        }
+    }
 }
 
 /// The client a request names, reading its metadata document when it has one.

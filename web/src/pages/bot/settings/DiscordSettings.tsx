@@ -18,6 +18,7 @@ import { Tag } from "../../../components/Tag.tsx";
 import { Button, Input, Notice, Panel, PanelBody, PanelHeader } from "../../../components/ui.tsx";
 import { appButtonClass } from "../../../lib/styles.ts";
 import { useI18n } from "../../../lib/useI18n.ts";
+import { useSay } from "../../../lib/useSay.ts";
 import type { BotIntents } from "../../../types.ts";
 import { useBot } from "../context.ts";
 
@@ -44,6 +45,7 @@ function IntentBadge({ enabled, needed }: { enabled: boolean; needed: boolean })
 
 function IntentsPanel() {
   const { copy } = useI18n();
+  const say = useSay();
   const { bot, detail } = useBot();
   const required = programRequiredIntents(detail.program);
   const [intents, setIntents] = useState<BotIntents | null>(null);
@@ -56,11 +58,15 @@ function IntentsPanel() {
     try {
       setIntents(await api.botIntents(bot.id));
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not check Discord intents.");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not check Discord intents.", "Impossible de vérifier les intents Discord."),
+      );
     } finally {
       setLoading(false);
     }
-  }, [bot.id]);
+  }, [bot.id, say]);
 
   // A replaced token can read what the rejected one could not.
   useEffect(() => {
@@ -134,6 +140,7 @@ function IntentsPanel() {
 
 function TokenPanel() {
   const { copy } = useI18n();
+  const say = useSay();
   const { bot, onBotUpdated } = useBot();
   const [token, setToken] = useState("");
   const [visible, setVisible] = useState(false);
@@ -155,7 +162,11 @@ function TokenPanel() {
       setVisible(false);
       setReplaced(true);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not replace the bot token.");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not replace the bot token.", "Impossible de remplacer le token du bot."),
+      );
     } finally {
       setSaving(false);
     }

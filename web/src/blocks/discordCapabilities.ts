@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n/locales.ts";
+import { sayIn } from "../lib/say.ts";
 import registry from "../../../discord-capabilities.json";
 
 export type CapabilityTransport = "gateway" | "interaction" | "rest" | "runtime";
@@ -39,16 +41,17 @@ export function getCapabilityForBlockType(blockType: string): DiscordCapability 
   return capabilityByBlockType.get(blockType);
 }
 
-export function capabilityTransportLabel(transport: CapabilityTransport): string {
+export function capabilityTransportLabel(transport: CapabilityTransport, locale: Locale): string {
+  const say = sayIn(locale);
   switch (transport) {
     case "gateway":
-      return "Gateway event";
+      return say("Gateway event", "Événement de la passerelle");
     case "interaction":
-      return "Interaction";
+      return say("Interaction", "Interaction");
     case "rest":
-      return "REST action";
+      return say("REST action", "Action REST");
     case "runtime":
-      return "Runtime event";
+      return say("Runtime event", "Événement interne");
   }
 }
 

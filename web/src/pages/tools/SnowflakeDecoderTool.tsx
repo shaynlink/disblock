@@ -8,7 +8,7 @@ import {
   TOOL_PANEL,
   ToolLayout,
 } from "../../components/ToolLayout.tsx";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { loadToolsCopy } from "../../data/toolsData.ts";
 import {
   dateToSnowflake,
@@ -94,7 +94,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
             <h2 id="decode-heading" className="font-display text-lg font-semibold text-ink">
               {ui.decodeHeading}
             </h2>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setInput(ui.sampleInput)}

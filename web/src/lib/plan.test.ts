@@ -5,6 +5,8 @@ import {
   creditCapReached,
   formatCount,
   formatEuros,
+  formatPercent,
+  formatUtcDay,
   gatewayGraceEnd,
   isFreePlan,
   parseCreditCap,
@@ -109,6 +111,18 @@ describe("allowsGateway", () => {
     expect(
       allowsGateway(status("free", { gateway_grace_until: "2026-12-01T00:00:00Z" }), NOW),
     ).toBe(false);
+  });
+});
+
+describe("formats", () => {
+  it("writes percentages the way each language does", () => {
+    expect(formatPercent(33.5, "en")).toBe("33.5%");
+    expect(formatPercent(33.5, "fr").replace(/\s/g, " ")).toBe("33,5 %");
+  });
+
+  it("puts the day before the month, in words", () => {
+    expect(formatUtcDay("2026-12-04", "en")).toBe("4 Dec");
+    expect(formatUtcDay("2026-12-04", "fr")).toBe("4 déc.");
   });
 });
 

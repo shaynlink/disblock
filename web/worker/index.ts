@@ -25,6 +25,7 @@ import {
   isFileOnlyPath,
   isProxiedPath,
   keepsOpener,
+  localePrefix,
 } from "./paths.ts";
 import { SEARCH_PATH, answerSearch } from "./search.ts";
 
@@ -157,7 +158,7 @@ async function notFoundPage(request: Request, url: URL, assets: Fetcher): Promis
   if (request.method !== "GET" && request.method !== "HEAD") {
     return notFoundResponse();
   }
-  const file = /^\/fr(?:\/|$)/.test(url.pathname) ? "/fr/404" : "/404";
+  const file = `${localePrefix(url.pathname)}/404`;
   const page = await assets.fetch(new URL(file, url));
   if (!page.ok) {
     return notFoundResponse();

@@ -2,9 +2,9 @@ import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks } from "./blocks.ts";
 import { generateProgram } from "./generate.ts";
-import { BLOCK_SNIPPETS, insertSnippet } from "./snippets.ts";
+import { blockSnippets, insertSnippet } from "./snippets.ts";
 import { insertTemplate } from "./templateInsert.ts";
-import { BOT_TEMPLATES } from "./templates.ts";
+import { botTemplates } from "./templates.ts";
 
 beforeAll(() => {
   registerBlocks();
@@ -52,14 +52,14 @@ function createdChannelsHidden(workspace: Blockly.Workspace): boolean[] {
 }
 
 const CASES = [
-  ...BOT_TEMPLATES.map((template) => ({
+  ...botTemplates("en").map((template) => ({
     name: `template ${template.id}`,
     texts: [template.name, template.summary, ...template.highlights],
     insert: (workspace: Blockly.Workspace) => {
       insertTemplate(workspace, template, {}, "replace");
     },
   })),
-  ...BLOCK_SNIPPETS.map((snippet) => ({
+  ...blockSnippets("en").map((snippet) => ({
     name: `snippet ${snippet.id}`,
     texts: [snippet.title, snippet.description],
     insert: (workspace: Blockly.Workspace) => {

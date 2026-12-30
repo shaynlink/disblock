@@ -1,6 +1,7 @@
 //! What waits for a click on a button of Disblock's own, for 15 minutes. It is in the
 //! database, so that a click still finds it after a restart, or on another machine.
 
+use disblock_program::Bilingual;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use sqlx::PgPool;
@@ -37,11 +38,18 @@ pub(crate) async fn store(
     user_id: Id<UserMarker>,
     kind: Kind,
     state: &(impl Serialize + Sync),
-) -> Result<(), String> {
-    let state = serde_json::value::to_raw_value(state)
-        .map_err(|error| format!("could not keep what the buttons need: {error}"))?;
+) -> Result<(), Bilingual> {
+    let state = serde_json::value::to_raw_value(state).map_err(|error| {
+        Bilingual::new(
+            format!("could not keep what the buttons need: {error}"),
+            format!("impossible de garder ce dont les boutons ont besoin : {error}"),
+        )
+    })?;
     if state.get().len() > MAX_STATE_BYTES {
-        return Err("this run holds too much data to wait for a click".to_owned());
+        return Err(Bilingual::new(
+            "this run holds too much data to wait for a click",
+            "cette exécution garde trop de données pour attendre un clic",
+        ));
     }
     sqlx::query!(
         "INSERT INTO pending_interactions (id, environment_id, user_id, kind, state)
@@ -57,7 +65,10 @@ pub(crate) async fn store(
     .map(drop)
     .map_err(|error| {
         tracing::error!(environment = %environment_id, %error, "failed to store a pending interaction");
-        "could not keep what the buttons need".to_owned()
+        Bilingual::new(
+            "could not keep what the buttons need",
+            "impossible de garder ce dont les boutons ont besoin",
+        )
     })
 }
 

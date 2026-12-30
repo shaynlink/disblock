@@ -1,24 +1,19 @@
 import { latestRelease } from "../data/releasePosts.ts";
 import { ReleaseBell } from "./ReleaseBell.tsx";
+import { sayIn } from "../lib/say.ts";
 import { useId } from "react";
 import { ArrowRight, Globe } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
-import {
-  blogTagPageKind,
-  LOCALE_META,
-  type Locale,
-  type PublicPageKind,
-  SUPPORTED_LOCALES,
-  isLocale,
-  publicRoutePath,
-} from "../data/publicRoutes.ts";
+import { type PublicPageKind, blogTagPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { LOCALE_META, type Locale, SUPPORTED_LOCALES, isLocale } from "../i18n/locales.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
 import { STATUS_PAGE_URL } from "../data/supportLinks.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { CommunityLink } from "./CommunityLink.tsx";
 import { DiscordIcon } from "./DiscordIcon.tsx";
 import { Logo } from "./Logo.tsx";
+import { translated } from "../i18n/catalog.ts";
 
 /** Language picker of the public pages: switching keeps the reader on the same page. */
 export function LanguageSelect({
@@ -43,7 +38,7 @@ export function LanguageSelect({
   return (
     <div className={cn("relative flex items-center", className)}>
       <label htmlFor={selectId} className="visually-hidden">
-        {SITE_COPY[locale].landing.a11y.languageLabel}
+        {translated(SITE_COPY, "site", locale).landing.a11y.languageLabel}
       </label>
       <Globe
         className="pointer-events-none absolute left-2.5 size-3.5 text-ink-muted"
@@ -83,8 +78,8 @@ export function PublicSiteHeader({
   /** Which area the page belongs to, for the current-page marker; none for the comparison. */
   section?: PublicSection;
 }) {
-  const help = SITE_COPY[locale].help;
-  const landing = SITE_COPY[locale].landing;
+  const help = translated(SITE_COPY, "site", locale).help;
+  const landing = translated(SITE_COPY, "site", locale).landing;
   const links: Array<{ id: PublicSection; to: string; label: string }> = [
     { id: "pricing", to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },
     { id: "templates", to: publicRoutePath(locale, "templates"), label: landing.nav.templates },
@@ -179,8 +174,8 @@ export function PublicSiteHeader({
 
 /** Footer of the public pages other than the landing. */
 export function PublicSiteFooter({ locale, page }: { locale: Locale; page: PublicPageKind }) {
-  const help = SITE_COPY[locale].help;
-  const landing = SITE_COPY[locale].landing;
+  const help = translated(SITE_COPY, "site", locale).help;
+  const landing = translated(SITE_COPY, "site", locale).landing;
   const links = [
     { to: publicRoutePath(locale, "landing"), label: help.nav.backToHome },
     { to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },
@@ -192,7 +187,7 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
       ? [
           {
             to: publicRoutePath(locale, blogTagPageKind("changelog")),
-            label: locale === "fr" ? "Notes de version" : "Release notes",
+            label: sayIn(locale)("Release notes", "Notes de version"),
           },
         ]
       : []),
@@ -217,7 +212,7 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
           />
         </div>
         <nav aria-label={landing.a11y.footerNav}>
-          <ul className="grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm sm:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm wrap-anywhere sm:grid-cols-3">
             {links.map((link) => (
               <li key={link.to}>
                 <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">

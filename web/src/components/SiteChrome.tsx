@@ -1,16 +1,11 @@
 import { latestRelease } from "../data/releasePosts.ts";
 import { ReleaseBell } from "./ReleaseBell.tsx";
+import { sayIn } from "../lib/say.ts";
 import { useId } from "react";
 import { ArrowRight, Menu } from "lucide-react";
 import { Link } from "react-router";
-import {
-  blogTagPageKind,
-  LOCALE_META,
-  type Locale,
-  type PublicPageKind,
-  SUPPORTED_LOCALES,
-  publicRoutePath,
-} from "../data/publicRoutes.ts";
+import { type PublicPageKind, blogTagPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { LOCALE_META, type Locale, SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
 import { STATUS_PAGE_URL } from "../data/supportLinks.ts";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
@@ -19,6 +14,7 @@ import { CommunityLink } from "./CommunityLink.tsx";
 import { DiscordIcon } from "./DiscordIcon.tsx";
 import { Logo } from "./Logo.tsx";
 import { LanguageSelect } from "./PublicChrome.tsx";
+import { translated } from "../i18n/catalog.ts";
 
 /** The area a marketing page belongs to, for the header's current-page marker. */
 export type SiteSectionId = "pricing" | "templates" | "tools" | "blog";
@@ -39,8 +35,8 @@ export function SiteHeader({
   section?: SiteSectionId;
 }) {
   const menuId = useId();
-  const { a11y, nav } = SITE_COPY[locale].landing;
-  const help = SITE_COPY[locale].help.nav;
+  const { a11y, nav } = translated(SITE_COPY, "site", locale).landing;
+  const help = translated(SITE_COPY, "site", locale).help.nav;
   const links: Array<{ id: SiteSectionId | "docs" | "help"; to: string; label: string }> = [
     { id: "templates", to: publicRoutePath(locale, "templates"), label: nav.templates },
     { id: "pricing", to: publicRoutePath(locale, "pricing"), label: nav.pricing },
@@ -75,7 +71,7 @@ export function SiteHeader({
         <Link to={publicRoutePath(locale, "landing")} className="shrink-0 rounded-md">
           <Logo />
         </Link>
-        <nav aria-label={a11y.primaryNav} className="ml-4 hidden xl:block">
+        <nav aria-label={a11y.primaryNav} className="ml-4 hidden xl:block xl:max-2xl:ml-1">
           <ul className="flex items-center gap-0.5">{renderLinks("inline-block")}</ul>
         </nav>
 
@@ -87,7 +83,11 @@ export function SiteHeader({
             label="icon"
             className={siteButtonClass("line", "sm", "w-9 px-0! max-md:hidden")}
           />
-          <LanguageSelect locale={locale} page={page} className="hidden w-[7.5rem] sm:flex" />
+          <LanguageSelect
+            locale={locale}
+            page={page}
+            className="hidden w-[7.5rem] sm:flex xl:max-2xl:w-28"
+          />
           {signedIn ? (
             <Link to="/" className={siteButtonClass("ink", "sm")}>
               <span className="sr-only sm:not-sr-only">{nav.openDashboard}</span>
@@ -121,23 +121,9 @@ export function SiteHeader({
           source="site_menu"
           className={cn(NAV_LINK, "mt-1 flex items-center gap-2 py-3 text-base text-ink-muted")}
         />
-        <ul className="mt-3 flex gap-2 border-t border-line pt-3 sm:hidden">
-          {SUPPORTED_LOCALES.map((code) => (
-            <li key={code}>
-              <Link
-                to={publicRoutePath(code, page)}
-                aria-current={code === locale ? "true" : undefined}
-                className={cn(
-                  NAV_LINK,
-                  "inline-block",
-                  code === locale ? "bg-surface-3 text-ink" : "text-ink-muted",
-                )}
-              >
-                {LOCALE_META[code].label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3 border-t border-line pt-3 sm:hidden">
+          <LanguageSelect locale={locale} page={page} />
+        </div>
       </nav>
     </header>
   );
@@ -151,8 +137,8 @@ interface FooterLink {
 
 /** Footer of the marketing pages: every public area, by what the reader came for. */
 export function SiteFooter({ locale, page }: { locale: Locale; page: PublicPageKind }) {
-  const { a11y, nav, footer } = SITE_COPY[locale].landing;
-  const help = SITE_COPY[locale].help.nav;
+  const { a11y, nav, footer } = translated(SITE_COPY, "site", locale).landing;
+  const help = translated(SITE_COPY, "site", locale).help.nav;
   const groups: Array<{ title: string; links: FooterLink[] }> = [
     {
       title: footer.product,
@@ -174,7 +160,7 @@ export function SiteFooter({ locale, page }: { locale: Locale; page: PublicPageK
           ? [
               {
                 to: publicRoutePath(locale, blogTagPageKind("changelog")),
-                label: locale === "fr" ? "Notes de version" : "Release notes",
+                label: sayIn(locale)("Release notes", "Notes de version"),
               },
             ]
           : []),
@@ -232,7 +218,7 @@ export function SiteFooter({ locale, page }: { locale: Locale; page: PublicPageK
           <p>
             © {footer.copyright}. {footer.independence}
           </p>
-          <ul className="flex gap-4">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {SUPPORTED_LOCALES.map((code) => (
               <li key={code}>
                 <Link

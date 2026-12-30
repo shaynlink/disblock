@@ -5,14 +5,38 @@ import { type AccountBilling, api } from "../api.ts";
 import { TopBar } from "../components/AppChrome.tsx";
 import { Button, Notice, PageHeader, Panel, PanelBody, PanelHeader } from "../components/ui.tsx";
 import { Tag } from "../components/Tag.tsx";
-import { formatCount, formatEuros } from "../lib/plan.ts";
+import { formatCount, formatEuros, formatLocale } from "../lib/plan.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import type { Say } from "../lib/say.ts";
+import { useSay } from "../lib/useSay.ts";
 import { trackEvent } from "../lib/analytics.ts";
 
 /** The account's credits wallet, its history, and every bot's runs this month. */
+/** What the server noted of a credit, which it writes in English. */
+function creditNote(note: string, say: Say): string {
+  const campaign = /^Campaign signup bonus \((.+)\)$/.exec(note);
+  if (campaign) {
+    return say(
+      "signup bonus of campaign {campaign}",
+      "bonus d'inscription de la campagne {campaign}",
+      {
+        campaign: campaign[1]!,
+      },
+    );
+  }
+  const promo = /^Promo code (.+)$/.exec(note);
+  if (promo) {
+    return say("code {code}", "code {code}", { code: promo[1]! });
+  }
+  return note === "Referral bonus (first payment of referred user)"
+    ? say("first payment of the referred user", "premier paiement du filleul")
+    : note;
+}
+
 export function AccountBillingPage() {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const text = copy.accountBilling;
   const [searchParams] = useSearchParams();
   const returned = searchParams.get("credits");
@@ -27,13 +51,17 @@ export function AccountBillingPage() {
       .then((loaded) => active && setAccount(loaded))
       .catch((failure: unknown) => {
         if (active) {
-          setError(failure instanceof Error ? failure.message : "Could not load credits");
+          setError(
+            failure instanceof Error
+              ? failure.message
+              : say("Could not load credits", "Impossible de charger les crédits"),
+          );
         }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [say]);
 
   const buy = async (cents: number) => {
     setBuying(cents);
@@ -43,14 +71,18 @@ export function AccountBillingPage() {
       const { url } = await api.buyCredits(cents);
       window.location.assign(url);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not open checkout");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not open checkout", "Impossible d'ouvrir le paiement"),
+      );
       setBuying(null);
     }
   };
 
   const euros = (cents: number) => formatEuros(cents, locale);
   const count = (value: number) => formatCount(value, locale);
-  const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : undefined, {
+  const dateFormat = new Intl.DateTimeFormat(formatLocale(locale), {
     dateStyle: "medium",
   });
 
@@ -163,9 +195,9 @@ export function AccountBillingPage() {
                             : entry.reason === "referral_reward"
                               ? text.ledgerReferralReward
                               : entry.reason === "promo"
-                                ? `${text.ledgerPromo}${entry.note ? ` (${entry.note})` : ""}`
+                                ? `${text.ledgerPromo}${entry.note ? ` (${creditNote(entry.note, say)})` : ""}`
                                 : entry.reason === "admin_adjustment"
-                                  ? `${text.ledgerAdminAdjustment}${entry.note ? ` (${entry.note})` : ""}`
+                                  ? `${text.ledgerAdminAdjustment}${entry.note ? ` (${creditNote(entry.note, say)})` : ""}`
                                   : text.ledgerExecutions(
                                       count(entry.executions ?? 0),
                                       entry.bot_name ?? text.deletedBot,

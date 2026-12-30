@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock срещу BotGhost — сравнение на конструкторите за Discord ботове",
-  "seo.description": "Disblock и BotGhost един до друг: лимити на безплатния план, дали безплатните ботове се изключват, цена на бот, планове за всеки бот и история на версиите, с източници.",
+  "seo.title": "Disblock срещу BotGhost — сравнение на Discord конструктори",
+  "seo.description": "Disblock и BotGhost един до друг: лимити на безплатния план, изключват ли се безплатните ботове, цена на бот, планове и история на версиите, с източници.",
   "breadcrumb": "Disblock срещу BotGhost",
   "hero.eyebrow": "Сравнение",
   "hero.title": "Disblock срещу BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Остава онлайн: отговаря чрез HTTP взаимодействия и не поддържа връзка",
   "rows.4.botghost": "Изключва се след 7 дни без активност",
   "rows.5.topic": "Брандиране в безплатния план",
-  "rows.5.disblock": "„Made with Disblock“ под последния embed на съобщение",
+  "rows.5.disblock": "„Made with Disblock“ под последния embed на съобщение и „Made by Disblock“ в биографията на бота",
   "rows.5.botghost": "„Made with BotGhost.com“ като статус на бота",
   "rows.6.topic": "Платен план за един бот",
   "rows.6.disblock": "Pro: {month} на месец или {year} на година",

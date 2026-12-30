@@ -3,7 +3,8 @@ import { ArrowRight, Check } from "lucide-react";
 import { Link } from "react-router";
 import type { FaqItem } from "../data/landingData.ts";
 import type { LandingPlan } from "../data/plansCopy.ts";
-import type { Locale, PublicPageKind } from "../data/publicRoutes.ts";
+import type { PublicPageKind } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
@@ -12,6 +13,7 @@ import { DiscordIcon } from "./DiscordIcon.tsx";
 import { DocInline } from "./DocContent.tsx";
 import { SiteFooter, SiteHeader, type SiteSectionId } from "./SiteChrome.tsx";
 import { Tag } from "./Tag.tsx";
+import { translated } from "../i18n/catalog.ts";
 
 /** The width every marketing section lays its content out in. */
 export const SITE_CONTAINER = "mx-auto w-full max-w-[76rem] px-5 sm:px-10";
@@ -131,7 +133,10 @@ export function Breadcrumbs({
   items: Array<{ label: string; to?: string }>;
 }) {
   return (
-    <nav aria-label={SITE_COPY[locale].landing.nav.breadcrumb} className="text-sm text-ink-muted">
+    <nav
+      aria-label={translated(SITE_COPY, "site", locale).landing.nav.breadcrumb}
+      className="text-sm text-ink-muted"
+    >
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, index) => (
           <li key={item.label} className="flex items-center gap-1.5">

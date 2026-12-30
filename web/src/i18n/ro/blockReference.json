@@ -1,9 +1,9 @@
 {
   "title": "Referința blocurilor",
-  "seo.indexTitle": "Referința blocurilor – toate blocurile Disblock, pe categorii",
-  "seo.indexDescription": "Toate blocurile editorului Disblock: declanșatori, opțiuni, logică, valori, variabile, mesaje, embed-uri, componente, acțiuni de server, moderare și flux, cu planul și intents-urile Discord de care are nevoie fiecare.",
-  "seo.categoryTitle(category)": "Blocuri {category} – referința blocurilor Disblock",
-  "seo.categoryDescription(category,count)": "Cele {count} blocuri de {category} din editorul Disblock: ce face fiecare, planul de care are nevoie și intents-urile și permisiunile Discord.",
+  "seo.indexTitle": "Referința blocurilor – toate blocurile Disblock",
+  "seo.indexDescription": "Toate blocurile editorului Disblock: declanșatori, logică, variabile, mesaje, embeds, moderare și flux, cu planul și intențiile Discord necesare fiecăruia.",
+  "seo.categoryTitle(category)": "Blocuri {category} – Disblock",
+  "seo.categoryDescription(category,count)": "Cele {count} blocuri de {category} din editorul Disblock: ce face fiecare, planul necesar și intents-urile și permisiunile Discord.",
   "hero.eyebrow": "Documentație",
   "hero.title": "Referința blocurilor",
   "hero.subtitle": "Toate blocurile editorului, pe categorii din paletă: ce face fiecare, dacă îl pot folosi boții Free și ce are nevoie Discord ca să funcționeze.",

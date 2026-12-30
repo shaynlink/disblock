@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { templateInfo, templateSlug } from "../blocks/templateCatalog.ts";
-import { docPageKind, type Locale, publicRoutePath, toolPageKind } from "../data/publicRoutes.ts";
+import { docPageKind, publicRoutePath, toolPageKind } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import type { ToolsCopy } from "../data/toolsData.ts";
 import { TOOL_RELATED, type ToolSlug } from "../data/toolsMeta.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
@@ -196,7 +197,7 @@ export function ToolLayout({
             icon={<LayoutTemplate className="size-5" aria-hidden="true" />}
             links={related.templates.map((id) => ({
               to: publicRoutePath(locale, `templates/${templateSlug(id)}`),
-              label: templateInfo(id).name,
+              label: templateInfo(id, locale).name,
             }))}
           />
         </div>

@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_deployments\n            (environment_id, version_id, deployed_by, outcome, detail, detail_fr, discord_payload)\n         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a2bedb17b7c410321711c05f25ca0e7e4a7eb318f9f3545167ca462e264dafc3"
+}

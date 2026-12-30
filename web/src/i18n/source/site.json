@@ -1,0 +1,190 @@
+{
+  "landing.a11y.skipToContent": {
+    "en": "Skip to main content",
+    "fr": "Aller au contenu principal"
+  },
+  "landing.a11y.primaryNav": {
+    "en": "Primary",
+    "fr": "Navigation principale"
+  },
+  "landing.a11y.menuButton": {
+    "en": "Menu",
+    "fr": "Menu"
+  },
+  "landing.a11y.languageLabel": {
+    "en": "Language",
+    "fr": "Langue"
+  },
+  "landing.a11y.footerNav": {
+    "en": "Footer",
+    "fr": "Pied de page"
+  },
+  "landing.nav.blocks": {
+    "en": "Blocks",
+    "fr": "Blocs"
+  },
+  "landing.nav.pricing": {
+    "en": "Pricing",
+    "fr": "Tarifs"
+  },
+  "landing.nav.templates": {
+    "en": "Templates",
+    "fr": "Modèles"
+  },
+  "landing.nav.compare": {
+    "en": "Disblock vs BotGhost",
+    "fr": "Disblock vs BotGhost"
+  },
+  "landing.nav.tools": {
+    "en": "Free tools",
+    "fr": "Outils gratuits"
+  },
+  "landing.nav.blog": {
+    "en": "Blog",
+    "fr": "Blog"
+  },
+  "landing.nav.breadcrumb": {
+    "en": "Breadcrumb",
+    "fr": "Fil d'Ariane"
+  },
+  "landing.nav.privacy": {
+    "en": "Privacy",
+    "fr": "Confidentialité"
+  },
+  "landing.nav.terms": {
+    "en": "Terms",
+    "fr": "Conditions"
+  },
+  "landing.nav.legal": {
+    "en": "Legal notice",
+    "fr": "Mentions légales"
+  },
+  "landing.nav.signIn": {
+    "en": "Sign in with Discord",
+    "fr": "Connexion avec Discord"
+  },
+  "landing.nav.openDashboard": {
+    "en": "Open dashboard",
+    "fr": "Ouvrir le tableau de bord"
+  },
+  "landing.footer.tagline": {
+    "en": "Visual Discord bot builder & 24/7 managed hosting.",
+    "fr": "Éditeur visuel de bots Discord et hébergement géré 24/7."
+  },
+  "landing.footer.copyright": {
+    "en": "Disblock",
+    "fr": "Disblock"
+  },
+  "landing.footer.product": {
+    "en": "Product",
+    "fr": "Produit"
+  },
+  "landing.footer.resources": {
+    "en": "Resources",
+    "fr": "Ressources"
+  },
+  "landing.footer.legal": {
+    "en": "Legal",
+    "fr": "Légal"
+  },
+  "landing.footer.independence": {
+    "en": "Not affiliated with Discord Inc.",
+    "fr": "Sans affiliation avec Discord Inc."
+  },
+  "help.nav.helpCenter": {
+    "en": "Help center",
+    "fr": "Centre d'aide"
+  },
+  "help.nav.docs": {
+    "en": "Documentation",
+    "fr": "Documentation"
+  },
+  "help.nav.backToHome": {
+    "en": "Back to home",
+    "fr": "Retour à l'accueil"
+  },
+  "help.nav.signIn": {
+    "en": "Sign in with Discord",
+    "fr": "Connexion avec Discord"
+  },
+  "help.nav.openDashboard": {
+    "en": "Open dashboard",
+    "fr": "Ouvrir le tableau de bord"
+  },
+  "help.nav.community": {
+    "en": "Community Discord",
+    "fr": "Discord communautaire"
+  },
+  "help.nav.status": {
+    "en": "Status",
+    "fr": "Statut"
+  },
+  "help.community.title": {
+    "en": "Join us on Discord",
+    "fr": "Rejoignez-nous sur Discord"
+  },
+  "help.community.text": {
+    "en": "Ask a question, show the bot you built and hear about what's new first.",
+    "fr": "Posez une question, montrez votre bot et découvrez les nouveautés en premier."
+  },
+  "help.community.join": {
+    "en": "Join the server",
+    "fr": "Rejoindre le serveur"
+  },
+  "help.article.breadcrumb": {
+    "en": "Breadcrumb",
+    "fr": "Fil d'Ariane"
+  },
+  "help.article.onThisPage": {
+    "en": "On this page",
+    "fr": "Sur cette page"
+  },
+  "help.article.browseDocs": {
+    "en": "Browse the documentation",
+    "fr": "Parcourir la documentation"
+  },
+  "help.article.readingTime(minutes)": {
+    "en": "{minutes} min read",
+    "fr": "{minutes} min de lecture"
+  },
+  "help.article.previous": {
+    "en": "Previous",
+    "fr": "Précédent"
+  },
+  "help.article.next": {
+    "en": "Next",
+    "fr": "Suivant"
+  },
+  "help.article.stillStuck": {
+    "en": "Didn't find your answer?",
+    "fr": "Vous n'avez pas trouvé votre réponse ?"
+  },
+  "help.article.stillStuckText": {
+    "en": "Search every guide from the help center, or contact us.",
+    "fr": "Cherchez dans tous les guides depuis le centre d'aide, ou contactez-nous."
+  },
+  "help.article.stillStuckCta": {
+    "en": "Go to the help center",
+    "fr": "Aller au centre d'aide"
+  },
+  "help.article.calloutLabels.tip": {
+    "en": "Tip",
+    "fr": "Astuce"
+  },
+  "help.article.calloutLabels.note": {
+    "en": "Good to know",
+    "fr": "Bon à savoir"
+  },
+  "help.article.calloutLabels.warning": {
+    "en": "Careful",
+    "fr": "Attention"
+  },
+  "help.article.docsNav": {
+    "en": "Documentation",
+    "fr": "Documentation"
+  },
+  "help.article.exampleLabel": {
+    "en": "Example",
+    "fr": "Exemple"
+  }
+}

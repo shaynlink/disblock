@@ -3,11 +3,14 @@ import { Link } from "react-router";
 import { PublicHero, PublicLayout, SiteBlock } from "../components/PublicSite.tsx";
 import { LEGAL_COPY } from "../data/legalCopy.ts";
 import { LEGAL_ENTITY, LEGAL_HOSTS } from "../data/legalEntity.ts";
-import { type LegalPageKind, type Locale, publicRoutePath } from "../data/publicRoutes.ts";
+import { type LegalPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
 import { CONTACT_EMAIL } from "../data/supportLinks.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { cn } from "../lib/styles.ts";
+import { pairText, translated } from "../i18n/catalog.ts";
+import { sayIn } from "../lib/say.ts";
 
 export interface LegalPageProps {
   locale: Locale;
@@ -30,44 +33,36 @@ function EmailLink({ email }: { email: string }) {
 
 /** `/legal`, `/privacy` and `/terms`. */
 export function LegalPage({ locale, kind, signedIn = false }: LegalPageProps) {
-  const { nav } = SITE_COPY[locale].landing;
-  const legal = LEGAL_COPY[locale];
+  const { nav } = translated(SITE_COPY, "site", locale).landing;
+  const legal = translated(LEGAL_COPY, "legal", locale);
   const doc = legal[kind];
-  const entityLabels =
-    locale === "fr"
-      ? {
-          title: "Informations sur l'éditeur",
-          publisher: "Éditeur",
-          legalForm: "Forme juridique",
-          address: "Adresse du siège",
-          registration: "Immatriculation / TVA",
-          director: "Directeur de publication",
-          contact: "Contact",
-          hosts: "Hébergeurs techniques",
-        }
-      : {
-          title: "Publisher information",
-          publisher: "Publisher",
-          legalForm: "Legal form",
-          address: "Registered address",
-          registration: "Registration / VAT",
-          director: "Publication director",
-          contact: "Contact",
-          hosts: "Technical hosts",
-        };
+  const say = sayIn(locale);
+  const entityLabels = {
+    title: say("Publisher information", "Informations sur l'éditeur"),
+    publisher: say("Publisher", "Éditeur"),
+    legalForm: say("Legal form", "Forme juridique"),
+    address: say("Registered address", "Adresse du siège"),
+    registration: say("Registration / VAT", "Immatriculation / TVA"),
+    director: say("Publication director", "Directeur de publication"),
+    contact: say("Contact", "Contact"),
+    hosts: say("Technical hosts", "Hébergeurs techniques"),
+  };
   const entity: Array<{ term: string; value: ReactNode }> = [
-    { term: entityLabels.publisher, value: LEGAL_ENTITY.publisher },
-    { term: entityLabels.legalForm, value: LEGAL_ENTITY.legalForm },
-    { term: entityLabels.address, value: LEGAL_ENTITY.registeredAddress },
+    { term: entityLabels.publisher, value: pairText(LEGAL_ENTITY.publisher, locale) },
+    { term: entityLabels.legalForm, value: pairText(LEGAL_ENTITY.legalForm, locale) },
+    { term: entityLabels.address, value: pairText(LEGAL_ENTITY.registeredAddress, locale) },
     {
       term: entityLabels.registration,
-      value: `${LEGAL_ENTITY.registration} · ${LEGAL_ENTITY.vatNumber}`,
+      value: `${pairText(LEGAL_ENTITY.registration, locale)} · ${pairText(LEGAL_ENTITY.vatNumber, locale)}`,
     },
-    { term: entityLabels.director, value: LEGAL_ENTITY.publicationDirector },
+    { term: entityLabels.director, value: pairText(LEGAL_ENTITY.publicationDirector, locale) },
     ...(CONTACT_EMAIL
       ? [{ term: entityLabels.contact, value: <EmailLink email={CONTACT_EMAIL} /> }]
       : []),
-    { term: entityLabels.hosts, value: LEGAL_HOSTS.join("; ") },
+    {
+      term: entityLabels.hosts,
+      value: LEGAL_HOSTS.map((host) => pairText(host, locale)).join(locale === "fr" ? " ; " : "; "),
+    },
   ];
   const documents = [
     { kind: "legal" as const, label: nav.legal },
@@ -150,7 +145,7 @@ export function LegalPage({ locale, kind, signedIn = false }: LegalPageProps) {
           <section className={SECTION}>
             <h2 className={SECTION_HEADING}>{legal.privacyContact.heading}</h2>
             <p className="max-w-[68ch] text-base leading-relaxed text-ink-muted">
-              {legal.privacyContact.text} <EmailLink email={CONTACT_EMAIL} />.
+              {legal.privacyContact.text} <EmailLink email={CONTACT_EMAIL} />
             </p>
           </section>
         )}

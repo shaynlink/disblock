@@ -11,6 +11,7 @@ import { formatTriggerLabel } from "../blocks/programDiff.ts";
 import { type SimulationInput, simulateHandler } from "../blocks/simulate.ts";
 import type { EditorIssue } from "../blocks/validate.ts";
 import { planWatermark } from "../blocks/watermark.ts";
+import { blockLocale } from "../blocks/wording.ts";
 import type { CommandPermission, Program } from "../types.ts";
 import type { PageTool } from "./pageTools.ts";
 import { applyChanges, CHANGE_ACTIONS, readChanges } from "./programChanges.ts";
@@ -99,7 +100,7 @@ function issuesOf(host: EditorHost) {
 function handlersOf(program: Program) {
   return program.handlers.map((handler, index) => ({
     index,
-    trigger: formatTriggerLabel(handler.trigger),
+    trigger: formatTriggerLabel(handler.trigger, blockLocale()),
     actions: handler.actions.map((action) => action.type),
   }));
 }
@@ -339,7 +340,9 @@ export function editorTools(host: EditorHost): PageTool[] {
         }
         const written = change.written.map((index) => program.handlers[index]);
         const changed = [
-          ...[...written, ...change.removed].map(({ trigger }) => formatTriggerLabel(trigger)),
+          ...[...written, ...change.removed].map(({ trigger }) =>
+            formatTriggerLabel(trigger, blockLocale()),
+          ),
           ...change.subflows,
         ];
         host.apply(opened, changed);
@@ -423,7 +426,7 @@ export function editorTools(host: EditorHost): PageTool[] {
         const { program, map } = currentProgram(openWorkspace(host));
         const index = handlerAt(program, input.handler);
         host.show(map.handlers[index].triggerBlockId);
-        return { shown: formatTriggerLabel(program.handlers[index].trigger) };
+        return { shown: formatTriggerLabel(program.handlers[index].trigger, blockLocale()) };
       },
     },
   ];

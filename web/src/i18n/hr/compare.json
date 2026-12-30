@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock protiv BotGhosta: usporedba izrađivača Discord botova",
-  "seo.description": "Disblock i BotGhost jedan uz drugi: ograničenja besplatnog plana, gase li se besplatni botovi, cijena po botu, planovi za svaki bot i povijest verzija, s izvorima.",
+  "seo.title": "Disblock protiv BotGhosta: usporedba izrade Discord botova",
+  "seo.description": "Disblock i BotGhost jedan uz drugi: ograničenja besplatnog plana, gase li se besplatni botovi, cijena po botu, planovi i povijest verzija, s izvorima.",
   "breadcrumb": "Disblock protiv BotGhosta",
   "hero.eyebrow": "Usporedba",
   "hero.title": "Disblock protiv BotGhosta",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Ostaje online: odgovara putem HTTP interakcija i ne održava vezu",
   "rows.4.botghost": "Isključuje se nakon 7 dana bez aktivnosti",
   "rows.5.topic": "Oznake na besplatnom planu",
-  "rows.5.disblock": "„Made with Disblock” ispod posljednjeg embeda poruke",
+  "rows.5.disblock": "„Made with Disblock” ispod posljednjeg embeda poruke i „Made by Disblock” u opisu bota",
   "rows.5.botghost": "„Made with BotGhost.com” kao status bota",
   "rows.6.topic": "Plaćeni plan za jedan bot",
   "rows.6.disblock": "Pro: {month} mjesečno ili {year} godišnje",

@@ -2,9 +2,10 @@
 //! polls, attachments and modal fields.
 
 use disblock_program::{
-    ButtonStyle, ChannelFilter, EmojiRef, EntitySelectKind, MessagePayload, RenderedAccessory,
-    RenderedAttachment, RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedImage,
-    RenderedModalInput, RenderedPoll, TextInputStyle,
+    AttachmentContent, Bilingual, ButtonStyle, CANVAS_EXTENSION, CanvasCall, ChannelFilter,
+    EmojiRef, EntitySelectKind, French, MessagePayload, RenderedAccessory, RenderedAttachment,
+    RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedImage, RenderedModalInput,
+    RenderedPoll, TextInputStyle,
 };
 use time::OffsetDateTime;
 use twilight_model::channel::ChannelType;
@@ -26,6 +27,10 @@ use twilight_util::builder::embed::{
 };
 use twilight_util::builder::message::LabelBuilder;
 
+use crate::canvas::{self, ImageFormat};
+
+const ATTACHMENT_SCHEME: &str = "attachment://";
+
 pub(super) fn allowed_mentions() -> AllowedMentions {
     AllowedMentions {
         parse: vec![MentionType::Users],
@@ -33,8 +38,110 @@ pub(super) fn allowed_mentions() -> AllowedMentions {
     }
 }
 
-pub(super) fn build_attachments(payload: &MessagePayload) -> Vec<Attachment> {
-    let names = if payload.layout {
+/// The files of a message, ready to be sent. Keep them until it is: those
+/// drawn count in the memory every bot shares.
+#[derive(Default)]
+pub(super) struct MessageFiles {
+    pub attachments: Vec<Attachment>,
+    /// Canvases saved in another format than their name said, with the name
+    /// they got.
+    renamed: Vec<(String, String)>,
+    _memory: Option<canvas::Reservation>,
+}
+
+impl MessageFiles {
+    /// Draws the canvases among the files, with `client` loading their images.
+    pub async fn build(
+        client: &reqwest::Client,
+        payload: &MessagePayload,
+    ) -> Result<Self, Bilingual> {
+        let attachments = &payload.attachments;
+        let canvases: Vec<&CanvasCall> = attachments
+            .iter()
+            .filter_map(|item| match &item.content {
+                AttachmentContent::Canvas(call) => Some(call),
+                AttachmentContent::Text(_) => None,
+            })
+            .collect();
+        let mut memory = match canvases.as_slice() {
+            [] => None,
+            canvases => Some(
+                canvas::Reservation::new(canvases)
+                    .await
+                    .map_err(|error| error.bilingual())?,
+            ),
+        };
+        let mut files = Self {
+            attachments: Vec::with_capacity(attachments.len()),
+            ..Self::default()
+        };
+        let mut drawn_bytes = 0;
+        for ((id, item), mut filename) in (1..).zip(attachments).zip(file_names(payload)) {
+            let bytes = match &item.content {
+                AttachmentContent::Text(text) => text.as_bytes().to_vec(),
+                AttachmentContent::Canvas(call) => {
+                    let drawn = canvas::draw(client, call)
+                        .await
+                        .map_err(|error| error.bilingual())?;
+                    if drawn.format == ImageFormat::Jpeg {
+                        let renamed = jpeg_name(&filename);
+                        files.renamed.push((filename, renamed.clone()));
+                        filename = renamed;
+                    }
+                    drawn_bytes += drawn.bytes.len();
+                    drawn.bytes
+                }
+            };
+            files
+                .attachments
+                .push(Attachment::from_bytes(filename, bytes, id));
+        }
+        if let Some(memory) = &mut memory {
+            // Twilight copies the files in the body of its request.
+            memory.shrink_to(2 * drawn_bytes);
+        }
+        files._memory = memory;
+        Ok(files)
+    }
+
+    /// Makes the message show the canvases under the name they were given.
+    pub fn name_in(&self, message: &mut RichMessage<'_>) {
+        for image in message
+            .embeds
+            .iter_mut()
+            .filter_map(|embed| embed.image.as_mut())
+        {
+            self.rename(&mut image.url);
+        }
+        for component in &mut message.components {
+            if let Component::MediaGallery(gallery) = component {
+                for item in &mut gallery.items {
+                    self.rename(&mut item.media.url);
+                }
+            }
+        }
+    }
+
+    fn rename(&self, url: &mut String) {
+        let shown = url.strip_prefix(ATTACHMENT_SCHEME);
+        let renamed = self
+            .renamed
+            .iter()
+            .find(|(name, _)| shown == Some(name.as_str()));
+        if let Some((_, name)) = renamed {
+            *url = format!("{ATTACHMENT_SCHEME}{name}");
+        }
+    }
+}
+
+fn jpeg_name(filename: &str) -> String {
+    let stem = filename.strip_suffix(CANVAS_EXTENSION).unwrap_or(filename);
+    format!("{stem}.jpg")
+}
+
+/// The name each file is sent under.
+fn file_names(payload: &MessagePayload) -> Vec<String> {
+    if payload.layout {
         layout_file_names(&payload.attachments)
     } else {
         payload
@@ -42,20 +149,7 @@ pub(super) fn build_attachments(payload: &MessagePayload) -> Vec<Attachment> {
             .iter()
             .map(|item| item.filename.clone())
             .collect()
-    };
-    payload
-        .attachments
-        .iter()
-        .zip(names)
-        .enumerate()
-        .map(|(index, (item, name))| {
-            Attachment::from_bytes(
-                name,
-                item.content.as_bytes().to_vec(),
-                u64::try_from(index + 1).unwrap_or(1),
-            )
-        })
-        .collect()
+    }
 }
 
 /// A layout shows its files by name: each needs one of its own, in the
@@ -185,7 +279,7 @@ impl RichMessage<'_> {
     }
 }
 
-pub(super) fn build_rich(payload: &MessagePayload) -> Result<RichMessage<'_>, String> {
+pub(super) fn build_rich(payload: &MessagePayload) -> Result<RichMessage<'_>, Bilingual> {
     let embeds = payload
         .embeds
         .iter()
@@ -198,12 +292,24 @@ pub(super) fn build_rich(payload: &MessagePayload) -> Result<RichMessage<'_>, St
         components.extend(
             layout_file_names(&payload.attachments)
                 .into_iter()
-                .map(|name| {
-                    Component::File(FileDisplay {
-                        file: media(format!("attachment://{name}")),
-                        id: None,
-                        spoiler: None,
-                    })
+                .zip(&payload.attachments)
+                .map(|(name, item)| {
+                    let file = media(format!("{ATTACHMENT_SCHEME}{name}"));
+                    match item.content {
+                        AttachmentContent::Text(_) => Component::File(FileDisplay {
+                            file,
+                            id: None,
+                            spoiler: None,
+                        }),
+                        AttachmentContent::Canvas(_) => Component::MediaGallery(MediaGallery {
+                            id: None,
+                            items: vec![MediaGalleryItem {
+                                media: file,
+                                description: None,
+                                spoiler: None,
+                            }],
+                        }),
+                    }
                 }),
         );
     }
@@ -211,7 +317,10 @@ pub(super) fn build_rich(payload: &MessagePayload) -> Result<RichMessage<'_>, St
         components.extend(build_component(component)?);
     }
     if payload.layout && components.is_empty() {
-        return Err("a message ended up empty after replacing placeholders".to_owned());
+        return Err(Bilingual::new(
+            "a message ended up empty after replacing placeholders",
+            "un message est vide une fois ses variables remplacées",
+        ));
     }
     Ok(RichMessage {
         content: payload.content.as_deref().filter(|_| !payload.layout),
@@ -226,15 +335,16 @@ pub(super) fn build_rich(payload: &MessagePayload) -> Result<RichMessage<'_>, St
 pub(super) fn build_rich_for(
     payload: &MessagePayload,
     target_is_layout: bool,
-) -> Result<RichMessage<'_>, String> {
+) -> Result<RichMessage<'_>, Bilingual> {
     let mut rich = build_rich(payload)?;
     if target_is_layout && !rich.layout {
         if !rich.embeds.is_empty() {
-            return Err(
+            return Err(Bilingual::new(
                 "this message was sent with layout blocks: it can only be edited with text, \
-                 layout blocks, buttons and menus, not embeds"
-                    .to_owned(),
-            );
+                 layout blocks, buttons and menus, not embeds",
+                "ce message a été envoyé avec des blocs de mise en page : il ne peut être modifié \
+                 qu'avec du texte, des blocs de mise en page, des boutons et des menus, pas des embeds",
+            ));
         }
         if let Some(text) = rich.content.take().and_then(text_display) {
             rich.components.insert(0, text);
@@ -264,21 +374,26 @@ const fn media(url: String) -> UnfurledMediaItem {
 }
 
 /// The address of an image, or nothing when its variables left it empty.
-fn image_media(image: &RenderedImage) -> Result<Option<UnfurledMediaItem>, String> {
+fn image_media(image: &RenderedImage) -> Result<Option<UnfurledMediaItem>, Bilingual> {
     let url = image.url.trim();
     if url.is_empty() {
         return Ok(None);
     }
     if !url.starts_with("https://") && !url.starts_with("http://") {
-        return Err(format!(
-            "`{url}` is not the address of an image: it must start with http:// or https://"
+        return Err(Bilingual::new(
+            format!(
+                "`{url}` is not the address of an image: it must start with http:// or https://"
+            ),
+            format!(
+                "`{url}` n'est pas l'adresse d'une image : elle doit commencer par http:// ou https://"
+            ),
         ));
     }
     Ok(Some(media(url.to_owned())))
 }
 
 /// A component of a message, or nothing when variables left it empty.
-fn build_component(component: &RenderedComponentRow) -> Result<Option<Component>, String> {
+fn build_component(component: &RenderedComponentRow) -> Result<Option<Component>, Bilingual> {
     Ok(match component {
         RenderedComponentRow::Text(content) => text_display(content),
         RenderedComponentRow::Section { content, accessory } => {
@@ -373,7 +488,7 @@ fn build_component(component: &RenderedComponentRow) -> Result<Option<Component>
                             value: option.value.clone(),
                         })
                     })
-                    .collect::<Result<Vec<_>, String>>()?,
+                    .collect::<Result<Vec<_>, Bilingual>>()?,
             ),
             placeholder: placeholder.clone(),
             required: None,
@@ -435,7 +550,7 @@ const fn action_row(components: Vec<Component>) -> Component {
     })
 }
 
-fn build_button(button: &RenderedButton) -> Result<Button, String> {
+fn build_button(button: &RenderedButton) -> Result<Button, Bilingual> {
     Ok(match button {
         RenderedButton::Action {
             id,
@@ -476,7 +591,15 @@ fn build_button(button: &RenderedButton) -> Result<Button, String> {
     })
 }
 
-pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, String> {
+/// An image on the web, or a file of the message itself.
+fn image_source(url: &str) -> Result<ImageSource, Box<dyn std::error::Error>> {
+    match url.strip_prefix(ATTACHMENT_SCHEME) {
+        Some(filename) => Ok(ImageSource::attachment(filename)?),
+        None => Ok(ImageSource::url(url)?),
+    }
+}
+
+pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, Bilingual> {
     let mut builder = EmbedBuilder::new();
     if let Some(title) = &rendered.title {
         builder = builder.title(title);
@@ -496,33 +619,44 @@ pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, String> {
             author_builder = author_builder.url(url);
         }
         if let Some(icon_url) = &author.icon_url {
-            author_builder = author_builder.icon_url(
-                ImageSource::url(icon_url)
-                    .map_err(|error| format!("invalid author icon URL: {error}"))?,
-            );
+            author_builder =
+                author_builder.icon_url(ImageSource::url(icon_url).map_err(|error| {
+                    Bilingual::new(
+                        format!("invalid author icon URL: {error}"),
+                        format!("URL de l'icône de l'auteur non valide : {error}"),
+                    )
+                })?);
         }
         builder = builder.author(author_builder);
     }
     if let Some(footer) = &rendered.footer {
         let mut footer_builder = EmbedFooterBuilder::new(&footer.text);
         if let Some(icon_url) = &footer.icon_url {
-            footer_builder = footer_builder.icon_url(
-                ImageSource::url(icon_url)
-                    .map_err(|error| format!("invalid footer icon URL: {error}"))?,
-            );
+            footer_builder =
+                footer_builder.icon_url(ImageSource::url(icon_url).map_err(|error| {
+                    Bilingual::new(
+                        format!("invalid footer icon URL: {error}"),
+                        format!("URL de l'icône du pied de page non valide : {error}"),
+                    )
+                })?);
         }
         builder = builder.footer(footer_builder);
     }
     if let Some(thumbnail_url) = &rendered.thumbnail_url {
-        builder = builder.thumbnail(
-            ImageSource::url(thumbnail_url)
-                .map_err(|error| format!("invalid thumbnail URL: {error}"))?,
-        );
+        builder = builder.thumbnail(ImageSource::url(thumbnail_url).map_err(|error| {
+            Bilingual::new(
+                format!("invalid thumbnail URL: {error}"),
+                format!("URL de la petite image non valide : {error}"),
+            )
+        })?);
     }
     if let Some(image_url) = &rendered.image_url {
-        builder = builder.image(
-            ImageSource::url(image_url).map_err(|error| format!("invalid image URL: {error}"))?,
-        );
+        builder = builder.image(image_source(image_url).map_err(|error| {
+            Bilingual::new(
+                format!("invalid image URL: {error}"),
+                format!("URL de l'image non valide : {error}"),
+            )
+        })?);
     }
     for field in &rendered.fields {
         let mut field_builder = EmbedFieldBuilder::new(&field.name, &field.value);
@@ -538,17 +672,80 @@ pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, String> {
     }
     builder
         .validate()
-        .map_err(|error| format!("invalid embed: {error}"))
+        .map_err(|error| {
+            Bilingual::new(
+                format!("invalid embed: {error}"),
+                format!("embed non valide : {error}"),
+            )
+        })
         .map(EmbedBuilder::build)
 }
 
-pub(super) fn component_emoji(emoji: &EmojiRef) -> Result<EmojiReactionType, String> {
+pub(super) fn component_emoji(emoji: &EmojiRef) -> Result<EmojiReactionType, Bilingual> {
     Ok(match emoji {
         EmojiRef::Unicode(name) => EmojiReactionType::Unicode { name: name.clone() },
         EmojiRef::Custom { name, id, animated } => EmojiReactionType::Custom {
             animated: *animated,
-            id: Id::new_checked(*id).ok_or("invalid emoji ID")?,
+            id: Id::new_checked(*id)
+                .ok_or_else(|| Bilingual::new("invalid emoji ID", "ID d'emoji non valide"))?,
             name: Some(name.clone()),
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_message_follows_a_renamed_canvas() {
+        let files = MessageFiles {
+            renamed: vec![("rank.webp".to_owned(), jpeg_name("rank.webp"))],
+            ..MessageFiles::default()
+        };
+        let embed = |url: &str| {
+            let rendered = RenderedEmbed {
+                title: Some("Rank".to_owned()),
+                image_url: Some(url.to_owned()),
+                ..RenderedEmbed::default()
+            };
+            build_embed(&rendered).expect("a valid embed")
+        };
+        let embeds = vec![
+            embed("attachment://rank.webp"),
+            embed("attachment://other.webp"),
+            embed("https://example.com/rank.webp"),
+        ];
+        let gallery = |url: &str| {
+            Component::MediaGallery(MediaGallery {
+                id: None,
+                items: vec![MediaGalleryItem {
+                    media: media(url.to_owned()),
+                    description: None,
+                    spoiler: None,
+                }],
+            })
+        };
+        let mut message = RichMessage {
+            content: None,
+            embeds,
+            components: vec![gallery("attachment://rank.webp")],
+            layout: false,
+        };
+        files.name_in(&mut message);
+        assert_eq!(message.components, [gallery("attachment://rank.jpg")]);
+        let urls: Vec<_> = message
+            .embeds
+            .into_iter()
+            .map(|embed| embed.image.map(|image| image.url))
+            .collect();
+        assert_eq!(
+            urls,
+            [
+                Some("attachment://rank.jpg".to_owned()),
+                Some("attachment://other.webp".to_owned()),
+                Some("https://example.com/rank.webp".to_owned()),
+            ]
+        );
+    }
 }

@@ -674,9 +674,13 @@ textarea.play-input {
   grid-template-columns: var(--lb-arm) auto;
 }
 
-/* Over the head and the foot by a pixel, for the same hairline. */
+/*
+ * Over the head and the foot by a pixel, for the same hairline, and under the children by the
+ * radius of their corners, which would otherwise let the background through.
+ */
 .lb-arm {
   margin-block: -1px;
+  margin-inline-end: -6px;
 }
 
 .lb-inner {
@@ -717,13 +721,15 @@ textarea.play-input {
   vertical-align: 1px;
   margin-inline: 1px;
   color: #fff;
+  max-inline-size: 100%;
   font-size: 0.82em;
   font-weight: 600;
   line-height: 1.45;
-  white-space: nowrap;
 }
 
 .lb-chip-body {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
   padding: 1px 7px 2px;
   border-radius: 4px;
   background: var(--lb-colour);

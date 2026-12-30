@@ -1,13 +1,10 @@
 import {
-  DEFAULT_LOCALE,
-  LOCALE_META,
-  SUPPORTED_LOCALES,
-  type Locale,
   type PublicPageKind,
   blogTagOf,
   localeUrl,
   publicRoutePath,
 } from "../data/publicRoutes.ts";
+import { DEFAULT_LOCALE, LOCALE_META, SUPPORTED_LOCALES, type Locale } from "../i18n/locales.ts";
 import { isBlogTagIndexable } from "../data/blogMeta.ts";
 
 const DEFAULT_ORIGIN = "https://disblock.org";
@@ -20,6 +17,28 @@ function setMeta(selector: string, content: string): void {
   const meta = document.querySelector<HTMLMetaElement>(selector);
   if (meta) {
     meta.content = content;
+  }
+}
+
+/** The `og:locale:alternate` tags: one for each language but the page's, after its `og:locale`. */
+function setLocaleAlternates(locale: Locale): void {
+  const current = document.querySelector<HTMLMetaElement>('meta[property="og:locale"]');
+  if (!current) {
+    return;
+  }
+  for (const meta of document.querySelectorAll('meta[property="og:locale:alternate"]')) {
+    meta.remove();
+  }
+  let previous: Element = current;
+  for (const other of SUPPORTED_LOCALES) {
+    if (other === locale) {
+      continue;
+    }
+    const meta = document.createElement("meta");
+    meta.setAttribute("property", "og:locale:alternate");
+    meta.content = LOCALE_META[other].ogLocale;
+    previous.after(meta);
+    previous = meta;
   }
 }
 
@@ -98,7 +117,6 @@ export function syncDocumentSeo(locale: Locale, page: PublicPageKind, seo: PageS
     defaultAlternate.href = localeUrl(origin, DEFAULT_LOCALE, page);
   }
 
-  const otherLocale = SUPPORTED_LOCALES.find((candidate) => candidate !== locale);
   setMeta('meta[name="robots"]', robotsFor(page));
   setMeta('meta[property="og:title"]', seo.title);
   setMeta('meta[property="og:description"]', seo.description);
@@ -106,9 +124,7 @@ export function syncDocumentSeo(locale: Locale, page: PublicPageKind, seo: PageS
   setMeta('meta[property="og:image"]', ogImageUrl(origin, locale, page));
   setMeta('meta[property="og:image:alt"]', seo.title);
   setMeta('meta[property="og:locale"]', LOCALE_META[locale].ogLocale);
-  if (otherLocale) {
-    setMeta('meta[property="og:locale:alternate"]', LOCALE_META[otherLocale].ogLocale);
-  }
+  setLocaleAlternates(locale);
   setMeta('meta[name="twitter:title"]', seo.title);
   setMeta('meta[name="twitter:description"]', seo.description);
   setMeta('meta[name="twitter:image"]', ogImageUrl(origin, locale, page));

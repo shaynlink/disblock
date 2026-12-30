@@ -196,7 +196,7 @@ mod tests {
             }
             let file = crate::run::RenderedAttachment {
                 filename: "a.txt".to_owned(),
-                content: "a".to_owned(),
+                content: crate::run::AttachmentContent::Text("a".to_owned()),
             };
             let sent = MessagePayload {
                 content: case.get("content").map(text),

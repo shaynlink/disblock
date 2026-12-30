@@ -37,10 +37,14 @@ function daysOf(repeat: CalendarRepeat): string {
   }
 }
 
+/** The time of a calendar on a 24-hour clock, `09:05`. */
+export function clock({ hour, minute }: Pick<CalendarTrigger, "hour" | "minute">): string {
+  return [hour, minute].map((part) => String(part).padStart(2, "0")).join(":");
+}
+
 /** The trigger's name, as the server writes it in the activity log. */
-export function calendarLabel({ hour, minute, timezone, repeat }: CalendarTrigger): string {
-  const time = [hour, minute].map((part) => String(part).padStart(2, "0")).join(":");
-  return `${daysOf(repeat)} at ${time} (${timezone.trim()})`;
+export function calendarLabel(trigger: CalendarTrigger): string {
+  return `${daysOf(trigger.repeat)} at ${clock(trigger)} (${trigger.timezone.trim()})`;
 }
 
 /** Whether the browser knows a time zone by that name. */

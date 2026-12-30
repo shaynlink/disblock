@@ -4,10 +4,11 @@ import { Link } from "react-router";
 import { type DocBlock, INLINE_BLOCK_PATTERN } from "../data/docsData.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
 import type { ShowcaseBlock } from "../data/landingData.ts";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { resolveDocHref } from "../lib/docLinks.ts";
 import { cn } from "../lib/styles.ts";
 import { BlockFigure, InlineBlock } from "./LandingVisuals.tsx";
+import { translated } from "../i18n/catalog.ts";
 
 const INLINE_PATTERN = new RegExp(
   `${INLINE_BLOCK_PATTERN.source}|\`([^\`]+)\`|\\*\\*([^*]+)\\*\\*|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)`,
@@ -104,7 +105,7 @@ function Keys({ keys }: { keys: string[] }) {
 
 /** One content block of an article. */
 export function DocBlockView({ block, locale }: { block: DocBlock; locale: Locale }) {
-  const labels = SITE_COPY[locale].help.article;
+  const labels = translated(SITE_COPY, "site", locale).help.article;
 
   switch (block.type) {
     case "p":

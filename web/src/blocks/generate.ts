@@ -1,4 +1,7 @@
 import type * as Blockly from "blockly";
+import { type BotCanvas, canvasFilename, programCanvas } from "../canvas/canvas.ts";
+import { botCanvases } from "./botCanvases.ts";
+import { canvasSlotInput } from "./collectionSlots.ts";
 import { CONTEXT_FIELDS } from "./placeholders.ts";
 import { type TextPart, blockTranslations } from "./translations.ts";
 import { splitChoices } from "./choicesField.ts";
@@ -65,6 +68,7 @@ import type {
   WebhookSignatureAlgorithm,
   WarningFormat,
 } from "../types.ts";
+import { say } from "./wording.ts";
 
 /** A block the program cannot be built from, to point the user at. */
 export class GenerateError extends Error {
@@ -108,11 +112,15 @@ export interface StatementNode {
   exprs?: ExprNode[];
   then?: StatementNode[];
   else?: StatementNode[];
+  /** The actions of each case of a switch, whose values are in `exprs`. */
+  cases?: StatementNode[][];
   embeds?: EmbedNode[];
   components?: ComponentRowNode[];
   pollBlockId?: string;
   pollAnswerBlockIds?: string[];
   attachmentBlockIds?: string[];
+  /** The values each attached canvas is given, by argument. */
+  attachmentArgs?: Record<string, ExprNode>[];
   modalInputBlockIds?: string[];
 }
 
@@ -130,6 +138,8 @@ export interface SubflowNode {
 export interface ProgramMap {
   handlers: HandlerNode[];
   subflows?: SubflowNode[];
+  /** The canvases the program sends, as the editor holds them. */
+  canvases?: BotCanvas[];
 }
 
 export interface MissingIntent {
@@ -360,7 +370,11 @@ function oneOf<T extends string>(block: Blockly.Block, field: string, allowed: r
   const match = allowed.find((candidate) => candidate === value);
   if (!match) {
     throw new GenerateError(
-      `Pick a value in this block's "${field.toLowerCase()}" list.`,
+      say(
+        'Pick a value in this block\'s "{field}" list.',
+        "Choisissez une valeur dans la liste « {field} » de ce bloc.",
+        { field: field.toLowerCase() },
+      ),
       block.id,
     );
   }
@@ -424,7 +438,13 @@ function readStatements(
 
 function readOptionChoice(block: Blockly.Block): CommandOptionChoice {
   if (block.type !== "command_option_choice") {
-    throw new GenerateError("Only choice blocks can go in the choices slot.", block.id);
+    throw new GenerateError(
+      say(
+        "Only choice blocks can go in the choices slot.",
+        "Seuls des blocs de choix peuvent aller dans l'emplacement des choix.",
+      ),
+      block.id,
+    );
   }
   return {
     name: text(block, "NAME"),
@@ -807,7 +827,13 @@ function readTriggerWithMap(
 function value(block: Blockly.Block, input: string): ReadExpr {
   const target = block.getInputTargetBlock(input);
   if (!target || !target.isEnabled()) {
-    throw new GenerateError("This block has an empty slot: drop a value in it.", block.id);
+    throw new GenerateError(
+      say(
+        "This block has an empty slot: drop a value in it.",
+        "Ce bloc a un emplacement vide : déposez-y une valeur.",
+      ),
+      block.id,
+    );
   }
   const typed = typedSlotNumber(target);
   return typed === null
@@ -2000,21 +2026,33 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       };
     }
     default:
-      throw new GenerateError("This block cannot be used as a value.", block.id);
+      throw new GenerateError(
+        say("This block cannot be used as a value.", "Ce bloc ne peut pas servir de valeur."),
+        block.id,
+      );
   }
 }
 
 function requiredUrl(block: Blockly.Block, field: string, label: string): string {
   const url = text(block, field).trim();
   if (!url) {
-    throw new GenerateError(`Enter a ${label} URL.`, block.id);
+    throw new GenerateError(
+      say("Enter a {label} URL.", "Saisissez l'URL : {label}.", { label }),
+      block.id,
+    );
   }
   return url;
 }
 
 function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
   if (block.type !== "embed") {
-    throw new GenerateError("Only embed blocks can go in the embeds slot.", block.id);
+    throw new GenerateError(
+      say(
+        "Only embed blocks can go in the embeds slot.",
+        "Seuls des blocs d'embed peuvent aller dans l'emplacement des embeds.",
+      ),
+      block.id,
+    );
   }
   const title = text(block, "TITLE");
   const description = text(block, "DESCRIPTION");
@@ -2044,7 +2082,10 @@ function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
         break;
       case "embed_author": {
         if (author) {
-          throw new GenerateError("An embed can only have one author.", part.id);
+          throw new GenerateError(
+            say("An embed can only have one author.", "Un embed ne peut avoir qu'un auteur."),
+            part.id,
+          );
         }
         const iconUrl = text(part, "ICON_URL").trim();
         const linkUrl = text(part, "URL").trim();
@@ -2058,7 +2099,10 @@ function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
       }
       case "embed_footer": {
         if (footer) {
-          throw new GenerateError("An embed can only have one footer.", part.id);
+          throw new GenerateError(
+            say("An embed can only have one footer.", "Un embed ne peut avoir qu'un pied de page."),
+            part.id,
+          );
         }
         const iconUrl = text(part, "ICON_URL").trim();
         footer = {
@@ -2070,27 +2114,48 @@ function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
       }
       case "embed_image":
         if (imageUrl !== undefined) {
-          throw new GenerateError("An embed can only have one image.", part.id);
+          throw new GenerateError(
+            say("An embed can only have one image.", "Un embed ne peut avoir qu'une grande image."),
+            part.id,
+          );
         }
-        imageUrl = requiredUrl(part, "URL", "image");
+        imageUrl = requiredUrl(part, "URL", say("large image", "grande image"));
         imageBlockId = part.id;
         break;
       case "embed_thumbnail":
         if (thumbnailUrl !== undefined) {
-          throw new GenerateError("An embed can only have one thumbnail.", part.id);
+          throw new GenerateError(
+            say(
+              "An embed can only have one thumbnail.",
+              "Un embed ne peut avoir qu'une petite image.",
+            ),
+            part.id,
+          );
         }
-        thumbnailUrl = requiredUrl(part, "URL", "thumbnail");
+        thumbnailUrl = requiredUrl(part, "URL", say("thumbnail", "petite image"));
         thumbnailBlockId = part.id;
         break;
       case "embed_url":
         if (url !== undefined) {
-          throw new GenerateError("An embed can only have one title URL.", part.id);
+          throw new GenerateError(
+            say(
+              "An embed can only have one title URL.",
+              "Un embed ne peut avoir qu'un lien de titre.",
+            ),
+            part.id,
+          );
         }
-        url = requiredUrl(part, "URL", "title");
+        url = requiredUrl(part, "URL", say("title", "lien du titre"));
         titleUrlBlockId = part.id;
         break;
       default:
-        throw new GenerateError("This block cannot be placed inside an embed.", part.id);
+        throw new GenerateError(
+          say(
+            "This block cannot be placed inside an embed.",
+            "Ce bloc ne peut pas être placé dans un embed.",
+          ),
+          part.id,
+        );
     }
   }
 
@@ -2121,7 +2186,13 @@ function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
 
 function readSelectOption(block: Blockly.Block): { option: SelectOption; blockId: string } {
   if (block.type !== "select_option") {
-    throw new GenerateError("Only option blocks can go inside a select menu.", block.id);
+    throw new GenerateError(
+      say(
+        "Only option blocks can go inside a select menu.",
+        "Seuls des blocs d'option peuvent aller dans un menu de choix.",
+      ),
+      block.id,
+    );
   }
   const description = text(block, "DESCRIPTION");
   const emoji = text(block, "EMOJI").trim();
@@ -2304,7 +2375,13 @@ function readComponents(block: Blockly.Block): {
         break;
       }
       default:
-        throw new GenerateError("This block cannot be used as a message component.", item.id);
+        throw new GenerateError(
+          say(
+            "This block cannot be used as a message component.",
+            "Ce bloc ne peut pas servir de bouton ou de menu de message.",
+          ),
+          item.id,
+        );
     }
   }
 
@@ -2322,16 +2399,31 @@ function readPoll(block: Blockly.Block): {
     return {};
   }
   if (pollBlocks.length > 1) {
-    throw new GenerateError("A message can only have one poll.", pollBlocks[1].id);
+    throw new GenerateError(
+      say("A message can only have one poll.", "Un message ne peut avoir qu'un sondage."),
+      pollBlocks[1].id,
+    );
   }
   const pollBlock = pollBlocks[0];
   if (pollBlock.type !== "message_poll") {
-    throw new GenerateError("Only a poll block can go in the poll slot.", pollBlock.id);
+    throw new GenerateError(
+      say(
+        "Only a poll block can go in the poll slot.",
+        "Seul un bloc de sondage peut aller dans l'emplacement du sondage.",
+      ),
+      pollBlock.id,
+    );
   }
   const answerBlocks = stack(pollBlock, "ANSWERS");
   const answers: PollAnswerSpec[] = answerBlocks.map((ans) => {
     if (ans.type !== "poll_answer") {
-      throw new GenerateError("Only poll answer blocks can go inside a poll.", ans.id);
+      throw new GenerateError(
+        say(
+          "Only poll answer blocks can go inside a poll.",
+          "Seuls des blocs de réponse peuvent aller dans un sondage.",
+        ),
+        ans.id,
+      );
     }
     const emoji = optionalText(ans, "EMOJI");
     return {
@@ -2354,21 +2446,108 @@ function readPoll(block: Blockly.Block): {
 function readAttachments(block: Blockly.Block): {
   attachments: AttachmentSpec[];
   attachmentBlockIds: string[];
+  attachmentArgs: Record<string, ExprNode>[];
 } {
   const blocks = stack(block, "ATTACHMENTS");
-  const attachments = blocks.map((att) => {
-    if (att.type !== "message_attachment") {
-      throw new GenerateError("Only file blocks can go in the files slot.", att.id);
+  const attachments: AttachmentSpec[] = [];
+  const attachmentArgs: Record<string, ExprNode>[] = [];
+  for (const att of blocks) {
+    if (att.type === "message_attachment") {
+      attachments.push({ filename: text(att, "FILENAME"), content: text(att, "CONTENT") });
+      attachmentArgs.push({});
+    } else if (att.type === "message_canvas") {
+      const { spec, nodes } = readCanvasUse(att);
+      const others = attachments.map(({ filename }) => filename);
+      attachments.push({ ...spec, filename: uniqueFilename(spec.filename, others) });
+      attachmentArgs.push(nodes);
+    } else {
+      throw new GenerateError(
+        say(
+          "Only file blocks can go in the files slot.",
+          "Seuls des blocs de fichier peuvent aller dans l'emplacement des fichiers.",
+        ),
+        att.id,
+      );
     }
-    return {
-      filename: text(att, "FILENAME"),
-      content: text(att, "CONTENT"),
-    };
-  });
+  }
   return {
     attachments,
     attachmentBlockIds: blocks.map((att) => att.id),
+    attachmentArgs,
   };
+}
+
+/** An embed names the file it shows, so two of a message cannot share a name. */
+function uniqueFilename(filename: string, others: readonly string[]): string {
+  const [name, extension] = filename.split(".");
+  let unique = filename;
+  for (let number = 2; others.includes(unique); number += 1) {
+    unique = `${name}-${number}.${extension}`;
+  }
+  return unique;
+}
+
+function readCanvasUse(block: Blockly.Block): {
+  spec: AttachmentSpec;
+  nodes: Record<string, ExprNode>;
+} {
+  const id = text(block, "CANVAS");
+  const canvas = botCanvases(block.workspace).find((entry) => entry.id === id);
+  if (!canvas) {
+    throw new GenerateError(
+      id
+        ? say(
+            "The image this block sends was deleted.",
+            "L'image que ce bloc envoie a été supprimée.",
+          )
+        : say("Choose the image to send.", "Choisissez l'image à envoyer."),
+      block.id,
+    );
+  }
+  const args: Record<string, Expr> = {};
+  const nodes: Record<string, ExprNode> = {};
+  for (const arg of canvas.args) {
+    const input = canvasSlotInput(arg);
+    const given = block.getInputTargetBlock(input);
+    const isEmpty =
+      !given?.isEnabled() || (given.type === "value_text" && !text(given, "TEXT").trim());
+    if (!isEmpty) {
+      const { expr, node } = value(block, input);
+      args[arg.name] = expr;
+      nodes[arg.name] = node;
+    }
+  }
+  return {
+    spec: {
+      filename: canvasFilename(canvas),
+      content: "",
+      canvas: { id, args, in_embed: checked(block, "IN_EMBED") },
+    },
+    nodes,
+  };
+}
+
+/** The canvases that messages of the program send. */
+function usedCanvases(workspace: Blockly.Workspace, statements: unknown): BotCanvas[] {
+  const ids = new Set<string>();
+  const collect = (part: unknown): void => {
+    if (typeof part !== "object" || part === null) {
+      return;
+    }
+    for (const [key, entry] of Object.entries(part)) {
+      if (key === "attachments") {
+        for (const file of entry as AttachmentSpec[]) {
+          if (file.canvas) {
+            ids.add(file.canvas.id);
+          }
+        }
+      } else {
+        collect(entry);
+      }
+    }
+  };
+  collect(statements);
+  return botCanvases(workspace).filter((canvas) => ids.has(canvas.id));
 }
 
 function readRichBody(
@@ -2387,13 +2566,14 @@ function readRichBody(
   pollBlockId?: string;
   pollAnswerBlockIds?: string[];
   attachmentBlockIds?: string[];
+  attachmentArgs?: Record<string, ExprNode>[];
 } {
   const embeds = stack(block, "EMBEDS").map(readEmbed);
   const { components, nodes: componentNodes } = readComponents(block);
   const pollResult = allowPollAndFiles ? readPoll(block) : {};
   const attachmentResult = allowPollAndFiles
     ? readAttachments(block)
-    : { attachments: [], attachmentBlockIds: [] };
+    : { attachments: [], attachmentBlockIds: [], attachmentArgs: [] };
   return {
     body: {
       content: text(block, "CONTENT"),
@@ -2409,14 +2589,23 @@ function readRichBody(
     ...(pollResult.pollBlockId ? { pollBlockId: pollResult.pollBlockId } : {}),
     ...(pollResult.pollAnswerBlockIds ? { pollAnswerBlockIds: pollResult.pollAnswerBlockIds } : {}),
     ...(attachmentResult.attachmentBlockIds.length > 0
-      ? { attachmentBlockIds: attachmentResult.attachmentBlockIds }
+      ? {
+          attachmentBlockIds: attachmentResult.attachmentBlockIds,
+          attachmentArgs: attachmentResult.attachmentArgs,
+        }
       : {}),
   };
 }
 
 function readModalInput(block: Blockly.Block): ModalInputSpec {
   if (block.type !== "modal_text_input") {
-    throw new GenerateError("Only modal input blocks can go inside a modal.", block.id);
+    throw new GenerateError(
+      say(
+        "Only modal input blocks can go inside a modal.",
+        "Seuls des champs de formulaire peuvent aller dans un formulaire.",
+      ),
+      block.id,
+    );
   }
   const placeholder = optionalText(block, "PLACEHOLDER");
   const valueText = optionalText(block, "VALUE");
@@ -2520,6 +2709,7 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
           pollBlockId: rich.pollBlockId,
           pollAnswerBlockIds: rich.pollAnswerBlockIds,
           attachmentBlockIds: rich.attachmentBlockIds,
+          attachmentArgs: rich.attachmentArgs,
         },
       };
     }
@@ -2572,6 +2762,7 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
           pollBlockId: rich.pollBlockId,
           pollAnswerBlockIds: rich.pollAnswerBlockIds,
           attachmentBlockIds: rich.attachmentBlockIds,
+          attachmentArgs: rich.attachmentArgs,
         },
       };
     }
@@ -3500,7 +3691,8 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
         node: {
           blockId: block.id,
           expr: valueExpr.node,
-          then: cases.flatMap((entry) => entry.thenBranch.map((statement) => statement.node)),
+          exprs: cases.map((entry) => entry.value.node),
+          cases: cases.map((entry) => entry.thenBranch.map((statement) => statement.node)),
           else: defaultBranch.map((entry) => entry.node),
         },
       };
@@ -3742,7 +3934,7 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
         statement: {
           type: "assert",
           condition: condition.expr,
-          message: message?.expr ?? { type: "text", value: "Assertion failed" },
+          message: message?.expr ?? { type: "text", value: "" },
         },
         node: { blockId: block.id, expr: condition.node },
       };
@@ -3750,7 +3942,7 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
     case "flow_throw": {
       const message = optionalValue(block, "MESSAGE");
       return {
-        statement: { type: "throw", message: message?.expr ?? { type: "text", value: "Error" } },
+        statement: { type: "throw", message: message?.expr ?? { type: "text", value: "" } },
         node: { blockId: block.id, expr: message?.node },
       };
     }
@@ -4130,7 +4322,10 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
       };
     }
     default:
-      throw new GenerateError("This block cannot be used as an action.", block.id);
+      throw new GenerateError(
+        say("This block cannot be used as an action.", "Ce bloc ne peut pas servir d'action."),
+        block.id,
+      );
   }
 }
 
@@ -4182,14 +4377,17 @@ export function generateProgramWithMap(workspace: Blockly.Workspace): {
       actions: actions.map((entry) => entry.node),
     });
   }
+  const canvases = usedCanvases(workspace, [handlers, subflows]);
   return {
     program: {
       handlers,
       ...(subflows.length > 0 ? { subflows } : {}),
+      ...(canvases.length > 0 ? { canvases: canvases.map(programCanvas) } : {}),
     },
     map: {
       handlers: handlerNodes,
       ...(subflowNodes.length > 0 ? { subflows: subflowNodes } : {}),
+      ...(canvases.length > 0 ? { canvases } : {}),
     },
   };
 }
@@ -4207,6 +4405,9 @@ export function generateProgram(workspace: Blockly.Workspace): Program {
 
 /** Resolve a server `ErrorLocation` to the most specific Blockly block ID. */
 export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): string | null {
+  if (location.canvas !== undefined) {
+    return null;
+  }
   let best: string;
   let list: StatementNode[];
 
@@ -4230,6 +4431,7 @@ export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): s
   }
 
   let currentStmt: StatementNode | undefined;
+  let currentExpr: ExprNode | undefined;
   for (const stepRef of location.steps ?? []) {
     const stmt = list[stepRef.index];
     if (!stmt) {
@@ -4237,8 +4439,9 @@ export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): s
     }
     best = stmt.blockId;
     currentStmt = stmt;
+    currentExpr = stepRef.case === undefined ? stmt.expr : stmt.exprs?.[stepRef.case];
     if (stepRef.branch === "then") {
-      list = stmt.then ?? [];
+      list = (stepRef.case === undefined ? stmt.then : stmt.cases?.[stepRef.case]) ?? [];
     } else if (stepRef.branch === "else") {
       list = stmt.else ?? [];
     }
@@ -4248,8 +4451,8 @@ export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): s
     return best;
   }
 
-  if (location.expr && location.expr.length > 0 && currentStmt.expr) {
-    let exprNode: ExprNode | undefined = location.expr[0] === 0 ? currentStmt.expr : undefined;
+  if (location.expr && location.expr.length > 0 && currentExpr) {
+    let exprNode: ExprNode | undefined = location.expr[0] === 0 ? currentExpr : undefined;
     for (let i = 1; exprNode && i < location.expr.length; i += 1) {
       best = exprNode.blockId;
       exprNode = exprNode.children[location.expr[i]];
@@ -4324,8 +4527,10 @@ export function findMissingIntents(
         intent: "members",
         label: "Server Members Intent",
         blockId: block.id,
-        message:
+        message: say(
           "Server Members Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+          "Server Members Intent est désactivé dans le portail développeur de Discord. Activez-le dans Bot avant d'enregistrer.",
+        ),
       });
     } else if (
       (block.type === "message_contains" ||
@@ -4337,8 +4542,10 @@ export function findMissingIntents(
         intent: "message_content",
         label: "Message Content Intent",
         blockId: block.id,
-        message:
+        message: say(
           "Message Content Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+          "Message Content Intent est désactivé dans le portail développeur de Discord. Activez-le dans Bot avant d'enregistrer.",
+        ),
       });
     }
   }

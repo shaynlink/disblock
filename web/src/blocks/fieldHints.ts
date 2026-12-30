@@ -1,6 +1,7 @@
 /** The words an empty field shows in grey: what to put in it. */
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { symbolOf } from "./discordSymbols.ts";
+import { type Pair, pairText } from "../i18n/catalog.ts";
 
 const HINTS = {
   text: { en: "text", fr: "texte" },
@@ -9,12 +10,12 @@ const HINTS = {
   list: { en: "a, b, c", fr: "a, b, c" },
   id: { en: "ID", fr: "ID" },
   choose: { en: "choose…", fr: "choisir…" },
-  any: { en: "any", fr: "n'importe lequel" },
+  any: { en: "any", fr: "tous" },
   link: { en: "https://…", fr: "https://…" },
   colour: { en: "colour", fr: "couleur" },
   emoji: { en: "emoji", fr: "emoji" },
   date: { en: "date", fr: "date" },
-} as const satisfies Record<string, Record<Locale, string>>;
+} as const satisfies Record<string, Pair>;
 
 const NAMED: ReadonlyArray<readonly [RegExp, keyof typeof HINTS]> = [
   [/^(AUTOCOMPLETE|PARAMETERS|TAGS|KEYWORDS|ITEMS)$/, "list"],
@@ -37,14 +38,14 @@ export function fieldHint(
 ): string {
   switch (fieldType) {
     case "field_discord_resource":
-      return HINTS[ANY_CHANNEL.has(blockType) ? "any" : "choose"][locale];
+      return pairText(HINTS[ANY_CHANNEL.has(blockType) ? "any" : "choose"], locale);
     case "field_hex_color":
-      return HINTS.colour[locale];
+      return pairText(HINTS.colour, locale);
     case "field_optional_number":
-      return HINTS.number[locale];
+      return pairText(HINTS.number, locale);
     default: {
       const named = NAMED.find(([pattern]) => pattern.test(name))?.[1];
-      return HINTS[named ?? (symbolOf(name) ? "id" : "text")][locale];
+      return pairText(HINTS[named ?? (symbolOf(name) ? "id" : "text")], locale);
     }
   }
 }

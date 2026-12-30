@@ -1,12 +1,16 @@
 import * as Blockly from "blockly";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { registerBotCanvases } from "./botCanvases.ts";
 import { registerBotLanguages } from "./botLanguages.ts";
+import { registerCanvasBlock } from "./canvasBlock.ts";
 import { registerCalendar } from "./calendarDays.ts";
 import { registerChoicesField } from "./choicesField.ts";
 import { registerColorField } from "./colorField.ts";
 import { registerCollections } from "./collections.ts";
 import { registerConnections } from "./connections.ts";
+import { defaultText } from "./defaultTexts.ts";
 import { registerDiscordPickerField } from "./discordPicker.ts";
+import { sayIn } from "../lib/say.ts";
 import { symbolOf } from "./discordSymbols.ts";
 import { fieldHint } from "./fieldHints.ts";
 import { registerTextFields } from "./multilineField.ts";
@@ -26,6 +30,8 @@ import { type BlockArg, blockLines, blocklyMessage, optionLabel } from "./langua
 import { BLOCK_PLACES } from "./palette.ts";
 import { textUse } from "./textFields.ts";
 import { VALUE_SIGNATURES, slotCheck, slotType } from "./valueTypes.ts";
+import { blockLocale, setBlockLocale } from "./wording.ts";
+import { blocklyMessages, loadBlocklyMessages } from "./blocklyMessages.ts";
 
 /**
  * Variable names: lowercase letters, digits and `_`, 32 characters at most. Accented letters
@@ -91,6 +97,7 @@ function typedField(blockType: string, arg: BlockArg, locale: Locale): object {
       return { ...arg, type: "field_switch" };
     case "field_number":
       return { ...arg, type: "field_local_number", locale };
+    case "field_canvas":
     case "field_choices":
     case "field_translations":
       return { ...arg, locale };
@@ -133,7 +140,8 @@ function blocklyDefinition(structure: BlockStructure, locale: Locale): Record<st
   const args = blockArgs(structure);
   blockLines(type, locale).forEach((line, index) => {
     definition[`message${index}`] = blocklyMessage(line, args[index]);
-    definition[`args${index}`] = args[index].map((arg) => {
+    definition[`args${index}`] = args[index].map((part) => {
+      const arg = part.text ? { ...part, text: defaultText(part.text, locale) } : part;
       const name = arg.name ?? "";
       if (arg.options) {
         return {
@@ -174,11 +182,6 @@ class DisblockToolboxFlyout extends Blockly.VerticalFlyout {
   }
 }
 
-/** The language blocks are currently defined in. */
-export function blockLocale(): Locale {
-  return definedLocale ?? "en";
-}
-
 /**
  * Defines Disblock's blocks in one language. Calling it again with another language changes the
  * blocks created from then on: a workspace keeps its blocks' words until it is loaded again.
@@ -195,6 +198,19 @@ export function registerBlocks(locale: Locale = blockLocale()): void {
     blockStructures.map((structure) => blocklyDefinition(structure, locale)),
   );
   definedLocale = locale;
+  setBlockLocale(locale);
+  // Blockly's own menus (duplicate, collapse, delete…) read their words when they open: a
+  // language whose file is still loading shows them in English until it arrives, or for good
+  // when it cannot be fetched.
+  Blockly.setLocale(blocklyMessages(locale));
+  loadBlocklyMessages(locale).then(
+    () => {
+      if (definedLocale === locale) {
+        Blockly.setLocale(blocklyMessages(locale));
+      }
+    },
+    () => undefined,
+  );
 }
 
 /** Registers the fields, extensions and palette parts the blocks use, once per page load. */
@@ -215,7 +231,7 @@ function registerParts(): void {
     true,
   );
   registerConnections();
-  registerCollections(blockLocale);
+  registerCollections();
   registerDiscordPickerField();
   registerColorField();
   registerTypedFields();
@@ -225,6 +241,8 @@ function registerParts(): void {
   registerCalendar();
   registerTranslationsField();
   registerBotLanguages();
+  registerCanvasBlock();
+  registerBotCanvases();
   if (!Blockly.Extensions.isRegistered(NAME_EXTENSION)) {
     Blockly.Extensions.register(NAME_EXTENSION, function (this: Blockly.Block) {
       this.getField("NAME")?.setValidator((value: string) => sanitizeName(value) || null);
@@ -301,7 +319,7 @@ export function createBlocklyTheme(theme: keyof typeof CANVAS_COLOURS): Blockly.
 }
 
 /** Shown in a bot's editor until its owner saves something. */
-export const starterWorkspace = {
+export const starterWorkspace = (locale: Locale) => ({
   blocks: {
     languageVersion: 0,
     blocks: [
@@ -311,7 +329,7 @@ export const starterWorkspace = {
         y: 40,
         fields: {
           NAME: "ping",
-          DESCRIPTION: "Check that the bot is alive",
+          DESCRIPTION: sayIn(locale)("Check that the bot is alive", "Vérifier que le bot répond"),
           PERMISSION: "EVERYONE",
           CONTEXTS: "guild",
           INSTALLATION: "guild_install",
@@ -325,4 +343,4 @@ export const starterWorkspace = {
       },
     ],
   },
-};
+});

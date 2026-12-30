@@ -2,7 +2,7 @@
  * The tools of the public pages for the assistant of the visitor's browser: find a page and
  * read it. Both ask the Worker, which searches the site and holds every page as Markdown.
  */
-import { DEFAULT_LOCALE, type Locale } from "../data/publicRoutes.ts";
+import { DEFAULT_LOCALE, type Locale, englishName } from "../i18n/locales.ts";
 import type { PageTool } from "./pageTools.ts";
 
 async function markdownAt(address: URL, signal: AbortSignal | undefined): Promise<string> {
@@ -42,7 +42,7 @@ export function siteTools(locale: Locale): PageTool[] {
         properties: {
           query: {
             type: "string",
-            description: `Keywords or a question, in ${locale === "fr" ? "French" : "English"}.`,
+            description: `Keywords or a question, in ${englishName(locale)}.`,
           },
         },
         required: ["query"],

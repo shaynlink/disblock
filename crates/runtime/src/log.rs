@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use disblock_program::Bilingual;
 use sqlx::PgPool;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -21,7 +22,7 @@ pub struct Record {
     /// The environment whose runtime ran the flow.
     pub environment_id: Uuid,
     pub trigger: String,
-    pub error: Option<String>,
+    pub error: Option<Bilingual>,
     pub duration: Duration,
 }
 
@@ -108,28 +109,34 @@ async fn flush(db: &PgPool, batch: &[Record]) -> Result<(), sqlx::Error> {
     let mut triggers = Vec::with_capacity(batch.len());
     let mut successes = Vec::with_capacity(batch.len());
     let mut errors = Vec::with_capacity(batch.len());
+    let mut errors_fr = Vec::with_capacity(batch.len());
     let mut durations = Vec::with_capacity(batch.len());
     for record in batch {
         bot_ids.push(record.bot_id);
         environment_ids.push(record.environment_id);
         triggers.push(record.trigger.clone());
         successes.push(record.error.is_none());
-        errors.push(record.error.clone());
+        errors.push(record.error.as_ref().map(|error| error.en.clone()));
+        errors_fr.push(record.error.as_ref().map(|error| error.fr.clone()));
         durations.push(i32::try_from(record.duration.as_millis()).unwrap_or(i32::MAX));
     }
 
     // Records of an environment deleted in the meantime are skipped by the join.
     sqlx::query!(
-        r#"INSERT INTO executions (bot_id, environment_id, trigger, success, error, duration_ms)
-           SELECT r.bot_id, r.environment_id, r.trigger, r.success, r.error, r.duration_ms
-           FROM UNNEST($1::uuid[], $2::uuid[], $3::text[], $4::bool[], $5::text[], $6::int4[])
-                AS r (bot_id, environment_id, trigger, success, error, duration_ms)
+        r#"INSERT INTO executions
+               (bot_id, environment_id, trigger, success, error, error_fr, duration_ms)
+           SELECT r.bot_id, r.environment_id, r.trigger, r.success, r.error, r.error_fr,
+                  r.duration_ms
+           FROM UNNEST($1::uuid[], $2::uuid[], $3::text[], $4::bool[], $5::text[], $6::text[],
+                       $7::int4[])
+                AS r (bot_id, environment_id, trigger, success, error, error_fr, duration_ms)
            JOIN bot_environments e ON e.id = r.environment_id AND e.bot_id = r.bot_id"#,
         &bot_ids,
         &environment_ids,
         &triggers,
         &successes,
         &errors as &[Option<String>],
+        &errors_fr as &[Option<String>],
         &durations,
     )
     .execute(db)

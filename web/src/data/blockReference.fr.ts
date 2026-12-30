@@ -174,6 +174,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   message_poll: "Joint un sondage Discord natif (de 1 à 10 réponses, jusqu'à 32 jours).",
   poll_answer: "Une réponse d'un sondage Discord (jusqu'à 55 caractères).",
   message_attachment: "Joint au message un fichier texte, JSON ou CSV généré.",
+  message_canvas:
+    "Dessine une image créée dans l'éditeur d'images et l'envoie avec le message. Le bloc a un emplacement par valeur que l'image reçoit ; laissé vide, il prend la valeur par défaut.",
   react: "Un emoji unicode, ou un emoji personnalisé écrit nom:id.",
   clear_reactions:
     "Retire toutes les réactions d'un message, ou seulement celles d'un emoji s'il est précisé.",
@@ -338,7 +340,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   custom_event:
     "S'exécute dès qu'un autre déclencheur envoie cet événement personnalisé. Lisez la valeur reçue avec « données reçues avec l'événement personnalisé ».",
   on_error:
-    "S'exécute une fois quand les actions d'un autre déclencheur échouent, par exemple si Discord refuse un bannissement. {error.message} et {error.trigger} disent ce qui s'est passé ; {user}, {channel} et les autres variables sont celles de l'exécution qui a échoué. Une réponse remplace « Something went wrong », et elle est ignorée quand il n'y a personne à qui répondre. Ce déclencheur compte comme une exécution, et son propre échec ne le relance pas.",
+    "S'exécute une fois quand les actions d'un autre déclencheur échouent, par exemple si Discord refuse un bannissement. {error.message} et {error.trigger} disent ce qui s'est passé ; {user}, {channel} et les autres variables sont celles de l'exécution qui a échoué. Une réponse remplace « Une erreur est survenue », et elle est ignorée quand il n'y a personne à qui répondre. Ce déclencheur compte comme une exécution, et son propre échec ne le relance pas.",
   webhook_received:
     "S'exécute quand une requête HTTP POST arrive à l'adresse affichée dans les réglages du bot, où se règlent aussi les secrets de signature. Lisez le contenu avec {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME} ou les blocs de la catégorie « HTTP et webhooks ».",
   defer_interaction:

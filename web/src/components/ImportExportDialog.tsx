@@ -1,6 +1,8 @@
 import { useState, type ChangeEvent } from "react";
 import { Check, Copy, Download, FileJson, Upload } from "lucide-react";
 import { validateImportedWorkspaceJson, type WorkspaceEnvelope } from "../blocks/workspaceJson.ts";
+import type { Say } from "../lib/say.ts";
+import { useSay } from "../lib/useSay.ts";
 import { Button, Dialog } from "./ui.tsx";
 
 function slugifyBotName(name: string): string {
@@ -9,6 +11,34 @@ function slugifyBotName(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return cleaned || "disblock-bot";
+}
+
+/** What an import holds, such as “Valid workspace: 2 handlers, 1 subflow (3 top-level blocks).” */
+function importSummary(
+  counts: {
+    handlerCount: number;
+    subflowCount: number;
+    topBlockCount: number;
+    warningCount: number;
+  },
+  say: Say,
+): string {
+  const summary = say(
+    "Valid workspace: {handlers, plural, one {# handler} other {# handlers}}, {subflows, plural, one {# subflow} other {# subflows}} ({blocks, plural, one {# top-level block} other {# top-level blocks}}).",
+    "Blocs valides : {handlers, plural, one {# déclencheur} other {# déclencheurs}}, {subflows, plural, one {# sous-flux} other {# sous-flux}} ({blocks, plural, one {# bloc principal} other {# blocs principaux}}).",
+    {
+      handlers: counts.handlerCount,
+      subflows: counts.subflowCount,
+      blocks: counts.topBlockCount,
+    },
+  );
+  return counts.warningCount > 0
+    ? `${summary} ${say(
+        "{count, plural, one {# warning} other {# warnings}} to review after import.",
+        "{count, plural, one {# avertissement} other {# avertissements}} à revoir après l'import.",
+        { count: counts.warningCount },
+      )}`
+    : summary;
 }
 
 /**
@@ -27,6 +57,7 @@ export function ImportExportDialog({
   getWorkspaceState: () => object | null;
   onImportWorkspace: (workspace: object, mode: "replace" | "append") => void;
 }) {
+  const say = useSay();
   const [rawInput, setRawInput] = useState("");
   const [copiedExport, setCopiedExport] = useState(false);
 
@@ -99,34 +130,40 @@ export function ImportExportDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title="Import & Export workspace"
-      description="Back up your bot as a portable .disblock.json file or paste/upload blocks to append or replace."
+      title={say("Import & Export workspace", "Importer et exporter les blocs")}
+      description={say(
+        "Back up your bot as a portable .disblock.json file or paste/upload blocks to append or replace.",
+        "Sauvegardez votre bot dans un fichier .disblock.json, ou collez ou importez des blocs à ajouter ou à mettre à la place des vôtres.",
+      )}
       size="xl"
     >
       <div className="space-y-5">
         <section className="space-y-2 rounded-lg border bg-muted/20 p-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
             <FileJson className="size-4 text-spark-ink" aria-hidden="true" />
-            Export current workspace
+            {say("Export current workspace", "Exporter les blocs actuels")}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Includes all trigger blocks, subflows, and coordinates in portable Blockly JSON.
+            {say(
+              "Includes all trigger blocks, subflows, and coordinates in portable Blockly JSON.",
+              "Contient tous les déclencheurs, les sous-flux et leur position, en JSON Blockly portable.",
+            )}
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button size="sm" onClick={handleDownload}>
               <Download className="size-4" aria-hidden="true" />
-              Download .disblock.json
+              {say("Download .disblock.json", "Télécharger le .disblock.json")}
             </Button>
             <Button variant="outline" size="sm" onClick={() => void handleCopyExport()}>
               {copiedExport ? (
                 <>
                   <Check className="size-4 text-spark-ink" aria-hidden="true" />
-                  Copied
+                  {say("Copied", "Copié")}
                 </>
               ) : (
                 <>
                   <Copy className="size-4" aria-hidden="true" />
-                  Copy workspace JSON
+                  {say("Copy workspace JSON", "Copier le JSON")}
                 </>
               )}
             </Button>
@@ -136,14 +173,19 @@ export function ImportExportDialog({
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold">Import JSON workspace</h2>
+              <h2 className="text-sm font-semibold">
+                {say("Import JSON workspace", "Importer des blocs en JSON")}
+              </h2>
               <p className="text-xs text-muted-foreground">
-                Upload a `.disblock.json` file or paste workspace JSON below.
+                {say(
+                  "Upload a `.disblock.json` file or paste workspace JSON below.",
+                  "Importez un fichier `.disblock.json` ou collez le JSON ci-dessous.",
+                )}
               </p>
             </div>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium shadow-xs hover:bg-accent">
               <Upload className="size-3.5" aria-hidden="true" />
-              Choose file
+              {say("Choose file", "Choisir un fichier")}
               <input
                 type="file"
                 accept=".json,.disblock.json,application/json"
@@ -173,19 +215,13 @@ export function ImportExportDialog({
 
           {validated && !validationError && (
             <div className="rounded-md bg-spark-soft px-3 py-2 text-xs text-ink">
-              Valid workspace: {validated.handlerCount} handler
-              {validated.handlerCount === 1 ? "" : "s"}, {validated.subflowCount} subflow
-              {validated.subflowCount === 1 ? "" : "s"} ({validated.topBlockCount} top-level block
-              {validated.topBlockCount === 1 ? "" : "s"}).
-              {validated.warningCount > 0
-                ? ` (${validated.warningCount} warning${validated.warningCount === 1 ? "" : "s"} to review after import)`
-                : ""}
+              {importSummary(validated, say)}
             </div>
           )}
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={onClose}>
-              Cancel
+              {say("Cancel", "Annuler")}
             </Button>
             <Button
               variant="outline"
@@ -193,10 +229,10 @@ export function ImportExportDialog({
               disabled={!validated}
               onClick={() => applyImport("append")}
             >
-              Append blocks
+              {say("Append blocks", "Ajouter les blocs")}
             </Button>
             <Button size="sm" disabled={!validated} onClick={() => applyImport("replace")}>
-              Replace workspace
+              {say("Replace workspace", "Remplacer tous les blocs")}
             </Button>
           </div>
         </section>

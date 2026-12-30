@@ -14,7 +14,8 @@ import {
 import { Link } from "react-router";
 import { Breadcrumbs, PublicHero, PublicLayout, SiteBlock } from "../../components/PublicSite.tsx";
 import { ToolsCta } from "../../components/ToolLayout.tsx";
-import { type Locale, publicRoutePath, toolPageKind } from "../../data/publicRoutes.ts";
+import { publicRoutePath, toolPageKind } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { loadToolsCopy } from "../../data/toolsData.ts";
 import { TOOL_SLUGS, type ToolSlug } from "../../data/toolsMeta.ts";
 import { syncDocumentSeo } from "../../lib/seo.ts";

@@ -1,25 +1,25 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  TEMPLATE_CATALOG,
+  TEMPLATE_IDS,
+  templateCatalog,
   isTemplateId,
   templateBySlug,
   templateSlug,
 } from "../blocks/templateCatalog.ts";
-import { BOT_TEMPLATES } from "../blocks/templates.ts";
+import { botTemplates } from "../blocks/templates.ts";
 import { BLOG_SLUGS, BLOG_TAGS, isBlogTagIndexable } from "../data/blogMeta.ts";
 import { releases } from "../data/releasePosts.ts";
-import { BLOG_POSTS } from "../data/blogPostsAll.ts";
-import { DOCS_COPY } from "../data/docsCopy.ts";
+import { CHANGELOG_FEEDS } from "../data/changelogFeed.ts";
+import { blogPostsIn } from "../data/blogPostsAll.ts";
+import { docsIn } from "../data/docsCopy.ts";
 import { DOC_SLUGS } from "../data/docsMeta.ts";
 import { COMPARE_COPY } from "../data/compareData.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
-import { TEMPLATE_TEXT } from "../data/templateTextAll.ts";
+import { templateTextsIn } from "../data/templateTextAll.ts";
 import { LANDING_COPY } from "../data/landingData.ts";
 import {
-  LOCALE_META,
   PUBLIC_PAGE_KINDS,
-  SUPPORTED_LOCALES,
   blogPostPageKind,
   blogTagPageKind,
   docPageKind,
@@ -28,6 +28,7 @@ import {
   templatePageKind,
   toolPageKind,
 } from "../data/publicRoutes.ts";
+import { LOCALE_META, SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import { TOOL_SLUGS } from "../data/toolsMeta.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { clearPendingImport, pendingImport, rememberPendingImport } from "../lib/pendingImport.ts";
@@ -54,8 +55,9 @@ import {
   sitemapXml,
 } from "./build.ts";
 import { llmsFullTxt, llmsTxt } from "./llms.ts";
-import { ogCard, ogCardHtml } from "./ogImage.ts";
+import { clamp, ogCard, ogCardHtml } from "./ogImage.ts";
 import { buildJsonLd, publicPageLastModified, publicPageSeo } from "./pages.ts";
+import { translated } from "../i18n/catalog.ts";
 
 const SITE = "https://disblock.org";
 const NEW_PAGES = [
@@ -118,13 +120,14 @@ describe("public routes", () => {
   });
 
   it("gives every template one page with a unique slug", async () => {
-    expect(TEMPLATE_CATALOG.map((template) => template.id)).toEqual(
-      BOT_TEMPLATES.map((template) => template.id),
-    );
-    const slugs = TEMPLATE_CATALOG.map((template) => templateSlug(template.id));
+    const slugs = TEMPLATE_IDS.map(templateSlug);
     expect(new Set(slugs).size).toBe(slugs.length);
-    for (const template of TEMPLATE_CATALOG) {
-      expect(templateBySlug(templateSlug(template.id))).toBe(template);
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(templateCatalog(locale).map((template) => template.id)).toEqual(TEMPLATE_IDS);
+      expect(botTemplates(locale).map((template) => template.id)).toEqual(TEMPLATE_IDS);
+    }
+    for (const template of templateCatalog("en")) {
+      expect(templateBySlug(templateSlug(template.id), "en")).toBe(template);
       expect(PUBLIC_PAGE_KINDS).toContain(templatePageKind(templateSlug(template.id)));
       expect(isTemplateId(template.id)).toBe(true);
     }
@@ -157,7 +160,7 @@ describe("public pages", () => {
     }
   });
 
-  it("explains a template in the page's language and names it as the editor does", async () => {
+  it("shows a template page entirely in French", async () => {
     const html = (await renderPublicPageHtml(templatePageKind("role-menu"), "fr")).replaceAll(
       "&#x27;",
       "'",
@@ -165,7 +168,6 @@ describe("public pages", () => {
     expect(html).toContain("Utiliser ce modèle");
     expect(html).toContain("Ce que vous configurez");
     expect(html).toContain("Un choix pour ajouter, le même pour enlever");
-    expect(html).toContain("Dans l'éditeur : Role Menu.");
     expect(html).toContain("Faut-il un bot payant pour les rôles en libre-service ?");
     expect(html).toContain('href="/fr/templates/reaction-roles/"');
   });
@@ -197,7 +199,7 @@ describe("public pages", () => {
 describe("plan cards", () => {
   it("show the prices and names of the plan grid", () => {
     for (const locale of SUPPORTED_LOCALES) {
-      const cards = LANDING_COPY[locale].pricing.plans;
+      const cards = translated(LANDING_COPY, "landing", locale).pricing.plans;
       expect(cards.map((card) => card.name)).toEqual(
         PLAN_GRID.plans.map(({ plan }) => PLAN_NAMES[plan]),
       );
@@ -459,7 +461,7 @@ describe("document head", () => {
       assets,
     );
     expect(blogPost).toContain(
-      '"pagePreloads":["/assets/src/pages/BlogPostPage.tsx.js","/assets/src/data/blogPosts.fr.ts.js"]',
+      '"pagePreloads":["/assets/src/pages/BlogPostPage.tsx.js","/assets/src/data/blogPosts.fr.ts.js","/assets/src/data/releaseNotes.fr.ts.js"]',
     );
   });
 
@@ -534,7 +536,7 @@ describe("llms.txt", () => {
       "blog",
       ...BLOG_SLUGS.map(blogPostPageKind),
       ...DOC_SLUGS.map(docPageKind),
-      ...TEMPLATE_CATALOG.map((template) => templatePageKind(templateSlug(template.id))),
+      ...TEMPLATE_IDS.map((id) => templatePageKind(templateSlug(id))),
     ] as const;
     for (const page of pages) {
       expect(text).toContain(`](${localeUrl(SITE, "en", page)})`);
@@ -557,8 +559,8 @@ describe("llms.txt", () => {
     for (const row of COMPARE_COPY.en.rows) {
       expect(text).toContain(`| ${row.topic} | ${row.disblock} | ${row.botghost} |`);
     }
-    for (const template of TEMPLATE_CATALOG) {
-      for (const { label } of Object.values(TEMPLATE_TEXT.en[template.id].fields)) {
+    for (const template of templateCatalog("en")) {
+      for (const { label } of Object.values(templateTextsIn("en")[template.id].fields)) {
         expect(text).toContain(`- ${label}: `);
       }
     }
@@ -568,14 +570,14 @@ describe("llms.txt", () => {
     const text = llmsFullTxt(SITE);
     expect(text).toContain("| Runs per month | 1,000 | 25,000 | 100,000 | 1,000,000 (fair use) |");
     for (const slug of DOC_SLUGS) {
-      const article = DOCS_COPY.en[slug];
+      const article = docsIn("en")[slug];
       expect(text).toContain(`## ${article.title}`);
       for (const section of article.sections) {
         expect(text).toContain(`### ${section.heading}`);
       }
     }
     for (const slug of BLOG_SLUGS) {
-      const post = BLOG_POSTS.en[slug];
+      const post = blogPostsIn("en")[slug];
       expect(text).toContain(`### ${post.title}`);
     }
     expect(text).not.toMatch(/\[\[[a-z]+:/);
@@ -584,7 +586,7 @@ describe("llms.txt", () => {
   it("opens each article with a short factual answer", () => {
     for (const locale of SUPPORTED_LOCALES) {
       for (const slug of DOC_SLUGS) {
-        const summary = DOCS_COPY[locale][slug].summary;
+        const summary = docsIn(locale)[slug].summary;
         expect(summary.length).toBeGreaterThan(30);
         expect(summary.length).toBeLessThanOrEqual(200);
       }
@@ -601,20 +603,40 @@ describe("social cards", () => {
       const card = ogCard(locale, page);
       expect(card.kicker.length).toBeGreaterThan(0);
       expect(card.title.length).toBeGreaterThan(0);
-      expect(ogCardHtml(card)).not.toMatch(/<script/);
+      expect(ogCardHtml(card, locale)).not.toMatch(/<script/);
     }
   });
 
   it("escapes the text it lays out", () => {
-    const html = ogCardHtml({ kicker: "A & B", title: "<b>", subtitle: '"x"' });
+    const html = ogCardHtml({ kicker: "A & B", title: "<b>", subtitle: '"x"' }, "en");
     expect(html).toContain("A &amp; B");
     expect(html).toContain("&lt;b&gt;");
     expect(html).toContain("&quot;x&quot;");
   });
+
+  it("cuts a long text between two words of its language", () => {
+    expect(clamp("a small bot", 20, "en")).toBe("a small bot");
+    expect(clamp("build a small bot", 13, "en")).toBe("build a…");
+    expect(clamp("ボットを作成する", 12, "ja")).toMatch(/^ボット.*…$/);
+    expect(clamp("ボットを作成する", 12, "ja").length).toBeLessThanOrEqual(7);
+  });
+
+  it("writes a label in capitals as its language does", () => {
+    const card = { kicker: "bilgi", title: "Disblock" };
+    expect(ogCardHtml(card, "tr")).toContain("BİLGİ");
+    expect(ogCardHtml(card, "ja")).toContain("Noto Sans JP");
+  });
 });
 
 describe("RSS feeds", () => {
-  it.each(SUPPORTED_LOCALES)(
+  it("sends every language to the feed of the notes it reads", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const path = locale === "fr" ? CHANGELOG_FEEDS.fr : CHANGELOG_FEEDS.en;
+      expect(seoHead(SITE, locale, "blog"), locale).toContain(`href="${SITE}${path}"`);
+    }
+  });
+
+  it.each(["en", "fr"] as const)(
     "publishes only full, verified release notes with WebSub in %s",
     (locale) => {
       const xml = rssXml(SITE + "/", locale, "changelog");
@@ -635,7 +657,7 @@ describe("RSS feeds", () => {
       );
       for (const [index, item] of items.entries()) {
         const { slug, publishedAt } = releases[index]!;
-        const post = BLOG_POSTS[locale][slug];
+        const post = blogPostsIn(locale)[slug];
         const url = localeUrl(SITE, locale, blogPostPageKind(slug));
         expect(item.querySelector("title")?.textContent).toBe(post.title);
         expect(item.querySelector("guid")?.textContent).toBe(url);

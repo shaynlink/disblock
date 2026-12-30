@@ -4,7 +4,11 @@ import type { CommandOption, Program, Statement, Trigger } from "../types.ts";
 export type AutocompleteTrigger = Extract<Trigger, { type: "autocomplete" }>;
 
 /** The command of the option, such as `/shop buy`. */
-export function autocompleteCommand({ command, group, subcommand }: AutocompleteTrigger): string {
+export function autocompleteCommand({
+  command,
+  group,
+  subcommand,
+}: Pick<AutocompleteTrigger, "command" | "group" | "subcommand">): string {
   return `/${[command, group, subcommand].filter(Boolean).join(" ")}`;
 }
 

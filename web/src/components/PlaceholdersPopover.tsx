@@ -5,10 +5,12 @@ import {
   PLACEHOLDER_GROUP_NAMES,
   type PlaceholderGroup,
   searchPlaceholders,
+  placeholderExample,
 } from "../blocks/placeholders.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { Tag } from "./Tag.tsx";
 import { Button, Dialog, Input } from "./ui.tsx";
+import { pairText } from "../i18n/catalog.ts";
 
 /** Toolbar button and dialog listing every variable a text can use, to search and copy. */
 export function PlaceholdersPopover({
@@ -101,7 +103,7 @@ export function PlaceholdersPopover({
                     : "cursor-pointer rounded-md border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted"
                 }
               >
-                {item ? PLACEHOLDER_GROUP_NAMES[item][locale] : text.list.all}
+                {item ? pairText(PLACEHOLDER_GROUP_NAMES[item], locale) : text.list.all}
               </button>
             ))}
           </div>
@@ -124,12 +126,14 @@ export function PlaceholdersPopover({
                         </code>
                         <Tag>{text.types[entry.type]}</Tag>
                         <span className="text-[11px] text-muted-foreground">
-                          {PLACEHOLDER_GROUP_NAMES[entry.group][locale]}
+                          {pairText(PLACEHOLDER_GROUP_NAMES[entry.group], locale)}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {entry.description[locale]} ·{" "}
-                        <span className="font-mono">{text.example(entry.example)}</span>
+                        {pairText(entry.description, locale)} ·{" "}
+                        <span className="font-mono">
+                          {text.example(placeholderExample(entry, locale))}
+                        </span>
                       </p>
                     </div>
                     <Button

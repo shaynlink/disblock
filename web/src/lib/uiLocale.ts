@@ -1,24 +1,31 @@
 /** The language of the dashboard. Apart from its texts, so public pages read it without them. */
-import type { AppLocale } from "./i18nCopy.ts";
+import { type Locale, closestLocale, isLocale } from "../i18n/locales.ts";
 
-const UI_LOCALE_STORAGE_KEY = "disblock_ui_locale";
+export const UI_LOCALE_STORAGE_KEY = "disblock_ui_locale";
 
-export function readStoredLocale(): AppLocale {
+/** The language picked before, else the browser's first one Disblock speaks, else English. */
+export function readStoredLocale(): Locale {
   if (typeof window === "undefined") {
     return "en";
   }
   try {
     const saved = window.localStorage.getItem(UI_LOCALE_STORAGE_KEY);
-    if (saved === "fr" || saved === "en") {
+    if (saved && isLocale(saved)) {
       return saved;
     }
   } catch {
     // Ignore storage access errors.
   }
+  for (const language of window.navigator.languages ?? []) {
+    const locale = closestLocale(language);
+    if (locale) {
+      return locale;
+    }
+  }
   return "en";
 }
 
-export function persistLocale(locale: AppLocale): void {
+export function persistLocale(locale: Locale): void {
   if (typeof window === "undefined") {
     return;
   }

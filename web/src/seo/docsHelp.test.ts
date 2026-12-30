@@ -5,7 +5,6 @@ import { BLOCK_DESCRIPTIONS_FR } from "../data/blockReference.fr.ts";
 import { searchBlocks } from "../data/blockSearch.ts";
 import {
   PUBLIC_PAGE_KINDS,
-  SUPPORTED_LOCALES,
   blockCategoryOf,
   blockCategoryPageKind,
   blockDocsPath,
@@ -14,6 +13,7 @@ import {
   localeUrl,
   publicRouteFromPath,
 } from "../data/publicRoutes.ts";
+import { SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
 import { seoHead, sitemapXml } from "./build.ts";
 import { llmsFullTxt, llmsTxt } from "./llms.ts";
@@ -139,25 +139,27 @@ describe("block reference SEO", () => {
 
 describe("help center block search", () => {
   it("finds blocks by name, type and description", () => {
-    expect(searchBlocks("slash", null)[0]?.block.type).toBe("slash_command");
-    expect(searchBlocks("ban member", null).map((hit) => hit.block.type)).toContain("ban_member");
-    expect(searchBlocks("cooldown", null)[0]?.block.type).toBe("flow_cooldown");
-    expect(searchBlocks("  ", null)).toEqual([]);
+    expect(searchBlocks("slash", "en", null)[0]?.block.type).toBe("slash_command");
+    expect(searchBlocks("ban member", "en", null).map((hit) => hit.block.type)).toContain(
+      "ban_member",
+    );
+    expect(searchBlocks("cooldown", "en", null)[0]?.block.type).toBe("flow_cooldown");
+    expect(searchBlocks("  ", "en", null)).toEqual([]);
   });
 
   it("searches the page's language too", () => {
-    const hits = searchBlocks("expulse", BLOCK_DESCRIPTIONS_FR);
+    const hits = searchBlocks("expulse", "fr", BLOCK_DESCRIPTIONS_FR);
     expect(hits.map((hit) => hit.block.type)).toContain("kick_member");
     expect(hits.find((hit) => hit.block.type === "kick_member")?.description).toBe(
       BLOCK_DESCRIPTIONS_FR.kick_member,
     );
-    expect(searchBlocks("expulse", null)).toEqual([]);
+    expect(searchBlocks("expulse", "en", null)).toEqual([]);
   });
 
   it("matches inflected forms of a word", () => {
-    expect(searchBlocks("expulser", BLOCK_DESCRIPTIONS_FR).map((hit) => hit.block.type)).toContain(
-      "kick_member",
-    );
-    expect(searchBlocks("kicks", null).map((hit) => hit.block.type)).toContain("kick_member");
+    expect(
+      searchBlocks("expulser", "fr", BLOCK_DESCRIPTIONS_FR).map((hit) => hit.block.type),
+    ).toContain("kick_member");
+    expect(searchBlocks("kicks", "en", null).map((hit) => hit.block.type)).toContain("kick_member");
   });
 });

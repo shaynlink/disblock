@@ -1,0 +1,182 @@
+{
+  "seo.indexTitle": {
+    "en": "Discord bot templates you edit as blocks | Disblock",
+    "fr": "Modèles de bot Discord prêts à modifier | Disblock"
+  },
+  "seo.indexDescription": {
+    "en": "Ready-made Discord bot templates you can add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Pro.",
+    "fr": "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Pro."
+  },
+  "breadcrumb": {
+    "en": "Templates",
+    "fr": "Modèles"
+  },
+  "hero.eyebrow": {
+    "en": "Templates",
+    "fr": "Modèles"
+  },
+  "hero.title": {
+    "en": "Discord bot templates, ready in one click",
+    "fr": "Des modèles de bot Discord prêts en un clic"
+  },
+  "hero.subtitle": {
+    "en": "Pick a template, fill in a channel or a role, and your bot is ready. Every template is made of blocks you can change afterwards.",
+    "fr": "Choisissez un modèle, indiquez un salon ou un rôle, et votre bot est prêt. Chaque modèle est fait de blocs que vous pouvez modifier ensuite."
+  },
+  "freeVsPro.title": {
+    "en": "Free and Pro templates",
+    "fr": "Modèles Free et Pro"
+  },
+  "freeVsPro.text": {
+    "en": "Free templates answer commands, buttons and menus, so any bot can use them. Pro templates listen to server events such as members joining or messages, which need Pro, Ultra or Max. The popular Pro templates have a Free version.",
+    "fr": "Les modèles Free répondent aux commandes, boutons et menus : tous les bots peuvent les utiliser. Les modèles Pro écoutent les événements du serveur, comme l'arrivée d'un membre ou les messages, qui demandent Pro, Ultra ou Max. Les modèles Pro les plus utilisés ont une version Free."
+  },
+  "freeVsPro.pricingLink": {
+    "en": "Compare plans",
+    "fr": "Comparer les offres"
+  },
+  "free": {
+    "en": "Free",
+    "fr": "Free"
+  },
+  "pro": {
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "freeHint": {
+    "en": "Works on every plan",
+    "fr": "Fonctionne avec toutes les offres"
+  },
+  "proHint": {
+    "en": "Needs Pro, Ultra or Max",
+    "fr": "Nécessite Pro, Ultra ou Max"
+  },
+  "open(name)": {
+    "en": "Open the {name} template",
+    "fr": "Ouvrir le modèle {name}"
+  },
+  "page.eyebrow(category)": {
+    "en": "Template · {category}",
+    "fr": "Modèle · {category}"
+  },
+  "page.editorName(name)": {
+    "en": "In the editor: {name}",
+    "fr": "Dans l'éditeur : {name}"
+  },
+  "page.whatItDoes": {
+    "en": "What it does",
+    "fr": "Ce qu'il fait"
+  },
+  "page.howItWorks": {
+    "en": "How it works",
+    "fr": "Comment il fonctionne"
+  },
+  "page.ideas": {
+    "en": "Make it yours",
+    "fr": "Adaptez-le"
+  },
+  "page.faq": {
+    "en": "Questions about this template",
+    "fr": "Questions sur ce modèle"
+  },
+  "page.setup": {
+    "en": "What you set up",
+    "fr": "Ce que vous configurez"
+  },
+  "page.setupNone": {
+    "en": "Nothing: it works as soon as you add it.",
+    "fr": "Rien : il fonctionne dès que vous l'ajoutez."
+  },
+  "page.plan": {
+    "en": "Plan",
+    "fr": "Offre"
+  },
+  "page.freePlan": {
+    "en": "Free: it answers interactions only, so it works on every plan.",
+    "fr": "Free : il ne répond qu'aux interactions, il fonctionne donc avec toutes les offres."
+  },
+  "page.paidPlan": {
+    "en": "Pro: it listens to server events, which need Pro, Ultra or Max.",
+    "fr": "Pro : il écoute les événements du serveur, qui demandent Pro, Ultra ou Max."
+  },
+  "page.freeVersion(name)": {
+    "en": "On a Free bot, use its Free version: {name}",
+    "fr": "Sur un bot Free, utilisez sa version Free : {name}"
+  },
+  "page.proVersion(name)": {
+    "en": "Free version of {name}",
+    "fr": "Version Free de {name}"
+  },
+  "page.intents": {
+    "en": "Discord intents",
+    "fr": "Intents Discord"
+  },
+  "page.intentsNone": {
+    "en": "None",
+    "fr": "Aucun"
+  },
+  "page.intentLabels.members": {
+    "en": "Server Members",
+    "fr": "Server Members"
+  },
+  "page.intentLabels.message_content": {
+    "en": "Message Content",
+    "fr": "Message Content"
+  },
+  "page.intentsHint": {
+    "en": "Enable them for your application in the Discord Developer Portal.",
+    "fr": "Activez-les pour votre application dans le portail développeur Discord."
+  },
+  "page.related": {
+    "en": "More templates",
+    "fr": "Autres modèles"
+  },
+  "page.use": {
+    "en": "Use this template",
+    "fr": "Utiliser ce modèle"
+  },
+  "page.useHint": {
+    "en": "Sign in with Discord, pick a bot, and the template opens in the editor.",
+    "fr": "Connectez-vous avec Discord, choisissez un bot, et le modèle s'ouvre dans l'éditeur."
+  },
+  "page.allTemplates": {
+    "en": "All templates",
+    "fr": "Tous les modèles"
+  },
+  "howTo.name(name)": {
+    "en": "Add the {name} template to a Discord bot",
+    "fr": "Ajouter le modèle {name} à un bot Discord"
+  },
+  "howTo.steps.0.name": {
+    "en": "Sign in",
+    "fr": "Se connecter"
+  },
+  "howTo.steps.0.text": {
+    "en": "Sign in to Disblock with Discord.",
+    "fr": "Connectez-vous à Disblock avec Discord."
+  },
+  "howTo.steps.1.name": {
+    "en": "Pick a bot",
+    "fr": "Choisir un bot"
+  },
+  "howTo.steps.1.text": {
+    "en": "Choose the bot that should get the template.",
+    "fr": "Choisissez le bot qui reçoit le modèle."
+  },
+  "howTo.steps.2.name": {
+    "en": "Fill in the setup",
+    "fr": "Remplir la configuration"
+  },
+  "howTo.steps.2.text": {
+    "en": "Enter the channel and role IDs the template asks for.",
+    "fr": "Indiquez les identifiants de salon et de rôle demandés par le modèle."
+  },
+  "howTo.steps.3.name": {
+    "en": "Save",
+    "fr": "Enregistrer"
+  },
+  "howTo.steps.3.text": {
+    "en": "Save the program: the bot runs it right away.",
+    "fr": "Enregistrez le programme : le bot l'exécute aussitôt."
+  }
+}

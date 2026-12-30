@@ -107,10 +107,6 @@ Detailed changes recorded before the first versioned deployment.
   and the end of each of its posts, the docs, the help center, the app's sidebar
   and the waiting list notice. The links read the invite from
   `VITE_SUPPORT_DISCORD_URL` and stay hidden without it.
-- The public site's texts are translated into 29 more languages
-  (`web/src/i18n`): home, pricing, comparison, templates, block reference and
-  legal pages. Nothing loads them yet, the site still reads in English and
-  French.
 - Free bots show "Made by Disblock", with a link, at the end of their Discord
   bio, after the owner's own text, which is never cut, and as their status when
   they hold a gateway session. It is checked every hour; upgrading the bot or
@@ -202,6 +198,37 @@ Detailed changes recorded before the first versioned deployment.
 - Blocks say more of what programs could already do: "switch" takes 1 to 10
   cases with + and −, a follow-up message takes the same content as a reply, and
   timeouts take a unit.
+- Production problems reach Slack: a Cloudflare Worker (`alerts/`) checks
+  Fly, Sentry, Neon, Postgres and Stripe every five minutes, and posts what
+  opens and what is resolved. Better Stack does the same for the site and API.
+- Disblock speaks every language Discord does, 31 of them: the dashboard, the
+  editor and its blocks, the templates, the errors, the public site, the docs,
+  the blog and the tools. The browser's language is picked on a first visit,
+  and a menu changes it. Each public page exists in every language, with its
+  own address (`/de/pricing`), social card and RSS feed.
+- Everything reads in French as well as in English: the templates with their
+  commands' descriptions, messages and public pages, the problems the editor
+  finds, its dialogs, the simulator and the preview, the texts new blocks start
+  with, and the admin. The API sends its errors in both languages (`error` and
+  `error_fr`), and the execution history, the status of an environment and its
+  deployments keep both (`executions.error_fr`,
+  `bot_environments.status_detail_fr`, `bot_deployments.detail_fr`).
+- When Disblock itself answers on Discord, for a command that failed, was
+  removed or whose bot is paused, it does so in the language of the person's
+  Discord.
+- A test fails when a text of the dashboard or the admin is written in one
+  language only (`web/src/bilingual.test.ts`). On the server, an error without
+  its French does not compile.
+- An image editor: draw your own images, at the size you choose, with texts,
+  pictures, shapes, rings, freehand drawings, layers, gradients, shadows,
+  snapping and undo, from scratch or from an example. An image takes arguments,
+  used in its texts and in formulas such as `620 * progress(xp, goal)`, which
+  can drive any position, size, angle or colour, and whether an element is
+  shown. The new "image" block sends it with a message or inside its embed,
+  with a slot for each argument; the preview and the simulator draw it with the
+  block's values. Images are saved in the lightest format that keeps them
+  sharp: lossless WebP, or JPEG for an opaque image too heavy that way. Their
+  memory is bounded across every bot until Discord has received them.
 - A token Discord refuses is reported: "Invalid token" replaces "Online" in the
   bot list, the overview and the Environments page, with a link to replace it.
   The bot is checked when its pages open, when it starts and every hour
@@ -441,6 +468,8 @@ Detailed changes recorded before the first versioned deployment.
   [docs/operations.md](docs/operations.md#private-staging).
 - The server crate is compiled in 16 units instead of one in release builds. The
   remote image builder dropped the single-unit build, so deploys failed.
+- A message quoted or forwarded by a bot names its author without the English
+  words "said" and "Forwarded from", since bots speak every language.
 - Block fields look like what they take: numbers are blue figures in a pill,
   yes/no are switches, colours show themselves, and an empty field says what
   goes in it. Numbers take a decimal comma in French.
@@ -545,6 +574,17 @@ Detailed changes recorded before the first versioned deployment.
 - Links between public pages end with a slash, like their canonical URLs. Without
   it Cloudflare answered each one with a redirect: a fifth of Applebot's requests
   and nearly half of Epochal's were spent on them.
+- A bot's invite link asks for the permissions of every block. Those of blocks
+  inside a switch, a try/catch, a cooldown, a transaction, a sample, a parallel
+  or any other block that holds blocks were left out, unless it was an "if" or
+  a loop.
+- The preview shows the messages of blocks inside a switch, a try/catch, a
+  transaction, a parallel or any other block that holds blocks, and the
+  simulator offers a mock HTTP response for the requests made there.
+- The editor finds the problems of blocks inside a switch, a try/catch, a sample
+  or a measured duration, which only showed up when saving. The simulator links
+  the steps of a switch's second and third cases to the right blocks, and an
+  error the server finds in a case names it and highlights its block.
 - Two sections of the same colour on the public pages are separated by a seam
   that follows the tab, instead of a grey shape floating on white. The example
   blocks lock together: a C-shaped block's foot takes the tab of its last child.
@@ -554,17 +594,22 @@ Detailed changes recorded before the first versioned deployment.
   last run is stored, and two runtimes that overlap during a deployment run it
   once.
 - Date blocks accept `UTC` as a time zone; they only knew `Etc/UTC`.
-- The footer of the docs and the help center wraps its languages instead of
+- The public site reads in the visitor's language again: its pages, the plan
+  comparison and the legal texts are translated anew in 29 languages, some of
+  which showed English or another language. The plan cards' prices and billing
+  periods, left in English, are translated too.
+- The footer of the docs and the help center wraps its 31 languages instead of
   running off the page, and their header no longer overflows on a tablet.
 - A tab left open during a deploy no longer ends on "Unexpected Application
   Error!" when it opens a page whose file the deploy replaced: it reloads once
   with the new version, at the address asked for. A page that still cannot load
-  says so, with a button to refresh it. A missing file of the build now answers
-  404; it used to answer the landing's HTML, kept by browsers for a year.
-- The landing page fits every screen: it no longer scrolls sideways on small
-  phones, its header no longer runs over at tablet width, and its comparison
-  shows both products on a phone. Prices, lists and buttons of the plan cards
-  line up.
+  says so in the visitor's language, with a button to refresh it. A missing
+  file of the build now answers 404; it used to answer the landing's HTML, kept
+  by browsers for a year.
+- The landing page fits every screen in every language: it no longer scrolls
+  sideways on small phones, its header no longer runs over at tablet width, and
+  its comparison shows both products on a phone. Prices, lists and buttons of
+  the plan cards line up.
 - Many deployments at once no longer freeze the server: they queue before they
   take a database connection (`crates/server/src/environment_locks.rs`).
 - A misspelt field in a "switch" case or in an HTTP request's authentication is
@@ -577,8 +622,8 @@ Detailed changes recorded before the first versioned deployment.
   list is now checked every hour and whenever an admin changes the cost guards;
   delayed tasks are read when the next one is due. A dashboard left open stops
   refreshing after ten minutes without input, and refreshes on the next one.
-- The editor no longer fails when the browser or a password manager fills a
-  field in: the key events they send name no key.
+- The editor and the image editor no longer fail when the browser or a password
+  manager fills a field in: the key events they send name no key.
 - Sentry lists different server errors as different issues. They all carried the
   same stack, the SDK's own, and ended up in one. Page code that could not be
   fetched ahead of time, Session Replay included, is no longer an error, and
@@ -587,6 +632,10 @@ Detailed changes recorded before the first versioned deployment.
   it warns: production had none, so its errors only showed minified code.
 - In development, changing a block's code reloads the editor instead of
   breaking it.
+- The admin's audit log filters by the actions the server records. Most of the
+  filter's choices matched nothing.
+- The first reply to an interaction sends its files. They were left out when
+  the bot answered within three seconds.
 - A block pressed while one of its fields was open, or after opening an embed's
   colour, no longer stays stuck to the mouse.
 - Typing in a long field no longer shows its text twice.

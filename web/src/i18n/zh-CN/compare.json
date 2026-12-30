@@ -23,7 +23,7 @@
   "rows.4.disblock": "保持在线：通过 HTTP 交互响应，不保持连接",
   "rows.4.botghost": "7 天无活动后关闭",
   "rows.5.topic": "免费方案的品牌标识",
-  "rows.5.disblock": "“Made with Disblock” 显示在消息最后一个嵌入下方",
+  "rows.5.disblock": "消息最后一个嵌入下方的“Made with Disblock”，以及机器人简介中的“Made by Disblock”",
   "rows.5.botghost": "“Made with BotGhost.com” 显示为机器人状态",
   "rows.6.topic": "单个机器人的付费方案",
   "rows.6.disblock": "Pro：每月 {month}，或每年 {year}",

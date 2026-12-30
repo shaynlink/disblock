@@ -2,7 +2,7 @@ import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks } from "./blocks.ts";
 import { generateProgram } from "./generate.ts";
-import { BLOCK_SNIPPETS, insertSnippet } from "./snippets.ts";
+import { blockSnippets, insertSnippet } from "./snippets.ts";
 import { validateWorkspace } from "./validate.ts";
 
 beforeAll(() => {
@@ -12,9 +12,9 @@ beforeAll(() => {
 /** The roles only the bot's owner can choose: the editor asks for each one left empty. */
 const ROLES_TO_CHOOSE: Record<string, number> = { ticket_channel: 2 };
 
-describe("BLOCK_SNIPPETS", () => {
+describe("blockSnippets", () => {
   it("inserts and generates valid Disblock programs inside a trigger", () => {
-    for (const snippet of BLOCK_SNIPPETS) {
+    for (const snippet of blockSnippets("en")) {
       const workspace = new Blockly.Workspace();
       Blockly.serialization.workspaces.load(
         {
@@ -56,7 +56,7 @@ describe("BLOCK_SNIPPETS", () => {
       { type: "slash_command", fields: { NAME: "ticket", DESCRIPTION: "Open a ticket" } },
       workspace,
     );
-    const snippet = BLOCK_SNIPPETS.find((item) => item.id === "ticket_channel")!;
+    const snippet = blockSnippets("en").find((item) => item.id === "ticket_channel")!;
     insertSnippet(workspace, snippet, trigger);
 
     const actions = generateProgram(workspace).handlers[0]!.actions;

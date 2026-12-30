@@ -4,6 +4,7 @@ use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::{Json, Router, routing};
+use disblock_program::{Bilingual, French};
 use ring::signature::{ED25519, UnparsedPublicKey};
 use serde::Deserialize;
 use sqlx::PgPool;
@@ -53,7 +54,10 @@ async fn handle(
                 .await
                 .map_err(runtime_error)?
                 .ok_or_else(|| {
-                    ApiError::BadRequest("invalid autocomplete interaction".to_owned())
+                    ApiError::BadRequest(Bilingual::new(
+                        "invalid autocomplete interaction",
+                        "interaction d'autocomplétion non valide",
+                    ))
                 })?;
             Ok(Json(response))
         }
@@ -113,7 +117,10 @@ fn interaction_kind(body: &[u8]) -> Result<InteractionType, ApiError> {
 }
 
 fn invalid() -> ApiError {
-    ApiError::BadRequest("invalid Discord interaction".to_owned())
+    ApiError::BadRequest(Bilingual::new(
+        "invalid Discord interaction",
+        "interaction Discord non valide",
+    ))
 }
 
 /// Answer Discord's endpoint check, and remember that it reached the bot.
@@ -143,11 +150,11 @@ fn runtime_error(error: disblock_runtime::RuntimeError) -> ApiError {
         disblock_runtime::RuntimeError::NotFound => ApiError::NotFound,
         disblock_runtime::RuntimeError::Database(error) => ApiError::Database(error),
         disblock_runtime::RuntimeError::Crypto(error) => ApiError::Crypto(error),
-        disblock_runtime::RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
+        disblock_runtime::RuntimeError::Program(error) => ApiError::BadRequest(error.bilingual()),
         error @ disblock_runtime::RuntimeError::TokenRejected => {
             ApiError::Discord(error.to_string())
         }
-        disblock_runtime::RuntimeError::Discord(error) => ApiError::Discord(error),
+        disblock_runtime::RuntimeError::Discord(error) => ApiError::Discord(error.en),
     }
 }
 

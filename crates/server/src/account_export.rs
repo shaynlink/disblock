@@ -156,7 +156,8 @@ async fn write_export(
         r#"SELECT b.id, jsonb_build_object(
              'id', b.id, 'application_id', b.application_id, 'name', b.name,
              'avatar', b.avatar, 'enabled', b.enabled, 'status', pe.status,
-             'status_detail', pe.status_detail, 'workspace', b.workspace, 'draft', d.workspace,
+             'status_detail', pe.status_detail,
+             'status_detail_fr', pe.status_detail_fr, 'workspace', b.workspace, 'draft', d.workspace,
              'program', pv.program,
              'monthly_credit_cap_cents', b.monthly_credit_cap_cents,
              'outgoing_webhooks', COALESCE((
@@ -221,7 +222,7 @@ async fn write_executions(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result
         let page = sqlx::query!(
             r#"SELECT e.id, e.created_at, jsonb_build_object(
                  'environment', env.slug, 'trigger', e.trigger, 'success', e.success,
-                 'error', e.error, 'duration_ms', e.duration_ms, 'created_at', e.created_at
+                 'error', e.error, 'error_fr', e.error_fr, 'duration_ms', e.duration_ms, 'created_at', e.created_at
                ) AS "row!"
                FROM executions e
                JOIN bot_environments env ON env.id = e.environment_id

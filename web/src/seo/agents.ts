@@ -4,7 +4,7 @@
  * MCP server, the public API, the plugin's skills and the site's search. The OAuth metadata
  * and the MCP server's card come from the Rust server (`crates/server/src/oauth`, `mcp.rs`).
  */
-import { DEFAULT_LOCALE, type Locale } from "../data/publicRoutes.ts";
+import { DEFAULT_LOCALE, type Locale } from "../i18n/locales.ts";
 
 export const API_REFERENCE = "https://github.com/shaynlink/disblock/blob/main/docs/api-access.md";
 

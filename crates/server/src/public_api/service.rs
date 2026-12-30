@@ -56,7 +56,7 @@ impl From<ApiError> for PublicError {
         match error {
             ApiError::ProgramError { message, location } => Self::Program(Box::new(ProgramIssue {
                 code: "invalid_program",
-                message,
+                message: message.en,
                 location: Some(location),
                 plan: None,
             })),
@@ -66,7 +66,7 @@ impl From<ApiError> for PublicError {
                 location,
             } => Self::Program(Box::new(ProgramIssue {
                 code: "plan_required",
-                message,
+                message: message.en,
                 location,
                 plan: Some(plan),
             })),
@@ -566,6 +566,7 @@ fn steps(action: Option<usize>) -> Vec<StepRef> {
         .map(|index| StepRef {
             index,
             branch: None,
+            case: None,
         })
         .into_iter()
         .collect()

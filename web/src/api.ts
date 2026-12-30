@@ -1,5 +1,8 @@
+import type { Locale } from "./i18n/locales.ts";
 import * as Sentry from "@sentry/react";
 import { DISBLOCK_BOT_PERMISSIONS, inviteUrl as discordInviteUrl } from "./discord/permissions.ts";
+import { readStoredLocale } from "./lib/uiLocale.ts";
+import { sayIn } from "./lib/say.ts";
 import type { RemoteDraftState } from "./lib/drafts.ts";
 import type {
   AppConnection,
@@ -38,6 +41,7 @@ import type {
   User,
   WebhookDelivery,
 } from "./types.ts";
+import { serverText } from "./i18n/serverText.ts";
 
 export type Plan = "free" | "pro" | "ultra" | "max";
 
@@ -205,14 +209,24 @@ function isPlan(value: unknown): value is Plan {
   return typeof value === "string" && (PLANS as readonly string[]).includes(value);
 }
 
-/** Read the server's JSON error body: `{ error, code?, plan?, location? }`. */
-export function parseErrorBody(payload: unknown): { message?: string } & ApiErrorDetails {
+/** The server's message in the reader's language: `error` is English, `error_fr` French. */
+function errorText(body: Record<string, unknown>, locale: Locale): string | undefined {
+  return typeof body.error === "string"
+    ? serverText(body.error, typeof body.error_fr === "string" ? body.error_fr : null, locale)
+    : undefined;
+}
+
+/** Read the server's JSON error body: `{ error, error_fr?, code?, plan?, location? }`. */
+export function parseErrorBody(
+  payload: unknown,
+  locale: Locale = readStoredLocale(),
+): { message?: string } & ApiErrorDetails {
   if (!payload || typeof payload !== "object") {
     return {};
   }
   const body = payload as Record<string, unknown>;
   return {
-    message: typeof body.error === "string" ? body.error : undefined,
+    message: errorText(body, locale),
     code: typeof body.code === "string" ? body.code : undefined,
     plan: isPlan(body.plan) ? body.plan : undefined,
     redirectTo: typeof body.redirect_to === "string" ? body.redirect_to : undefined,
@@ -282,6 +296,12 @@ async function request<T>(
     headers: payload === undefined ? undefined : { "Content-Type": "application/json" },
     body: payload,
     keepalive: leaving && (payload?.size ?? 0) < KEEPALIVE_MAX_BYTES,
+  }).catch((cause: unknown) => {
+    // The browser words network failures in its own language.
+    throw new Error(
+      sayIn(readStoredLocale())("Disblock is unreachable", "Disblock est injoignable"),
+      { cause },
+    );
   });
   const attributes = { route: `${method} ${routeOf(path)}`, status: response.status };
   Sentry.metrics.distribution("api.request.duration", performance.now() - started, {
@@ -293,7 +313,11 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    let message = `Request failed (${response.status})`;
+    let message = sayIn(readStoredLocale())(
+      "Request failed ({status})",
+      "La requête a échoué ({status})",
+      { status: response.status },
+    );
     let details: ApiErrorDetails = {};
     try {
       const { message: error, ...rest } = parseErrorBody(await response.json());
@@ -314,7 +338,14 @@ async function request<T>(
 async function accountExport(): Promise<Blob> {
   const response = await fetch("/api/account/export", { credentials: "same-origin" });
   if (!response.ok) {
-    throw new ApiError(response.status, `Could not export data (${response.status})`);
+    throw new ApiError(
+      response.status,
+      sayIn(readStoredLocale())(
+        "Could not export data ({status})",
+        "Impossible d'exporter les données ({status})",
+        { status: response.status },
+      ),
+    );
   }
   return response.blob();
 }

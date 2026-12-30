@@ -1,6 +1,7 @@
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { PLAN_GRID } from "../data/planGrid.ts";
 import type { BillingStatus, PlanLimits } from "../api.ts";
-import type { AppCopy, AppLocale } from "./i18nCopy.ts";
+import type { AppCopy } from "./i18nCopy.ts";
 
 /** Whether the bot is on Free; `false` until its plan is known. */
 export function isFreePlan(billing: BillingStatus | null): boolean {
@@ -63,13 +64,14 @@ export function serverLimitExceeded(
   return { servers, limit };
 }
 
-function numberLocale(locale: AppLocale): string {
-  return locale === "fr" ? "fr-FR" : "en-GB";
+/** The formatting locale of dates and numbers: British English keeps Discord's day-first dates. */
+export function formatLocale(locale: Locale): string {
+  return LOCALE_META[locale].intl;
 }
 
 /** `600` → "€6" in English, "6 €" in French; cents only when there are some. */
-export function formatEuros(cents: number, locale: AppLocale): string {
-  return new Intl.NumberFormat(numberLocale(locale), {
+export function formatEuros(cents: number, locale: Locale): string {
+  return new Intl.NumberFormat(formatLocale(locale), {
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
@@ -77,12 +79,29 @@ export function formatEuros(cents: number, locale: AppLocale): string {
 }
 
 /** `25000` → "25,000" in English, "25 000" in French. */
-export function formatCount(count: number, locale: AppLocale): string {
-  return new Intl.NumberFormat(numberLocale(locale)).format(count);
+export function formatCount(count: number, locale: Locale): string {
+  return new Intl.NumberFormat(formatLocale(locale)).format(count);
+}
+
+/** `33.5` → "33.5%" in English, "33,5 %" in French. */
+export function formatPercent(percent: number, locale: Locale): string {
+  return new Intl.NumberFormat(formatLocale(locale), {
+    style: "percent",
+    maximumFractionDigits: 1,
+  }).format(percent / 100);
+}
+
+/** `2026-12-04` → "4 Dec" in English, "4 déc." in French. */
+export function formatUtcDay(isoDay: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(formatLocale(locale), {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${isoDay}T00:00:00Z`));
 }
 
 /** What a plan includes, as the plan cards list it. */
-export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: AppLocale): string[] {
+export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: Locale): string[] {
   const features = copy.billing.features;
   const count = (value: number) => formatCount(value, locale);
   return [

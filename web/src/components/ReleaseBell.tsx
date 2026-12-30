@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { Bell } from "lucide-react";
 import { Link } from "react-router";
-import { type Locale, blogPostPageKind, publicRoutePath } from "../data/publicRoutes.ts";
 import { CHANGELOG_FEEDS } from "../data/changelogFeed.ts";
+import { blogPostPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { sayIn } from "../lib/say.ts";
 import { latestRelease } from "../data/releasePosts.ts";
 import { cn } from "../lib/styles.ts";
 
@@ -76,8 +78,9 @@ export function ReleaseBell({
   if (!state) return null;
   const unread = state.startsWith("new:");
   const version = state.replace(/^new:/, "");
-  const label = locale === "fr" ? "Nouveautés" : "What's new";
-  const badge = locale === "fr" ? "Nouvelle version" : "New release";
+  const say = sayIn(locale);
+  const label = say("What's new", "Nouveautés");
+  const badge = say("New release", "Nouvelle version");
   const title = `${unread ? badge : label} · Disblock v${version}`;
   return (
     <Link

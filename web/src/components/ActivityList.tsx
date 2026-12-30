@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Check, ChevronDown, Clock, Copy, Play } from "lucide-react";
-import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
+import { findHandlerIndexByTriggerLabel, loggedTriggerLabel } from "../blocks/activity.ts";
+import { formatLocale } from "../lib/plan.ts";
+import { savedText } from "../lib/say.ts";
 import { cn } from "../lib/styles.ts";
+import { useI18n } from "../lib/useI18n.ts";
+import { useSay } from "../lib/useSay.ts";
 import type { ExecutionEntry, Program } from "../types.ts";
 import { Button } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
-
-const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "medium" });
 
 /**
  * Renders execution log entries with expandable error/metadata details and optional Simulate replay.
@@ -15,30 +17,41 @@ export function ActivityList({
   entries,
   program,
   onReplay,
-  emptyMessage = "Nothing ran yet. Use one of your bot's triggers in Discord and it shows up here.",
+  emptyMessage,
 }: {
   entries: ExecutionEntry[];
   program?: Program;
   onReplay?: (entry: ExecutionEntry, handlerIndex: number | null) => void;
   emptyMessage?: string;
 }) {
+  const { locale } = useI18n();
+  const say = useSay();
+  const timeFormat = new Intl.DateTimeFormat(formatLocale(locale), {
+    dateStyle: "short",
+    timeStyle: "medium",
+  });
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   if (entries.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-line-strong p-6 text-center text-sm text-ink-muted">
-        {emptyMessage}
+        {emptyMessage ??
+          say(
+            "Nothing ran yet. Use one of your bot's triggers in Discord and it shows up here.",
+            "Rien ne s'est encore exécuté. Utilisez un des déclencheurs de votre bot dans Discord et il apparaîtra ici.",
+          )}
       </p>
     );
   }
 
   const copyError = async (entry: ExecutionEntry) => {
-    if (!entry.error || typeof navigator === "undefined" || !navigator.clipboard) {
+    const error = savedText(entry.error, entry.error_fr, locale);
+    if (!error || typeof navigator === "undefined" || !navigator.clipboard) {
       return;
     }
     try {
-      await navigator.clipboard.writeText(entry.error);
+      await navigator.clipboard.writeText(error);
       setCopiedId(entry.id);
       window.setTimeout(() => setCopiedId((prev) => (prev === entry.id ? null : prev)), 1800);
     } catch {
@@ -73,16 +86,18 @@ export function ActivityList({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <Tag tone={entry.success ? "accent" : "danger"}>
-                    {entry.success ? "Success" : "Failed"}
+                    {entry.success ? say("Success", "Réussie") : say("Failed", "Échouée")}
                   </Tag>
                   <code className="rounded-xs bg-surface-3 px-1.5 py-0.5 font-mono text-xs font-medium">
-                    {entry.trigger}
+                    {loggedTriggerLabel(entry.trigger, locale)}
                   </code>
-                  <span className="text-xs text-muted-foreground">Run #{entry.id}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {say("Run #{entryId}", "Exécution n° {entryId}", { entryId: entry.id })}
+                  </span>
                 </div>
                 {entry.error && (
                   <p className={cn("mt-1.5 text-sm text-danger", !expanded && "line-clamp-2")}>
-                    {entry.error}
+                    {savedText(entry.error, entry.error_fr, locale)}
                   </p>
                 )}
                 <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-ink-muted">
@@ -92,7 +107,7 @@ export function ActivityList({
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="mr-1 font-mono text-xs font-medium text-ink-muted tabular-nums whitespace-nowrap">
-                  {entry.duration_ms}ms
+                  {entry.duration_ms} ms
                 </span>
                 {onReplay && (
                   <Button
@@ -101,19 +116,30 @@ export function ActivityList({
                     onClick={() => onReplay(entry, matchedIndex)}
                     title={
                       matchedIndex !== null
-                        ? `Replay handler #${matchedIndex + 1} in Simulate`
-                        : "Open Simulate in Block Editor"
+                        ? say(
+                            "Replay handler #{value} in Simulate",
+                            "Rejouer le déclencheur n° {value} dans Simuler",
+                            { value: matchedIndex + 1 },
+                          )
+                        : say(
+                            "Open Simulate in Block Editor",
+                            "Ouvrir Simuler dans l'éditeur de blocs",
+                          )
                     }
                   >
                     <Play className="size-3.5" />
-                    Replay
+                    {say("Replay", "Rejouer")}
                   </Button>
                 )}
                 <button
                   type="button"
                   onClick={() => setExpandedId(expanded ? null : entry.id)}
                   aria-expanded={expanded}
-                  aria-label={expanded ? "Hide run details" : "Show run details"}
+                  aria-label={
+                    expanded
+                      ? say("Hide run details", "Masquer les détails de l'exécution")
+                      : say("Show run details", "Afficher les détails de l'exécution")
+                  }
                   className="inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface-3 hover:text-ink"
                 >
                   <ChevronDown
@@ -126,26 +152,32 @@ export function ActivityList({
               <div className="space-y-2 border-t border-line bg-surface-0 px-3 py-2.5 text-xs">
                 <dl className="grid gap-2 sm:grid-cols-4">
                   <div>
-                    <dt className="text-muted-foreground">Execution ID</dt>
+                    <dt className="text-muted-foreground">
+                      {say("Execution ID", "ID d'exécution")}
+                    </dt>
                     <dd className="font-mono font-medium">#{entry.id}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Trigger</dt>
-                    <dd className="font-mono">{entry.trigger}</dd>
+                    <dt className="text-muted-foreground">{say("Trigger", "Déclencheur")}</dt>
+                    <dd className="font-mono">{loggedTriggerLabel(entry.trigger, locale)}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Duration</dt>
-                    <dd className="font-mono">{entry.duration_ms}ms</dd>
+                    <dt className="text-muted-foreground">{say("Duration", "Durée")}</dt>
+                    <dd className="font-mono">{entry.duration_ms} ms</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Timestamp (UTC)</dt>
+                    <dt className="text-muted-foreground">
+                      {say("Timestamp (UTC)", "Date (UTC)")}
+                    </dt>
                     <dd className="font-mono">{entry.created_at}</dd>
                   </div>
                 </dl>
                 {entry.error && (
                   <div className="rounded-md bg-danger-soft p-2.5">
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="font-medium text-danger">Error output</span>
+                      <span className="font-medium text-danger">
+                        {say("Error output", "Détail de l'erreur")}
+                      </span>
                       <button
                         type="button"
                         onClick={() => copyError(entry)}
@@ -154,18 +186,18 @@ export function ActivityList({
                         {copiedId === entry.id ? (
                           <>
                             <Check className="size-3 text-spark-ink" />
-                            Copied
+                            {say("Copied", "Copié")}
                           </>
                         ) : (
                           <>
                             <Copy className="size-3" />
-                            Copy
+                            {say("Copy", "Copier")}
                           </>
                         )}
                       </button>
                     </div>
                     <pre className="font-mono text-[11px] break-words whitespace-pre-wrap text-danger">
-                      {entry.error}
+                      {savedText(entry.error, entry.error_fr, locale)}
                     </pre>
                   </div>
                 )}

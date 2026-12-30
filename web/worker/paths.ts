@@ -1,3 +1,5 @@
+import { localeOfSegment } from "../src/i18n/locales.ts";
+
 /**
  * Paths that are only requested by scanners looking for exposed source,
  * credentials, or framework diagnostics. Do not let the SPA fallback turn
@@ -46,6 +48,12 @@ export function isAppPath(pathname: string): boolean {
   return /^\/(?:account|bots\/[^/]+|oauth\/authorize)(?:\/|$)/.test(pathname);
 }
 
+/** The first segment of a path when it names a language, such as `/fr`; empty for English. */
+export function localePrefix(pathname: string): string {
+  const segment = pathname.split("/")[1] ?? "";
+  return localeOfSegment(segment) ? `/${segment}` : "";
+}
+
 /**
  * Pages an application may open in a popup it waits for: the request for access, and "/" as
  * sign-in returns to it, on its way back to that request. `Cross-Origin-Opener-Policy` would
@@ -60,8 +68,10 @@ export function keepsOpener(url: URL): boolean {
 
 /** Where the documentation opens: `/docs` has no page of its own. */
 export function docsIndexTarget(pathname: string): string | null {
-  const prefix = /^(\/fr)?\/docs\/?$/.exec(pathname);
-  return prefix ? `${prefix[1] ?? ""}/docs/getting-started/` : null;
+  const prefix = localePrefix(pathname);
+  return /^\/docs\/?$/.test(pathname.slice(prefix.length))
+    ? `${prefix}/docs/getting-started/`
+    : null;
 }
 
 export function isBlockedProbePath(pathname: string): boolean {

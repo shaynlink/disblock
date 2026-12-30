@@ -1,16 +1,94 @@
 import type { Plan, PlanLimits } from "../api.ts";
 import type { FaqItem } from "./landingData.ts";
-import type { Locale } from "./publicRoutes.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { formatCount, formatEuros } from "../lib/plan.ts";
 import { PLAN_GRID } from "./planGrid.ts";
+import { filled, message, type SourceCopy } from "../i18n/catalog.ts";
 
 /** When the plans or this page last changed: the sitemap's `lastmod`. */
 export const PRICING_UPDATED = "2026-12-27";
 
-/** One row of the plan comparison table: a label and how to show each plan's value. */
+/** What a row of the plan comparison table shows of each plan. */
+export type PricingValue =
+  | "priceMonth"
+  | "priceYear"
+  | "interactions"
+  | "gateway"
+  | "runs"
+  | "servers"
+  | "variables"
+  | "history"
+  | "apiRequests"
+  | "outgoingWebhooks"
+  | "versions"
+  | "presence"
+  | "watermark"
+  | "support";
+
+/** One row of the plan comparison table. */
 export interface PricingRow {
   label: string;
-  value: (limits: PlanLimits, plan: Plan) => string;
+  value: PricingValue;
+}
+
+/** The words of the comparison table's cells. */
+export interface PricingWords {
+  included: string;
+  /** `plan` is the plan's ID: Max's runs are under fair use. */
+  runs: (runs: number, plan: string) => string;
+  unlimitedServers: string;
+  unlimitedVariables: string;
+  days: (days: number) => string;
+  allVersions: string;
+  lastVersions: (count: number) => string;
+  shown: string;
+  removed: string;
+  priority: string;
+  community: string;
+}
+
+/** A plan's cell in a row of the comparison table. */
+export function pricingValue(
+  value: PricingValue,
+  limits: PlanLimits,
+  plan: Plan,
+  words: PricingWords,
+  locale: Locale,
+): string {
+  switch (value) {
+    case "priceMonth":
+      return formatEuros(limits.price_month_cents, locale);
+    case "priceYear":
+      return limits.price_year_cents ? formatEuros(limits.price_year_cents, locale) : "—";
+    case "interactions":
+      return words.included;
+    case "gateway":
+      return limits.gateway ? words.included : "—";
+    case "runs":
+      return words.runs(limits.monthly_executions, plan);
+    case "servers":
+      return limits.max_guilds === null
+        ? words.unlimitedServers
+        : formatCount(limits.max_guilds, locale);
+    case "variables":
+      return limits.saved_variables === null
+        ? words.unlimitedVariables
+        : formatCount(limits.saved_variables, locale);
+    case "apiRequests":
+      return formatCount(limits.api_requests_per_minute, locale);
+    case "outgoingWebhooks":
+      return formatCount(limits.outgoing_webhooks, locale);
+    case "history":
+      return words.days(limits.history_days);
+    case "versions":
+      return limits.versions === null ? words.allVersions : words.lastVersions(limits.versions);
+    case "presence":
+      return limits.presence ? words.included : "—";
+    case "watermark":
+      return limits.watermark ? words.shown : words.removed;
+    case "support":
+      return limits.priority_support ? words.priority : words.community;
+  }
 }
 
 export interface PricingCopy {
@@ -23,6 +101,7 @@ export interface PricingCopy {
     caption: string;
     featureHeader: string;
     rows: PricingRow[];
+    words: PricingWords;
     footnote: string;
   };
   credits: {
@@ -37,12 +116,22 @@ export interface PricingCopy {
 
 const credits = PLAN_GRID.credits;
 
-function topUps(locale: Locale, or: string): string {
-  const amounts = credits.top_ups_cents.map((cents) => formatEuros(cents, locale));
-  return `${amounts.slice(0, -1).join(", ")} ${or} ${amounts.at(-1)}`;
-}
+const pro = PLAN_GRID.plans.find(({ plan }) => plan === "pro")!.limits;
 
-export const PRICING_COPY: Record<Locale, PricingCopy> = {
+/** The values the credits' texts are filled with, in euros as the reader's language writes them. */
+const creditValues = {
+  amounts: (locale: Locale) =>
+    new Intl.ListFormat(LOCALE_META[locale].intl, { type: "disjunction" }).format(
+      credits.top_ups_cents.map((cents) => formatEuros(cents, locale)),
+    ),
+  block: credits.block_executions,
+  price: (locale: Locale) => formatEuros(credits.block_cents, locale),
+  needed: pro.monthly_executions + 2 * credits.block_executions,
+  included: pro.monthly_executions,
+  cost: (locale: Locale) => formatEuros(credits.block_cents * 2, locale),
+};
+
+export const PRICING_COPY: SourceCopy<PricingCopy> = {
   en: {
     seo: {
       title: "Disblock pricing — Free Discord bots, Pro from €6",
@@ -53,7 +142,10 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
     hero: {
       eyebrow: "Pricing",
       title: "Free to start. Priced per bot as you grow.",
-      subtitle: `Free bots answer slash commands, buttons, menus and modals, and never sleep. Upgrade one bot at a time for events, schedules and higher limits. Each account hosts up to ${PLAN_GRID.free_bots_per_account} Free bots. Prices include tax.`,
+      subtitle: filled.en(
+        "Free bots answer slash commands, buttons, menus and modals, and never sleep. Upgrade one bot at a time for events, schedules and higher limits. Each account hosts up to {freeBots} Free bots. Prices include tax.",
+        { freeBots: PLAN_GRID.free_bots_per_account },
+      ),
     },
     plansHeading: "Plans",
     table: {
@@ -61,71 +153,52 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
       caption: "What each plan includes, per bot.",
       featureHeader: "Per bot",
       rows: [
-        {
-          label: "Price per month",
-          value: (limits) => formatEuros(limits.price_month_cents, "en"),
-        },
-        {
-          label: "Price per year",
-          value: (limits) =>
-            limits.price_year_cents ? formatEuros(limits.price_year_cents, "en") : "—",
-        },
-        {
-          label: "Commands, buttons, menus and modals",
-          value: () => "Included",
-        },
-        {
-          label: "Event triggers and scheduled tasks",
-          value: (limits) => (limits.gateway ? "Included" : "—"),
-        },
-        {
-          label: "Runs per month",
-          value: (limits, plan) =>
-            `${formatCount(limits.monthly_executions, "en")}${plan === "max" ? " (fair use)" : ""}`,
-        },
-        {
-          label: "Servers",
-          value: (limits) =>
-            limits.max_guilds === null ? "Unlimited" : formatCount(limits.max_guilds, "en"),
-        },
-        {
-          label: "Saved variables",
-          value: (limits) =>
-            limits.saved_variables === null
-              ? "Unlimited"
-              : formatCount(limits.saved_variables, "en"),
-        },
-        { label: "Execution history", value: (limits) => `${limits.history_days} days` },
-        {
-          label: "API requests per minute",
-          value: (limits) => formatCount(limits.api_requests_per_minute, "en"),
-        },
-        {
-          label: "Outgoing webhooks",
-          value: (limits) => formatCount(limits.outgoing_webhooks, "en"),
-        },
-        {
-          label: "Program versions kept",
-          value: (limits) => (limits.versions === null ? "All" : `Last ${limits.versions}`),
-        },
-        { label: "Custom status", value: (limits) => (limits.presence ? "Included" : "—") },
-        {
-          label: "“Made with Disblock” footer",
-          value: (limits) => (limits.watermark ? "Shown" : "Removed"),
-        },
-        {
-          label: "Support",
-          value: (limits) => (limits.priority_support ? "Priority" : "Community"),
-        },
+        { label: "Price per month", value: "priceMonth" },
+        { label: "Price per year", value: "priceYear" },
+        { label: "Commands, buttons, menus and modals", value: "interactions" },
+        { label: "Event triggers and scheduled tasks", value: "gateway" },
+        { label: "Runs per month", value: "runs" },
+        { label: "Servers", value: "servers" },
+        { label: "Saved variables", value: "variables" },
+        { label: "Execution history", value: "history" },
+        { label: "API requests per minute", value: "apiRequests" },
+        { label: "Outgoing webhooks", value: "outgoingWebhooks" },
+        { label: "Program versions kept", value: "versions" },
+        { label: "Custom status", value: "presence" },
+        { label: "“Made with Disblock” footer", value: "watermark" },
+        { label: "Support", value: "support" },
       ],
+      words: {
+        included: "Included",
+        runs: message.en(
+          "{runs, number}{plan, select, max { (fair use)} other {}}",
+          "runs",
+          "plan",
+        ),
+        unlimitedServers: "Unlimited",
+        unlimitedVariables: "Unlimited",
+        days: message.en("{days} days", "days"),
+        allVersions: "All",
+        lastVersions: message.en("Last {count}", "count"),
+        shown: "Shown",
+        removed: "Removed",
+        priority: "Priority",
+        community: "Community",
+      },
       footnote:
         "A run is one trigger firing, whatever it does. Yearly prices are two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
     },
     credits: {
       heading: "Prepaid credits",
-      text: `Top up ${topUps("en", "or")} for your account. When a bot passes its monthly runs, it buys ${formatCount(credits.block_executions, "en")} more for ${formatEuros(credits.block_cents, "en")}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.`,
+      text: filled.en(
+        "Top up {amounts} for your account. When a bot passes its monthly runs, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.",
+        creditValues,
+      ),
       exampleTitle: "Example",
-      example: `A Pro bot that needs 27,000 runs in a month uses its 25,000 runs, then buys 2 blocks of ${formatCount(credits.block_executions, "en")}: ${formatEuros(credits.block_cents * 2, "en")} from your credits.`,
+      example: filled.en(
+        "A Pro bot that needs {needed, number} runs in a month uses its {included, number} runs, then buys 2 blocks of {block, number}: {cost} from your credits.",
+        creditValues,
+      ),
     },
     faq: {
       heading: "Pricing questions",
@@ -179,7 +252,10 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
     hero: {
       eyebrow: "Tarifs",
       title: "Gratuit pour commencer. Un prix par bot quand vous grandissez.",
-      subtitle: `Les bots Free répondent aux commandes slash, boutons, menus et modales, et ne s'endorment jamais. Passez un bot à la fois à une offre payante pour les événements, les tâches planifiées et des limites plus hautes. Chaque compte héberge jusqu'à ${PLAN_GRID.free_bots_per_account} bots Free. Prix TTC.`,
+      subtitle: filled.fr(
+        "Les bots Free répondent aux commandes slash, boutons, menus et modales, et ne s'endorment jamais. Passez un bot à la fois à une offre payante pour les événements, les tâches planifiées et des limites plus hautes. Chaque compte héberge jusqu'à {freeBots} bots Free. Prix TTC.",
+        { freeBots: PLAN_GRID.free_bots_per_account },
+      ),
     },
     plansHeading: "Offres",
     table: {
@@ -187,69 +263,52 @@ export const PRICING_COPY: Record<Locale, PricingCopy> = {
       caption: "Ce que chaque offre inclut, par bot.",
       featureHeader: "Par bot",
       rows: [
-        { label: "Prix par mois", value: (limits) => formatEuros(limits.price_month_cents, "fr") },
-        {
-          label: "Prix par an",
-          value: (limits) =>
-            limits.price_year_cents ? formatEuros(limits.price_year_cents, "fr") : "—",
-        },
-        {
-          label: "Commandes, boutons, menus et modales",
-          value: () => "Inclus",
-        },
-        {
-          label: "Déclencheurs d'événements et tâches planifiées",
-          value: (limits) => (limits.gateway ? "Inclus" : "—"),
-        },
-        {
-          label: "Exécutions par mois",
-          value: (limits, plan) =>
-            `${formatCount(limits.monthly_executions, "fr")}${plan === "max" ? " (usage raisonnable)" : ""}`,
-        },
-        {
-          label: "Serveurs",
-          value: (limits) =>
-            limits.max_guilds === null ? "Illimités" : formatCount(limits.max_guilds, "fr"),
-        },
-        {
-          label: "Variables enregistrées",
-          value: (limits) =>
-            limits.saved_variables === null
-              ? "Illimitées"
-              : formatCount(limits.saved_variables, "fr"),
-        },
-        { label: "Historique des exécutions", value: (limits) => `${limits.history_days} jours` },
-        {
-          label: "Requêtes API par minute",
-          value: (limits) => formatCount(limits.api_requests_per_minute, "fr"),
-        },
-        {
-          label: "Webhooks sortants",
-          value: (limits) => formatCount(limits.outgoing_webhooks, "fr"),
-        },
-        {
-          label: "Versions du programme conservées",
-          value: (limits) =>
-            limits.versions === null ? "Toutes" : `Les ${limits.versions} dernières`,
-        },
-        { label: "Statut personnalisé", value: (limits) => (limits.presence ? "Inclus" : "—") },
-        {
-          label: "Pied « Made with Disblock »",
-          value: (limits) => (limits.watermark ? "Affiché" : "Retiré"),
-        },
-        {
-          label: "Support",
-          value: (limits) => (limits.priority_support ? "Prioritaire" : "Communauté"),
-        },
+        { label: "Prix par mois", value: "priceMonth" },
+        { label: "Prix par an", value: "priceYear" },
+        { label: "Commandes, boutons, menus et modales", value: "interactions" },
+        { label: "Déclencheurs d'événements et tâches planifiées", value: "gateway" },
+        { label: "Exécutions par mois", value: "runs" },
+        { label: "Serveurs", value: "servers" },
+        { label: "Variables enregistrées", value: "variables" },
+        { label: "Historique des exécutions", value: "history" },
+        { label: "Requêtes API par minute", value: "apiRequests" },
+        { label: "Webhooks sortants", value: "outgoingWebhooks" },
+        { label: "Versions du programme conservées", value: "versions" },
+        { label: "Statut personnalisé", value: "presence" },
+        { label: "Pied « Made with Disblock »", value: "watermark" },
+        { label: "Support", value: "support" },
       ],
+      words: {
+        included: "Inclus",
+        runs: message.fr(
+          "{runs, number}{plan, select, max { (usage raisonnable)} other {}}",
+          "runs",
+          "plan",
+        ),
+        unlimitedServers: "Illimités",
+        unlimitedVariables: "Illimitées",
+        days: message.fr("{days} jours", "days"),
+        allVersions: "Toutes",
+        lastVersions: message.fr("Les {count} dernières", "count"),
+        shown: "Affiché",
+        removed: "Retiré",
+        priority: "Prioritaire",
+        community: "Communauté",
+      },
       footnote:
         "Une exécution correspond à un déclencheur qui se lance, quoi qu'il fasse. Les prix annuels offrent deux mois. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement.",
     },
     credits: {
       heading: "Crédits prépayés",
-      text: `Rechargez ${topUps("fr", "ou")} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète ${formatCount(credits.block_executions, "fr")} de plus pour ${formatEuros(credits.block_cents, "fr")}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.`,
+      text: filled.fr(
+        "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.",
+        creditValues,
+      ),
       exampleTitle: "Exemple",
-      example: `Un bot Pro qui a besoin de 27 000 exécutions dans le mois utilise ses 25 000 exécutions, puis achète 2 tranches de ${formatCount(credits.block_executions, "fr")} : ${formatEuros(credits.block_cents * 2, "fr")} pris sur vos crédits.`,
+      example: filled.fr(
+        "Un bot Pro qui a besoin de {needed, number} exécutions dans le mois utilise ses {included, number} exécutions, puis achète 2 tranches de {block, number} : {cost} pris sur vos crédits.",
+        creditValues,
+      ),
     },
     faq: {
       heading: "Questions sur les tarifs",

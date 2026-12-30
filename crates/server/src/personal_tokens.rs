@@ -12,6 +12,7 @@ use crate::AppState;
 use crate::access::{self, PERSONAL_TOKEN_PREFIX, Scope};
 use crate::auth::CurrentUser;
 use disblock_core::error::ApiError;
+use disblock_program::Bilingual;
 
 const MAX_TOKENS: i64 = 50;
 const MAX_NAME_CHARS: usize = 100;
@@ -93,22 +94,25 @@ async fn create(
 ) -> Result<(StatusCode, Json<CreatedToken>), ApiError> {
     let name = body.name.trim();
     if name.is_empty() || name.chars().count() > MAX_NAME_CHARS {
-        return Err(ApiError::BadRequest(format!(
-            "a token's name takes 1 to {MAX_NAME_CHARS} characters"
+        return Err(ApiError::BadRequest(Bilingual::new(
+            format!("a token's name takes 1 to {MAX_NAME_CHARS} characters"),
+            format!("le nom d'un jeton fait de 1 à {MAX_NAME_CHARS} caractères"),
         )));
     }
     let scopes = access::normalized(body.scopes);
     if scopes.is_empty() {
-        return Err(ApiError::BadRequest(
-            "choose at least one permission".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "choose at least one permission",
+            "choisissez au moins une permission",
+        )));
     }
     if body
         .expires_in_days
         .is_some_and(|days| !(1..=MAX_EXPIRY_DAYS).contains(&days))
     {
-        return Err(ApiError::BadRequest(format!(
-            "a token lasts 1 to {MAX_EXPIRY_DAYS} days, or does not expire"
+        return Err(ApiError::BadRequest(Bilingual::new(
+            format!("a token lasts 1 to {MAX_EXPIRY_DAYS} days, or does not expire"),
+            format!("un jeton dure de 1 à {MAX_EXPIRY_DAYS} jours, ou n'expire pas"),
         )));
     }
     let bot_ids = access::owned_bots(&state.db, user.id, body.bot_ids).await?;
@@ -134,8 +138,9 @@ async fn create(
     .fetch_optional(&state.db)
     .await?
     .ok_or_else(|| {
-        ApiError::Conflict(format!(
-            "an account has at most {MAX_TOKENS} tokens, revoke one first"
+        ApiError::Conflict(Bilingual::new(
+            format!("an account has at most {MAX_TOKENS} tokens, revoke one first"),
+            format!("un compte a {MAX_TOKENS} jetons au plus, révoquez-en un d'abord"),
         ))
     })?;
 

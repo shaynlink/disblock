@@ -1,8 +1,8 @@
 {
   "title": "ब्लॉक संदर्भ",
   "seo.indexTitle": "ब्लॉक संदर्भ — श्रेणी के अनुसार हर Disblock ब्लॉक",
-  "seo.indexDescription": "Disblock एडिटर का हर ब्लॉक: ट्रिगर, विकल्प, लॉजिक, वैल्यू, वेरिएबल, मैसेज, एम्बेड, कंपोनेंट, सर्वर एक्शन, मॉडरेशन और फ़्लो, साथ में हर एक को चाहिए वाला प्लान और Discord Intents।",
-  "seo.categoryTitle(category)": "{category} ब्लॉक — Disblock ब्लॉक संदर्भ",
+  "seo.indexDescription": "Disblock एडिटर का हर ब्लॉक: ट्रिगर, लॉजिक, वेरिएबल, मैसेज, एम्बेड, मॉडरेशन और फ़्लो, साथ में हर एक के लिए ज़रूरी प्लान और Discord intents।",
+  "seo.categoryTitle(category)": "{category} ब्लॉक — Disblock संदर्भ",
   "seo.categoryDescription(category,count)": "Disblock एडिटर के {category} ब्लॉक ({count}): हर एक क्या करता है, उसे कौन सा प्लान चाहिए, और उसके Discord Intents और अनुमतियाँ।",
   "hero.eyebrow": "दस्तावेज़ीकरण",
   "hero.title": "ब्लॉक संदर्भ",

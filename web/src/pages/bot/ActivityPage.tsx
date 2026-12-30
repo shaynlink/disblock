@@ -6,6 +6,7 @@ import {
   computeExecutionStats,
   type ExecutionStatusFilter,
   filterExecutions,
+  loggedTriggerLabel,
 } from "../../blocks/activity.ts";
 import { ActivityList } from "../../components/ActivityList.tsx";
 import { EnvironmentPicker, TestDataNotice } from "../../components/EnvironmentPicker.tsx";
@@ -22,8 +23,10 @@ import {
   StatGrid,
 } from "../../components/ui.tsx";
 import { Tag } from "../../components/Tag.tsx";
+import { formatPercent, formatUtcDay } from "../../lib/plan.ts";
 import { SELECT_CLASS, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
+import { useSay } from "../../lib/useSay.ts";
 import type { BotUsageStats, ExecutionEntry } from "../../types.ts";
 import { useExecutions } from "../../useExecutions.ts";
 import { useBot } from "./context.ts";
@@ -31,18 +34,14 @@ import { useEnvironmentSelection } from "./useEnvironmentSelection.ts";
 
 const STATS_WINDOWS = [7, 14, 30] as const;
 
-function formatShortUtcDay(isoDay: string): string {
-  const [, month, day] = isoDay.split("-");
-  return month && day ? `${month}/${day}` : isoDay;
-}
-
 /**
  * Execution observability: server-aggregated usage over a time range, the
  * busiest triggers, and the run log with filters, errors and replay into the
  * editor's simulator.
  */
 export function ActivityPage() {
-  const { copy } = useI18n();
+  const { locale, copy } = useI18n();
+  const say = useSay();
   const { bot, detail } = useBot();
   const { environment, slugs, setEnvironment } = useEnvironmentSelection(bot.id);
   const { entries, refresh } = useExecutions(bot.id, environment);
@@ -57,19 +56,27 @@ export function ActivityPage() {
   const [triggerFilter, setTriggerFilter] = useState("all");
   const [query, setQuery] = useState("");
 
-  const fetchUsageStats = useCallback(async (botId: string, scope: string, days: number) => {
-    setLoadingStats(true);
-    setStatsError(null);
-    try {
-      setUsageStats(await api.botStats(botId, scope, days));
-    } catch (failure) {
-      setStatsError(
-        failure instanceof Error ? failure.message : "Could not load usage statistics.",
-      );
-    } finally {
-      setLoadingStats(false);
-    }
-  }, []);
+  const fetchUsageStats = useCallback(
+    async (botId: string, scope: string, days: number) => {
+      setLoadingStats(true);
+      setStatsError(null);
+      try {
+        setUsageStats(await api.botStats(botId, scope, days));
+      } catch (failure) {
+        setStatsError(
+          failure instanceof Error
+            ? failure.message
+            : say(
+                "Could not load usage statistics.",
+                "Impossible de charger les statistiques d'utilisation.",
+              ),
+        );
+      } finally {
+        setLoadingStats(false);
+      }
+    },
+    [say],
+  );
 
   useEffect(() => {
     let active = true;
@@ -84,7 +91,12 @@ export function ActivityPage() {
       .catch((failure) => {
         if (active) {
           setStatsError(
-            failure instanceof Error ? failure.message : "Could not load usage statistics.",
+            failure instanceof Error
+              ? failure.message
+              : say(
+                  "Could not load usage statistics.",
+                  "Impossible de charger les statistiques d'utilisation.",
+                ),
           );
         }
       })
@@ -94,12 +106,12 @@ export function ActivityPage() {
     return () => {
       active = false;
     };
-  }, [bot.id, environment, statsDays]);
+  }, [bot.id, environment, statsDays, say]);
 
   const stats = useMemo(() => computeExecutionStats(entries ?? []), [entries]);
   const filtered = useMemo(
-    () => filterExecutions(entries ?? [], { status, query, trigger: triggerFilter }),
-    [entries, status, query, triggerFilter],
+    () => filterExecutions(entries ?? [], { status, query, trigger: triggerFilter }, locale),
+    [entries, status, query, triggerFilter, locale],
   );
   const hasActiveFilter = status !== "all" || triggerFilter !== "all" || query.trim() !== "";
   const maxDailyRuns = useMemo(
@@ -190,10 +202,10 @@ export function ActivityPage() {
             <Stat label={copy.activity.succeeded} value={usageStats.success_runs} tone="positive" />
             <Stat
               label={copy.activity.errorRate}
-              value={`${usageStats.error_rate}%`}
+              value={formatPercent(usageStats.error_rate, locale)}
               tone={usageStats.failed_runs > 0 ? "danger" : "positive"}
             />
-            <Stat label={copy.activity.avgDuration} value={`${usageStats.avg_duration_ms}ms`} />
+            <Stat label={copy.activity.avgDuration} value={`${usageStats.avg_duration_ms} ms`} />
           </StatGrid>
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -231,7 +243,11 @@ export function ActivityPage() {
                     return (
                       <div
                         key={point.day}
-                        title={text.dayTooltip(point.day, point.total_runs, point.failed_runs)}
+                        title={text.dayTooltip(
+                          formatUtcDay(point.day, locale),
+                          point.total_runs,
+                          point.failed_runs,
+                        )}
                         className="group relative flex h-full flex-1 flex-col justify-end"
                       >
                         <div
@@ -254,9 +270,9 @@ export function ActivityPage() {
                 </div>
                 {firstDay && lastDay && (
                   <div className="mt-2 flex items-center justify-between text-[11px] text-ink-muted tabular-nums">
-                    <span>{formatShortUtcDay(firstDay)}</span>
+                    <span>{formatUtcDay(firstDay, locale)}</span>
                     <span>{text.peak(maxDailyRuns)}</span>
-                    <span>{formatShortUtcDay(lastDay)}</span>
+                    <span>{formatUtcDay(lastDay, locale)}</span>
                   </div>
                 )}
               </PanelBody>
@@ -292,11 +308,13 @@ export function ActivityPage() {
                             )}
                           >
                             <span className="truncate font-mono text-[11px] font-medium">
-                              {row.trigger}
+                              {loggedTriggerLabel(row.trigger, locale)}
                             </span>
                             <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                              <span className="text-ink-muted">{row.avg_duration_ms}ms</span>
-                              {row.failed_runs > 0 && <Tag tone="danger">{row.error_rate}%</Tag>}
+                              <span className="text-ink-muted">{row.avg_duration_ms} ms</span>
+                              {row.failed_runs > 0 && (
+                                <Tag tone="danger">{formatPercent(row.error_rate, locale)}</Tag>
+                              )}
                               <span className="font-semibold text-ink">{row.total_runs}</span>
                             </span>
                           </button>
@@ -350,7 +368,7 @@ export function ActivityPage() {
                       <option value="all">{copy.activity.allTriggers}</option>
                       {stats.distinctTriggers.map((trigger) => (
                         <option key={trigger} value={trigger}>
-                          {trigger}
+                          {loggedTriggerLabel(trigger, locale)}
                         </option>
                       ))}
                     </select>

@@ -1,5 +1,6 @@
-import { formatCount, formatEuros } from "../lib/plan.ts";
-import type { Locale } from "./publicRoutes.ts";
+import { filled, type SourceCopy } from "../i18n/catalog.ts";
+import { formatEuros } from "../lib/plan.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { PLAN_GRID, gridLimits } from "./planGrid.ts";
 
 /**
@@ -62,9 +63,18 @@ const free = gridLimits("free");
 const pro = gridLimits("pro");
 const freeBots = PLAN_GRID.free_bots_per_account;
 
+/** When BotGhost's facts were checked, as a date of the reader's language. */
+const checkedOn = (locale: Locale) => longDate(COMPARE_CHECKED_ON, locale);
+
+/** Pro's prices, in euros as the reader's language writes them. */
+const proPrices = {
+  month: (locale: Locale) => formatEuros(pro.price_month_cents, locale),
+  year: (locale: Locale) => formatEuros(pro.price_year_cents, locale),
+};
+
 /** "4 December 2026" or "4 décembre 2026". */
 function longDate(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+  return new Intl.DateTimeFormat(LOCALE_META[locale].intl, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -72,7 +82,7 @@ function longDate(iso: string, locale: Locale): string {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-export const COMPARE_COPY: Record<Locale, CompareCopy> = {
+export const COMPARE_COPY: SourceCopy<CompareCopy> = {
   en: {
     seo: {
       title: "Disblock vs BotGhost — Discord bot builders compared",
@@ -86,7 +96,10 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       subtitle:
         "Both let you build a Discord bot from blocks and host it for you. Here is how their plans differ, fact by fact, with BotGhost's figures taken from its own pricing page.",
     },
-    checked: `BotGhost facts last checked on ${longDate(COMPARE_CHECKED_ON, "en")}. Prices change: the linked sources have the current ones.`,
+    checked: filled.en(
+      "BotGhost facts last checked on {date}. Prices change: the linked sources have the current ones.",
+      { date: checkedOn },
+    ),
     table: {
       caption: "Disblock and BotGhost plans compared",
       disblock: "Disblock",
@@ -96,13 +109,13 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "freeBots",
         topic: "Bots on the free plan",
-        disblock: `${freeBots} Free bots per account`,
+        disblock: filled.en("{freeBots} Free bots per account", { freeBots }),
         botghost: "One bot; a free account has one bot online at a time",
       },
       {
         id: "servers",
         topic: "Servers per free bot",
-        disblock: formatCount(free.max_guilds ?? 0, "en"),
+        disblock: filled.en("{servers, number}", { servers: free.max_guilds ?? 0 }),
         botghost: "5",
       },
       {
@@ -115,7 +128,7 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "monthlyLimits",
         topic: "Monthly limits on the free plan",
-        disblock: `${formatCount(free.monthly_executions, "en")} runs per bot`,
+        disblock: filled.en("{runs, number} runs per bot", { runs: free.monthly_executions }),
         botghost: "500 buttons and menu options, 500 data saves",
       },
       {
@@ -134,7 +147,7 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "onePaidBot",
         topic: "Paid plan for one bot",
-        disblock: `Pro: ${formatEuros(pro.price_month_cents, "en")} a month, or ${formatEuros(pro.price_year_cents, "en")} a year`,
+        disblock: filled.en("Pro: {month} a month, or {year} a year", proPrices),
         botghost: "Premium: $12.50 a month, or $75 a year",
       },
       {
@@ -146,7 +159,10 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "versions",
         topic: "Version history",
-        disblock: `On every plan: the last ${free.versions ?? 0} versions on Free, up to all of them on Ultra and Max`,
+        disblock: filled.en(
+          "On every plan: the last {versions} versions on Free, up to all of them on Ultra and Max",
+          { versions: free.versions ?? 0 },
+        ),
         botghost: "30 days, with the Priority Hosting add-on ($15 a month)",
       },
       {
@@ -200,7 +216,10 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       subtitle:
         "Les deux permettent de créer un bot Discord avec des blocs et l'hébergent pour vous. Voici en quoi leurs offres diffèrent, point par point, avec les chiffres de BotGhost tirés de sa propre page de tarifs.",
     },
-    checked: `Informations sur BotGhost vérifiées le ${longDate(COMPARE_CHECKED_ON, "fr")}. Les prix évoluent : les sources en lien donnent les prix actuels.`,
+    checked: filled.fr(
+      "Informations sur BotGhost vérifiées le {date}. Les prix évoluent : les sources en lien donnent les prix actuels.",
+      { date: checkedOn },
+    ),
     table: {
       caption: "Les offres de Disblock et BotGhost comparées",
       disblock: "Disblock",
@@ -210,13 +229,13 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "freeBots",
         topic: "Bots avec l'offre gratuite",
-        disblock: `${freeBots} bots Free par compte`,
+        disblock: filled.fr("{freeBots} bots Free par compte", { freeBots }),
         botghost: "Un bot ; un compte gratuit a un seul bot en ligne à la fois",
       },
       {
         id: "servers",
         topic: "Serveurs par bot gratuit",
-        disblock: formatCount(free.max_guilds ?? 0, "fr"),
+        disblock: filled.fr("{servers, number}", { servers: free.max_guilds ?? 0 }),
         botghost: "5",
       },
       {
@@ -230,7 +249,7 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "monthlyLimits",
         topic: "Limites mensuelles de l'offre gratuite",
-        disblock: `${formatCount(free.monthly_executions, "fr")} exécutions par bot`,
+        disblock: filled.fr("{runs, number} exécutions par bot", { runs: free.monthly_executions }),
         botghost: "500 boutons et options de menu, 500 enregistrements de données",
       },
       {
@@ -250,7 +269,7 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "onePaidBot",
         topic: "Offre payante pour un bot",
-        disblock: `Pro : ${formatEuros(pro.price_month_cents, "fr")} par mois, ou ${formatEuros(pro.price_year_cents, "fr")} par an`,
+        disblock: filled.fr("Pro : {month} par mois, ou {year} par an", proPrices),
         botghost: "Premium : 12,50 $ par mois, ou 75 $ par an",
       },
       {
@@ -262,7 +281,10 @@ export const COMPARE_COPY: Record<Locale, CompareCopy> = {
       {
         id: "versions",
         topic: "Historique des versions",
-        disblock: `Sur toutes les offres : les ${free.versions ?? 0} dernières versions en Free, jusqu'à toutes en Ultra et Max`,
+        disblock: filled.fr(
+          "Sur toutes les offres : les {versions} dernières versions en Free, jusqu'à toutes en Ultra et Max",
+          { versions: free.versions ?? 0 },
+        ),
         botghost: "30 jours, avec l'option Priority Hosting (15 $ par mois)",
       },
       {

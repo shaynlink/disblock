@@ -142,7 +142,7 @@ describe("validateWorkspace", () => {
   });
 
   it("reports zero issues on the starter workspace", () => {
-    expect(validateWorkspace(workspaceFrom(starterWorkspace))).toEqual([]);
+    expect(validateWorkspace(workspaceFrom(starterWorkspace("en")))).toEqual([]);
   });
 
   it("flags Discord character and embed limits on the exact offending blocks", () => {
@@ -1449,6 +1449,105 @@ describe("validateWorkspace", () => {
         `Header "${header}" cannot be set on a webhook response.`,
       ]);
     }
+  });
+
+  describe("inside the blocks that hold blocks", () => {
+    const text = (value: string) => ({ block: { type: "value_text", fields: { TEXT: value } } });
+    const kick = (id: string) => ({
+      block: { type: "kick_member", id, fields: { MEMBER_ID: "not an ID", REASON: "spam" } },
+    });
+    const reply = (id: string) => ({ block: { type: "reply", id, fields: { CONTENT: "ok" } } });
+    const cases = { VALUE: text("a"), CASE1: text("a"), CASE2: text("b"), CASE3: text("c") };
+
+    function issuesOf(block: object): string[] {
+      const workspace = workspaceFrom({
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: "slash_command",
+              id: "trigger",
+              fields: { NAME: "open", DESCRIPTION: "Open" },
+              inputs: { ACTIONS: { block } },
+            },
+          ],
+        },
+      });
+      return validateWorkspace(workspace)
+        .filter((issue) => issue.severity === "error")
+        .map((issue) => issue.blockId ?? "");
+    }
+
+    it("checks every branch, on the block at fault", () => {
+      expect(
+        issuesOf({ type: "flow_try_catch", inputs: { TRY: kick("try"), CATCH: kick("catch") } }),
+      ).toEqual(["try", "catch"]);
+      expect(
+        issuesOf({
+          type: "logic_switch_three",
+          inputs: {
+            ...cases,
+            THEN1: reply("fine"),
+            THEN2: kick("second"),
+            THEN3: kick("third"),
+            DEFAULT: kick("default"),
+          },
+        }),
+      ).toEqual(["second", "third", "default"]);
+      expect(issuesOf({ type: "flow_sample", inputs: { ACTIONS: kick("sampled") } })).toEqual([
+        "sampled",
+      ]);
+      expect(
+        issuesOf({ type: "flow_measure_duration", inputs: { ACTIONS: kick("measured") } }),
+      ).toEqual(["measured"]);
+    });
+
+    it("checks the fields of the container", () => {
+      expect(
+        issuesOf({
+          type: "flow_try_catch",
+          id: "container",
+          fields: { ERROR_VAR: "Not a name" },
+          inputs: { TRY: reply("fine") },
+        }),
+      ).toEqual(["container"]);
+      expect(
+        issuesOf({
+          type: "flow_measure_duration",
+          id: "container",
+          fields: { LABEL: " " },
+          inputs: { ACTIONS: reply("fine") },
+        }),
+      ).toEqual(["container"]);
+    });
+
+    it("allows a modal in each case of a switch, but not after a case that replied", () => {
+      const modal = (id: string) => ({
+        block: {
+          type: "show_modal",
+          id,
+          fields: { ID: "feedback", TITLE: "Feedback" },
+          inputs: {
+            INPUTS: {
+              block: { type: "modal_text_input", fields: { ID: "topic", LABEL: "Topic" } },
+            },
+          },
+        },
+      });
+      expect(
+        issuesOf({
+          type: "logic_switch_three",
+          inputs: { ...cases, THEN1: reply("fine"), THEN2: modal("second") },
+        }),
+      ).toEqual([]);
+      expect(
+        issuesOf({
+          type: "logic_switch_three",
+          inputs: { ...cases, THEN1: reply("fine") },
+          next: modal("after"),
+        }),
+      ).toEqual(["after"]);
+    });
   });
 
   it("accepts one trigger for failed runs, which may reply", () => {

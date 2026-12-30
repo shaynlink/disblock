@@ -26,12 +26,17 @@ use disblock_core::error::ApiError;
 use disblock_core::events::{self, EventKind};
 use disblock_core::plans::BotPlan;
 use disblock_core::signals;
+use disblock_program::Bilingual;
 use disblock_runtime::outbound;
 
 const MAX_URL_CHARS: usize = 2_000;
 const MAX_DELIVERIES: i64 = 50;
-const OVER_LIMIT: &str =
-    "this bot's plan has no more webhooks: turn another one off, or upgrade the bot";
+fn over_limit() -> ApiError {
+    ApiError::Conflict(Bilingual::new(
+        "this bot's plan has no more webhooks: turn another one off, or upgrade the bot",
+        "l'offre de ce bot n'a plus de webhook disponible : désactivez-en un autre, ou changez d'offre",
+    ))
+}
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -160,24 +165,37 @@ impl From<WebhookRow> for Webhook {
 
 /// The address of a webhook: HTTPS, on the public Internet.
 fn checked_url(url: &str) -> Result<String, ApiError> {
-    let refuse = |message: &str| Err(ApiError::BadRequest(message.to_owned()));
+    let refuse = |en: &str, fr: &str| Err(ApiError::BadRequest(Bilingual::new(en, fr)));
     let url = url.trim();
     if url.chars().count() > MAX_URL_CHARS {
-        return refuse(&format!(
-            "a webhook's address takes at most {MAX_URL_CHARS} characters"
-        ));
+        return refuse(
+            &format!("a webhook's address takes at most {MAX_URL_CHARS} characters"),
+            &format!("l'adresse d'un webhook fait {MAX_URL_CHARS} caractères au plus"),
+        );
     }
     let Ok(parsed) = Url::parse(url) else {
-        return refuse("a webhook's address is a full URL, such as https://example.com/disblock");
+        return refuse(
+            "a webhook's address is a full URL, such as https://example.com/disblock",
+            "l'adresse d'un webhook est une URL complète, comme https://example.com/disblock",
+        );
     };
     let Some(host) = parsed.host_str().filter(|_| parsed.scheme() == "https") else {
-        return refuse("a webhook's address starts with https://");
+        return refuse(
+            "a webhook's address starts with https://",
+            "l'adresse d'un webhook commence par https://",
+        );
     };
     if !parsed.username().is_empty() || parsed.password().is_some() {
-        return refuse("a webhook's address holds no user name or password");
+        return refuse(
+            "a webhook's address holds no user name or password",
+            "l'adresse d'un webhook ne contient ni nom d'utilisateur ni mot de passe",
+        );
     }
     if outbound::check_host(host).is_err() {
-        return refuse("a webhook's address must be reachable from the Internet");
+        return refuse(
+            "a webhook's address must be reachable from the Internet",
+            "l'adresse d'un webhook doit être accessible depuis Internet",
+        );
     }
     Ok(parsed.into())
 }
@@ -187,7 +205,10 @@ fn checked_events(mut events: Vec<EventKind>) -> Result<Vec<String>, ApiError> {
     events.sort_unstable();
     events.dedup();
     if events.is_empty() {
-        return Err(ApiError::BadRequest("choose at least one event".to_owned()));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "choose at least one event",
+            "choisissez au moins un événement",
+        )));
     }
     Ok(events
         .into_iter()
@@ -276,8 +297,11 @@ pub async fn create(
     .fetch_optional(&state.db)
     .await?
     .ok_or_else(|| {
-        ApiError::Conflict(format!(
-            "this bot's plan has {allowed} at most, delete a webhook or upgrade the bot"
+        ApiError::Conflict(Bilingual::new(
+            format!("this bot's plan has {allowed} at most, delete a webhook or upgrade the bot"),
+            format!(
+                "l'offre de ce bot en permet {allowed} au plus, supprimez un webhook ou changez d'offre"
+            ),
         ))
     })?;
     state.posthog.capture(
@@ -305,7 +329,7 @@ pub async fn update(
             .filter(|other| other.enabled && other.id != webhook.id)
             .count();
         if i64::try_from(others).is_ok_and(|others| others >= allowed) {
-            return Err(ApiError::Conflict(OVER_LIMIT.to_owned()));
+            return Err(over_limit());
         }
     }
     let url = changes.url.as_deref().map(checked_url).transpose()?;
@@ -392,12 +416,13 @@ pub async fn renew_secret(
 async fn require_sending(state: &AppState, webhook: WebhookRef) -> Result<(), ApiError> {
     let found = find(state, webhook).await?;
     if !found.enabled {
-        return Err(ApiError::Conflict(
-            "this webhook is off, turn it on first".to_owned(),
-        ));
+        return Err(ApiError::Conflict(Bilingual::new(
+            "this webhook is off, turn it on first",
+            "ce webhook est désactivé, activez-le d'abord",
+        )));
     }
     if found.over_limit {
-        return Err(ApiError::Conflict(OVER_LIMIT.to_owned()));
+        return Err(over_limit());
     }
     Ok(())
 }

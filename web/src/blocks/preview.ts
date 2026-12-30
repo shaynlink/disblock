@@ -8,12 +8,26 @@ import type {
   Statement,
   Trigger,
 } from "../types.ts";
+import { type DrawnCanvas, drawCanvas } from "../canvas/resolve.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
-import { isLayout } from "../discord/layout.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { statementBranches } from "./nestedStatements.ts";
+import { triggerName } from "./triggerNames.ts";
+import { sayIn } from "../lib/say.ts";
+import { wordTable } from "../i18n/catalog.ts";
+import { blockLocale, messageKindWord, say } from "./wording.ts";
 import { type Watermark, applyLayoutWatermark, applyWatermark } from "./watermark.ts";
+import { isLayout } from "../discord/layout.ts";
 import { autocompleteCommand } from "./autocomplete.ts";
 import { calendarLabel } from "./calendar.ts";
 import { type ListPages, answerButtons, listPage } from "./ownButtons.ts";
+
+/** A file of a message, and the image it is when a canvas draws it. */
+export interface PreviewAttachment {
+  filename: string;
+  content: string;
+  image?: { canvas: DrawnCanvas; inEmbed: boolean };
+}
 
 export interface PreviewMessage {
   handlerIndex: number;
@@ -34,7 +48,7 @@ export interface PreviewMessage {
   embeds?: Embed[];
   components?: ComponentRow[];
   poll?: PollSpec;
-  attachments?: AttachmentSpec[];
+  attachments?: PreviewAttachment[];
   modal?: { id?: string; title: string; inputs: ModalInputSpec[] };
   ephemeral: boolean;
   /** The whole list, when the message shows one page of it. */
@@ -46,11 +60,16 @@ export interface PreviewMessage {
     | "in each turn of the while loop"
     | "for each list item"
     | "while on cooldown"
+    | "if an error occurs"
     | "when they confirm"
     | "when they decline";
 }
 
-export function triggerLabel(trigger: Trigger): string {
+/** What fires a message, in the blocks' language or the one asked for. */
+export function triggerLabel(trigger: Trigger, locale: Locale = blockLocale()): string {
+  if (locale !== "en") {
+    return triggerName(trigger, locale, sayIn(locale));
+  }
   switch (trigger.type) {
     case "slash_command":
       return `/${trigger.name || "command"}`;
@@ -151,12 +170,46 @@ export function triggerLabel(trigger: Trigger): string {
   }
 }
 
+const CONDITIONS_FR: Record<NonNullable<PreviewMessage["condition"]>, string> = {
+  "when the condition is met": "quand la condition est vraie",
+  otherwise: "sinon",
+  "in each repeat iteration": "à chaque tour de la boucle",
+  "in each turn of the while loop": "à chaque tour de la boucle « tant que »",
+  "for each list item": "pour chaque élément de la liste",
+  "while on cooldown": "pendant le délai de récupération",
+  "if an error occurs": "en cas d'erreur",
+  "when they confirm": "après confirmation",
+  "when they decline": "après refus",
+};
+
+const CONDITIONS = wordTable(
+  "conditions",
+  "When a message of a preview is sent, lowercase.",
+  CONDITIONS_FR,
+);
+
+/** When a message is sent, in the reader's language. */
+export function messageConditionLabel(
+  condition: NonNullable<PreviewMessage["condition"]>,
+  locale: Locale,
+): string {
+  return CONDITIONS(condition, locale);
+}
+
+/** What sort of message it is, in the reader's language. */
+export function messageKindLabel(kind: PreviewMessage["kind"], locale: Locale): string {
+  return messageKindWord(kind, locale);
+}
+
+/** A message as its statement writes it, before its images are drawn. */
+type StatementMessage = Omit<PreviewMessage, "attachments"> & { attachments?: AttachmentSpec[] };
+
 function asPreviewMessage(
   statement: Statement,
   handlerIndex: number,
   trigger: string,
   condition: PreviewMessage["condition"],
-): PreviewMessage | null {
+): StatementMessage | null {
   switch (statement.type) {
     case "reply":
       return {
@@ -183,7 +236,9 @@ function asPreviewMessage(
       };
     case "paginate": {
       const perPage = Math.max(1, statement.per_page);
-      const items = Array.from({ length: perPage + 1 }, (_, index) => `Item ${index + 1}`);
+      const items = Array.from({ length: perPage + 1 }, (_, index) =>
+        say("Item {number}", "Élément {number}", { number: index + 1 }),
+      );
       return {
         handlerIndex,
         trigger,
@@ -280,12 +335,34 @@ function asPreviewMessage(
   }
 }
 
-const LOOP_LABELS = {
-  repeat: "in each repeat iteration",
-  while: "in each turn of the while loop",
-  for_each: "for each list item",
-  for_each_value: "for each list item",
-} as const satisfies Record<string, PreviewMessage["condition"]>;
+/** When the messages of a branch are sent. A block that always runs its actions adds nothing. */
+function branchCondition(
+  statement: Statement,
+  branch: number,
+  outer: PreviewMessage["condition"],
+): PreviewMessage["condition"] {
+  switch (statement.type) {
+    case "if":
+      return branch === 0 ? "when the condition is met" : "otherwise";
+    case "confirm":
+      return branch === 0 ? "when they confirm" : "when they decline";
+    case "switch":
+      return branch < statement.cases.length ? "when the condition is met" : "otherwise";
+    case "try_catch":
+      return branch === 0 ? outer : "if an error occurs";
+    case "repeat":
+      return "in each repeat iteration";
+    case "while":
+      return "in each turn of the while loop";
+    case "for_each":
+    case "for_each_value":
+      return "for each list item";
+    case "cooldown":
+      return "while on cooldown";
+    default:
+      return outer;
+  }
+}
 
 function collectMessages(
   statements: Statement[],
@@ -296,71 +373,11 @@ function collectMessages(
   visitedSubflows: Set<string>,
   nodes?: StatementNode[],
   subflowNodesByName?: Map<string, StatementNode[] | undefined>,
-): PreviewMessage[] {
-  const messages: PreviewMessage[] = [];
+): StatementMessage[] {
+  const messages: StatementMessage[] = [];
   for (let index = 0; index < statements.length; index++) {
     const statement = statements[index]!;
     const node = nodes?.[index];
-    if (statement.type === "if") {
-      messages.push(
-        ...collectMessages(
-          statement.then,
-          handlerIndex,
-          trigger,
-          "when the condition is met",
-          subflowsByName,
-          visitedSubflows,
-          node?.then,
-          subflowNodesByName,
-        ),
-        ...collectMessages(
-          statement.else,
-          handlerIndex,
-          trigger,
-          "otherwise",
-          subflowsByName,
-          visitedSubflows,
-          node?.else,
-          subflowNodesByName,
-        ),
-      );
-      continue;
-    }
-    if (
-      statement.type === "repeat" ||
-      statement.type === "while" ||
-      statement.type === "for_each" ||
-      statement.type === "for_each_value"
-    ) {
-      messages.push(
-        ...collectMessages(
-          statement.do,
-          handlerIndex,
-          trigger,
-          LOOP_LABELS[statement.type],
-          subflowsByName,
-          visitedSubflows,
-          node?.then,
-          subflowNodesByName,
-        ),
-      );
-      continue;
-    }
-    if (statement.type === "cooldown") {
-      messages.push(
-        ...collectMessages(
-          statement.on_cooldown,
-          handlerIndex,
-          trigger,
-          "while on cooldown",
-          subflowsByName,
-          visitedSubflows,
-          node?.then,
-          subflowNodesByName,
-        ),
-      );
-      continue;
-    }
     if (statement.type === "call_subflow") {
       if (visitedSubflows.has(statement.name)) {
         continue;
@@ -389,24 +406,19 @@ function collectMessages(
     if (message) {
       messages.push(node?.blockId ? { ...message, blockId: node.blockId } : message);
     }
-    if (statement.type === "confirm") {
-      for (const [branch, branchNodes, answer] of [
-        [statement.then, node?.then, "when they confirm"],
-        [statement.else, node?.else, "when they decline"],
-      ] as const) {
-        messages.push(
-          ...collectMessages(
-            branch,
-            handlerIndex,
-            trigger,
-            answer,
-            subflowsByName,
-            visitedSubflows,
-            branchNodes,
-            subflowNodesByName,
-          ),
-        );
-      }
+    for (const [index, branch] of statementBranches(statement, node).entries()) {
+      messages.push(
+        ...collectMessages(
+          branch.actions,
+          handlerIndex,
+          trigger,
+          branchCondition(statement, index, condition),
+          subflowsByName,
+          visitedSubflows,
+          branch.nodes,
+          subflowNodesByName,
+        ),
+      );
     }
   }
   return messages;
@@ -467,36 +479,79 @@ export function getPreviewMessages(
       subflowNodesByName,
     ),
   );
-  return watermark ? messages.map((message) => watermarkMessage(message, watermark)) : messages;
+  const shown = messages.map(({ attachments, ...message }): PreviewMessage => ({
+    ...message,
+    ...(attachments
+      ? { attachments: attachments.map((file) => previewAttachment(file, program, map)) }
+      : {}),
+  }));
+  return watermark ? shown.map((message) => watermarkMessage(message, watermark)) : shown;
+}
+
+/**
+ * A file as the preview shows it. The values of an image are only known when the bot runs: those
+ * written on the block are used, and the canvas's test values for the others.
+ */
+function previewAttachment(
+  { filename, content, canvas: use }: AttachmentSpec,
+  program: Program,
+  map: ProgramMap | null | undefined,
+): PreviewAttachment {
+  const canvas = program.canvases?.find(({ id }) => id === use?.id);
+  if (!use || !canvas) {
+    return { filename, content };
+  }
+  const samples = map?.canvases?.find(({ id }) => id === use.id)?.args ?? [];
+  const values = canvas.args.map(({ name, default: fallback }) => {
+    const given = use.args[name] ?? { type: "text", value: fallback };
+    const written =
+      given.type === "text"
+        ? previewText(given.value)
+        : given.type === "number" || given.type === "decimal"
+          ? String(given.value)
+          : "";
+    const isKnown = written !== "" && !written.includes("{");
+    const sample = samples.find((arg) => arg.name === name)?.sample;
+    return [name, isKnown ? written : (sample ?? written)];
+  });
+  return {
+    filename,
+    content,
+    image: {
+      canvas: drawCanvas(canvas, Object.fromEntries(values)),
+      inEmbed: use.in_embed,
+    },
+  };
 }
 
 /** Replace runtime placeholders with stable sample data for the visual preview. */
 export function previewText(value: string): string {
   return value
     .replaceAll("{user.name}", "SampleUser")
+    .replaceAll("{user.avatar}", "https://cdn.discordapp.com/embed/avatars/0.png")
     .replaceAll("{user.id}", "123456789012345678")
     .replaceAll("{user}", "@SampleUser")
     .replaceAll("{channel.id}", "123456789012345679")
-    .replaceAll("{channel.name}", "general")
-    .replaceAll("{channel}", "#general")
+    .replaceAll("{channel.name}", say("general", "général"))
+    .replaceAll("{channel}", say("#general", "#général"))
     .replaceAll("{created.channel.id}", "123456789012345680")
     .replaceAll("{created.channel}", "#ticket-sample")
     .replaceAll("{role.id}", "123456789012345681")
-    .replaceAll("{role.name}", "Moderators")
-    .replaceAll("{role}", "@Moderators")
+    .replaceAll("{role.name}", say("Moderators", "Modérateurs"))
+    .replaceAll("{role}", say("@Moderators", "@Modérateurs"))
     .replaceAll("{created.role.id}", "123456789012345682")
-    .replaceAll("{created.role}", "@New Role")
+    .replaceAll("{created.role}", say("@New Role", "@Nouveau rôle"))
     .replaceAll("{message.id}", "123456789012345678")
-    .replaceAll("{message.content}", "Sample message text")
+    .replaceAll("{message.content}", say("Sample message text", "Exemple de texte de message"))
     .replaceAll("{emoji}", "🎉")
-    .replaceAll("{selected}", "First option")
+    .replaceAll("{selected}", say("First option", "Première option"))
     .replaceAll("{target.name}", "TargetUser")
     .replaceAll("{target.id}", "987654321098765432")
-    .replaceAll("{target.content}", "Right-clicked message")
+    .replaceAll("{target.content}", say("Right-clicked message", "Message ciblé"))
     .replaceAll("{target.author.id}", "987654321098765432")
     .replaceAll("{target.author}", "@TargetUser")
     .replaceAll("{target}", "@TargetUser")
-    .replaceAll("{thread.name}", "Discussion")
+    .replaceAll("{thread.name}", say("Discussion", "Discussion"))
     .replaceAll("{invite.code}", "abc123")
     .replaceAll("{created.invite.code}", "xyz789")
     .replaceAll("{created.invite.url}", "https://discord.gg/xyz789")
@@ -505,17 +560,17 @@ export function previewText(value: string): string {
     .replaceAll("{created.task.id}", "8cb4f0e2-90fb-4b54-a802-cc8fb95ebf86")
     .replaceAll("{audit.action}", "MemberBanAdd")
     .replaceAll("{audit.target_id}", "987654321012345678")
-    .replaceAll("{audit.reason}", "Violation of server rules")
-    .replaceAll("{stage.topic}", "Community Town Hall")
+    .replaceAll("{audit.reason}", say("Violation of server rules", "Non-respect du règlement"))
+    .replaceAll("{stage.topic}", say("Community Town Hall", "Assemblée de la communauté"))
     .replaceAll("{voice.previous_channel}", "#Lobby")
     .replaceAll("{voice.previous_channel_id}", "123456789012345685")
     .replaceAll("{expression.count}", "42")
     .replaceAll("{now.unix}", "1700000000")
     .replaceAll("{automod.rule_id}", "111222333444555666")
-    .replaceAll("{automod.keyword}", "blocked")
-    .replaceAll("{automod.content}", "flagged message")
+    .replaceAll("{automod.keyword}", say("blocked", "interdit"))
+    .replaceAll("{automod.content}", say("flagged message", "message signalé"))
     .replaceAll("{poll.answer_id}", "1")
-    .replace(/\{option\.[^}]+\}/g, "example")
-    .replace(/\{modal\.[^}]+\}/g, "Submitted text")
+    .replace(/\{option\.[^}]+\}/g, say("example", "exemple"))
+    .replace(/\{modal\.[^}]+\}/g, say("Submitted text", "Texte envoyé"))
     .replace(/\{(?:var|member|server):[^}]+\}/g, "42");
 }

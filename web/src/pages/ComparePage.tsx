@@ -12,13 +12,15 @@ import {
   SiteTable,
 } from "../components/PublicSite.tsx";
 import { COMPARE_COPY, COMPARE_SOURCES } from "../data/compareData.ts";
-import { type Locale, publicRoutePath } from "../data/publicRoutes.ts";
+import { publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
+import { translated } from "../i18n/catalog.ts";
 
 /** `/compare/botghost`: Disblock and BotGhost side by side, with dated sources. */
 export function ComparePage({ locale, signedIn = false }: { locale: Locale; signedIn?: boolean }) {
-  const copy = COMPARE_COPY[locale];
+  const copy = translated(COMPARE_COPY, "compare", locale);
 
   useEffect(() => {
     syncDocumentSeo(locale, "compare/botghost", copy.seo);

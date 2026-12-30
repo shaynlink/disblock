@@ -1,6 +1,6 @@
 {
   "seo.title": "Disblock vs BotGhost – jämförelse av Discord-bottillverkare",
-  "seo.description": "Disblock och BotGhost sida vid sida: gränser i gratisabonnemanget, om gratisbottar stängs av, pris per bot, abonnemang för varje bot och versionshistorik, med källor.",
+  "seo.description": "Disblock och BotGhost sida vid sida: gratisgränser, om gratisbottar stängs av, pris per bot, abonnemang för varje bot och versionshistorik, med källor.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Jämför",
   "hero.title": "Disblock vs BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Förblir online: den svarar via HTTP-interaktioner och håller ingen anslutning",
   "rows.4.botghost": "Stängs av efter 7 dagar utan aktivitet",
   "rows.5.topic": "Varumärkning i gratisabonnemanget",
-  "rows.5.disblock": "“Made with Disblock” under den sista embeden i ett meddelande",
+  "rows.5.disblock": "”Made with Disblock” under den sista embeden i ett meddelande, och ”Made by Disblock” i botens beskrivning",
   "rows.5.botghost": "”Made with BotGhost.com” som botens status",
   "rows.6.topic": "Betalt abonnemang för en bot",
   "rows.6.disblock": "Pro: {month} i månaden, eller {year} per år",

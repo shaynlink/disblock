@@ -53,9 +53,13 @@ in ROADMAP.md.
   warnings; web with Vite+ (`vp check`, `vp test`), oxlint and oxfmt, no
   ESLint, Prettier or Webpack.
 - No TODO, temporary or commented-out code. Finish what you start.
-- Every user-facing string goes through the i18n copy (`web/src/lib/i18nCopy.ts`
-  for the app, `web/src/data/landingData.ts` for public pages), in English and
-  French.
+- Every user-facing string is written in English and French. Next to the code,
+  write both in `say("Save", "Enregistrer")` (`useSay()` in a component,
+  `sayIn(locale)` elsewhere, `say` of `blocks/wording.ts` in block logic);
+  longer copy lives in `web/src/lib/i18nCopy.ts` and `web/src/data/`.
+  `web/src/bilingual.test.ts` fails on a text in one language only. On the
+  server, an error the owner reads is a `Bilingual` or implements `French`
+  (`crates/program/src/french.rs`).
 - Public pages use the Disblock design system (tokens in `web/src/index.css`,
   Night theme, `appButtonClass`, `Logo`), and are prerendered by the
   `disblock-seo-prerender` plugin in `web/vite.config.ts`.

@@ -16,6 +16,7 @@ import {
   PanelBody,
   PanelHeader,
 } from "../components/ui.tsx";
+import { LOCALE_META } from "../i18n/locales.ts";
 import { givesAccess } from "../lib/apiAccess.ts";
 import { SELECT_CLASS } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -64,7 +65,7 @@ export function AccountApiPage() {
     };
   }, [text.failed]);
 
-  const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : undefined, {
+  const dateFormat = new Intl.DateTimeFormat(LOCALE_META[locale].intl, {
     dateStyle: "medium",
   });
   const date = (value: string) => dateFormat.format(new Date(value));

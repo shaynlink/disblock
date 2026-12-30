@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { TEMPLATE_CATALOG } from "../blocks/templateCatalog.ts";
-import { SUPPORTED_LOCALES } from "./publicRoutes.ts";
-import { TEMPLATE_TEXT } from "./templateTextAll.ts";
+import { templateCatalog } from "../blocks/templateCatalog.ts";
+import { SUPPORTED_LOCALES } from "../i18n/locales.ts";
+import { templateTextsIn } from "./templateTextAll.ts";
 
 describe("template texts", () => {
   it.each(SUPPORTED_LOCALES)("describe every template and setup field in %s", (locale) => {
-    for (const template of TEMPLATE_CATALOG) {
-      const text = TEMPLATE_TEXT[locale][template.id];
+    for (const template of templateCatalog(locale)) {
+      const text = templateTextsIn(locale)[template.id];
       expect(Object.keys(text.fields).sort(), template.id).toEqual(
         template.fields.map((field) => field.key).sort(),
       );

@@ -1,7 +1,7 @@
 {
   "title": "積木參考",
   "seo.indexTitle": "積木參考 — Disblock 所有積木，依類別列出",
-  "seo.indexDescription": "Disblock 編輯器的每個積木：觸發器、選項、邏輯、數值、變數、訊息、嵌入、元件、伺服器操作、管理與流程，並列出每個積木所需的方案與 Discord 意圖。",
+  "seo.indexDescription": "Disblock 編輯器中的所有積木：觸發器、邏輯、變數、訊息、嵌入、管理和流程，並註明每個積木所需的方案與 Discord intents。",
   "seo.categoryTitle(category)": "{category}積木 — Disblock 積木參考",
   "seo.categoryDescription(category,count)": "Disblock 編輯器中的 {count} 個{category}積木：每個積木的作用、所需方案，以及它的 Discord 意圖與權限。",
   "hero.eyebrow": "說明文件",

@@ -1,4 +1,5 @@
 /** Warnings of members in the simulator: each run starts from those the last one left. */
+import { say } from "./wording.ts";
 
 export interface SimWarning {
   number: number;
@@ -26,7 +27,11 @@ export function withWarning(
   { reason, ...given }: Omit<SimWarning, "number">,
 ): SimWarning[] | string {
   if (warnings.length >= MAX_WARNINGS_PER_MEMBER) {
-    return `A member can have at most ${MAX_WARNINGS_PER_MEMBER} warnings on a server.`;
+    return say(
+      "A member can have at most {max} warnings on a server.",
+      "Un membre peut avoir au plus {max} avertissements sur un serveur.",
+      { max: MAX_WARNINGS_PER_MEMBER },
+    );
   }
   const number = (warnings.at(-1)?.number ?? 0) + 1;
   return [

@@ -6,7 +6,9 @@
 import reference from "./blockReference.json";
 import { type BlockCategorySlug, isBlockCategorySlug } from "./blockCategories.ts";
 import { BLOCK_REFERENCE_COPY } from "./blockReferenceCopy.ts";
-import type { Locale } from "./publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { type Pair, catalogText, translated } from "../i18n/catalog.ts";
+import { lineText, translatedOption } from "../blocks/labelText.ts";
 
 export interface BlockReferenceCategory {
   slug: BlockCategorySlug;
@@ -17,8 +19,10 @@ export interface BlockReferenceCategory {
 export interface BlockReferenceEntry {
   type: string;
   category: BlockCategorySlug;
-  /** The block's text as the editor draws it in each language, fields shown as "…". */
-  label: Record<Locale, string>;
+  /** The block's text as the editor draws it, fields shown as "…": see `blockReferenceLabel`. */
+  label: Pair;
+  /** What the text shows for its menus, in English, and for its switches, nothing. */
+  choices: Readonly<Record<string, string>>;
   /** The block starts a run. */
   trigger: boolean;
   /** What the block does, in English: its tooltip in the editor. */
@@ -38,8 +42,26 @@ export const BLOCK_CATEGORIES: readonly BlockReferenceCategory[] = reference.cat
 
 export const BLOCK_REFERENCE: readonly BlockReferenceEntry[] = reference.blocks.map((block) => ({
   ...block,
+  choices: block.choices as Readonly<Record<string, string>>,
   category: categorySlug(block.category),
 }));
+
+/** A block's text as the editor draws it in a language, fields shown as "…". */
+export function blockReferenceLabel(block: BlockReferenceEntry, locale: Locale): string {
+  if (locale === "en" || locale === "fr") {
+    return block.label[locale];
+  }
+  const line = catalogText(locale, "blocks", `${block.type}.0`);
+  if (line === undefined) {
+    // A block that is only a menu, such as true or false, has no line to translate.
+    const menu = Object.entries(block.choices).find(([, choice]) => choice === block.label.en);
+    return menu ? translatedOption(locale, block.type, ...menu) : block.label.en;
+  }
+  return lineText(line, (field) => {
+    const choice = block.choices[field];
+    return choice ? translatedOption(locale, block.type, field, choice) : (choice ?? "…");
+  });
+}
 
 export function blockCategory(slug: BlockCategorySlug): BlockReferenceCategory {
   const category = BLOCK_CATEGORIES.find((item) => item.slug === slug);
@@ -59,7 +81,7 @@ export function blockReferenceSeo(
   locale: Locale,
   category: BlockCategorySlug | null,
 ): { title: string; description: string } {
-  const copy = BLOCK_REFERENCE_COPY[locale];
+  const copy = translated(BLOCK_REFERENCE_COPY, "blockReference", locale);
   if (category === null) {
     return { title: copy.seo.indexTitle, description: copy.seo.indexDescription };
   }

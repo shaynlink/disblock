@@ -3,7 +3,7 @@
  * a number, a switch, or a list to choose from; an empty one says what goes in it.
  */
 import * as Blockly from "blockly";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { type DiscordSymbol, readSymbol } from "./discordSymbols.ts";
 import { openFieldSession } from "./fieldSessions.ts";
 import { withDecimalPoint } from "./typedValue.ts";
@@ -95,7 +95,11 @@ interface FieldOptionalNumberConfig extends FieldTypedTextConfig {
 
 /** A number that can be left out, kept as it is written so that no digit is lost. */
 export class FieldOptionalNumber extends FieldTypedText {
-  private readonly locale: Locale;
+  /**
+   * Unset while the base constructor validates the starting value, which is stored with a
+   * decimal point, as English writes it.
+   */
+  private readonly locale: Locale | undefined;
 
   constructor(config: FieldOptionalNumberConfig) {
     super(config.text ?? "", undefined, config);
@@ -116,7 +120,9 @@ export class FieldOptionalNumber extends FieldTypedText {
   }
 
   protected override doClassValidation_(typed: string): string | null {
-    const written = withDecimalPoint(typed, this.locale).replaceAll(",", "").trim();
+    const written = withDecimalPoint(typed, this.locale ?? "en")
+      .replaceAll(",", "")
+      .trim();
     return written === "" || /^-?\d+(\.\d+)?$/.test(written) ? written : null;
   }
 }
@@ -127,7 +133,8 @@ interface FieldLocalNumberConfig extends Blockly.FieldNumberFromJsonConfig {
 
 /** A number, typed with the decimal separator of the app's language. */
 export class FieldLocalNumber extends Blockly.FieldNumber {
-  private readonly locale: Locale;
+  /** Unset while the base constructor validates the starting value, a number. */
+  private readonly locale: Locale | undefined;
 
   constructor(config: FieldLocalNumberConfig) {
     super(config.value, undefined, undefined, undefined, undefined, config);
@@ -149,7 +156,7 @@ export class FieldLocalNumber extends Blockly.FieldNumber {
 
   protected override doClassValidation_(typed?: string | number): number | null {
     return super.doClassValidation_(
-      typeof typed === "string" ? withDecimalPoint(typed, this.locale) : typed,
+      typeof typed === "string" ? withDecimalPoint(typed, this.locale ?? "en") : typed,
     );
   }
 }

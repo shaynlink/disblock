@@ -1,6 +1,6 @@
 {
   "seo.title": "Disblock vs BotGhost: vergelijking van Discord-botmakers",
-  "seo.description": "Disblock en BotGhost naast elkaar: limieten van het gratis abonnement, of gratis bots uitgaan, prijs per bot, abonnementen voor elke bot en versiegeschiedenis, met bronnen.",
+  "seo.description": "Disblock en BotGhost naast elkaar: limieten van het gratis plan, of gratis bots uitgaan, prijs per bot, plannen per bot en versiegeschiedenis, met bronnen.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Vergelijking",
   "hero.title": "Disblock vs BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Blijft online: hij reageert via HTTP-interacties en houdt geen verbinding open",
   "rows.4.botghost": "Uitgeschakeld na 7 dagen zonder activiteit",
   "rows.5.topic": "Branding op het gratis abonnement",
-  "rows.5.disblock": "„Made with Disblock” onder de laatste embed van een bericht",
+  "rows.5.disblock": "“Made with Disblock” onder de laatste embed van een bericht, en “Made by Disblock” in de bio van de bot",
   "rows.5.botghost": "„Made with BotGhost.com” als status van de bot",
   "rows.6.topic": "Betaald abonnement voor één bot",
   "rows.6.disblock": "Pro: {month} per maand, of {year} per jaar",

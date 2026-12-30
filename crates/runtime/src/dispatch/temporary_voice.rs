@@ -6,6 +6,7 @@
 
 use std::collections::BTreeSet;
 
+use disblock_program::Bilingual;
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use twilight_http::api_error::ApiError;
@@ -62,14 +63,19 @@ pub(super) async fn open(
     name: &str,
     category_id: Option<Id<ChannelMarker>>,
     user_limit: Option<u16>,
-) -> Result<Id<ChannelMarker>, String> {
+) -> Result<Id<ChannelMarker>, Bilingual> {
+    let unrecorded = |error: sqlx::Error| {
+        Bilingual::new(
+            format!("could not record the voice channel: {error}"),
+            format!("impossible d'enregistrer le salon vocal : {error}"),
+        )
+    };
     let id = Uuid::new_v4();
-    let reserved = reserve(bot, id, guild_id, name)
-        .await
-        .map_err(|error| format!("could not record the voice channel: {error}"))?;
+    let reserved = reserve(bot, id, guild_id, name).await.map_err(unrecorded)?;
     if !reserved {
-        return Err(format!(
-            "this server already has {MAX_PER_GUILD} temporary voice channels"
+        return Err(Bilingual::new(
+            format!("this server already has {MAX_PER_GUILD} temporary voice channels"),
+            format!("ce serveur a déjà {MAX_PER_GUILD} salons vocaux temporaires"),
         ));
     }
 
@@ -90,18 +96,26 @@ pub(super) async fn open(
             if is_refusal(&error) {
                 forget(&bot.db, id).await;
             }
-            return Err(describe(&error, "create the voice channel"));
+            return Err(describe(
+                &error,
+                ("create the voice channel", "créer le salon vocal"),
+            ));
         }
     };
     let channel_id = response
         .model()
         .await
-        .map_err(|error| format!("could not read the created voice channel: {error}"))?
+        .map_err(|error| {
+            Bilingual::new(
+                format!("could not read the created voice channel: {error}"),
+                format!("impossible de lire le salon vocal créé : {error}"),
+            )
+        })?
         .id;
 
     if let Err(error) = record(bot, id, guild_id, channel_id).await {
         let _ = bot.http.delete_channel(channel_id).await;
-        return Err(format!("could not record the voice channel: {error}"));
+        return Err(unrecorded(error));
     }
     if let Err(error) = bot
         .http
@@ -110,7 +124,13 @@ pub(super) async fn open(
         .await
     {
         delete(bot, id, channel_id).await;
-        return Err(describe(&error, "move the member to their voice channel"));
+        return Err(describe(
+            &error,
+            (
+                "move the member to their voice channel",
+                "déplacer le membre dans son salon vocal",
+            ),
+        ));
     }
     Ok(channel_id)
 }
@@ -206,7 +226,7 @@ async fn settle(
         .http
         .guild_channels(guild_id)
         .await
-        .map_err(|error| describe(&error, "list the channels"))?
+        .map_err(|error| describe(&error, ("list the channels", "lister les salons")).en)?
         .models()
         .await
         .map_err(|error| format!("could not read the channels: {error}"))?;
@@ -311,7 +331,7 @@ async fn delete(bot: &BotContext, id: Uuid, channel_id: Id<ChannelMarker>) {
         Err(error) => {
             tracing::warn!(
                 bot = %bot.id,
-                error = describe(&error, "delete the voice channel"),
+                error = describe(&error, ("delete the voice channel", "supprimer le salon vocal")).en,
                 "a temporary voice channel stays for now"
             );
             postpone(&bot.db, id).await;

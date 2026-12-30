@@ -2,7 +2,7 @@
 //! original HTTPS feed remains the only source of entries, including on retries.
 use crate::{BotContext, Runtime, dispatch, outbound};
 use disblock_program::{
-    CompiledProgram, Value,
+    Bilingual, CompiledProgram, French, Value,
     feeds::{Feed, MAX_BYTES, parse_feed},
 };
 use reqwest::{Client, Url};
@@ -23,8 +23,9 @@ use uuid::Uuid;
 const TIMEOUT: Duration = Duration::from_secs(8);
 const POLL: Duration = Duration::from_secs(60);
 
-fn public(raw: &str) -> Result<Url, String> {
-    let url = Url::parse(raw).map_err(|_| "invalid feed URL")?;
+fn public(raw: &str) -> Result<Url, Bilingual> {
+    let url = Url::parse(raw)
+        .map_err(|_| Bilingual::new("invalid feed URL", "URL de flux non valide"))?;
     if raw.len() > 2048
         || !raw.starts_with("https://")
         || raw.contains("{secret:")
@@ -33,9 +34,16 @@ fn public(raw: &str) -> Result<Url, String> {
         || url.password().is_some()
         || url.fragment().is_some()
     {
-        return Err("expected a public HTTPS URL without credentials or fragment".into());
+        return Err(Bilingual::new(
+            "expected a public HTTPS URL without credentials or fragment",
+            "une URL HTTPS publique est attendue, sans identifiants ni fragment",
+        ));
     }
-    outbound::check_host(url.host_str().ok_or("missing host")?).map_err(|e| e.to_string())?;
+    outbound::check_host(
+        url.host_str()
+            .ok_or_else(|| Bilingual::new("missing host", "il manque l'hôte"))?,
+    )
+    .map_err(|error| error.bilingual())?;
     Ok(url)
 }
 
@@ -62,25 +70,36 @@ fn discovery(headers: &reqwest::header::HeaderMap, rel: &str) -> Option<String> 
         })
 }
 
-pub(crate) async fn read(client: &Client, url: &str) -> Result<Feed, String> {
+pub(crate) async fn read(client: &Client, url: &str) -> Result<Feed, Bilingual> {
     let mut response = client
         .get(public(url)?)
         .timeout(TIMEOUT)
         .send()
         .await
-        .map_err(|_| "feed unavailable")?;
+        .map_err(|_| Bilingual::new("feed unavailable", "flux inaccessible"))?;
     if !response.status().is_success() {
-        return Err(format!("feed returned HTTP {}", response.status()));
+        return Err(Bilingual::new(
+            format!("feed returned HTTP {}", response.status()),
+            format!("le flux a répondu HTTP {}", response.status()),
+        ));
     }
     let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| "could not read feed")? {
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| Bilingual::new("could not read feed", "impossible de lire le flux"))?
+    {
         if bytes.len() + chunk.len() > MAX_BYTES {
-            return Err("feed exceeds 512 KiB".into());
+            return Err(Bilingual::new(
+                "feed exceeds 512 KiB",
+                "le flux dépasse 512 Kio",
+            ));
         }
         bytes.extend_from_slice(&chunk);
     }
-    let xml = std::str::from_utf8(&bytes).map_err(|_| "expected a UTF-8 feed")?;
-    let mut feed = parse_feed(xml).map_err(|e| e.to_string())?;
+    let xml = std::str::from_utf8(&bytes)
+        .map_err(|_| Bilingual::new("expected a UTF-8 feed", "un flux en UTF-8 est attendu"))?;
+    let mut feed = parse_feed(xml).map_err(|error| error.bilingual())?;
     if let Some(hub) = discovery(response.headers(), "hub") {
         feed.hub = hub;
     }
@@ -93,22 +112,25 @@ pub(crate) async fn read(client: &Client, url: &str) -> Result<Feed, String> {
     Ok(feed)
 }
 
-async fn post(client: &Client, hub: &str, fields: &[(&str, &str)]) -> Result<(), String> {
+async fn post(client: &Client, hub: &str, fields: &[(&str, &str)]) -> Result<(), Bilingual> {
     let response = client
         .post(public(hub)?)
         .form(fields)
         .timeout(TIMEOUT)
         .send()
         .await
-        .map_err(|_| "WebSub hub unavailable")?;
+        .map_err(|_| Bilingual::new("WebSub hub unavailable", "hub WebSub inaccessible"))?;
     if response.status().is_success() {
         Ok(())
     } else {
-        Err(format!("WebSub hub returned HTTP {}", response.status()))
+        Err(Bilingual::new(
+            format!("WebSub hub returned HTTP {}", response.status()),
+            format!("le hub WebSub a répondu HTTP {}", response.status()),
+        ))
     }
 }
 
-pub(crate) async fn publish(client: &Client, hub: &str, url: &str) -> Result<(), String> {
+pub(crate) async fn publish(client: &Client, hub: &str, url: &str) -> Result<(), Bilingual> {
     public(url)?;
     post(client, hub, &[("hub.mode", "publish"), ("hub.url", url)]).await
 }
@@ -303,7 +325,7 @@ struct Subscription {
 }
 
 impl Subscription {
-    async fn change(&self, client: &Client, mode: &str) -> Result<(), String> {
+    async fn change(&self, client: &Client, mode: &str) -> Result<(), Bilingual> {
         post(
             client,
             &self.hub,
@@ -377,7 +399,7 @@ async fn maintain(
         lease.renew = Instant::now() + Duration::from_secs(300);
     }
     if let Err(error) = sub.change(client, "subscribe").await {
-        tracing::warn!(%error,"WebSub subscription failed, polling feed");
+        tracing::warn!(error = error.en, "WebSub subscription failed, polling feed");
     }
 }
 
@@ -426,7 +448,7 @@ async fn follow(
                     }
                 }
                 Err(error) => {
-                    tracing::warn!(environment=%bot.environment_id,%error,"RSS read failed")
+                    tracing::warn!(environment=%bot.environment_id, error = error.en, "RSS read failed")
                 }
             }
         }

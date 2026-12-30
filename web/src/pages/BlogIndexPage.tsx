@@ -18,18 +18,18 @@ import {
   type BlogTag,
   blogPostsForTag,
 } from "../data/blogMeta.ts";
-import { CHANGELOG_FEEDS } from "../data/changelogFeed.ts";
+import { changelogFeedPath } from "../data/changelogFeed.ts";
 import { readingMinutes } from "../data/docsData.ts";
 import {
-  LOCALE_META,
-  type Locale,
   type PublicPageKind,
   blogPostPageKind,
   blogTagPageKind,
   publicRoutePath,
 } from "../data/publicRoutes.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
+import { translated } from "../i18n/catalog.ts";
 
 export interface BlogIndexPageProps {
   locale: Locale;
@@ -40,7 +40,7 @@ export interface BlogIndexPageProps {
 /** `/blog` and `/blog/tag/<tag>`: all posts or one topic, newest first. */
 export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPageProps) {
   const posts = use(loadBlogPosts(locale));
-  const copy = BLOG_COPY[locale];
+  const copy = translated(BLOG_COPY, "blogPage", locale);
   const page: PublicPageKind = tag ? blogTagPageKind(tag) : "blog";
   const slugs = tag ? blogPostsForTag(tag) : BLOG_SLUGS_BY_DATE;
   const tagName = tag ? copy.tags[tag] : null;
@@ -106,7 +106,7 @@ export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPagePr
             </a>
           )}
           {(!tag || changelog) && (
-            <a href={CHANGELOG_FEEDS[locale]} className={siteButtonClass("line", "sm")}>
+            <a href={changelogFeedPath(locale)} className={siteButtonClass("line", "sm")}>
               <Rss aria-hidden="true" />
               <span>{copy.changelogRss.label}</span>
             </a>

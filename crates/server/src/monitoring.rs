@@ -29,8 +29,9 @@ pub fn init(config: Option<&SentryConfig>) -> Option<sentry::ClientInitGuard> {
 
 /// The MCP library reports each request as a connection that opens and closes,
 /// with the client's details, and each method it does not offer as a warning.
-/// `RUST_LOG` may still name `rmcp` to see them.
-const QUIET_LIBRARIES: &str = "rmcp=error";
+/// usvg warns each time an image shows an emoji, as no text font has them.
+/// `RUST_LOG` may still name either to see them.
+const QUIET_LIBRARIES: &str = "rmcp=error,usvg=error";
 
 pub fn init_tracing() {
     let level = std::env::var("RUST_LOG").unwrap_or_default();
@@ -69,11 +70,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_mcp_library_stays_quiet_unless_asked() {
+    fn libraries_stay_quiet_unless_asked() {
         for (level, expected) in [
-            ("", "rmcp=error,info"),
-            ("info", "rmcp=error,info"),
-            ("info,rmcp=debug", "rmcp=debug,info"),
+            ("", "usvg=error,rmcp=error,info"),
+            ("info", "usvg=error,rmcp=error,info"),
+            ("info,rmcp=debug", "usvg=error,rmcp=debug,info"),
         ] {
             let filter = log_filter(level).expect("valid filter");
             assert_eq!(filter.to_string(), expected, "{level}");

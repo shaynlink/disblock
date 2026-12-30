@@ -9,7 +9,7 @@ import { type SimulationInput, simulateHandler } from "./simulate.ts";
 import { type SimWarnings, warningLine } from "./simulateWarnings.ts";
 import { loadProgram } from "./slotFields.ts";
 import { insertTemplate } from "./templateInsert.ts";
-import { BOT_TEMPLATES } from "./templates.ts";
+import { botTemplates } from "./templates.ts";
 import { validateWorkspace } from "./validate.ts";
 
 beforeAll(() => {
@@ -167,7 +167,7 @@ describe("warnings of members", () => {
     const workspace = new Blockly.Workspace();
     insertTemplate(
       workspace,
-      BOT_TEMPLATES.find((item) => item.id === id)!,
+      botTemplates("en").find((item) => item.id === id)!,
       { modRoleId: role, logChannelId: "555555555555555555", blockedWord: "spam" },
       "replace",
     );

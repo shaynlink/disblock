@@ -1,6 +1,6 @@
 {
   "seo.title": "Disblock prieš BotGhost: Discord botų kūrėjų palyginimas",
-  "seo.description": "Disblock ir BotGhost šalia: nemokamo plano limitai, ar nemokami botai išsijungia, kaina vienam botui, planai kiekvienam botui ir versijų istorija, su šaltiniais.",
+  "seo.description": "Disblock ir BotGhost šalia: nemokamo plano limitai, ar nemokami botai išsijungia, kaina vienam botui, planai vienam botui ir versijų istorija, su šaltiniais.",
   "breadcrumb": "Disblock prieš BotGhost",
   "hero.eyebrow": "Palyginimas",
   "hero.title": "Disblock prieš BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Lieka prisijungęs: atsako per HTTP sąveikas ir nepalaiko ryšio",
   "rows.4.botghost": "Išjungiamas po 7 dienų be veiklos",
   "rows.5.topic": "Ženklinimas nemokamame plane",
-  "rows.5.disblock": "„Made with Disblock“ po paskutiniu žinutės embed",
+  "rows.5.disblock": "„Made with Disblock“ po paskutiniu žinutės embedu ir „Made by Disblock“ boto biografijoje",
   "rows.5.botghost": "„Made with BotGhost.com“ kaip boto statusas",
   "rows.6.topic": "Mokamas planas vienam botui",
   "rows.6.disblock": "Pro: {month} per mėnesį arba {year} per metus",

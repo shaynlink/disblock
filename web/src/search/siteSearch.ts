@@ -46,15 +46,30 @@ const QUESTION_WORDS = new Set(
 
 /** A text as the search compares it: its words, each after one space. */
 function comparable(text: string): string {
-  return ` ${normalizeSearchText(text).replace(/[^\p{L}\p{N}_]+/gu, " ")}`;
+  const words = normalizeSearchText(text).normalize("NFC");
+  return ` ${words.replace(/[^\p{L}\p{M}\p{N}_]+/gu, " ")}`;
 }
 
-/** The beginnings of words to look for. A query made of question words keeps them all. */
+/** The scripts that put no space between words. */
+const UNSPACED = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}]/u;
+const WORDS = new Intl.Segmenter(undefined, { granularity: "word" });
+
+/** The words of a run of letters written without spaces. */
+function unspacedWords(text: string): string[] {
+  return [...WORDS.segment(text)].map(({ segment }) => segment);
+}
+
+/**
+ * The beginnings of words to look for, or whole words anywhere for a language that does not
+ * space them. A query made of question words keeps them all.
+ */
 function queryTerms(query: string): string[] {
   const words = comparable(query).split(" ").filter(Boolean);
   const subject = words.filter((word) => !QUESTION_WORDS.has(word));
-  const terms = searchTerms((subject.length > 0 ? subject : words).join(" "));
-  return [...new Set(terms)].slice(0, MAX_TERMS).map((term) => ` ${term}`);
+  const terms = (subject.length > 0 ? subject : words).flatMap((word) =>
+    UNSPACED.test(word) ? unspacedWords(word) : searchTerms(word).map((term) => ` ${term}`),
+  );
+  return [...new Set(terms)].slice(0, MAX_TERMS);
 }
 
 /** Where the build writes the index of a language, and where the Worker reads it. */

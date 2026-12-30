@@ -1073,3 +1073,20 @@ export const I18nContext = createContext<I18nContextValue>({
 export function useI18n(): I18nContextValue {
   return useContext(I18nContext);
 }
+
+export type Say = (en: string, fr: string) => string;
+
+const PICKERS: Readonly<Record<AdminLocale, Say>> = {
+  en: (en) => en,
+  fr: (_en, fr) => fr,
+};
+
+/** Picks a text in `locale` among the two written side by side; always the same function. */
+export function sayIn(locale: AdminLocale): Say {
+  return PICKERS[locale];
+}
+
+/** `sayIn` in the reader's language. */
+export function useSay(): Say {
+  return sayIn(useI18n().locale);
+}

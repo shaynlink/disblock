@@ -1,5 +1,6 @@
 /** The legal notice, privacy policy and terms, in each language. */
-import type { Locale, LegalPageKind } from "./publicRoutes.ts";
+import type { LegalPageKind } from "./publicRoutes.ts";
+import { type SourceCopy } from "../i18n/catalog.ts";
 
 export interface LegalDocumentCopy {
   seoTitle: string;
@@ -31,12 +32,12 @@ export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   terms: "2026-12-28",
 };
 
-export const LEGAL_COPY: Record<Locale, LegalCopy> = {
+export const LEGAL_COPY: SourceCopy<LegalCopy> = {
   en: {
     documentsNav: "Legal documents",
     privacyContact: {
       heading: "6. Contact",
-      text: "To access, correct, delete or move your data, or to object to its use, write to",
+      text: "To access, correct, delete or move your data, or to object to its use, write to us:",
     },
     legal: {
       seoTitle: "Legal Notice — Disblock",
@@ -157,7 +158,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
     documentsNav: "Documents légaux",
     privacyContact: {
       heading: "6. Contact",
-      text: "Pour consulter, corriger, supprimer ou transférer vos données, ou vous opposer à leur utilisation, écrivez à",
+      text: "Pour consulter, corriger, supprimer ou transférer vos données, ou vous opposer à leur utilisation, écrivez-nous :",
     },
     legal: {
       seoTitle: "Mentions légales — Disblock",

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import type { Locale } from "../data/publicRoutes.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
 import { SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
+import { translated } from "../i18n/catalog.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { trackEvent } from "../lib/analytics.ts";
 import { siteButtonClass } from "../lib/styles.ts";
 import { DiscordIcon } from "./DiscordIcon.tsx";
@@ -29,7 +30,7 @@ export function CommunityLink({
   if (!SUPPORT_DISCORD_URL) {
     return null;
   }
-  const { nav, community } = SITE_COPY[locale].help;
+  const { nav, community } = translated(SITE_COPY, "site", locale).help;
   const iconOnly = label === "icon";
   return (
     <a
@@ -56,7 +57,7 @@ export function CommunityCard({ locale, source }: { locale: Locale; source: stri
   if (!SUPPORT_DISCORD_URL) {
     return null;
   }
-  const { community } = SITE_COPY[locale].help;
+  const { community } = translated(SITE_COPY, "site", locale).help;
   return (
     <aside className="mt-10 flex flex-col gap-5 rounded-2xl bg-surface-1 p-6 sm:flex-row sm:items-center sm:justify-between">
       <div>

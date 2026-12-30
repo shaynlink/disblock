@@ -1,12 +1,13 @@
 import type { TemplateId } from "../blocks/templateCatalog.ts";
+import { longRead, longReadFiles } from "../i18n/catalog.ts";
+import type { Locale } from "../i18n/locales.ts";
 import type { FaqItem } from "./landingData.ts";
-import type { Locale } from "./publicRoutes.ts";
 
 /*
  * What the public site says about each template. The catalog's own text is for the editor's
  * dialog; a page explains the template to someone who does not know Disblock yet. Each
  * language's is a chunk of its own, which only that language's template pages load; the build
- * reads both from `templateTextAll.ts`. Texts use the documentation's inline syntax.
+ * reads them all from `templateTextAll.ts`. Texts use the documentation's inline syntax.
  */
 export interface TemplateText {
   /** The template's name in this language, for cards and breadcrumbs. */
@@ -28,25 +29,20 @@ export interface TemplateText {
 
 export type TemplateTexts = Record<TemplateId, TemplateText>;
 
-const TEMPLATE_TEXT_LOADERS: Record<Locale, () => Promise<TemplateTexts>> = {
-  en: () => import("./templateText.en.ts").then((mod) => mod.TEMPLATE_TEXT_EN),
-  fr: () => import("./templateText.fr.ts").then((mod) => mod.TEMPLATE_TEXT_FR),
-};
-
-const loadedTemplateTexts = new Map<Locale, Promise<TemplateTexts>>();
-
 /** The templates' text in one language, loaded once and read with `use`. */
-export function loadTemplateTexts(locale: Locale): Promise<TemplateTexts> {
-  let texts = loadedTemplateTexts.get(locale);
-  if (!texts) {
-    texts = TEMPLATE_TEXT_LOADERS[locale]();
-    loadedTemplateTexts.set(locale, texts);
-  }
-  return texts;
-}
+export const loadTemplateTexts: (locale: Locale) => Promise<TemplateTexts> = longRead(
+  {
+    en: () => import("./templateText.en.ts").then((mod) => mod.TEMPLATE_TEXT_EN),
+    fr: () => import("./templateText.fr.ts").then((mod) => mod.TEMPLATE_TEXT_FR),
+  },
+  "templates",
+);
 
-/** The source file of each language's text, as the bundle names a chunk's module. */
-export const TEMPLATE_TEXT_SOURCES: Record<Locale, string> = {
-  en: "src/data/templateText.en.ts",
-  fr: "src/data/templateText.fr.ts",
-};
+/** The files of a language's text, as the bundle names a chunk's module. */
+export function templateTextSources(locale: Locale): string[] {
+  return longReadFiles(
+    { en: "src/data/templateText.en.ts", fr: "src/data/templateText.fr.ts" },
+    "templates",
+    locale,
+  );
+}

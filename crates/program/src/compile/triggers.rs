@@ -2,7 +2,9 @@
 //! components, reactions and schedules.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
+use crate::canvas::{Canvas, MAX_CANVASES};
 use crate::model::{
     CalendarRepeat, CommandAvailability, CommandOption, CommandPermission, Handler, Localizations,
     OptionKind, Program, ScheduleUnit, Subflow, Trigger, WebhookSignatureAlgorithm, Weekday,
@@ -79,6 +81,8 @@ impl Program {
             }
         }
 
+        let canvases = self.check_canvases()?;
+
         let feed_urls: HashSet<&str> = self
             .handlers
             .iter()
@@ -111,6 +115,7 @@ impl Program {
                 can_show_modal: true,
                 feed_urls: &feed_urls,
                 custom_event_names: &custom_event_names,
+                canvases: &canvases,
                 saved: BTreeSet::new(),
                 warnings: false,
                 warned_members: BTreeSet::new(),
@@ -144,6 +149,7 @@ impl Program {
                 &subflows,
                 &feed_urls,
                 &custom_event_names,
+                &canvases,
             )?;
         }
 
@@ -205,6 +211,34 @@ impl Program {
         }
         Ok(compiled)
     }
+
+    fn check_canvases(&self) -> Result<HashMap<&str, Arc<Canvas>>, CompileFailure> {
+        let failure = |index, error| CompileFailure {
+            error,
+            location: Box::new(ErrorLocation {
+                canvas: Some(index),
+                ..ErrorLocation::default()
+            }),
+        };
+        if self.canvases.len() > MAX_CANVASES {
+            return Err(failure(MAX_CANVASES, CompileError::TooManyCanvases));
+        }
+        let mut canvases = HashMap::with_capacity(self.canvases.len());
+        for (index, canvas) in self.canvases.iter().enumerate() {
+            canvas.check().map_err(|reason| {
+                let name = canvas.name.clone();
+                failure(index, CompileError::Canvas { name, reason })
+            })?;
+            let known = canvases.insert(canvas.id.as_str(), Arc::new(canvas.clone()));
+            if known.is_some() {
+                return Err(failure(
+                    index,
+                    CompileError::DuplicateCanvas(canvas.id.clone()),
+                ));
+            }
+        }
+        Ok(canvases)
+    }
 }
 
 pub(super) fn handler_failure(
@@ -235,6 +269,7 @@ pub(super) fn compile_handler(
     subflows: &HashMap<&str, (usize, &Subflow)>,
     feed_urls: &HashSet<&str>,
     custom_event_names: &HashSet<&str>,
+    canvases: &HashMap<&str, Arc<Canvas>>,
 ) -> Result<(), CompileFailure> {
     let handler = &handlers[index];
     let (kind, label, options) = compile_trigger(compiled, index, handlers)?;
@@ -254,6 +289,7 @@ pub(super) fn compile_handler(
         can_show_modal: kind.can_open_modal(),
         feed_urls,
         custom_event_names,
+        canvases,
         saved: BTreeSet::new(),
         warnings: false,
         warned_members: BTreeSet::new(),

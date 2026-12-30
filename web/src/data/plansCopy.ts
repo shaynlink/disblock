@@ -1,5 +1,5 @@
 /** The plan cards of the landing and the pricing page. */
-import type { Locale } from "./publicRoutes.ts";
+import { type SourceCopy } from "../i18n/catalog.ts";
 
 export interface LandingPlan {
   name: string;
@@ -23,7 +23,7 @@ export interface PlansCopy {
   compareAll: string;
 }
 
-export const PLANS_COPY: Record<Locale, PlansCopy> = {
+export const PLANS_COPY: SourceCopy<PlansCopy> = {
   en: {
     title: "Free to start. Priced per bot as you grow.",
     subtitle:

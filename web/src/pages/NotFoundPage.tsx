@@ -5,6 +5,7 @@ import { PublicHero, PublicLayout, SITE_HEADING, SiteBlock } from "../components
 import { NOT_FOUND_COPY } from "../data/notFoundCopy.ts";
 import { type PublicPageKind, localeFromPath, publicRoutePath } from "../data/publicRoutes.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
+import { translated } from "../i18n/catalog.ts";
 import { syncNotFoundSeo } from "../lib/seo.ts";
 import { siteButtonClass } from "../lib/styles.ts";
 
@@ -12,9 +13,10 @@ import { siteButtonClass } from "../lib/styles.ts";
 export function NotFoundPage() {
   const { pathname } = useLocation();
   const locale = localeFromPath(pathname);
-  const copy = NOT_FOUND_COPY[locale];
-  const { nav } = SITE_COPY[locale].landing;
-  const help = SITE_COPY[locale].help.nav;
+  const copy = translated(NOT_FOUND_COPY, "notFound", locale);
+  const site = translated(SITE_COPY, "site", locale);
+  const { nav } = site.landing;
+  const help = site.help.nav;
   const links: Array<{ page: PublicPageKind; label: string }> = [
     { page: "docs/getting-started", label: help.docs },
     { page: "templates", label: nav.templates },

@@ -1,6 +1,6 @@
 /** The languages a command is translated into, on its block. Clicking it opens the translations. */
 import * as Blockly from "blockly";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { TRANSLATIONS_SUMMARY_EXTENSION } from "./definitions/shared.ts";
 import {
   commandBlockTexts,
@@ -9,17 +9,22 @@ import {
   registerTranslations,
   targetLocales,
 } from "./translations.ts";
+import { sayIn } from "../lib/say.ts";
 
 const SHOWN_LANGUAGES = 2;
 
-const WORDS: Record<Locale, { add: string; missing: (count: number) => string }> = {
-  en: { add: "add…", missing: (count) => `${count} missing` },
-  fr: { add: "ajouter…", missing: (count) => `${count} à traduire` },
-};
+/** The words of the translations field, in a language. */
+function fieldWords(locale: Locale): { add: string; missing: (count: number) => string } {
+  const say = sayIn(locale);
+  return {
+    add: say("add…", "ajouter…"),
+    missing: (count) => say("{count} missing", "{count} à traduire", { count }),
+  };
+}
 
 /** "French, German +1 · 3 missing", or an invitation to add a language. */
 export function translationsSummary(block: Blockly.Block, appLocale: Locale): string {
-  const words = WORDS[appLocale];
+  const words = fieldWords(appLocale);
   const texts = commandBlockTexts(block);
   const locales = targetLocales(block.workspace, texts);
   if (locales.length === 0) {
@@ -60,7 +65,7 @@ export class FieldTranslations extends Blockly.Field<string> {
   private shown: string | null = null;
 
   constructor(config: FieldTranslationsConfig) {
-    super(WORDS[config.locale].add, null, config);
+    super(fieldWords(config.locale).add, null, config);
     this.locale = config.locale;
   }
 
@@ -77,7 +82,7 @@ export class FieldTranslations extends Blockly.Field<string> {
 
   protected override getText_(): string {
     const block = this.getSourceBlock();
-    return block ? translationsSummary(block, this.locale) : WORDS[this.locale].add;
+    return block ? translationsSummary(block, this.locale) : fieldWords(this.locale).add;
   }
 
   protected override render_(): void {

@@ -20,7 +20,7 @@ import {
   TOOL_PANEL,
   ToolLayout,
 } from "../../components/ToolLayout.tsx";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { type ComponentsToolUi, loadToolsCopy } from "../../data/toolsData.ts";
 import {
   ComponentsJsonError,
@@ -31,7 +31,8 @@ import {
 } from "../../discord/components.ts";
 import { DISCORD_LIMITS } from "../../discord/discordLimits.ts";
 import { rememberPendingImport } from "../../lib/pendingImport.ts";
-import { appButtonClass, cn, SELECT_CLASS } from "../../lib/styles.ts";
+import { ADD_BUTTON_CLASS, appButtonClass, cn, SELECT_CLASS } from "../../lib/styles.ts";
+import { type Say, sayIn } from "../../lib/say.ts";
 import type {
   ButtonSpec,
   ButtonStyle,
@@ -75,6 +76,7 @@ function uniqueId(rows: ActionRowSpec[], prefix: string): string {
 
 /** `/tools/discord-components-builder`. */
 export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedIn?: boolean }) {
+  const say = sayIn(locale);
   const copy = use(loadToolsCopy(locale));
   const ui = copy.ui[SLUG];
   const navigate = useNavigate();
@@ -104,7 +106,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
           {
             type: "action",
             id: uniqueId(current, "btn"),
-            label: "Click me",
+            label: say("Click me", "Cliquez ici"),
             style: "primary",
             disabled: false,
           },
@@ -120,11 +122,11 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
       {
         type: "select_menu",
         id: uniqueId(current, "menu"),
-        placeholder: "Choose an option…",
+        placeholder: say("Choose an option…", "Choisissez une option…"),
         min_values: 1,
         max_values: 1,
         disabled: false,
-        options: [{ label: "Option 1", value: "option_1", default: false }],
+        options: [{ label: say("Option 1", "Option 1"), value: "option_1", default: false }],
       },
     ]);
   };
@@ -137,7 +139,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
         type: "entity_select_menu",
         id: uniqueId(current, "picker"),
         kind: "role",
-        placeholder: "Pick a role…",
+        placeholder: say("Pick a role…", "Choisissez un rôle…"),
         min_values: 1,
         max_values: 1,
         disabled: false,
@@ -230,6 +232,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
                 rowIndex={rowIndex}
                 allRows={rows}
                 ui={ui}
+                say={say}
                 onChange={(next) => updateRow(rowIndex, next)}
                 onRemove={() => removeRow(rowIndex)}
               />
@@ -238,27 +241,15 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
 
           {rows.length < DISCORD_LIMITS.MAX_COMPONENT_ROWS && (
             <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-              <button
-                type="button"
-                onClick={addButtonRow}
-                className={appButtonClass("outline", "sm")}
-              >
+              <button type="button" onClick={addButtonRow} className={ADD_BUTTON_CLASS}>
                 <Plus aria-hidden="true" />
                 {ui.addButtonRow}
               </button>
-              <button
-                type="button"
-                onClick={addSelectRow}
-                className={appButtonClass("outline", "sm")}
-              >
+              <button type="button" onClick={addSelectRow} className={ADD_BUTTON_CLASS}>
                 <Plus aria-hidden="true" />
                 {ui.addSelectRow}
               </button>
-              <button
-                type="button"
-                onClick={addEntitySelectRow}
-                className={appButtonClass("outline", "sm")}
-              >
+              <button type="button" onClick={addEntitySelectRow} className={ADD_BUTTON_CLASS}>
                 <Plus aria-hidden="true" />
                 {ui.addEntitySelectRow}
               </button>
@@ -308,7 +299,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
                       <code className="mr-1.5 rounded bg-surface-0 px-1 py-0.5 font-mono text-xs text-ink">
                         {err.path}
                       </code>
-                      {ui.errors[err.code](err.value)}
+                      {ui.errors[err.code](err.value ?? "none")}
                     </span>
                   </li>
                 ))}
@@ -324,7 +315,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
               >
                 {ui.jsonHeading}
               </h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <CopyButton text={json} label={ui.copyJson} copiedLabel={copy.common.copied} />
                 <button
                   type="button"
@@ -419,6 +410,7 @@ function RowEditor({
   rowIndex,
   allRows,
   ui,
+  say,
   onChange,
   onRemove,
 }: {
@@ -426,6 +418,7 @@ function RowEditor({
   rowIndex: number;
   allRows: ActionRowSpec[];
   ui: ComponentsToolUi;
+  say: Say;
   onChange: (next: ActionRowSpec) => void;
   onRemove: () => void;
 }) {
@@ -438,7 +431,7 @@ function RowEditor({
 
   return (
     <fieldset className="space-y-4 rounded-lg border border-line bg-surface-0/50 p-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <legend className="text-sm font-semibold text-ink">
           {ui.rowTitle(rowIndex + 1)} · {rowKindLabel}
         </legend>
@@ -481,14 +474,14 @@ function RowEditor({
                     {
                       type: "action",
                       id: uniqueId(allRows, "btn"),
-                      label: "Button",
+                      label: say("Button", "Bouton"),
                       style: "secondary",
                       disabled: false,
                     },
                   ],
                 })
               }
-              className={appButtonClass("outline", "sm")}
+              className={ADD_BUTTON_CLASS}
             >
               <Plus aria-hidden="true" />
               {ui.addButton}
@@ -496,7 +489,7 @@ function RowEditor({
           )}
         </div>
       ) : row.type === "select_menu" ? (
-        <SelectMenuEditor row={row} ui={ui} onChange={onChange} />
+        <SelectMenuEditor row={row} ui={ui} say={say} onChange={onChange} />
       ) : (
         <EntitySelectEditor row={row} ui={ui} onChange={onChange} />
       )}
@@ -526,7 +519,7 @@ function ButtonEditor({
   };
 
   return (
-    <div className="grid gap-3 rounded-md border border-line bg-surface-1 p-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 rounded-md border border-line bg-surface-1 p-3 sm:grid-cols-2">
       <div>
         <label htmlFor={ids.kind} className={TOOL_LABEL}>
           {ui.buttonKindLabel}
@@ -555,7 +548,7 @@ function ButtonEditor({
               });
             }
           }}
-          className={SELECT_CLASS}
+          className={cn(SELECT_CLASS, "max-w-full")}
         >
           <option value="action">{ui.buttonKinds.action}</option>
           <option value="link">{ui.buttonKinds.link}</option>
@@ -571,7 +564,7 @@ function ButtonEditor({
             id={ids.style}
             value={button.style}
             onChange={(event) => onChange({ ...button, style: event.target.value as ButtonStyle })}
-            className={SELECT_CLASS}
+            className={cn(SELECT_CLASS, "max-w-full")}
           >
             {BUTTON_STYLES.map((style) => (
               <option key={style} value={style}>
@@ -643,7 +636,7 @@ function ButtonEditor({
         />
       </div>
 
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
@@ -665,10 +658,12 @@ function ButtonEditor({
 function SelectMenuEditor({
   row,
   ui,
+  say,
   onChange,
 }: {
   row: Extract<ActionRowSpec, { type: "select_menu" }>;
   ui: ComponentsToolUi;
+  say: Say;
   onChange: (next: ActionRowSpec) => void;
 }) {
   const ids = { id: useId(), placeholder: useId(), min: useId(), max: useId() };
@@ -681,7 +676,7 @@ function SelectMenuEditor({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor={ids.id} className={TOOL_LABEL}>
             {ui.menuId}
@@ -772,14 +767,16 @@ function SelectMenuEditor({
                 options: [
                   ...row.options,
                   {
-                    label: `Option ${row.options.length + 1}`,
+                    label: say("Option {value}", "Option {value}", {
+                      value: row.options.length + 1,
+                    }),
                     value: `option_${row.options.length + 1}`,
                     default: false,
                   },
                 ],
               })
             }
-            className={appButtonClass("outline", "sm")}
+            className={ADD_BUTTON_CLASS}
           >
             <Plus aria-hidden="true" />
             {ui.addOption}
@@ -805,7 +802,7 @@ function SelectOptionEditor({
 }) {
   const ids = { label: useId(), value: useId(), desc: useId(), emoji: useId() };
   return (
-    <div className="grid gap-3 rounded-md border border-line bg-surface-1 p-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 rounded-md border border-line bg-surface-1 p-3 sm:grid-cols-2">
       <div>
         <label htmlFor={ids.label} className={TOOL_LABEL}>
           {ui.optionLabel}
@@ -857,7 +854,7 @@ function SelectOptionEditor({
           className={TOOL_INPUT}
         />
       </div>
-      <div className="flex items-center justify-between gap-3 sm:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
         <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
@@ -897,7 +894,7 @@ function EntitySelectEditor({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor={ids.kind} className={TOOL_LABEL}>
             {ui.entityKindLabel}
@@ -913,7 +910,7 @@ function EntitySelectEditor({
                 channel_types: kind === "channel" ? row.channel_types : undefined,
               });
             }}
-            className={SELECT_CLASS}
+            className={cn(SELECT_CLASS, "max-w-full")}
           >
             {ENTITY_KINDS.map((kind) => (
               <option key={kind} value={kind}>

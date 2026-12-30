@@ -7,8 +7,11 @@ import { generateProgramWithMap } from "./generate.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
 import { hasCustomWorkspaceBlocks } from "./catalog.ts";
 import { insertTemplate } from "./templateInsert.ts";
-import { BOT_TEMPLATES, type BotTemplate } from "./templates.ts";
+import { SUPPORTED_LOCALES } from "../i18n/locales.ts";
+import { botTemplates, type BotTemplate } from "./templates.ts";
 import { validateWorkspace } from "./validate.ts";
+
+const BOT_TEMPLATES = botTemplates("en");
 
 beforeAll(() => {
   registerBlocks();
@@ -135,7 +138,11 @@ describe("ready-made bot templates", () => {
     ]);
   });
 
-  it.each(BOT_TEMPLATES)("loads and generates valid program blocks for $id", (template) => {
+  it.each(
+    SUPPORTED_LOCALES.flatMap((locale) =>
+      botTemplates(locale).map((template) => [template.id, locale, template] as const),
+    ),
+  )("loads and generates valid program blocks for %s (%s)", (_id, _locale, template) => {
     const workspace = new Blockly.Workspace();
     const first = insertTemplate(workspace, template, SAMPLE_IDS, "replace");
     expect(first).not.toBeNull();
@@ -371,7 +378,7 @@ describe("ready-made bot templates", () => {
 
   it("appends templates below existing blocks without overwriting them", () => {
     const workspace = new Blockly.Workspace();
-    Blockly.serialization.workspaces.load(starterWorkspace, workspace);
+    Blockly.serialization.workspaces.load(starterWorkspace("en"), workspace);
     expect(hasCustomWorkspaceBlocks(workspace)).toBe(false);
 
     const welcome = BOT_TEMPLATES.find((item) => item.id === "welcome");

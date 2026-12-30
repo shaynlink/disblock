@@ -1,5 +1,6 @@
 import type * as Blockly from "blockly";
 import { collectionSlots } from "./collectionSlots.ts";
+import { say } from "./wording.ts";
 
 export type StaticLiteral =
   | string
@@ -10,13 +11,21 @@ export type StaticLiteral =
   | { [key: string]: StaticLiteral };
 export type StaticValuePreview = { value: StaticLiteral } | { reason: string };
 
-const unknown = (reason = "Needs event data or a variable at runtime."): StaticValuePreview => ({
+const unknown = (
+  reason = say(
+    "Needs event data or a variable at runtime.",
+    "Dépend des données de l'événement ou d'une variable, connues à l'exécution.",
+  ),
+): StaticValuePreview => ({
   reason,
 });
 
 function child(block: Blockly.Block, input: string): StaticValuePreview {
   const target = block.getInputTargetBlock(input);
-  return (target ? previewStaticValue(target) : null) ?? unknown("Connect a value to preview it.");
+  return (
+    (target ? previewStaticValue(target) : null) ??
+    unknown(say("Connect a value to preview it.", "Reliez une valeur pour l'afficher."))
+  );
 }
 
 function valueOf(result: StaticValuePreview): StaticLiteral | undefined {
@@ -66,7 +75,12 @@ export function previewStaticValue(block: Blockly.Block | null): StaticValuePrev
         (typeof left !== "string" && typeof left !== "number" && typeof left !== "boolean") ||
         (typeof right !== "string" && typeof right !== "number" && typeof right !== "boolean")
       ) {
-        return unknown("Both inputs must be literal text, numbers, or booleans.");
+        return unknown(
+          say(
+            "Both inputs must be literal text, numbers, or booleans.",
+            "Les deux valeurs doivent être des textes, des nombres ou des vrai / faux écrits tels quels.",
+          ),
+        );
       }
       return { value: String(left) + String(right) };
     }
@@ -74,7 +88,12 @@ export function previewStaticValue(block: Blockly.Block | null): StaticValuePrev
       const left = Number(valueOf(child(block, "LEFT")));
       const right = Number(valueOf(child(block, "RIGHT")));
       if (!Number.isFinite(left) || !Number.isFinite(right))
-        return unknown("Both operands must be literal numbers.");
+        return unknown(
+          say(
+            "Both operands must be literal numbers.",
+            "Les deux valeurs doivent être des nombres écrits tels quels.",
+          ),
+        );
       const op = text("OP");
       const value =
         op === "add"
@@ -88,11 +107,24 @@ export function previewStaticValue(block: Blockly.Block | null): StaticValuePrev
                 : op === "modulo"
                   ? left % right
                   : NaN;
-      return Number.isFinite(value) ? { value } : unknown("This calculation is not finite.");
+      return Number.isFinite(value)
+        ? { value }
+        : unknown(
+            say(
+              "This calculation is not finite.",
+              "Le résultat de ce calcul n'est pas un nombre fini.",
+            ),
+          );
     }
     case "value_number_unary": {
       const raw = Number(valueOf(child(block, "VALUE")));
-      if (!Number.isFinite(raw)) return unknown("The operand must be a literal number.");
+      if (!Number.isFinite(raw))
+        return unknown(
+          say(
+            "The operand must be a literal number.",
+            "La valeur doit être un nombre écrit tel quel.",
+          ),
+        );
       const op = text("OP");
       const value =
         op === "abs"
@@ -106,18 +138,33 @@ export function previewStaticValue(block: Blockly.Block | null): StaticValuePrev
                 : op === "sqrt"
                   ? Math.sqrt(raw)
                   : -raw;
-      return Number.isFinite(value) ? { value } : unknown("This calculation is not finite.");
+      return Number.isFinite(value)
+        ? { value }
+        : unknown(
+            say(
+              "This calculation is not finite.",
+              "Le résultat de ce calcul n'est pas un nombre fini.",
+            ),
+          );
     }
     case "value_text_op": {
       const raw = valueOf(child(block, "VALUE"));
-      if (typeof raw !== "string") return unknown("The input must be literal text.");
+      if (typeof raw !== "string")
+        return unknown(
+          say("The input must be literal text.", "La valeur doit être un texte écrit tel quel."),
+        );
       const op = text("OP");
       if (op === "uppercase") return { value: raw.toUpperCase() };
       if (op === "lowercase") return { value: raw.toLowerCase() };
       if (op === "trim") return { value: raw.trim() };
       if (op === "reverse") return { value: Array.from(raw).reverse().join("") };
       if (op === "length") return { value: Array.from(raw).length };
-      return unknown("This transform is previewed when it runs.");
+      return unknown(
+        say(
+          "This transform is previewed when it runs.",
+          "Cette transformation se voit à l'exécution.",
+        ),
+      );
     }
     default:
       return unknown();

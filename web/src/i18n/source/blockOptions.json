@@ -1,0 +1,1008 @@
+{
+  "title": {
+    "en": "title",
+    "fr": "titre"
+  },
+  "link": {
+    "en": "link",
+    "fr": "lien"
+  },
+  "description": {
+    "en": "description",
+    "fr": "description"
+  },
+  "publication date": {
+    "en": "publication date",
+    "fr": "date de publication"
+  },
+  "author": {
+    "en": "author",
+    "fr": "auteur"
+  },
+  "item ID": {
+    "en": "item ID",
+    "fr": "ID de l’article"
+  },
+  "feed URL": {
+    "en": "feed URL",
+    "fr": "URL du flux"
+  },
+  "Everyone": {
+    "en": "Everyone",
+    "fr": "Tout le monde"
+  },
+  "Manage Messages": {
+    "en": "Manage Messages",
+    "fr": "Gérer les messages"
+  },
+  "Kick Members": {
+    "en": "Kick Members",
+    "fr": "Expulser des membres"
+  },
+  "Ban Members": {
+    "en": "Ban Members",
+    "fr": "Bannir des membres"
+  },
+  "Moderate Members (Timeout)": {
+    "en": "Moderate Members (Timeout)",
+    "fr": "Exclure temporairement des membres"
+  },
+  "Manage Channels": {
+    "en": "Manage Channels",
+    "fr": "Gérer les salons"
+  },
+  "Manage Roles": {
+    "en": "Manage Roles",
+    "fr": "Gérer les rôles"
+  },
+  "Manage Server": {
+    "en": "Manage Server",
+    "fr": "Gérer le serveur"
+  },
+  "Administrator": {
+    "en": "Administrator",
+    "fr": "Administrateur"
+  },
+  "Server only": {
+    "en": "Server only",
+    "fr": "les serveurs"
+  },
+  "DM only": {
+    "en": "DM only",
+    "fr": "les messages privés"
+  },
+  "Server + DM": {
+    "en": "Server + DM",
+    "fr": "les serveurs et les messages privés"
+  },
+  "Everywhere": {
+    "en": "Everywhere",
+    "fr": "tous les endroits"
+  },
+  "DM + other people's DMs": {
+    "en": "DM + other people's DMs",
+    "fr": "les messages privés, y compris entre d'autres personnes"
+  },
+  "Server + other people's DMs": {
+    "en": "Server + other people's DMs",
+    "fr": "les serveurs et les messages privés entre d'autres personnes"
+  },
+  "Other people's DMs only": {
+    "en": "Other people's DMs only",
+    "fr": "les messages privés entre d'autres personnes"
+  },
+  "Server install": {
+    "en": "Server install",
+    "fr": "installation sur un serveur"
+  },
+  "User install": {
+    "en": "User install",
+    "fr": "installation sur un compte"
+  },
+  "Both installs": {
+    "en": "Both installs",
+    "fr": "les deux installations"
+  },
+  "created": {
+    "en": "created",
+    "fr": "créé"
+  },
+  "updated": {
+    "en": "updated",
+    "fr": "modifié"
+  },
+  "deleted": {
+    "en": "deleted",
+    "fr": "supprimé"
+  },
+  "joined by a member": {
+    "en": "joined by a member",
+    "fr": "rejoint par un membre"
+  },
+  "left by a member": {
+    "en": "left by a member",
+    "fr": "quitté par un membre"
+  },
+  "started": {
+    "en": "started",
+    "fr": "démarrée"
+  },
+  "ended": {
+    "en": "ended",
+    "fr": "terminée"
+  },
+  "custom emojis": {
+    "en": "custom emojis",
+    "fr": "emojis"
+  },
+  "stickers": {
+    "en": "stickers",
+    "fr": "autocollants"
+  },
+  "every day": {
+    "en": "every day",
+    "fr": "tous les jours"
+  },
+  "every week": {
+    "en": "every week",
+    "fr": "toutes les semaines"
+  },
+  "every month": {
+    "en": "every month",
+    "fr": "tous les mois"
+  },
+  "seconds": {
+    "en": "seconds",
+    "fr": "secondes"
+  },
+  "minutes": {
+    "en": "minutes",
+    "fr": "minutes"
+  },
+  "hours": {
+    "en": "hours",
+    "fr": "heures"
+  },
+  "days": {
+    "en": "days",
+    "fr": "jours"
+  },
+  "no signature": {
+    "en": "no signature",
+    "fr": "aucune signature"
+  },
+  "HMAC-SHA256 hex": {
+    "en": "HMAC-SHA256 hex",
+    "fr": "HMAC-SHA256 hexadécimal"
+  },
+  "HMAC-SHA256 Base64": {
+    "en": "HMAC-SHA256 Base64",
+    "fr": "HMAC-SHA256 Base64"
+  },
+  "HMAC-SHA256 + timestamp": {
+    "en": "HMAC-SHA256 + timestamp",
+    "fr": "HMAC-SHA256 + horodatage"
+  },
+  "text": {
+    "en": "text",
+    "fr": "texte"
+  },
+  "number": {
+    "en": "number",
+    "fr": "nombre entier"
+  },
+  "decimal number": {
+    "en": "decimal number",
+    "fr": "nombre décimal"
+  },
+  "yes / no": {
+    "en": "yes / no",
+    "fr": "oui / non"
+  },
+  "member": {
+    "en": "member",
+    "fr": "le membre"
+  },
+  "channel": {
+    "en": "channel",
+    "fr": "le salon"
+  },
+  "role": {
+    "en": "role",
+    "fr": "le rôle"
+  },
+  "user": {
+    "en": "user",
+    "fr": "l'utilisateur"
+  },
+  "member or role": {
+    "en": "member or role",
+    "fr": "membre ou rôle"
+  },
+  "attachment": {
+    "en": "attachment",
+    "fr": "fichier"
+  },
+  "quote": {
+    "en": "quote",
+    "fr": "citer"
+  },
+  "copy": {
+    "en": "copy",
+    "fr": "copier"
+  },
+  "forward": {
+    "en": "forward",
+    "fr": "transférer"
+  },
+  "small": {
+    "en": "small",
+    "fr": "petit"
+  },
+  "large": {
+    "en": "large",
+    "fr": "grand"
+  },
+  "keep": {
+    "en": "keep",
+    "fr": "inchangé"
+  },
+  "set to": {
+    "en": "set to",
+    "fr": "réglé à"
+  },
+  "keep current": {
+    "en": "keep current",
+    "fr": "inchangé"
+  },
+  "to": {
+    "en": "to",
+    "fr": "sur"
+  },
+  "clear": {
+    "en": "clear",
+    "fr": "aucun"
+  },
+  "1 hour": {
+    "en": "1 hour",
+    "fr": "1 heure"
+  },
+  "24 hours": {
+    "en": "24 hours",
+    "fr": "24 heures"
+  },
+  "3 days": {
+    "en": "3 days",
+    "fr": "3 jours"
+  },
+  "1 week": {
+    "en": "1 week",
+    "fr": "1 semaine"
+  },
+  "the channel's default time": {
+    "en": "the channel's default time",
+    "fr": "la durée par défaut du salon"
+  },
+  "voice": {
+    "en": "voice",
+    "fr": "vocal"
+  },
+  "announcement": {
+    "en": "announcement",
+    "fr": "d'annonces"
+  },
+  "forum": {
+    "en": "forum",
+    "fr": "de forum"
+  },
+  "category": {
+    "en": "category",
+    "fr": "catégorie"
+  },
+  "allow view & send": {
+    "en": "allow view & send",
+    "fr": "autoriser à voir et écrire"
+  },
+  "deny view (hide)": {
+    "en": "deny view (hide)",
+    "fr": "interdire de voir (cacher)"
+  },
+  "deny send (read-only)": {
+    "en": "deny send (read-only)",
+    "fr": "interdire d'écrire (lecture seule)"
+  },
+  "allow voice": {
+    "en": "allow voice",
+    "fr": "autoriser le vocal"
+  },
+  "deny voice": {
+    "en": "deny voice",
+    "fr": "interdire le vocal"
+  },
+  "reset override": {
+    "en": "reset override",
+    "fr": "revenir aux permissions normales"
+  },
+  "archive": {
+    "en": "archive",
+    "fr": "archiver"
+  },
+  "unarchive": {
+    "en": "unarchive",
+    "fr": "désarchiver"
+  },
+  "lock": {
+    "en": "lock",
+    "fr": "verrouiller"
+  },
+  "unlock": {
+    "en": "unlock",
+    "fr": "déverrouiller"
+  },
+  "blue": {
+    "en": "blue",
+    "fr": "bleu"
+  },
+  "grey": {
+    "en": "grey",
+    "fr": "gris"
+  },
+  "green": {
+    "en": "green",
+    "fr": "vert"
+  },
+  "red": {
+    "en": "red",
+    "fr": "rouge"
+  },
+  "members": {
+    "en": "members",
+    "fr": "membres"
+  },
+  "roles": {
+    "en": "roles",
+    "fr": "rôles"
+  },
+  "members & roles": {
+    "en": "members & roles",
+    "fr": "membres et rôles"
+  },
+  "channels": {
+    "en": "channels",
+    "fr": "salons"
+  },
+  "short line": {
+    "en": "short line",
+    "fr": "une ligne"
+  },
+  "paragraph": {
+    "en": "paragraph",
+    "fr": "paragraphe"
+  },
+  "give": {
+    "en": "give",
+    "fr": "donner"
+  },
+  "remove": {
+    "en": "remove",
+    "fr": "retirer"
+  },
+  "mute": {
+    "en": "mute",
+    "fr": "couper le micro pour"
+  },
+  "unmute": {
+    "en": "unmute",
+    "fr": "rétablir le micro pour"
+  },
+  "deafen": {
+    "en": "deafen",
+    "fr": "couper le son pour"
+  },
+  "undeafen": {
+    "en": "undeafen",
+    "fr": "rétablir le son pour"
+  },
+  "disconnect": {
+    "en": "disconnect",
+    "fr": "déconnecter"
+  },
+  "move": {
+    "en": "move",
+    "fr": "déplacer"
+  },
+  "this run": {
+    "en": "this run",
+    "fr": "cette exécution"
+  },
+  "the whole bot": {
+    "en": "the whole bot",
+    "fr": "tout le bot"
+  },
+  "this server": {
+    "en": "this server",
+    "fr": "ce serveur"
+  },
+  "this channel": {
+    "en": "this channel",
+    "fr": "ce salon"
+  },
+  "this member": {
+    "en": "this member",
+    "fr": "ce membre"
+  },
+  "this user (everywhere)": {
+    "en": "this user (everywhere)",
+    "fr": "cet utilisateur (partout)"
+  },
+  "this message": {
+    "en": "this message",
+    "fr": "ce message"
+  },
+  "this server (old)": {
+    "en": "this server (old)",
+    "fr": "ce serveur (ancien)"
+  },
+  "=": {
+    "en": "=",
+    "fr": "="
+  },
+  "≠": {
+    "en": "≠",
+    "fr": "≠"
+  },
+  "<": {
+    "en": "<",
+    "fr": "<"
+  },
+  "≤": {
+    "en": "≤",
+    "fr": "≤"
+  },
+  ">": {
+    "en": ">",
+    "fr": ">"
+  },
+  "≥": {
+    "en": "≥",
+    "fr": "≥"
+  },
+  "contains": {
+    "en": "contains",
+    "fr": "contient"
+  },
+  "starts with": {
+    "en": "starts with",
+    "fr": "commence par"
+  },
+  "ends with": {
+    "en": "ends with",
+    "fr": "finit par"
+  },
+  "and": {
+    "en": "and",
+    "fr": "et"
+  },
+  "or": {
+    "en": "or",
+    "fr": "ou"
+  },
+  "true": {
+    "en": "true",
+    "fr": "vrai"
+  },
+  "false": {
+    "en": "false",
+    "fr": "faux"
+  },
+  "user ID": {
+    "en": "user ID",
+    "fr": "ID de l'utilisateur"
+  },
+  "user mention": {
+    "en": "user mention",
+    "fr": "mention de l'utilisateur"
+  },
+  "user tag": {
+    "en": "user tag",
+    "fr": "nom complet de l'utilisateur"
+  },
+  "user avatar URL": {
+    "en": "user avatar URL",
+    "fr": "URL de l'avatar de l'utilisateur"
+  },
+  "user is bot": {
+    "en": "user is bot",
+    "fr": "l'utilisateur est un bot"
+  },
+  "user created timestamp": {
+    "en": "user created timestamp",
+    "fr": "date de création de l'utilisateur"
+  },
+  "channel ID": {
+    "en": "channel ID",
+    "fr": "ID du salon"
+  },
+  "channel name": {
+    "en": "channel name",
+    "fr": "nom du salon"
+  },
+  "channel type": {
+    "en": "channel type",
+    "fr": "type du salon"
+  },
+  "channel topic": {
+    "en": "channel topic",
+    "fr": "sujet du salon"
+  },
+  "channel parent ID": {
+    "en": "channel parent ID",
+    "fr": "ID de la catégorie du salon"
+  },
+  "channel is NSFW": {
+    "en": "channel is NSFW",
+    "fr": "salon réservé aux +18"
+  },
+  "server ID": {
+    "en": "server ID",
+    "fr": "ID du serveur"
+  },
+  "message ID": {
+    "en": "message ID",
+    "fr": "ID du message"
+  },
+  "message content": {
+    "en": "message content",
+    "fr": "contenu du message"
+  },
+  "message author mention": {
+    "en": "message author mention",
+    "fr": "mention de l'auteur du message"
+  },
+  "message author ID": {
+    "en": "message author ID",
+    "fr": "ID de l'auteur du message"
+  },
+  "message author name": {
+    "en": "message author name",
+    "fr": "nom de l'auteur du message"
+  },
+  "message author tag": {
+    "en": "message author tag",
+    "fr": "nom complet de l'auteur du message"
+  },
+  "message author avatar URL": {
+    "en": "message author avatar URL",
+    "fr": "URL de l'avatar de l'auteur du message"
+  },
+  "message jump URL": {
+    "en": "message jump URL",
+    "fr": "lien du message"
+  },
+  "reaction emoji": {
+    "en": "reaction emoji",
+    "fr": "emoji de la réaction"
+  },
+  "reaction emoji name": {
+    "en": "reaction emoji name",
+    "fr": "nom de l'emoji de la réaction"
+  },
+  "reaction custom emoji ID": {
+    "en": "reaction custom emoji ID",
+    "fr": "ID de l'emoji de la réaction"
+  },
+  "event timestamp": {
+    "en": "event timestamp",
+    "fr": "date de l'événement"
+  },
+  "ID": {
+    "en": "ID",
+    "fr": "ID"
+  },
+  "mention": {
+    "en": "mention",
+    "fr": "mention"
+  },
+  "name": {
+    "en": "name",
+    "fr": "nom"
+  },
+  "author ID": {
+    "en": "author ID",
+    "fr": "ID de l'auteur"
+  },
+  "author mention": {
+    "en": "author mention",
+    "fr": "mention de l'auteur"
+  },
+  "+": {
+    "en": "+",
+    "fr": "+"
+  },
+  "−": {
+    "en": "−",
+    "fr": "−"
+  },
+  "×": {
+    "en": "×",
+    "fr": "×"
+  },
+  "÷": {
+    "en": "÷",
+    "fr": "÷"
+  },
+  "mod": {
+    "en": "mod",
+    "fr": "modulo"
+  },
+  "absolute value": {
+    "en": "absolute value",
+    "fr": "valeur absolue"
+  },
+  "round": {
+    "en": "round",
+    "fr": "arrondi"
+  },
+  "round down": {
+    "en": "round down",
+    "fr": "arrondi inférieur"
+  },
+  "round up": {
+    "en": "round up",
+    "fr": "arrondi supérieur"
+  },
+  "square root": {
+    "en": "square root",
+    "fr": "racine carrée"
+  },
+  "natural log": {
+    "en": "natural log",
+    "fr": "logarithme naturel"
+  },
+  "to the power of": {
+    "en": "to the power of",
+    "fr": "puissance"
+  },
+  "minimum with": {
+    "en": "minimum with",
+    "fr": "ou le plus petit :"
+  },
+  "maximum with": {
+    "en": "maximum with",
+    "fr": "ou le plus grand :"
+  },
+  "as % of": {
+    "en": "as % of",
+    "fr": "en % de"
+  },
+  "% of": {
+    "en": "% of",
+    "fr": "% de"
+  },
+  "is even": {
+    "en": "is even",
+    "fr": "est pair"
+  },
+  "is odd": {
+    "en": "is odd",
+    "fr": "est impair"
+  },
+  "is a number": {
+    "en": "is a number",
+    "fr": "est un nombre"
+  },
+  "length": {
+    "en": "length",
+    "fr": "longueur"
+  },
+  "uppercase": {
+    "en": "uppercase",
+    "fr": "majuscules"
+  },
+  "lowercase": {
+    "en": "lowercase",
+    "fr": "minuscules"
+  },
+  "trim spaces": {
+    "en": "trim spaces",
+    "fr": "texte sans espaces autour"
+  },
+  "capitalize": {
+    "en": "capitalize",
+    "fr": "texte avec majuscule"
+  },
+  "title case": {
+    "en": "title case",
+    "fr": "texte avec majuscules à chaque mot"
+  },
+  "reverse": {
+    "en": "reverse",
+    "fr": "texte inversé"
+  },
+  "URL encode": {
+    "en": "URL encode",
+    "fr": "encodage URL"
+  },
+  "URL decode": {
+    "en": "URL decode",
+    "fr": "décodage URL"
+  },
+  "Base64 encode": {
+    "en": "Base64 encode",
+    "fr": "encodage Base64"
+  },
+  "Base64 decode": {
+    "en": "Base64 decode",
+    "fr": "décodage Base64"
+  },
+  "SHA-256 hash": {
+    "en": "SHA-256 hash",
+    "fr": "empreinte SHA-256"
+  },
+  "escape Markdown": {
+    "en": "escape Markdown",
+    "fr": "texte sans effet Markdown"
+  },
+  "escape mentions": {
+    "en": "escape mentions",
+    "fr": "texte aux mentions désactivées"
+  },
+  "strip mentions": {
+    "en": "strip mentions",
+    "fr": "texte sans mentions"
+  },
+  "strip Markdown": {
+    "en": "strip Markdown",
+    "fr": "texte sans Markdown"
+  },
+  "sanitize text": {
+    "en": "sanitize text",
+    "fr": "texte nettoyé"
+  },
+  "truncate to Discord message limit": {
+    "en": "truncate to Discord message limit",
+    "fr": "texte réduit à la limite de Discord"
+  },
+  "start": {
+    "en": "start",
+    "fr": "début"
+  },
+  "end": {
+    "en": "end",
+    "fr": "fin"
+  },
+  "relative (in 5m)": {
+    "en": "relative (in 5m)",
+    "fr": "relatif (dans 5 min)"
+  },
+  "short time (16:20)": {
+    "en": "short time (16:20)",
+    "fr": "heure courte (16:20)"
+  },
+  "long time (16:20:30)": {
+    "en": "long time (16:20:30)",
+    "fr": "heure longue (16:20:30)"
+  },
+  "short date (20/04/2026)": {
+    "en": "short date (20/04/2026)",
+    "fr": "date courte (20/04/2026)"
+  },
+  "long date (20 April 2026)": {
+    "en": "long date (20 April 2026)",
+    "fr": "date longue (20 avril 2026)"
+  },
+  "date & time": {
+    "en": "date & time",
+    "fr": "date et heure"
+  },
+  "weekday, date & time": {
+    "en": "weekday, date & time",
+    "fr": "jour, date et heure"
+  },
+  "day": {
+    "en": "day",
+    "fr": "jour"
+  },
+  "month": {
+    "en": "month",
+    "fr": "mois"
+  },
+  "year": {
+    "en": "year",
+    "fr": "année"
+  },
+  "hour": {
+    "en": "hour",
+    "fr": "heure"
+  },
+  "minute": {
+    "en": "minute",
+    "fr": "minute"
+  },
+  "weekday (Mon=1)": {
+    "en": "weekday (Mon=1)",
+    "fr": "jour de la semaine (lundi = 1)"
+  },
+  "ISO-8601": {
+    "en": "ISO-8601",
+    "fr": "ISO-8601"
+  },
+  "date": {
+    "en": "date",
+    "fr": "date"
+  },
+  "time": {
+    "en": "time",
+    "fr": "heure"
+  },
+  "date and time": {
+    "en": "date and time",
+    "fr": "date et heure"
+  },
+  "GET": {
+    "en": "GET",
+    "fr": "GET"
+  },
+  "POST": {
+    "en": "POST",
+    "fr": "POST"
+  },
+  "PUT": {
+    "en": "PUT",
+    "fr": "PUT"
+  },
+  "PATCH": {
+    "en": "PATCH",
+    "fr": "PATCH"
+  },
+  "DELETE": {
+    "en": "DELETE",
+    "fr": "DELETE"
+  },
+  "none": {
+    "en": "none",
+    "fr": "aucune"
+  },
+  "Bearer": {
+    "en": "Bearer",
+    "fr": "Bearer"
+  },
+  "Basic": {
+    "en": "Basic",
+    "fr": "Basic"
+  },
+  "current server": {
+    "en": "current server",
+    "fr": "le serveur actuel"
+  },
+  "channel by ID": {
+    "en": "channel by ID",
+    "fr": "un salon par ID"
+  },
+  "member by ID": {
+    "en": "member by ID",
+    "fr": "un membre par ID"
+  },
+  "user by ID": {
+    "en": "user by ID",
+    "fr": "un utilisateur par ID"
+  },
+  "role by ID": {
+    "en": "role by ID",
+    "fr": "un rôle par ID"
+  },
+  "message by ID": {
+    "en": "message by ID",
+    "fr": "un message par ID"
+  },
+  "attachment from message": {
+    "en": "attachment from message",
+    "fr": "un fichier d'un message"
+  },
+  "invite by code": {
+    "en": "invite by code",
+    "fr": "une invitation par code"
+  },
+  "emoji by ID": {
+    "en": "emoji by ID",
+    "fr": "un emoji par ID"
+  },
+  "sticker by ID": {
+    "en": "sticker by ID",
+    "fr": "un autocollant par ID"
+  },
+  "list channels": {
+    "en": "list channels",
+    "fr": "la liste des salons"
+  },
+  "list members": {
+    "en": "list members",
+    "fr": "la liste des membres"
+  },
+  "list roles": {
+    "en": "list roles",
+    "fr": "la liste des rôles"
+  },
+  "list messages": {
+    "en": "list messages",
+    "fr": "la liste des messages"
+  },
+  "list invites": {
+    "en": "list invites",
+    "fr": "la liste des invitations"
+  },
+  "list emojis": {
+    "en": "list emojis",
+    "fr": "la liste des emojis"
+  },
+  "list stickers": {
+    "en": "list stickers",
+    "fr": "la liste des autocollants"
+  },
+  "find channel by name": {
+    "en": "find channel by name",
+    "fr": "un salon par nom"
+  },
+  "find member by name": {
+    "en": "find member by name",
+    "fr": "un membre par nom"
+  },
+  "find role by name": {
+    "en": "find role by name",
+    "fr": "un rôle par nom"
+  },
+  "member count": {
+    "en": "member count",
+    "fr": "le nombre de membres"
+  },
+  "online member count": {
+    "en": "online member count",
+    "fr": "le nombre de membres en ligne"
+  },
+  "effective channel permissions": {
+    "en": "effective channel permissions",
+    "fr": "les permissions réelles dans un salon"
+  },
+  "compare role hierarchy": {
+    "en": "compare role hierarchy",
+    "fr": "la hiérarchie entre deux rôles"
+  },
+  "lines ready to show": {
+    "en": "lines ready to show",
+    "fr": "lignes prêtes à afficher"
+  },
+  "details to read": {
+    "en": "details to read",
+    "fr": "détails à lire"
+  },
+  "command_option.KIND: member": {
+    "en": "member",
+    "fr": "membre",
+    "note": "The choice of command_option.KIND."
+  },
+  "command_option.KIND: channel": {
+    "en": "channel",
+    "fr": "salon",
+    "note": "The choice of command_option.KIND."
+  },
+  "command_option.KIND: role": {
+    "en": "role",
+    "fr": "rôle",
+    "note": "The choice of command_option.KIND."
+  },
+  "create_channel.KIND: text": {
+    "en": "text",
+    "fr": "textuel",
+    "note": "The choice of create_channel.KIND."
+  },
+  "stage_instance_event.KIND: updated": {
+    "en": "updated",
+    "fr": "modifiée",
+    "note": "The choice of stage_instance_event.KIND."
+  },
+  "value_target.FIELD: message content": {
+    "en": "message content",
+    "fr": "contenu du message",
+    "note": "The choice of value_target.FIELD."
+  }
+}

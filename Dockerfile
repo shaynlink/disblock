@@ -3,6 +3,11 @@
 # (.github/workflows/ci.yml and deploy.yml).
 FROM rust:1.98-slim-bookworm AS chef
 WORKDIR /app
+# Images drawn by bots show names in any script and emojis: their own fonts only have letters.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        fonts-dejavu-core fonts-droid-fallback fonts-noto-color-emoji \
+    && rm -rf /var/lib/apt/lists/*
 RUN cargo install --locked cargo-chef --version 0.1.79
 
 # What the dependencies are, without the code: the same until a manifest or the
@@ -30,6 +35,7 @@ RUN cargo build --release --locked -p disblock-server \
 
 FROM gcr.io/distroless/cc-debian12:nonroot
 COPY --from=build /usr/local/bin/disblock-server /disblock-server
+COPY --from=build /usr/share/fonts /usr/share/fonts
 ARG RELEASE_VERSION=unknown
 ENV RELEASE_VERSION=$RELEASE_VERSION
 ENV PORT=8080

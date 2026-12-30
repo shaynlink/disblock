@@ -1,4 +1,5 @@
 /** `/.well-known/search`: the public site's search for assistants, answered in Markdown. */
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "../src/i18n/locales.ts";
 import {
   type IndexedPage,
   type SiteSearch,
@@ -9,7 +10,7 @@ import {
 
 export const SEARCH_PATH = "/.well-known/search";
 
-const LANGUAGES: readonly string[] = ["en", "fr"];
+const LANGUAGES: readonly string[] = SUPPORTED_LOCALES;
 const MAX_QUERY_LENGTH = 300;
 const MAX_EXCERPT_LENGTH = 700;
 
@@ -64,10 +65,10 @@ export async function answerSearch(request: Request, url: URL, assets: Fetcher):
     return markdown("# Method not allowed\n\nSend a GET request.", 405, { allow: "GET, HEAD" });
   }
   const query = url.searchParams.get("q")?.trim().slice(0, MAX_QUERY_LENGTH);
-  const language = url.searchParams.get("lang") ?? LANGUAGES[0];
+  const language = url.searchParams.get("lang") ?? DEFAULT_LOCALE;
   if (!query || !LANGUAGES.includes(language)) {
     return markdown(
-      `# Bad request\n\nSend the words to look for in \`q\`, and optionally \`lang\`: ${LANGUAGES.join(" or ")}. For example: ${url.origin}${SEARCH_PATH}?q=ticket+button`,
+      `# Bad request\n\nSend the words to look for in \`q\`, and optionally \`lang\`: ${LANGUAGES.join(", ")}. For example: ${url.origin}${SEARCH_PATH}?q=ticket+button`,
       400,
     );
   }

@@ -7,6 +7,7 @@ use uuid::Uuid;
 use disblock_core::credits::{self, Purchase};
 use disblock_core::events;
 use disblock_core::plans::Plan;
+use disblock_program::French;
 
 /// Why a bot over its monthly executions may not run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
@@ -15,6 +16,18 @@ pub enum Refusal {
     Quota,
     #[error("monthly execution limit reached: this bot spent the monthly credit cap you set")]
     CreditCap,
+}
+
+impl French for Refusal {
+    fn french(&self) -> String {
+        match self {
+            Self::Quota => "limite mensuelle d'exécutions de l'offre de ce bot atteinte",
+            Self::CreditCap => {
+                "limite mensuelle d'exécutions atteinte : ce bot a dépensé le plafond mensuel de crédits que vous avez fixé"
+            }
+        }
+        .to_owned()
+    }
 }
 
 /// Reserve `count` executions in the bot's current month. The limit is the

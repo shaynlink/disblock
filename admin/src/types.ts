@@ -138,6 +138,8 @@ export interface HourlyExecutionPoint {
 export interface TopErrorRow {
   bot_name: string;
   error: string;
+  /** `null` when the error was saved before it had a French version. */
+  error_fr: string | null;
   count: number;
   last_seen: string;
 }
@@ -447,6 +449,7 @@ export interface UserBotDetail {
   enabled: boolean;
   status: string;
   status_detail: string | null;
+  status_detail_fr: string | null;
   plan: Plan;
   subscription_status: string | null;
   cancel_at_period_end: boolean;
@@ -469,6 +472,7 @@ export interface UserExecutionEntry {
   trigger: string;
   success: boolean;
   error: string | null;
+  error_fr: string | null;
   duration_ms: number;
   created_at: string;
 }

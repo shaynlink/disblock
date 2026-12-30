@@ -1,9 +1,7 @@
 /** All eight launch blog posts in English: loaded only on English blog pages. */
-import { releasePosts } from "./releasePosts.ts";
-import type { BlogPosts } from "./blogData.ts";
+import type { BlogArticles } from "./blogData.ts";
 
-export const BLOG_POSTS_EN: BlogPosts = {
-  ...releasePosts("en", __RELEASES_EN__),
+export const BLOG_POSTS_EN: BlogArticles = {
   "welcome-bot-without-code": {
     title: "How to make a Discord welcome bot without code",
     summary:

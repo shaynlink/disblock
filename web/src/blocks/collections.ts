@@ -10,9 +10,8 @@ import {
   sizeOf,
   SWITCH_CASES_MUTATOR,
 } from "./collectionSlots.ts";
-import type { Locale } from "../data/publicRoutes.ts";
-import { SWITCH_CASE_TEXT } from "./language/index.ts";
 import { slotDefault } from "./slotDefaults.ts";
+import { say } from "./wording.ts";
 
 interface CollectionBlock extends Blockly.Block {
   size_: number;
@@ -69,7 +68,7 @@ const AFTER_SLOTS: Readonly<Record<string, string | null>> = {
   [SWITCH_CASES_MUTATOR]: "DEFAULT",
 };
 
-const mixin = (mutator: string, locale: () => Locale) => ({
+const mixin = (mutator: string) => ({
   size_: 0,
 
   saveExtraState(this: CollectionBlock): { size: number } {
@@ -92,11 +91,10 @@ const mixin = (mutator: string, locale: () => Locale) => ({
     while (this.size_ < size) {
       const input = this.appendValueInput(`${slot}${this.size_ + first}`);
       if (branch) {
-        const [before, between] = SWITCH_CASE_TEXT[locale()];
-        input.appendField(before);
+        input.appendField(say("if it is", "si c'est"));
         this.appendStatementInput(`${branch}${this.size_ + first}`)
           .setCheck("action")
-          .appendField(between);
+          .appendField(say("then", "alors"));
       }
       if (key) {
         input
@@ -124,11 +122,11 @@ function addButtons(this: Blockly.Block): void {
   block.resize_(COLLECTIONS[block.type].start);
 }
 
-/** Registers the blocks' + and − buttons; `locale` tells the language blocks are written in. */
-export function registerCollections(locale: () => Locale): void {
+/** Registers the blocks' + and − buttons. */
+export function registerCollections(): void {
   for (const name of Object.keys(AFTER_SLOTS)) {
     if (!Blockly.Extensions.isRegistered(name)) {
-      Blockly.Extensions.registerMutator(name, mixin(name, locale), addButtons);
+      Blockly.Extensions.registerMutator(name, mixin(name), addButtons);
     }
   }
 }

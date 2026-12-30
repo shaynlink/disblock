@@ -2,13 +2,13 @@
 //! against a local stand-in for Discord.
 
 use disblock_program::{
-    MessagePayload, Program, RenderedAccessory, RenderedAttachment, RenderedComponentRow,
-    RenderedImage,
+    AttachmentContent, MessagePayload, Program, RenderedAccessory, RenderedAttachment,
+    RenderedComponentRow, RenderedImage,
 };
 use serde_json::{Value as Json, json};
 use sqlx::PgPool;
 
-use super::payloads::{build_attachments, build_rich};
+use super::payloads::{MessageFiles, build_rich};
 use super::reply::{InteractionReply, ReplyState};
 use super::*;
 use crate::test_support::{Harness, Requests, sent};
@@ -47,6 +47,7 @@ async fn click(harness: &Harness, actions: &Json, source_is_layout: bool) -> Vec
     let reply = Reply::Interaction(InteractionReply {
         id: Id::new(5),
         token: "interaction",
+        locale: None,
         is_component: true,
         source_message: Some(SOURCE),
         original_is_source: false,
@@ -63,7 +64,7 @@ async fn click(harness: &Harness, actions: &Json, source_is_layout: bool) -> Vec
         TARGET,
         reply,
         "go",
-        "missing",
+        Notice::MissingButton,
     )
     .await;
     take(&harness.requests)
@@ -259,8 +260,8 @@ async fn a_free_bot_marks_its_layouts(db: PgPool) {
     assert_eq!(components[2]["content"], "-# Made with Disblock");
 }
 
-#[test]
-fn leaves_out_images_without_an_address_and_names_files_apart() {
+#[tokio::test]
+async fn leaves_out_images_without_an_address_and_names_files_apart() {
     let image = |url: &str| RenderedImage {
         url: url.to_owned(),
         description: None,
@@ -268,7 +269,7 @@ fn leaves_out_images_without_an_address_and_names_files_apart() {
     };
     let file = |name: &str| RenderedAttachment {
         filename: name.to_owned(),
-        content: "a".to_owned(),
+        content: AttachmentContent::Text("a".to_owned()),
     };
     let mut payload = MessagePayload {
         content: Some("Files".to_owned()),
@@ -289,7 +290,10 @@ fn leaves_out_images_without_an_address_and_names_files_apart() {
     assert_eq!(Json::from(kinds(&components)), json!([10, 13, 13, 12, 10]));
     assert_eq!(components[1]["file"]["url"], "attachment://my_file.txt");
     assert_eq!(components[2]["file"]["url"], "attachment://2-my_file.txt");
-    let names: Vec<_> = build_attachments(&payload)
+    let names: Vec<_> = MessageFiles::build(&tests::file_client(), &payload)
+        .await
+        .expect("two text files")
+        .attachments
         .into_iter()
         .map(|file| file.filename)
         .collect();
@@ -297,5 +301,5 @@ fn leaves_out_images_without_an_address_and_names_files_apart() {
 
     payload.components = vec![RenderedComponentRow::Gallery(vec![image("not a link")])];
     let error = build_rich(&payload).err().expect("not an address");
-    assert!(error.contains("`not a link`"), "{error}");
+    assert!(error.en.contains("`not a link`"), "{}", error.en);
 }

@@ -4,8 +4,8 @@
 use std::sync::atomic::Ordering;
 
 use disblock_program::{
-    ButtonStyle, CompiledProgram, MessagePayload, PausedRun, RESERVED_ID_PREFIX, RenderedButton,
-    RenderedComponentRow, RenderedEmbed,
+    Bilingual, ButtonStyle, CompiledProgram, MessagePayload, PausedRun, RESERVED_ID_PREFIX,
+    RenderedButton, RenderedComponentRow, RenderedEmbed,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -20,18 +20,12 @@ use crate::pending::{self, Kind};
 use super::actions::finish_message;
 use super::http_request::truncate_str_chars;
 use super::interactions::interaction_target;
+use super::notices::Notice;
 use super::reply::Reply;
 use super::{
-    FAILURE_NOTICE, HELD_NOTICE, RATE_LIMIT_NOTICE, RunCreatedState, RunStart, SERVER_LIMIT_NOTICE,
-    admit_run, apply_interaction_member_context, plan_with, record_failure, run,
+    RunCreatedState, RunStart, admit_run, apply_interaction_member_context, plan_with,
+    record_failure, run,
 };
-
-pub(super) const EXPIRED_NOTICE: &str =
-    "These buttons were already used, or are older than 15 minutes. Run the command again.";
-pub(super) const CHANGED_NOTICE: &str =
-    "This command changed since you ran it, so nothing was done. Run it again.";
-pub(super) const NOT_YOURS_NOTICE: &str =
-    "Only the person who ran the command can use these buttons.";
 
 /// The most characters of an embed's description.
 const MAX_PAGE_LEN: usize = 4096;
@@ -176,8 +170,13 @@ pub(super) async fn ask(
     mut message: MessagePayload,
     ephemeral: bool,
     question: &Question,
-) -> Result<(), String> {
-    let user_id = user_id.ok_or("a confirmation needs a person to ask")?;
+) -> Result<(), Bilingual> {
+    let user_id = user_id.ok_or_else(|| {
+        Bilingual::new(
+            "a confirmation needs a person to ask",
+            "une confirmation a besoin de quelqu'un à qui la demander",
+        )
+    })?;
     let id = Uuid::new_v4();
     let kind = Kind::Confirmation;
     pending::store(&bot.db, bot.environment_id, id, user_id, kind, question).await?;
@@ -196,8 +195,13 @@ pub(super) async fn show_pages(
     user_id: Option<Id<UserMarker>>,
     ephemeral: bool,
     pages: &Pages,
-) -> Result<(), String> {
-    let user_id = user_id.ok_or("pages need a person to turn them")?;
+) -> Result<(), Bilingual> {
+    let user_id = user_id.ok_or_else(|| {
+        Bilingual::new(
+            "pages need a person to turn them",
+            "des pages ont besoin de quelqu'un pour les tourner",
+        )
+    })?;
     let id = Uuid::new_v4();
     let has_buttons = pages.count() > 1;
     if has_buttons {
@@ -229,9 +233,9 @@ pub(super) async fn on_click(
     mut reply: Reply<'_>,
 ) {
     let refusal = if bot.held.load(Ordering::Relaxed) {
-        Some(HELD_NOTICE)
+        Some(Notice::Held)
     } else if bot.over_server_limit.load(Ordering::Relaxed) {
-        Some(SERVER_LIMIT_NOTICE)
+        Some(Notice::ServerLimit)
     } else {
         None
     };
@@ -251,7 +255,7 @@ pub(super) async fn on_click(
             };
             click.answer(bot, program, reply).await;
         }
-        None => reply.finish(bot, Some(EXPIRED_NOTICE)).await,
+        None => reply.finish(bot, Some(Notice::Expired)).await,
     }
 }
 
@@ -264,7 +268,7 @@ async fn turn_page(
 ) {
     let minute = OffsetDateTime::now_utc().unix_timestamp().div_euclid(60);
     if !bot.admit_page_turn(minute) {
-        reply.finish(bot, Some(RATE_LIMIT_NOTICE)).await;
+        reply.finish(bot, Some(Notice::RateLimit)).await;
         return;
     }
     let notice = match pending::pages::<Pages>(&bot.db, bot.environment_id, id, user_id).await {
@@ -275,27 +279,27 @@ async fn turn_page(
                 Ok(()) => None,
                 Err(error) => {
                     tracing::warn!(bot = %bot.id, %error, "failed to turn a page");
-                    Some(FAILURE_NOTICE)
+                    Some(Notice::Failure)
                 }
             }
         }
         Ok(None) => Some(missing_notice(bot, id).await),
         Err(error) => {
             tracing::error!(bot = %bot.id, %error, "failed to read pages");
-            Some(FAILURE_NOTICE)
+            Some(Notice::Failure)
         }
     };
     reply.finish(bot, notice).await;
 }
 
 /// Why a click found nothing: somebody else's buttons, or old ones.
-async fn missing_notice(bot: &BotContext, id: Uuid) -> &'static str {
+async fn missing_notice(bot: &BotContext, id: Uuid) -> Notice {
     match pending::is_waiting(&bot.db, bot.environment_id, id).await {
-        Ok(true) => NOT_YOURS_NOTICE,
-        Ok(false) => EXPIRED_NOTICE,
+        Ok(true) => Notice::NotYours,
+        Ok(false) => Notice::Expired,
         Err(error) => {
             tracing::error!(bot = %bot.id, %error, "failed to look for pending buttons");
-            FAILURE_NOTICE
+            Notice::Failure
         }
     }
 }
@@ -315,7 +319,7 @@ impl Click<'_> {
         let minute = match admit_run(bot) {
             Ok(minute) => minute,
             Err(error) => {
-                reply.finish(bot, Some(RATE_LIMIT_NOTICE)).await;
+                reply.finish(bot, Some(Notice::RateLimit)).await;
                 record_failure(bot, "confirmation", error);
                 return;
             }
@@ -336,7 +340,7 @@ impl Click<'_> {
             }
             Err(error) => {
                 tracing::error!(bot = %bot.id, %error, "failed to take a confirmation");
-                reply.finish(bot, Some(FAILURE_NOTICE)).await;
+                reply.finish(bot, Some(Notice::Failure)).await;
                 return;
             }
         };
@@ -356,7 +360,7 @@ impl Click<'_> {
             tracing::warn!(bot = %bot.id, %error, "failed to close a question");
         }
         if !resumes {
-            reply.finish(bot, Some(CHANGED_NOTICE)).await;
+            reply.finish(bot, Some(Notice::Changed)).await;
             return;
         }
 
@@ -374,7 +378,7 @@ impl Click<'_> {
         match planned {
             Ok(executions) => {
                 let Some(execution) = executions.into_iter().next() else {
-                    reply.finish(bot, Some(CHANGED_NOTICE)).await;
+                    reply.finish(bot, Some(Notice::Changed)).await;
                     return;
                 };
                 let start = RunStart {
@@ -385,7 +389,7 @@ impl Click<'_> {
                 run(bot, program, execution, &context, target, reply, start).await;
             }
             Err(error) => {
-                reply.finish(bot, Some(FAILURE_NOTICE)).await;
+                reply.finish(bot, Some(Notice::Failure)).await;
                 record_failure(bot, "confirmation", error);
             }
         }

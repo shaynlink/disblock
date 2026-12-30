@@ -1,7 +1,7 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use disblock_program::ErrorLocation;
+use disblock_program::{Bilingual, ErrorLocation, French};
 use serde_json::{Value, json};
 use thiserror::Error;
 
@@ -13,18 +13,18 @@ pub enum ApiError {
     #[error("you need to sign in")]
     Unauthorized,
     #[error("{0}")]
-    Forbidden(String),
+    Forbidden(Bilingual),
     #[error("not found")]
     NotFound,
     #[error("{0}")]
-    BadRequest(String),
+    BadRequest(Bilingual),
     #[error("{message}")]
     ProgramError {
-        message: String,
+        message: Bilingual,
         location: Box<ErrorLocation>,
     },
     #[error("{0}")]
-    Conflict(String),
+    Conflict(Bilingual),
     /// The program to save was made from an older version than `latest`.
     #[error("version {latest} was saved in the meantime")]
     VersionConflict { latest: i32 },
@@ -34,7 +34,7 @@ pub enum ApiError {
     /// The bot's plan does not allow this; `plan` is the first one that does.
     #[error("{message}")]
     PlanRequired {
-        message: String,
+        message: Bilingual,
         plan: Plan,
         location: Option<Box<ErrorLocation>>,
     },
@@ -89,36 +89,52 @@ impl ApiError {
     }
 }
 
+impl French for ApiError {
+    fn french(&self) -> String {
+        match self {
+            Self::Unauthorized => "vous devez vous connecter".to_owned(),
+            Self::NotFound => "introuvable".to_owned(),
+            Self::Forbidden(message)
+            | Self::BadRequest(message)
+            | Self::Conflict(message)
+            | Self::ProgramError { message, .. }
+            | Self::PlanRequired { message, .. } => message.fr.clone(),
+            Self::VersionConflict { latest } => {
+                format!("la version {latest} a été enregistrée entre-temps")
+            }
+            Self::NotOnline { reason, .. } => reason.french(),
+            Self::Discord(_) => "Discord n'a pas répondu, réessayez dans un instant".to_owned(),
+            Self::BillingUnavailable => "la facturation n'est pas configurée".to_owned(),
+            Self::BillingProvider(_) => {
+                "le service de paiement n'a pas répondu, réessayez dans un instant".to_owned()
+            }
+            Self::Database(_) | Self::Crypto(_) => "erreur interne".to_owned(),
+        }
+    }
+}
+
 impl ApiError {
     fn body(&self) -> Value {
+        let mut body = json!({ "error": self.to_string(), "error_fr": self.french() });
         match self {
-            Self::ProgramError { message, location } => json!({
-                "error": message,
-                "location": location,
-            }),
-            Self::PlanRequired {
-                message,
-                plan,
-                location,
-            } => json!({
-                "error": message,
-                "code": "plan_required",
-                "plan": plan,
-                "location": location,
-            }),
-            Self::VersionConflict { latest } => json!({
-                "error": self.to_string(),
-                "code": "version_conflict",
-                "version": latest,
-            }),
+            Self::ProgramError { location, .. } => body["location"] = json!(location),
+            Self::PlanRequired { plan, location, .. } => {
+                body["code"] = json!("plan_required");
+                body["plan"] = json!(plan);
+                body["location"] = json!(location);
+            }
+            Self::VersionConflict { latest } => {
+                body["code"] = json!("version_conflict");
+                body["version"] = json!(latest);
+            }
             // The editor goes on from the version it just saved.
             Self::NotOnline { version, reason } => {
-                let mut body = reason.body();
+                body = reason.body();
                 body["version"] = json!(version);
-                body
             }
-            _ => json!({ "error": self.to_string() }),
+            _ => {}
         }
+        body
     }
 }
 
@@ -126,5 +142,43 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         self.log();
         (self.status(), Json(self.body())).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::body::to_bytes;
+
+    use super::*;
+
+    async fn body(error: ApiError) -> serde_json::Value {
+        let response = error.into_response();
+        let bytes = to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        serde_json::from_slice(&bytes).expect("json")
+    }
+
+    #[tokio::test]
+    async fn an_error_is_sent_in_both_languages() {
+        assert_eq!(
+            body(ApiError::NotFound).await,
+            json!({ "error": "not found", "error_fr": "introuvable" })
+        );
+        assert_eq!(
+            body(ApiError::PlanRequired {
+                message: Bilingual::new("needs Pro", "demande Pro"),
+                plan: Plan::Pro,
+                location: None,
+            })
+            .await,
+            json!({
+                "error": "needs Pro",
+                "error_fr": "demande Pro",
+                "code": "plan_required",
+                "plan": Plan::Pro,
+                "location": null,
+            })
+        );
     }
 }

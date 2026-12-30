@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { templateSlug } from "../blocks/templateCatalog.ts";
 import { resolveDocHref } from "../lib/docLinks.ts";
-import { BLOCK_REFERENCE } from "./blockReference.ts";
+import { BLOCK_REFERENCE, blockReferenceLabel } from "./blockReference.ts";
 import { BLOG_COPY } from "./blogData.ts";
 import {
   BLOG_INDEXABLE_TAG_MIN,
@@ -13,25 +13,20 @@ import {
   blogPostsForTag,
   isBlogTagIndexable,
 } from "./blogMeta.ts";
-import { BLOG_POSTS } from "./blogPostsAll.ts";
-import { DOCS_COPY } from "./docsCopy.ts";
+import { blogPostsIn } from "./blogPostsAll.ts";
+import { docsIn } from "./docsCopy.ts";
 import { type DocBlock, INLINE_BLOCK_PATTERN, readingMinutes } from "./docsData.ts";
 import { DOC_SLUGS } from "./docsMeta.ts";
-import {
-  SUPPORTED_LOCALES,
-  docPageKind,
-  publicRoutePath,
-  templatePageKind,
-  toolPageKind,
-} from "./publicRoutes.ts";
-import { TOOLS_COPY } from "./toolsCopyAll.ts";
+import { docPageKind, publicRoutePath, templatePageKind, toolPageKind } from "./publicRoutes.ts";
+import { type Locale, SUPPORTED_LOCALES } from "../i18n/locales.ts";
+import { toolsCopyIn } from "./toolsCopyAll.ts";
 import { TOOL_SLUGS } from "./toolsMeta.ts";
+import { translated } from "../i18n/catalog.ts";
 
 const LINK_PATTERN = /\[[^\]]+\]\(([^)\s]+)\)/g;
-const KNOWN_BLOCK_LABELS = {
-  en: new Set(BLOCK_REFERENCE.map((block) => block.label.en)),
-  fr: new Set(BLOCK_REFERENCE.map((block) => block.label.fr)),
-};
+function knownBlockLabels(locale: Locale): ReadonlySet<string> {
+  return new Set(BLOCK_REFERENCE.map((block) => blockReferenceLabel(block, locale)));
+}
 
 function blockStrings(block: DocBlock): string[] {
   switch (block.type) {
@@ -58,7 +53,7 @@ function sectionIdsOf(
   locale: (typeof SUPPORTED_LOCALES)[number],
   slug: (typeof BLOG_SLUGS)[number],
 ) {
-  const post = BLOG_POSTS[locale][slug];
+  const post = blogPostsIn(locale)[slug];
   return [
     ...post.sections.map((section) => section.id),
     ...post.sections.flatMap((section) =>
@@ -71,7 +66,7 @@ function docAnchorsOf(
   locale: (typeof SUPPORTED_LOCALES)[number],
   slug: (typeof DOC_SLUGS)[number],
 ) {
-  const article = DOCS_COPY[locale][slug];
+  const article = docsIn(locale)[slug];
   return new Set([
     ...article.sections.map((section) => section.id),
     ...article.sections.flatMap((section) =>
@@ -111,10 +106,14 @@ describe("blog metadata", () => {
   it("matches doc and tool titles with their canonical copy", () => {
     for (const locale of SUPPORTED_LOCALES) {
       for (const slug of DOC_SLUGS) {
-        expect(BLOG_COPY[locale].docTitles[slug]).toBe(DOCS_COPY[locale][slug].title);
+        expect(translated(BLOG_COPY, "blogPage", locale).docTitles[slug]).toBe(
+          docsIn(locale)[slug].title,
+        );
       }
       for (const slug of TOOL_SLUGS) {
-        expect(BLOG_COPY[locale].toolTitles[slug]).toBe(TOOLS_COPY[locale].tools[slug].name);
+        expect(translated(BLOG_COPY, "blogPage", locale).toolTitles[slug]).toBe(
+          toolsCopyIn(locale).tools[slug].name,
+        );
       }
     }
   });
@@ -129,7 +128,7 @@ describe("blog posts content", () => {
       }
 
       for (const locale of SUPPORTED_LOCALES) {
-        const post = BLOG_POSTS[locale][slug];
+        const post = blogPostsIn(locale)[slug];
         expect(post.title.length, `${locale} ${slug}`).toBeGreaterThan(0);
         expect(post.summary.length, `${locale} ${slug}`).toBeGreaterThan(30);
         expect(post.summary.length, `${locale} ${slug}`).toBeLessThanOrEqual(200);
@@ -147,8 +146,9 @@ describe("blog posts content", () => {
   it("cites only blocks that exist in the editor catalog", () => {
     let totalBlocks = 0;
     for (const locale of SUPPORTED_LOCALES) {
+      const known = knownBlockLabels(locale);
       for (const slug of BLOG_SLUGS) {
-        const texts = BLOG_POSTS[locale][slug].sections.flatMap((section) =>
+        const texts = blogPostsIn(locale)[slug].sections.flatMap((section) =>
           section.blocks.flatMap(blockStrings),
         );
         for (const text of texts) {
@@ -157,10 +157,7 @@ describe("blog posts content", () => {
           expect(valid, `${locale} ${slug}: ${text}`).toHaveLength(tags.length);
           for (const match of valid) {
             const label = match[2] ?? "";
-            expect(
-              KNOWN_BLOCK_LABELS[locale].has(label),
-              `Unknown block "${label}" in ${locale} ${slug}`,
-            ).toBe(true);
+            expect(known.has(label), `Unknown block "${label}" in ${locale} ${slug}`).toBe(true);
             totalBlocks++;
           }
         }
@@ -172,7 +169,7 @@ describe("blog posts content", () => {
   it("only links to valid targets and links every related template, tool, doc and page", () => {
     for (const locale of SUPPORTED_LOCALES) {
       for (const slug of BLOG_SLUGS) {
-        const texts = BLOG_POSTS[locale][slug].sections.flatMap((section) =>
+        const texts = blogPostsIn(locale)[slug].sections.flatMap((section) =>
           section.blocks.flatMap(blockStrings),
         );
         const resolvedHrefs = new Set<string>();

@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
-import { DEFAULT_LOCALE, publicRouteFromPath } from "../data/publicRoutes.ts";
+import { publicRouteFromPath } from "../data/publicRoutes.ts";
+import { DEFAULT_LOCALE } from "../i18n/locales.ts";
 import type { User } from "../types.ts";
 import { AUTHORIZE_PATH, takePendingAuthorization } from "./pendingAuthorization.ts";
 

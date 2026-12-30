@@ -1,4 +1,4 @@
-import type { Locale } from "../data/publicRoutes.ts";
+import { message, type SourceCopy } from "../i18n/catalog.ts";
 
 /**
  * The words a Discord message preview draws around the message itself. Small and
@@ -27,14 +27,13 @@ export interface DiscordMessageCopy {
   typeSample: string;
   userTypesHere: string;
   submitModal: (modalId: string) => string;
+  submitUnnamedModal: string;
   spoiler: string;
   revealSpoiler: string;
   hideSpoiler: string;
-  /** The language Discord formats `<t:…>` timestamps in. */
-  dateLocale: string;
 }
 
-export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
+export const DISCORD_MESSAGE_COPY: SourceCopy<DiscordMessageCopy> = {
   en: {
     appBadge: "App",
     webhookBadge: "Webhook",
@@ -43,9 +42,9 @@ export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
     imageAlt: "Embed image",
     layoutImageAlt: "Image",
     buttonFallback: "Button",
-    previewOnly: (label) => `${label}, preview only`,
-    simulateClick: (customId) => `Simulate click on button "${customId}"`,
-    simulateSelect: (customId) => `Simulate select menu ${customId}`,
+    previewOnly: message.en("{label}, preview only", "label"),
+    simulateClick: message.en('Simulate click on button "{customId}"', "customId"),
+    simulateSelect: message.en("Simulate select menu {customId}", "customId"),
     selectToTrigger: "Select an option to trigger handler…",
     selectPreviewOnly: "Select menu preview only",
     selectOption: "Select an option",
@@ -62,11 +61,11 @@ export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
     fieldFallback: "Field",
     typeSample: "Type sample input…",
     userTypesHere: "User types here…",
-    submitModal: (modalId) => `Submit modal (${modalId || "modal"})`,
+    submitModal: message.en("Submit modal ({modalId})", "modalId"),
+    submitUnnamedModal: "Submit modal (modal)",
     spoiler: "Spoiler",
     revealSpoiler: "Click to reveal spoiler",
     hideSpoiler: "Click to hide spoiler",
-    dateLocale: "en-US",
   },
   fr: {
     appBadge: "Appli",
@@ -76,9 +75,9 @@ export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
     imageAlt: "Image de l'embed",
     layoutImageAlt: "Image",
     buttonFallback: "Bouton",
-    previewOnly: (label) => `${label}, aperçu seulement`,
-    simulateClick: (customId) => `Simuler un clic sur le bouton « ${customId} »`,
-    simulateSelect: (customId) => `Simuler le menu ${customId}`,
+    previewOnly: message.fr("{label}, aperçu seulement", "label"),
+    simulateClick: message.fr("Simuler un clic sur le bouton « {customId} »", "customId"),
+    simulateSelect: message.fr("Simuler le menu {customId}", "customId"),
     selectToTrigger: "Choisissez une option pour lancer le déclencheur…",
     selectPreviewOnly: "Aperçu du menu seulement",
     selectOption: "Choisissez une option",
@@ -95,10 +94,10 @@ export const DISCORD_MESSAGE_COPY: Record<Locale, DiscordMessageCopy> = {
     fieldFallback: "Champ",
     typeSample: "Saisissez une réponse d'essai…",
     userTypesHere: "Le membre écrit ici…",
-    submitModal: (modalId) => `Envoyer le formulaire (${modalId || "formulaire"})`,
+    submitModal: message.fr("Envoyer le formulaire ({modalId})", "modalId"),
+    submitUnnamedModal: "Envoyer le formulaire (formulaire)",
     spoiler: "Spoiler",
     revealSpoiler: "Cliquez pour révéler le spoiler",
     hideSpoiler: "Cliquez pour masquer le spoiler",
-    dateLocale: "fr-FR",
   },
 };

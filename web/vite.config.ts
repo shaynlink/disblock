@@ -50,6 +50,8 @@ interface SeoModules {
     },
   ) => Promise<string>;
   sitemapXml: (siteUrl: string) => string;
+  SUPPORTED_LOCALES: readonly string[];
+  CHANGELOG_FEEDS: Readonly<Record<string, string>>;
   rssFilePath: (locale: string, feed?: "changelog") => string;
   rssXml: (siteUrl: string, locale: string, feed?: "changelog") => string;
   robotsTxt: (siteUrl: string) => string;
@@ -162,16 +164,26 @@ function disblockSeoPlugin(): Plugin {
     },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        const match = /^\/(fr\/)?blog\/(changelog\/)?rss\.xml$/.exec(
-          request.url?.split("?")[0] ?? "",
-        );
-        if (!match) return next();
-        if (match[2]) response.setHeader("X-Disblock-Version", releaseVersion);
-        server
-          .ssrLoadModule("/src/seo/rss.ts")
-          .then(({ rssXml }) => {
-            response.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
-            response.end(rssXml(siteUrl, match[1] ? "fr" : "en", match[2] ? "changelog" : "blog"));
+        const pathname = request.url?.split("?")[0] ?? "";
+        if (!pathname.endsWith("/rss.xml")) return next();
+        Promise.all([
+          server.ssrLoadModule("/src/seo/rss.ts"),
+          server.ssrLoadModule("/src/i18n/locales.ts"),
+        ])
+          .then(([{ rssFilePath, rssXml }, { SUPPORTED_LOCALES }]) => {
+            for (const locale of SUPPORTED_LOCALES) {
+              for (const feed of ["blog", "changelog"]) {
+                if (pathname === `/${rssFilePath(locale, feed)}`) {
+                  if (feed === "changelog") {
+                    response.setHeader("X-Disblock-Version", releaseVersion);
+                  }
+                  response.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
+                  response.end(rssXml(siteUrl, locale, feed));
+                  return;
+                }
+              }
+            }
+            next();
           })
           .catch(next);
       });
@@ -236,8 +248,10 @@ function disblockSeoPlugin(): Plugin {
           ...(await server.ssrLoadModule("/src/seo/ogImage.ts")),
           ...(await server.ssrLoadModule("/src/seo/appLoader.ts")),
           ...(await server.ssrLoadModule("/src/seo/securityHeaders.ts")),
+          ...(await server.ssrLoadModule("/src/i18n/locales.ts")),
           ...(await server.ssrLoadModule("/src/seo/securityTxt.ts")),
           ...(await server.ssrLoadModule("/src/data/supportLinks.ts")),
+          ...(await server.ssrLoadModule("/src/data/changelogFeed.ts")),
         } as SeoModules;
         const indexHtml = await fs.readFile(path.join(outDir, "index.html"), "utf8");
         /** The URLs of the chunk holding `source` and of every chunk it imports statically. */
@@ -307,22 +321,24 @@ function disblockSeoPlugin(): Plugin {
 
         await write("robots.txt", seo.robotsTxt(siteUrl));
         await write("sitemap.xml", seo.sitemapXml(siteUrl));
-        for (const locale of ["en", "fr"]) {
+        for (const locale of seo.SUPPORTED_LOCALES) {
           await write(
             seo.notFoundFilePath(locale),
             await seo.notFoundDocument(indexHtml, locale, { chunksOf, fontUrl }),
           );
           await write(seo.rssFilePath(locale), seo.rssXml(siteUrl, locale));
           await write(
-            seo.rssFilePath(locale, "changelog"),
-            seo.rssXml(siteUrl, locale, "changelog"),
-          );
-          await write(
             seo.siteSearchIndexPath(locale),
             seo.siteSearchIndex(
               locale,
               (language, page) => markdown.get(seo.markdownFilePath(language, page)) ?? "",
             ),
+          );
+        }
+        for (const locale of Object.keys(seo.CHANGELOG_FEEDS)) {
+          await write(
+            seo.rssFilePath(locale, "changelog"),
+            seo.rssXml(siteUrl, locale, "changelog"),
           );
         }
         await write("llms.txt", seo.llmsTxt(siteUrl));

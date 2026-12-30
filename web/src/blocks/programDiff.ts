@@ -1,5 +1,18 @@
-import type { BotIntents, Handler, Program, Statement, Subflow, Trigger } from "../types.ts";
-import { COMMAND_PERMISSION_LABELS } from "./simulate.ts";
+import type { ProgramCanvas } from "../canvas/canvas.ts";
+import type {
+  BotIntents,
+  CommandPermission,
+  Handler,
+  Program,
+  Statement,
+  Subflow,
+  Trigger,
+} from "../types.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { nestedStatements } from "./nestedStatements.ts";
+import { commandPermissionLabel } from "./simulate.ts";
+import { triggerName } from "./triggerNames.ts";
+import { sayIn } from "../lib/say.ts";
 import {
   DISBLOCK_BOT_PERMISSIONS,
   type PermissionKey,
@@ -77,12 +90,18 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
 }
 
 /** Format a compact, user-readable badge label for any trigger variant. */
-export function formatTriggerLabel(trigger: Trigger): string {
+export function formatTriggerLabel(trigger: Trigger, locale: Locale): string {
   const withPerm = (base: string, perm?: Trigger["type"] extends never ? never : string) =>
     perm && perm !== "everyone"
-      ? `${base} [${COMMAND_PERMISSION_LABELS[perm as keyof typeof COMMAND_PERMISSION_LABELS] ?? perm}]`
+      ? `${base} [${commandPermissionLabel(perm as CommandPermission, locale)}]`
       : base;
 
+  if (locale !== "en") {
+    return withPerm(
+      triggerName(trigger, locale, sayIn(locale)),
+      "default_permission" in trigger ? trigger.default_permission : undefined,
+    );
+  }
   switch (trigger.type) {
     case "slash_command":
       return withPerm(`/${trigger.name}`, trigger.default_permission);
@@ -190,6 +209,9 @@ export interface ProgramDiff {
   addedSubflows: string[];
   modifiedSubflows: string[];
   removedSubflows: string[];
+  addedCanvases: string[];
+  modifiedCanvases: string[];
+  removedCanvases: string[];
   unchangedCount: number;
   hasChanges: boolean;
 }
@@ -207,11 +229,14 @@ function canonicalJson(value: unknown): string {
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
 }
 
-function indexHandlers(handlers: Handler[]): Map<string, { label: string; signature: string }> {
+function indexHandlers(
+  handlers: Handler[],
+  locale: Locale,
+): Map<string, { label: string; signature: string }> {
   const counts = new Map<string, number>();
   const map = new Map<string, { label: string; signature: string }>();
   for (const handler of handlers) {
-    const label = formatTriggerLabel(handler.trigger);
+    const label = formatTriggerLabel(handler.trigger, locale);
     const base = `${handler.trigger.type}:${label}`;
     const occ = counts.get(base) ?? 0;
     counts.set(base, occ + 1);
@@ -220,18 +245,43 @@ function indexHandlers(handlers: Handler[]): Map<string, { label: string; signat
   return map;
 }
 
-function indexSubflows(subflows: Subflow[] | undefined): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const subflow of subflows ?? []) {
-    map.set(subflow.name, canonicalJson(subflow));
+interface NameChanges {
+  added: string[];
+  modified: string[];
+  removed: string[];
+  unchanged: number;
+}
+
+/** Compares the parts of two programs that go by a name. */
+function compareByName(
+  baseline: readonly (Subflow | ProgramCanvas)[] = [],
+  target: readonly (Subflow | ProgramCanvas)[] = [],
+): NameChanges {
+  const signatures = new Map(baseline.map((part) => [part.name, canonicalJson(part)]));
+  const names = new Set(target.map((part) => part.name));
+  const changes: NameChanges = {
+    added: [],
+    modified: [],
+    removed: [...signatures.keys()].filter((name) => !names.has(name)),
+    unchanged: 0,
+  };
+  for (const part of target) {
+    const before = signatures.get(part.name);
+    if (before === undefined) {
+      changes.added.push(part.name);
+    } else if (before !== canonicalJson(part)) {
+      changes.modified.push(part.name);
+    } else {
+      changes.unchanged += 1;
+    }
   }
-  return map;
+  return changes;
 }
 
 /** Compare a baseline program (e.g. saved version) against a target program (e.g. current workspace). */
-export function diffPrograms(baseline: Program, target: Program): ProgramDiff {
-  const baseHandlers = indexHandlers(baseline.handlers);
-  const targetHandlers = indexHandlers(target.handlers);
+export function diffPrograms(baseline: Program, target: Program, locale: Locale): ProgramDiff {
+  const baseHandlers = indexHandlers(baseline.handlers, locale);
+  const targetHandlers = indexHandlers(target.handlers, locale);
 
   const addedHandlers: string[] = [];
   const modifiedHandlers: string[] = [];
@@ -254,45 +304,23 @@ export function diffPrograms(baseline: Program, target: Program): ProgramDiff {
     }
   }
 
-  const baseSubflows = indexSubflows(baseline.subflows);
-  const targetSubflows = indexSubflows(target.subflows);
-  const addedSubflows: string[] = [];
-  const modifiedSubflows: string[] = [];
-  const removedSubflows: string[] = [];
-
-  for (const [name, sig] of targetSubflows) {
-    const prev = baseSubflows.get(name);
-    if (prev === undefined) {
-      addedSubflows.push(name);
-    } else if (prev !== sig) {
-      modifiedSubflows.push(name);
-    } else {
-      unchangedCount += 1;
-    }
-  }
-  for (const name of baseSubflows.keys()) {
-    if (!targetSubflows.has(name)) {
-      removedSubflows.push(name);
-    }
-  }
-
-  const hasChanges =
-    addedHandlers.length > 0 ||
-    modifiedHandlers.length > 0 ||
-    removedHandlers.length > 0 ||
-    addedSubflows.length > 0 ||
-    modifiedSubflows.length > 0 ||
-    removedSubflows.length > 0;
-
-  return {
+  const subflows = compareByName(baseline.subflows, target.subflows);
+  const canvases = compareByName(baseline.canvases, target.canvases);
+  const changes = {
     addedHandlers,
     modifiedHandlers,
     removedHandlers,
-    addedSubflows,
-    modifiedSubflows,
-    removedSubflows,
-    unchangedCount,
-    hasChanges,
+    addedSubflows: subflows.added,
+    modifiedSubflows: subflows.modified,
+    removedSubflows: subflows.removed,
+    addedCanvases: canvases.added,
+    modifiedCanvases: canvases.modified,
+    removedCanvases: canvases.removed,
+  };
+  return {
+    ...changes,
+    unchangedCount: unchangedCount + subflows.unchanged + canvases.unchanged,
+    hasChanges: Object.values(changes).some((names) => names.length > 0),
   };
 }
 
@@ -467,20 +495,10 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "paginate":
           grant("EMBED_LINKS");
           break;
-        case "if":
-        case "confirm":
-          visitStatements(stmt.then);
-          visitStatements(stmt.else);
-          break;
-        case "repeat":
-        case "while":
-        case "for_each":
-        case "for_each_value":
-          visitStatements(stmt.do);
-          break;
         default:
           break;
       }
+      nestedStatements(stmt).forEach(visitStatements);
     }
   };
 

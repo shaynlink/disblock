@@ -3,6 +3,7 @@
  * documentation number them. One table for the public permission calculator, the bot invite
  * links and the permissions a program needs. No imports, so public pages read it alone.
  */
+import { type Pair } from "../i18n/catalog.ts";
 
 export type PermissionGroup = "general" | "membership" | "text" | "voice" | "events" | "advanced";
 
@@ -21,7 +22,7 @@ export interface PermissionFlag {
   /** The bit's position: the flag's value is `1n << bit`. */
   bit: number;
   group: PermissionGroup;
-  label: { en: string; fr: string };
+  label: Pair;
 }
 
 function flag(key: string, bit: number, group: PermissionGroup, en: string, fr: string) {

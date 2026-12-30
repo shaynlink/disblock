@@ -3,7 +3,7 @@
 
 use axum::extract::{Path, Query, State};
 use axum::{Json, Router, routing};
-use disblock_program::Program;
+use disblock_program::{Bilingual, Program};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -42,8 +42,13 @@ async fn program_format(
         return Ok(Json(json!({ "overview": format::overview() })));
     }
     format::describe(&names).map(Json).map_err(|unknown| {
-        ApiError::BadRequest(format!(
-            "nothing is named {unknown} in the program format; ask without names to list what exists"
+        ApiError::BadRequest(Bilingual::new(
+            format!(
+                "nothing is named {unknown} in the program format; ask without names to list what exists"
+            ),
+            format!(
+                "rien ne s'appelle {unknown} dans le format des programmes ; demandez sans nom pour voir ce qui existe"
+            ),
         ))
     })
 }

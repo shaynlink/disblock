@@ -4,7 +4,7 @@
 
 use std::num::NonZeroU32;
 
-use disblock_program::{CompiledProgram, ErrorLocation, Program, Transport};
+use disblock_program::{Bilingual, CompiledProgram, ErrorLocation, Program, Transport};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use thiserror::Error;
@@ -172,7 +172,7 @@ impl Plan {
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("{message}")]
 pub struct PlanRequired {
-    pub message: String,
+    pub message: Bilingual,
     pub plan: Plan,
     pub location: Option<Box<ErrorLocation>>,
 }
@@ -234,7 +234,10 @@ impl BotPlan {
             return Ok(());
         }
         Err(PlanRequired {
-            message: "a custom status needs Pro: upgrade this bot to set its presence".to_owned(),
+            message: Bilingual::new(
+                "a custom status needs Pro: upgrade this bot to set its presence",
+                "un statut personnalisé demande Pro : passez ce bot à Pro pour régler sa présence",
+            ),
             plan: Plan::Pro,
             location: None,
         })
@@ -256,15 +259,17 @@ impl BotPlan {
             .find(|(_, transport)| !self.allows(*transport, now))
         {
             let message = match transport {
-                Transport::Schedule => {
-                    "scheduled tasks need Pro: upgrade this bot to save this trigger"
-                }
-                _ => {
-                    "Free bots answer interactions only: upgrade this bot to Pro to use gateway events"
-                }
+                Transport::Schedule => Bilingual::new(
+                    "scheduled tasks need Pro: upgrade this bot to save this trigger",
+                    "les tâches programmées demandent Pro : passez ce bot à Pro pour enregistrer ce déclencheur",
+                ),
+                _ => Bilingual::new(
+                    "Free bots answer interactions only: upgrade this bot to Pro to use gateway events",
+                    "les bots Free ne répondent qu'aux interactions : passez ce bot à Pro pour utiliser les événements de la passerelle",
+                ),
             };
             return Err(PlanRequired {
-                message: message.to_owned(),
+                message,
                 plan: Plan::Pro,
                 location: Some(Box::new(ErrorLocation {
                     handler,
@@ -277,9 +282,15 @@ impl BotPlan {
             && variables > limit
         {
             return Err(PlanRequired {
-                message: format!(
-                    "the {} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro",
-                    self.plan.name()
+                message: Bilingual::new(
+                    format!(
+                        "the {} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro",
+                        self.plan.name()
+                    ),
+                    format!(
+                        "l'offre {} garde jusqu'à {limit} variables enregistrées et ce programme en utilise {variables} : passez ce bot à Pro",
+                        self.plan.name()
+                    ),
                 ),
                 plan: Plan::Pro,
                 location: None,

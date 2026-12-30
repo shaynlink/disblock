@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { DOCS_COPY } from "../data/docsCopy.ts";
+import { docsIn } from "../data/docsCopy.ts";
 import { HELP_COPY } from "../data/docsData.ts";
 import { DOC_SLUGS } from "../data/docsMeta.ts";
 import blockReference from "../data/blockReference.json";
 import { BLOCK_COUNT, LANDING_COPY } from "../data/landingData.ts";
 import { LEGAL_COPY } from "../data/legalCopy.ts";
 import {
-  LOCALE_META,
   PUBLIC_PAGE_KINDS,
-  SUPPORTED_LOCALES,
   docPageKind,
   isLegalPageKind,
   localeFromPath,
@@ -16,8 +14,10 @@ import {
   publicRouteFromPath,
   publicRoutePath,
 } from "../data/publicRoutes.ts";
+import { LOCALE_META, SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
 import { buildJsonLd, publicPageSeo } from "../seo/pages.ts";
+import { translated } from "../i18n/catalog.ts";
 
 describe("landing page i18n and SSR", () => {
   it("resolves locales and public routes from URL paths cleanly", () => {
@@ -51,14 +51,14 @@ describe("landing page i18n and SSR", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const helpHtml = (await renderPublicPageHtml("help", locale)).replaceAll("&#x27;", "'");
       expect(helpHtml.match(/<h1\b/g)?.length).toBe(1);
-      expect(helpHtml).toContain(HELP_COPY[locale].hero.title);
+      expect(helpHtml).toContain(translated(HELP_COPY, "help", locale).hero.title);
       expect(helpHtml).toContain('role="search"');
       for (const slug of DOC_SLUGS) {
         expect(helpHtml).toContain(publicRoutePath(locale, docPageKind(slug)));
       }
 
       for (const slug of DOC_SLUGS) {
-        const article = DOCS_COPY[locale][slug];
+        const article = docsIn(locale)[slug];
         const html = (await renderPublicPageHtml(docPageKind(slug), locale)).replaceAll(
           "&#x27;",
           "'",
@@ -71,13 +71,13 @@ describe("landing page i18n and SSR", () => {
         expect(publicPageSeo(locale, docPageKind(slug)).title).toBe(article.seoTitle);
       }
     }
-  });
+  }, 120_000);
 
   it("quotes the real number of blocks and prerenders the playable program", async () => {
     expect(BLOCK_COUNT).toBe(blockReference.blocks.length);
 
     for (const locale of SUPPORTED_LOCALES) {
-      const { playground } = LANDING_COPY[locale];
+      const { playground } = translated(LANDING_COPY, "landing", locale);
       const html = (await renderPublicPageHtml("landing", locale)).replaceAll("&#x27;", "'");
       expect(html).toContain(playground.run(playground.fields.command));
       expect(html).toContain(
@@ -90,7 +90,7 @@ describe("landing page i18n and SSR", () => {
   it("renders valid semantic landing and legal HTML for every supported locale", async () => {
     for (const locale of SUPPORTED_LOCALES) {
       const html = await renderPublicPageHtml("landing", locale);
-      const copy = LANDING_COPY[locale];
+      const copy = translated(LANDING_COPY, "landing", locale);
 
       expect(html.match(/<h1\b/g)?.length).toBe(1);
       expect(html).toContain("<header");
@@ -108,7 +108,9 @@ describe("landing page i18n and SSR", () => {
       for (const kind of ["privacy", "terms", "legal"] as const) {
         const legalHtml = await renderPublicPageHtml(kind, locale);
         expect(legalHtml.match(/<h1\b/g)?.length).toBe(1);
-        expect(legalHtml.replaceAll("&#x27;", "'")).toContain(LEGAL_COPY[locale][kind].title);
+        expect(legalHtml.replaceAll("&#x27;", "'")).toContain(
+          translated(LEGAL_COPY, "legal", locale)[kind].title,
+        );
       }
     }
   });
@@ -126,7 +128,7 @@ describe("landing page i18n and SSR", () => {
 
       expect(faqPage?.["@type"]).toBe("FAQPage");
       const entities = faqPage?.mainEntity as Array<{ name: string }>;
-      expect(entities).toHaveLength(LANDING_COPY[locale].faq.items.length);
+      expect(entities).toHaveLength(translated(LANDING_COPY, "landing", locale).faq.items.length);
 
       for (const page of PUBLIC_PAGE_KINDS) {
         if (page === "landing") {

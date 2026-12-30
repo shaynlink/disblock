@@ -25,6 +25,7 @@ import {
   Keyboard,
   LayoutGrid,
   LayoutTemplate,
+  Image as ImageIcon,
   Languages,
   LibraryBig,
   ListTree,
@@ -49,13 +50,13 @@ import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { trackEvent } from "../lib/analytics.ts";
 import { clearPendingImport, pendingImport } from "../lib/pendingImport.ts";
+import { formatPercent } from "../lib/plan.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import {
   CANVAS_COLOURS,
   CANVAS_START_SCALE,
   createBlocklyTheme,
-  blockLocale,
   registerBlocks,
   sanitizeName,
   starterWorkspace,
@@ -63,6 +64,7 @@ import {
 import { RENDERER_NAME } from "../blocks/connections.ts";
 import { appendBlock, loadProgram, redrawProgram } from "../blocks/slotFields.ts";
 import { buildToolbox } from "../blocks/toolbox.ts";
+import { blockLocale, say } from "../blocks/wording.ts";
 import {
   type OpenedProgram,
   openProgram,
@@ -124,7 +126,10 @@ import {
   sameWorkspace,
 } from "../lib/drafts.ts";
 import { DEFAULT_EDITOR_PREFS, readEditorPrefs, writeEditorPref } from "../lib/editorPrefs.ts";
+import { canvasCommand, hostCanvasStudio, type StudioRequest } from "../blocks/canvasBlock.ts";
 import { hostTranslations } from "../blocks/translationsField.ts";
+import type { BotCanvas } from "../canvas/canvas.ts";
+import { CANVAS_COPY } from "../canvas/copy.ts";
 import { localStore } from "../lib/localStore.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { offerPageTools } from "../webmcp/pageTools.ts";
@@ -174,6 +179,10 @@ const HelperLibraryDialog = lazy(() =>
   import("./HelperLibraryDialog.tsx").then((mod) => ({ default: mod.HelperLibraryDialog })),
 );
 import type { VariableRef } from "./WorkspaceOutlineDialog.tsx";
+import { translated } from "../i18n/catalog.ts";
+const CanvasStudio = lazy(() =>
+  import("./canvas/CanvasStudio.tsx").then((mod) => ({ default: mod.CanvasStudio })),
+);
 const TranslationsDialog = lazy(() =>
   import("./TranslationsDialog.tsx").then((mod) => ({ default: mod.TranslationsDialog })),
 );
@@ -410,6 +419,10 @@ export function Editor({
     DEFAULT_EDITOR_PREFS.blockAliases,
   );
   const [outlineOpen, setOutlineOpen] = useState(false);
+  /** The open canvas editor, and what it was opened for. */
+  const [studio, setStudio] = useState<
+    (StudioRequest & { workspace: Blockly.WorkspaceSvg }) | null
+  >(null);
   /** The open translations: of one command's block, or of all of them without one. */
   const [translations, setTranslations] = useState<{
     workspace: Blockly.Workspace;
@@ -581,7 +594,7 @@ export function Editor({
     drafts.startFrom(latest);
     const before = hasBlocks(saved) ? saved : null;
     const made = unopened && openVersion(unopened.program, before);
-    loadProgram(made?.opened?.workspace ?? before ?? starterWorkspace, editor);
+    loadProgram(made?.opened?.workspace ?? before ?? starterWorkspace(blockLocale()), editor);
     if (made?.opened) {
       spreadStacks(editor, made.opened.placed);
     }
@@ -641,6 +654,9 @@ export function Editor({
 
     const unhostTranslations = hostTranslations((blockId) =>
       setTranslations({ workspace: editor, blockId }),
+    );
+    const unhostCanvasStudio = hostCanvasStudio((request) =>
+      setStudio({ workspace: editor, ...request }),
     );
 
     const syncProgram = () => {
@@ -752,6 +768,7 @@ export function Editor({
       resize.disconnect();
       unregisterContextMenu();
       unhostTranslations();
+      unhostCanvasStudio();
       fieldInputs?.removeEventListener("keydown", onFieldKeyDown);
       editor.hideChaff();
       editor.dispose();
@@ -948,11 +965,11 @@ export function Editor({
       return;
     }
     if (importedEntry.kind === "embed") {
-      insertBlockState(editor, buildRichMessageBlockState(importedEntry.spec));
+      insertBlockState(editor, buildRichMessageBlockState(importedEntry.spec, say));
     } else if (importedEntry.kind === "components") {
-      insertBlockState(editor, buildComponentsMessageBlockState(importedEntry.spec));
+      insertBlockState(editor, buildComponentsMessageBlockState(importedEntry.spec, say));
     } else if (importedEntry.kind === "command") {
-      for (const state of buildSlashCommandBlockStates(importedEntry.spec)) {
+      for (const state of buildSlashCommandBlockStates(importedEntry.spec, say)) {
         insertBlockState(editor, state, null);
       }
     }
@@ -1294,6 +1311,7 @@ export function Editor({
         extractSubflowBlockId !== null ||
         outlineOpen ||
         translations !== null ||
+        studio !== null ||
         isEditableTarget(event.target)
       ) {
         return;
@@ -1346,6 +1364,7 @@ export function Editor({
     searchMode,
     docsOpen,
     shortcutsOpen,
+    studio,
     templatesOpen,
     translations,
   ]);
@@ -1833,6 +1852,24 @@ export function Editor({
     insertBlockState(editor, state);
   }, []);
 
+  const handleAddCanvas = useCallback(
+    (canvas: BotCanvas) => {
+      const editor = workspace.current;
+      if (editor) {
+        const command = canvasCommand(
+          editor,
+          canvas,
+          translated(CANVAS_COPY, "canvas", locale).commandDescription,
+        );
+        void import("../blocks/templateInsert.ts").then(({ appendBelow }) =>
+          appendBelow(editor, command),
+        );
+      }
+      setStudio(null);
+    },
+    [locale],
+  );
+
   const handleInsertHelper = useCallback((state: Blockly.serialization.blocks.State) => {
     const editor = workspace.current;
     if (!editor) return;
@@ -2162,6 +2199,20 @@ export function Editor({
           <Button
             variant="ghost"
             size="sm"
+            onClick={() => {
+              if (workspace.current) {
+                setStudio({ workspace: workspace.current, canvasId: null, blockId: null });
+              }
+            }}
+            title={translated(CANVAS_COPY, "canvas", locale).open}
+            aria-label={translated(CANVAS_COPY, "canvas", locale).title}
+            className="w-7 px-0"
+          >
+            <ImageIcon aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setImportExportOpen(true)}
             title={copy.editor.importExportTitle}
             aria-label={copy.editor.importExport}
@@ -2329,7 +2380,7 @@ export function Editor({
                 title={copy.editor.canvas.resetZoom}
                 className="h-7 min-w-11 cursor-pointer rounded-sm px-1 text-center font-mono text-[11px] font-medium text-ink-muted hover:bg-surface-3 hover:text-ink"
               >
-                {zoomPercent}%
+                {formatPercent(zoomPercent, locale)}
               </button>
               <button
                 type="button"
@@ -2488,6 +2539,14 @@ export function Editor({
             onCreateMissingTarget={handleCreateMissingTarget}
             onRenameVariable={handleRenameVariable}
             initialRename={outlineRename}
+          />
+        )}
+        {studio && (
+          <CanvasStudio
+            {...studio}
+            locale={locale}
+            onClose={() => setStudio(null)}
+            onAddToProgram={handleAddCanvas}
           />
         )}
         {translations && (

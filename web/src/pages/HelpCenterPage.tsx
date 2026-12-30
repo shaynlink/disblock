@@ -17,11 +17,14 @@ import {
   type DocSlug,
   docSectionOf,
 } from "../data/docsMeta.ts";
-import { type Locale, blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { CONTACT_EMAIL, STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { appButtonClass } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
+import { blockReferenceLabel } from "../data/blockReference.ts";
+import { translated } from "../i18n/catalog.ts";
 
 export interface HelpCenterPageProps {
   locale: Locale;
@@ -54,7 +57,7 @@ function useBlockSearch(locale: Locale, query: string): BlockSearchHit[] {
     void Promise.all([import("../data/blockSearch.ts"), loadBlockDescriptions(locale)]).then(
       ([mod, descriptions]) => {
         if (active) {
-          setSearcher({ locale, search: (text) => mod.searchBlocks(text, descriptions) });
+          setSearcher({ locale, search: (text) => mod.searchBlocks(text, locale, descriptions) });
         }
       },
     );
@@ -86,14 +89,14 @@ function SectionHeading({ eyebrow, title, id }: { eyebrow: string; title: string
 
 export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps) {
   const docs = use(loadDocArticles(locale));
-  const help = HELP_COPY[locale];
+  const help = translated(HELP_COPY, "help", locale);
   const searchId = useId();
   const resultsId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const hits = useMemo(() => searchDocs(docs, query), [docs, query]);
   const blockHits = useBlockSearch(locale, query);
-  const blocksCopy = BLOCK_REFERENCE_COPY[locale];
+  const blocksCopy = translated(BLOCK_REFERENCE_COPY, "blockReference", locale);
   const searching = query.trim().length > 0;
 
   useEffect(() => {
@@ -253,7 +256,7 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
                                     />
                                     <span className="min-w-0 flex-1">
                                       <span className="block truncate text-sm font-semibold text-ink">
-                                        {block.label[locale]}
+                                        {blockReferenceLabel(block, locale)}
                                       </span>
                                       <span className="block truncate text-[13px] text-ink-muted">
                                         {blocksCopy.categories[block.category].name} · {description}
@@ -278,7 +281,7 @@ export function HelpCenterPage({ locale, signedIn = false }: HelpCenterPageProps
 
             <p className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[13px] text-ink-muted">
               <span>{help.hero.popularLabel}</span>
-              {HELP_POPULAR[locale].map((item) => (
+              {translated(HELP_POPULAR, "helpPopular", locale).map((item) => (
                 <Link
                   key={item.label}
                   to={articleHref(locale, item.slug, item.anchor)}

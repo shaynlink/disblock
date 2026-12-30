@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { SUPPORTED_LOCALES } from "../data/publicRoutes.ts";
+import { SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import type { IndexedPage } from "../search/siteSearch.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
 import { publicPageEntries } from "./build.ts";

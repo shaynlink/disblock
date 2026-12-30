@@ -22,7 +22,7 @@ import {
   PanelBody,
   PanelHeader,
 } from "../../components/ui.tsx";
-import { formatCount, gatewayGraceEnd, serverLimitExceeded } from "../../lib/plan.ts";
+import { formatCount, formatLocale, gatewayGraceEnd, serverLimitExceeded } from "../../lib/plan.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import { useExecutions } from "../../useExecutions.ts";
@@ -107,7 +107,7 @@ export function OverviewPage() {
   const subflows = detail.program.subflows ?? [];
   const requiredIntents = programRequiredIntents(detail.program);
   const needsIntents = requiredIntents.members || requiredIntents.message_content;
-  const dateFormat = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : undefined, {
+  const dateFormat = new Intl.DateTimeFormat(formatLocale(locale), {
     dateStyle: "medium",
   });
   const invite = inviteUrl(bot.application_id, programRequiredPermissions(detail.program).bitmask);
@@ -212,7 +212,7 @@ export function OverviewPage() {
 
   const recentFailures = entries?.filter((entry) => !entry.success).length ?? 0;
   const presence =
-    billing && !billing.limits.presence ? null : formatPresenceActivity(bot.presence);
+    billing && !billing.limits.presence ? null : formatPresenceActivity(bot.presence, locale);
   const upgrade = (
     <Link to="billing" className={appButtonClass("outline", "sm")}>
       {copy.plans.upgradeBot}
@@ -305,7 +305,7 @@ export function OverviewPage() {
                     </dt>
                     <dd className="flex flex-wrap gap-1.5">
                       {group.handlers.map(({ handler, index }) => {
-                        const label = formatTriggerLabel(handler.trigger);
+                        const label = formatTriggerLabel(handler.trigger, locale);
                         return (
                           <Link
                             key={`${index}:${handler.trigger.type}`}

@@ -1,15 +1,11 @@
 import { BLOG_COPY, type BlogPost } from "../data/blogData.ts";
 import { BLOG_META, BLOG_SLUGS_BY_DATE, type BlogSlug } from "../data/blogMeta.ts";
-import { BLOG_POSTS } from "../data/blogPostsAll.ts";
-import { CHANGELOG_FEEDS, WEBSUB_HUB } from "../data/changelogFeed.ts";
+import { blogPostsIn } from "../data/blogPostsAll.ts";
+import { changelogFeedPath, WEBSUB_HUB } from "../data/changelogFeed.ts";
 import { releases } from "../data/releasePosts.ts";
-import {
-  LOCALE_META,
-  type Locale,
-  blogPostPageKind,
-  blogTagPageKind,
-  localeUrl,
-} from "../data/publicRoutes.ts";
+import { blogPostPageKind, blogTagPageKind, localeUrl } from "../data/publicRoutes.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
+import { translated } from "../i18n/catalog.ts";
 
 type Feed = "blog" | "changelog";
 
@@ -35,9 +31,10 @@ function releaseDescription(post: BlogPost): string {
   return `<p>${escapeXml(post.summary)}</p><ul>${items.map((line) => `<li>${escapeXml(line)}</li>`).join("")}</ul>`;
 }
 
+/** Where a feed is written relative to `dist/`: `blog/rss.xml`, `fr/blog/rss.xml`, `es/blog/rss.xml`. */
 export function rssFilePath(locale: Locale, feed: Feed = "blog"): string {
   return feed === "changelog"
-    ? CHANGELOG_FEEDS[locale].slice(1)
+    ? changelogFeedPath(locale).slice(1)
     : `${LOCALE_META[locale].routePrefix}/blog/rss.xml`.slice(1);
 }
 
@@ -45,13 +42,16 @@ export function rssUrl(siteUrl: string, locale: Locale, feed: Feed = "blog"): st
   return `${siteUrl.replace(/\/+$/, "")}/${rssFilePath(locale, feed)}`;
 }
 
-/** Keep the subscription URL valid before the first published release. */
+/**
+ * A feed in a language, the changelog's in English or French. Its subscription URL stays valid
+ * before the first published release.
+ */
 export function rssXml(siteUrl: string, locale: Locale, feed: Feed = "blog"): string {
   const base = siteUrl.replace(/\/+$/, "");
-  const copy = BLOG_COPY[locale];
+  const copy = translated(BLOG_COPY, "blogPage", locale);
   const changelog = feed === "changelog";
   const channel = changelog ? copy.changelogRss : copy.rss;
-  const posts = BLOG_POSTS[locale];
+  const posts = blogPostsIn(locale);
   const slugs = changelog ? releases.map((entry) => entry.slug) : BLOG_SLUGS_BY_DATE;
   const selfUrl = rssUrl(base, locale, feed);
   const blogUrl = localeUrl(

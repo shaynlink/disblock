@@ -1,5 +1,5 @@
 {
-  "seo.title": "Disblock vs BotGhost – vertailussa Discord-bottien rakentajat",
+  "seo.title": "Disblock vs BotGhost – Discord-bottirakentajat vertailussa",
   "seo.description": "Disblock ja BotGhost rinnakkain: ilmaisen paketin rajat, sammuvatko ilmaiset botit, hinta per botti, paketit jokaiselle botille ja versiohistoria, lähteineen.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Vertailu",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Pysyy verkossa: vastaa HTTP-vuorovaikutusten kautta eikä pidä yhteyttä auki",
   "rows.4.botghost": "Sammutetaan 7 päivän jälkeen ilman toimintaa",
   "rows.5.topic": "Brändäys ilmaisella paketilla",
-  "rows.5.disblock": "”Made with Disblock” viestin viimeisen upotuksen alla",
+  "rows.5.disblock": "”Made with Disblock” viestin viimeisen upotuksen alla ja ”Made by Disblock” botin esittelyssä",
   "rows.5.botghost": "”Made with BotGhost.com” botin tilana",
   "rows.6.topic": "Maksullinen paketti yhdelle botille",
   "rows.6.disblock": "Pro: {month} kuukaudessa tai {year} vuodessa",

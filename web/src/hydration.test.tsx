@@ -6,13 +6,12 @@ import { createMemoryRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  type Locale,
   PUBLIC_PAGE_KINDS,
   type PublicPageKind,
-  SUPPORTED_LOCALES,
   publicRoutePath,
   toolPageKind,
 } from "./data/publicRoutes.ts";
+import { type Locale, SUPPORTED_LOCALES } from "./i18n/locales.ts";
 import { TOOL_SLUGS } from "./data/toolsMeta.ts";
 import { loadPublicPage } from "./pages/publicPageModules.ts";
 import { renderPublicPageHtml } from "./prerender.ts";

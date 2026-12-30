@@ -1,8 +1,8 @@
 {
   "title": "Lohkoviite",
   "seo.indexTitle": "Lohkoviite – kaikki Disblockin lohkot kategorioittain",
-  "seo.indexDescription": "Kaikki Disblock-editorin lohkot: laukaisimet, vaihtoehdot, logiikka, arvot, muuttujat, viestit, upotukset, komponentit, palvelintoiminnot, moderointi ja kulku, sekä kunkin tarvitsema paketti ja Discord-intentit.",
-  "seo.categoryTitle(category)": "{category}-lohkot – Disblockin lohkoviite",
+  "seo.indexDescription": "Kaikki Disblock-editorin lohkot: laukaisimet, logiikka, muuttujat, viestit, upotukset, moderointi ja kulku, paketti ja Discord-intentit, joita tarvitaan.",
+  "seo.categoryTitle(category)": "{category}-lohkot – Disblock",
   "seo.categoryDescription(category,count)": "Disblock-editorin {count} {category}-lohkoa: mitä kukin tekee, mitä pakettia se vaatii sekä sen Discord-intentit ja -oikeudet.",
   "hero.eyebrow": "Dokumentaatio",
   "hero.title": "Lohkoviite",

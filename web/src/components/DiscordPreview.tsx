@@ -1,7 +1,12 @@
 import { Eye, Image as ImageIcon, LocateFixed, Lock, MessageSquare } from "lucide-react";
 import { avatarUrl } from "../api.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
-import { getPreviewMessages, type PreviewMessage } from "../blocks/preview.ts";
+import {
+  getPreviewMessages,
+  messageConditionLabel,
+  messageKindLabel,
+  type PreviewMessage,
+} from "../blocks/preview.ts";
 import { type Watermark, isWatermarked } from "../blocks/watermark.ts";
 import { cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -25,9 +30,11 @@ export function MessagePreview({
   const header = (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-medium text-[#b5bac1]">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="rounded bg-white/10 px-1.5 py-0.5">{message.kind}</span>
+        <span className="rounded bg-white/10 px-1.5 py-0.5">
+          {messageKindLabel(message.kind, locale)}
+        </span>
         <span>{text.when(message.trigger)}</span>
-        {message.condition && <span>• {message.condition}</span>}
+        {message.condition && <span>• {messageConditionLabel(message.condition, locale)}</span>}
         {message.ephemeral && (
           <span className="inline-flex items-center gap-1 rounded bg-[#5865f2]/25 px-1.5 py-0.5 text-[#c9d0ff]">
             <Lock className="size-3" aria-hidden="true" />

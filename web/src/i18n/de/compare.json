@@ -1,6 +1,6 @@
 {
   "seo.title": "Disblock vs. BotGhost — Discord-Bot-Baukästen im Vergleich",
-  "seo.description": "Disblock und BotGhost im Vergleich: Limits des kostenlosen Tarifs, ob kostenlose Bots abgeschaltet werden, Preis pro Bot, Tarife für jeden Bot und Versionsverlauf, mit Quellen.",
+  "seo.description": "Disblock und BotGhost im Vergleich: Limits des Gratis-Tarifs, ob kostenlose Bots abschalten, Preis pro Bot, Tarife und Versionsverlauf, mit Quellen.",
   "breadcrumb": "Disblock vs. BotGhost",
   "hero.eyebrow": "Vergleich",
   "hero.title": "Disblock vs. BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Bleibt online: Er antwortet über HTTP-Interaktionen und hält keine Verbindung",
   "rows.4.botghost": "Wird nach 7 Tagen ohne Aktivität abgeschaltet",
   "rows.5.topic": "Branding im kostenlosen Tarif",
-  "rows.5.disblock": "„Made with Disblock“ unter dem letzten Embed einer Nachricht",
+  "rows.5.disblock": "„Made with Disblock“ unter dem letzten Embed einer Nachricht und „Made by Disblock“ in der Bio des Bots",
   "rows.5.botghost": "„Made with BotGhost.com“ als Status des Bots",
   "rows.6.topic": "Bezahlter Tarif für einen Bot",
   "rows.6.disblock": "Pro: {month} im Monat oder {year} im Jahr",

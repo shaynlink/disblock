@@ -1,6 +1,7 @@
 /** Every variable a text can hold between braces, with what it gives, in both languages. */
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import type { ValueType } from "./valueTypes.ts";
+import { type Pair, pairText } from "../i18n/catalog.ts";
 
 export const PLACEHOLDER_GROUPS = [
   "user",
@@ -17,7 +18,7 @@ export const PLACEHOLDER_GROUPS = [
 ] as const;
 export type PlaceholderGroup = (typeof PLACEHOLDER_GROUPS)[number];
 
-export const PLACEHOLDER_GROUP_NAMES: Readonly<Record<PlaceholderGroup, Record<Locale, string>>> = {
+export const PLACEHOLDER_GROUP_NAMES: Readonly<Record<PlaceholderGroup, Pair>> = {
   user: { en: "User & role", fr: "Utilisateur et rôle" },
   channel: { en: "Channel & server", fr: "Salon et serveur" },
   message: { en: "Message & reaction", fr: "Message et réaction" },
@@ -36,8 +37,13 @@ export interface PlaceholderEntry {
   token: string;
   group: PlaceholderGroup;
   type: ValueType;
-  description: Readonly<Record<Locale, string>>;
-  example: string;
+  description: Pair;
+  /** What it can be replaced with; in both languages when it is made of words. */
+  example: string | Pair;
+}
+
+export function placeholderExample(entry: PlaceholderEntry, locale: Locale): string {
+  return typeof entry.example === "string" ? entry.example : pairText(entry.example, locale);
 }
 
 export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
@@ -149,7 +155,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Text of the right-clicked message",
       fr: "Texte du message visé par le clic droit",
     },
-    example: "hello world",
+    example: { en: "hello world", fr: "bonjour tout le monde" },
   },
   {
     token: "{target.author}",
@@ -179,7 +185,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Mention of the role that changed",
       fr: "Mention du rôle concerné",
     },
-    example: "@Moderators",
+    example: { en: "@Moderators", fr: "@Modérateurs" },
   },
   {
     token: "{role.id}",
@@ -199,7 +205,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Name of the role, without pinging it",
       fr: "Nom du rôle, sans le mentionner",
     },
-    example: "Moderators",
+    example: { en: "Moderators", fr: "Modérateurs" },
   },
   {
     token: "{channel}",
@@ -249,7 +255,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Topic of the current channel when Discord supplied its full channel object",
       fr: "Sujet du salon, quand Discord le donne",
     },
-    example: "Read the rules",
+    example: { en: "Read the rules", fr: "Lisez le règlement" },
   },
   {
     token: "{channel.parent_id}",
@@ -279,7 +285,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Name of the new thread",
       fr: "Nom du nouveau fil",
     },
-    example: "Help with roles",
+    example: { en: "Help with roles", fr: "Aide pour les rôles" },
   },
   {
     token: "{server.id}",
@@ -319,7 +325,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Topic of the Stage",
       fr: "Sujet de la conférence",
     },
-    example: "Community Town Hall",
+    example: { en: "Community Town Hall", fr: "Assemblée de la communauté" },
   },
   {
     token: "{message.content}",
@@ -329,7 +335,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Text content of the triggering message",
       fr: "Texte du message",
     },
-    example: "hello world",
+    example: { en: "hello world", fr: "bonjour tout le monde" },
   },
   {
     token: "{message.id}",
@@ -540,7 +546,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Name of the scheduled event",
       fr: "Nom de l'événement planifié",
     },
-    example: "Community night",
+    example: { en: "Community night", fr: "Soirée de la communauté" },
   },
   {
     token: "{event.description}",
@@ -550,7 +556,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Description of the scheduled event",
       fr: "Description de l'événement planifié",
     },
-    example: "Games and music",
+    example: { en: "Games and music", fr: "Jeux et musique" },
   },
   {
     token: "{audit.action}",
@@ -580,7 +586,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Reason written in the audit log",
       fr: "Raison inscrite dans les logs d'audit",
     },
-    example: "Spamming links",
+    example: { en: "Spamming links", fr: "Spam de liens" },
   },
   {
     token: "{automod.keyword}",
@@ -600,7 +606,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Text AutoMod flagged",
       fr: "Texte signalé par AutoMod",
     },
-    example: "buy spam now",
+    example: { en: "buy spam now", fr: "achetez du spam" },
   },
   {
     token: "{automod.rule_id}",
@@ -640,7 +646,10 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Why the run failed",
       fr: "Pourquoi l'exécution a échoué",
     },
-    example: "could not ban the member: the bot is missing a permission",
+    example: {
+      en: "could not ban the member: the bot is missing a permission",
+      fr: "impossible de bannir le membre : il manque une permission au bot",
+    },
   },
   {
     token: "{error.trigger}",
@@ -740,7 +749,7 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Mention of the role created just before",
       fr: "Mention du rôle créé juste avant",
     },
-    example: "@Ticket Access",
+    example: { en: "@Ticket Access", fr: "@Accès tickets" },
   },
   {
     token: "{created.role.id}",
@@ -1050,9 +1059,11 @@ export function searchPlaceholders(query: string, locale: Locale): readonly Plac
   return wanted === ""
     ? PLACEHOLDER_ENTRIES
     : PLACEHOLDER_ENTRIES.filter(({ token, group, description }) =>
-        [token, PLACEHOLDER_GROUP_NAMES[group][locale], description[locale]].some((words) =>
-          words.toLowerCase().includes(wanted),
-        ),
+        [
+          token,
+          pairText(PLACEHOLDER_GROUP_NAMES[group], locale),
+          pairText(description, locale),
+        ].some((words) => words.toLowerCase().includes(wanted)),
       );
 }
 

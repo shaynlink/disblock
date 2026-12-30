@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use disblock_program::{HttpMethod, HttpPagination, HttpRetryPolicy};
+use disblock_program::{Bilingual, French, HttpMethod, HttpPagination, HttpRetryPolicy};
 
 use crate::outbound;
 
@@ -248,7 +248,7 @@ pub(super) async fn perform_http_request_with_policy(
     retry: Option<HttpRetryPolicy>,
     timeout_seconds: Option<u8>,
     pagination: Option<&HttpPagination>,
-) -> Result<HttpResponseState, String> {
+) -> Result<HttpResponseState, Bilingual> {
     let page_count = pagination.map_or(1, |settings| settings.max_pages);
     let mut pages = Vec::with_capacity(usize::from(page_count));
     for offset in 0..page_count {
@@ -299,7 +299,7 @@ pub(super) async fn perform_http_request_with_retry(
     request: OutgoingHttpRequest<'_>,
     retry: Option<HttpRetryPolicy>,
     timeout_seconds: Option<u8>,
-) -> Result<HttpResponseState, String> {
+) -> Result<HttpResponseState, Bilingual> {
     let attempts = retry.map_or(1, |policy| policy.attempts);
     let backoff = retry.map_or(0, |policy| u64::from(policy.backoff_seconds));
     for attempt in 0..attempts {
@@ -328,7 +328,7 @@ pub(super) async fn perform_http_request_once(
     client: &reqwest::Client,
     request: OutgoingHttpRequest<'_>,
     timeout_seconds: Option<u8>,
-) -> Result<HttpResponseState, String> {
+) -> Result<HttpResponseState, Bilingual> {
     let OutgoingHttpRequest {
         method,
         url: raw_url,
@@ -336,15 +336,25 @@ pub(super) async fn perform_http_request_once(
         headers,
         body,
     } = request;
-    let mut parsed = reqwest::Url::parse(raw_url)
-        .map_err(|_| "HTTP request URL could not be parsed".to_owned())?;
+    let mut parsed = reqwest::Url::parse(raw_url).map_err(|_| {
+        Bilingual::new(
+            "HTTP request URL could not be parsed",
+            "l'URL de la requête HTTP est illisible",
+        )
+    })?;
     if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
-        return Err("HTTP request URL must use https:// without credentials".to_owned());
+        return Err(Bilingual::new(
+            "HTTP request URL must use https:// without credentials",
+            "l'URL de la requête HTTP doit utiliser https://, sans identifiants",
+        ));
     }
-    let host = parsed
-        .host_str()
-        .ok_or_else(|| "HTTP request URL is missing a hostname".to_owned())?;
-    outbound::check_host(host).map_err(|refused| refused.to_string())?;
+    let host = parsed.host_str().ok_or_else(|| {
+        Bilingual::new(
+            "HTTP request URL is missing a hostname",
+            "l'URL de la requête HTTP n'a pas de nom d'hôte",
+        )
+    })?;
+    outbound::check_host(host).map_err(|refused| refused.bilingual())?;
 
     if !query.is_empty() {
         let mut pairs = parsed.query_pairs_mut();
@@ -353,8 +363,13 @@ pub(super) async fn perform_http_request_once(
         }
     }
     if parsed.as_str().len() > MAX_HTTP_REQUEST_URL_LEN {
-        return Err(format!(
-            "HTTP request URL with query parameters exceeds {MAX_HTTP_REQUEST_URL_LEN} characters"
+        return Err(Bilingual::new(
+            format!(
+                "HTTP request URL with query parameters exceeds {MAX_HTTP_REQUEST_URL_LEN} characters"
+            ),
+            format!(
+                "l'URL de la requête HTTP dépasse {MAX_HTTP_REQUEST_URL_LEN} caractères avec ses paramètres"
+            ),
         ));
     }
 
@@ -379,8 +394,13 @@ pub(super) async fn perform_http_request_once(
 
     let mut response = request.send().await.map_err(|error| {
         outbound::refusal(&error).map_or_else(
-            || format!("HTTP request failed: {error}"),
-            ToString::to_string,
+            || {
+                Bilingual::new(
+                    format!("HTTP request failed: {error}"),
+                    format!("la requête HTTP a échoué : {error}"),
+                )
+            },
+            French::bilingual,
         )
     })?;
     let status = response.status().as_u16();
@@ -400,11 +420,12 @@ pub(super) async fn perform_http_request_once(
         .take(MAX_HTTP_RESPONSE_HEADERS)
         .collect();
     let mut bytes = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|e| format!("failed while reading HTTP response: {e}"))?
-    {
+    while let Some(chunk) = response.chunk().await.map_err(|e| {
+        Bilingual::new(
+            format!("failed while reading HTTP response: {e}"),
+            format!("la lecture de la réponse HTTP a échoué : {e}"),
+        )
+    })? {
         let remaining = MAX_HTTP_RESPONSE_BYTES.saturating_sub(bytes.len());
         if remaining == 0 {
             break;

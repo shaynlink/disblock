@@ -2,7 +2,7 @@ import type { Database } from "@liliadb/wasm";
 import { useEffect, useState } from "react";
 import { loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
 import { loadDocArticles } from "../data/docsArticles.ts";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { localStore } from "../lib/localStore.ts";
 import { type SearchDocument, searchDocuments } from "./searchDocuments.ts";
 import { type SearchHit, ensureSearchIndex, searchIndex } from "./searchIndex.ts";

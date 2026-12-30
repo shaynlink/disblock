@@ -14,15 +14,17 @@ import {
   SiteTable,
 } from "../components/PublicSite.tsx";
 import { PLANS_COPY } from "../data/plansCopy.ts";
-import { type Locale, publicRoutePath } from "../data/publicRoutes.ts";
+import { publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
-import { PRICING_COPY } from "../data/pricingData.ts";
+import { PRICING_COPY, pricingValue } from "../data/pricingData.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
+import { translated } from "../i18n/catalog.ts";
 
 /** `/pricing`: the plans, every limit side by side, credits and billing questions. */
 export function PricingPage({ locale, signedIn = false }: { locale: Locale; signedIn?: boolean }) {
-  const copy = PRICING_COPY[locale];
+  const copy = translated(PRICING_COPY, "pricing", locale);
 
   useEffect(() => {
     syncDocumentSeo(locale, "pricing", copy.seo);
@@ -50,7 +52,7 @@ export function PricingPage({ locale, signedIn = false }: { locale: Locale; sign
           {copy.plansHeading}
         </h2>
         <PlanCards
-          plans={PLANS_COPY[locale].plans}
+          plans={translated(PLANS_COPY, "plans", locale).plans}
           action={(className, label) => (
             <AuthLink signedIn={signedIn} label={label} className={className} />
           )}
@@ -96,7 +98,7 @@ export function PricingPage({ locale, signedIn = false }: { locale: Locale; sign
                         plan === "pro" ? "bg-[#eeedfb] font-medium text-ink" : "text-ink-muted",
                       )}
                     >
-                      {row.value(limits, plan)}
+                      {pricingValue(row.value, limits, plan, copy.table.words, locale)}
                     </td>
                   ))}
                 </tr>

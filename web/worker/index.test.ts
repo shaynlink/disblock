@@ -200,7 +200,7 @@ describe("the search for assistants", () => {
 
   it("refuses a request without words or in another language", async () => {
     expect((await get("/.well-known/search")).status).toBe(400);
-    expect((await get("/.well-known/search?q=bot&lang=de")).status).toBe(400);
+    expect((await get("/.well-known/search?q=bot&lang=xx")).status).toBe(400);
   });
 
   it("asks to come back when the index cannot be read", async () => {

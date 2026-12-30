@@ -5,14 +5,17 @@ import { ApiError, type BillingStatus, api } from "../../api.ts";
 import { TopBar } from "../../components/AppChrome.tsx";
 import { BotSwitcher } from "../../components/BotSwitcher.tsx";
 import { Button, Notice, StatusBadge } from "../../components/ui.tsx";
+import { savedText } from "../../lib/say.ts";
 import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
+import { useSay } from "../../lib/useSay.ts";
 import type { Bot, BotDetail, BotIntents, Program, SavedProgram } from "../../types.ts";
 import { usePolling } from "../../usePolling.ts";
 import type { BotOutlet } from "./context.ts";
 
 export function BotLayout() {
-  const { copy } = useI18n();
+  const { locale, copy } = useI18n();
+  const say = useSay();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const page = useMatch("/bots/:id/:page/*")?.params.page;
@@ -51,13 +54,17 @@ export function BotLayout() {
         if (failure instanceof ApiError && failure.status === 404) {
           void navigate("/", { replace: true });
         } else {
-          setError(failure instanceof Error ? failure.message : "Could not load the bot");
+          setError(
+            failure instanceof Error
+              ? failure.message
+              : say("Could not load the bot", "Impossible de charger le bot"),
+          );
         }
       });
     return () => {
       active = false;
     };
-  }, [id, navigate]);
+  }, [id, navigate, say]);
 
   useEffect(() => {
     let active = true;
@@ -111,13 +118,17 @@ export function BotLayout() {
       try {
         await api.setEnabled(id, enabled);
       } catch (failure) {
-        setError(failure instanceof Error ? failure.message : "Could not change the bot");
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : say("Could not change the bot", "Impossible de modifier le bot"),
+        );
         setBot((current) => current && { ...current, enabled: !enabled });
       } finally {
         setBusy(false);
       }
     },
-    [id],
+    [id, say],
   );
 
   const resume = useCallback(async () => {
@@ -127,11 +138,15 @@ export function BotLayout() {
       await api.resumeBot(id);
       await refreshBots();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not resume the bot");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not resume the bot", "Impossible de relancer le bot"),
+      );
     } finally {
       setBusy(false);
     }
-  }, [id, refreshBots]);
+  }, [id, refreshBots, say]);
 
   const onProgramSaved = useCallback((workspace: object, program: Program, saved: SavedProgram) => {
     // `program` is what production runs: a save that went live in test leaves it.
@@ -197,7 +212,9 @@ export function BotLayout() {
   const onDiscordSettings = page === "settings" && settingsSection === "discord";
   const endpointMissing = !bot.interactions_verified_at && !onDiscordSettings;
   const failure =
-    bot.status === "error" && !bot.token_rejected && bot.status_detail ? bot.status_detail : null;
+    bot.status === "error" && !bot.token_rejected && bot.status_detail
+      ? savedText(bot.status_detail, bot.status_detail_fr, locale)
+      : null;
   const flush = isEditor ? "rounded-none" : undefined;
   const hasNotice =
     Boolean(suspension) ||

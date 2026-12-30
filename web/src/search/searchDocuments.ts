@@ -3,14 +3,15 @@
  * placeholders and the help articles' sections, in one language. Shared by the LiliaDB
  * index and the script that exports the vocabulary of the word vectors.
  */
-import { BLOCK_SNIPPETS } from "../blocks/snippets.ts";
+import { blockSnippets } from "../blocks/snippets.ts";
 import { PLACEHOLDER_ENTRIES, PLACEHOLDER_GROUP_NAMES } from "../blocks/placeholders.ts";
-import { TEMPLATE_CATALOG } from "../blocks/templateCatalog.ts";
-import { BLOCK_REFERENCE } from "../data/blockReference.ts";
+import { templateCatalog, templateInfo } from "../blocks/templateCatalog.ts";
+import { BLOCK_REFERENCE, blockReferenceLabel } from "../data/blockReference.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { type DocArticles, sectionText, stripInline } from "../data/docsData.ts";
 import { DOC_READING_ORDER, type DocSlug } from "../data/docsMeta.ts";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { pairText, translated } from "../i18n/catalog.ts";
 
 export type SearchKind = "block" | "snippet" | "template" | "placeholder" | "doc";
 
@@ -41,25 +42,25 @@ export function docTarget(key: string): DocSearchTarget {
 
 function blockDocuments(
   locale: Locale,
-  translated: Readonly<Record<string, string>> | null,
+  descriptions: Readonly<Record<string, string>> | null,
 ): SearchDocument[] {
-  const copy = BLOCK_REFERENCE_COPY[locale];
+  const copy = translated(BLOCK_REFERENCE_COPY, "blockReference", locale);
   return BLOCK_REFERENCE.map((block) => {
     const words = block.type.replaceAll("_", " ");
     return {
       id: `block:${block.type}`,
       kind: "block",
       key: block.type,
-      title: block.label[locale],
-      name: `${block.label[locale]} ${words}`,
+      title: blockReferenceLabel(block, locale),
+      name: `${blockReferenceLabel(block, locale)} ${words}`,
       text: [
         // English names stay searchable in French: guides and videos use them.
-        ...new Set([block.label[locale], block.label.en]),
+        ...new Set([blockReferenceLabel(block, locale), block.label.en]),
         words,
         BLOCK_REFERENCE_COPY.en.categories[block.category].name,
         copy.categories[block.category].name,
         block.description,
-        translated?.[block.type] ?? "",
+        descriptions?.[block.type] ?? "",
       ].join("\n"),
     };
   });
@@ -109,7 +110,7 @@ export function searchDocuments(
 ): SearchDocument[] {
   return [
     ...blockDocuments(locale, translatedBlocks),
-    ...BLOCK_SNIPPETS.map((snippet): SearchDocument => ({
+    ...blockSnippets(locale).map((snippet): SearchDocument => ({
       id: `snippet:${snippet.id}`,
       kind: "snippet",
       key: snippet.id,
@@ -117,13 +118,19 @@ export function searchDocuments(
       name: snippet.title,
       text: [snippet.title, snippet.category, snippet.description, snippet.searchText].join("\n"),
     })),
-    ...TEMPLATE_CATALOG.map((template): SearchDocument => ({
+    ...templateCatalog(locale).map((template): SearchDocument => ({
       id: `template:${template.id}`,
       kind: "template",
       key: template.id,
       title: template.name,
       name: template.name,
-      text: [template.name, template.category, template.summary, ...template.highlights].join("\n"),
+      text: [
+        // English names stay searchable in French: guides and videos use them.
+        ...new Set([template.name, templateInfo(template.id, "en").name]),
+        template.category,
+        template.summary,
+        ...template.highlights,
+      ].join("\n"),
     })),
     ...PLACEHOLDER_ENTRIES.map((entry): SearchDocument => ({
       id: `placeholder:${entry.token}`,
@@ -133,8 +140,8 @@ export function searchDocuments(
       name: entry.token.replace(/[{}.:]/g, " "),
       text: [
         entry.token.replace(/[{}.:]/g, " "),
-        PLACEHOLDER_GROUP_NAMES[entry.group][locale],
-        entry.description[locale],
+        pairText(PLACEHOLDER_GROUP_NAMES[entry.group], locale),
+        pairText(entry.description, locale),
       ].join("\n"),
     })),
     ...docDocuments(docs),

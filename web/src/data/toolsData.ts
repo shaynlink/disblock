@@ -24,8 +24,9 @@ import type {
 import type { DocArticleSection } from "./docsData.ts";
 import type { DocSlug } from "./docsMeta.ts";
 import type { FaqItem } from "./landingData.ts";
-import type { Locale } from "./publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import type { ToolSlug } from "./toolsMeta.ts";
+import { longRead, longReadFiles } from "../i18n/catalog.ts";
 
 /*
  * The free Discord tools' copy. Each language's is a chunk of its own, which only that
@@ -208,7 +209,8 @@ export interface ComponentsToolUi {
   channelTypes: Record<ChannelFilter, string>;
   validationHeading: string;
   validationOk: string;
-  errors: Record<ComponentErrorCode, (value?: string | number) => string>;
+  /** `value` is `none` for an error that has no value to show. */
+  errors: Record<ComponentErrorCode, (value: string | number) => string>;
   jsonHeading: string;
   jsonHint: string;
   copyJson: string;
@@ -323,7 +325,8 @@ export interface SlashCommandToolUi {
   subcommandsLabel: string;
   validationHeading: string;
   validationOk: string;
-  errors: Record<SlashCommandErrorCode, (value?: string | number) => string>;
+  /** `value` is `none` for an error that has no value to show. */
+  errors: Record<SlashCommandErrorCode, (value: string | number) => string>;
   jsonHeading: string;
   jsonHint: string;
   copyJson: string;
@@ -382,25 +385,20 @@ export interface ToolsCopy {
   ui: ToolUis;
 }
 
-const TOOLS_COPY_LOADERS: Record<Locale, () => Promise<ToolsCopy>> = {
-  en: () => import("./toolsCopy.en.ts").then((mod) => mod.TOOLS_EN),
-  fr: () => import("./toolsCopy.fr.ts").then((mod) => mod.TOOLS_FR),
-};
-
-const loadedToolsCopy = new Map<Locale, Promise<ToolsCopy>>();
-
 /** The tools' copy in one language, loaded once and read with `use`. */
-export function loadToolsCopy(locale: Locale): Promise<ToolsCopy> {
-  let copy = loadedToolsCopy.get(locale);
-  if (!copy) {
-    copy = TOOLS_COPY_LOADERS[locale]();
-    loadedToolsCopy.set(locale, copy);
-  }
-  return copy;
-}
+export const loadToolsCopy: (locale: Locale) => Promise<ToolsCopy> = longRead(
+  {
+    en: () => import("./toolsCopy.en.ts").then((mod) => mod.TOOLS_EN),
+    fr: () => import("./toolsCopy.fr.ts").then((mod) => mod.TOOLS_FR),
+  },
+  "tools",
+);
 
-/** The source file of each language's copy, as the bundle names a chunk's module. */
-export const TOOLS_COPY_SOURCES: Record<Locale, string> = {
-  en: "src/data/toolsCopy.en.ts",
-  fr: "src/data/toolsCopy.fr.ts",
-};
+/** The files of a language's tools copy, as the bundle names a chunk's module. */
+export function toolsCopySources(locale: Locale): string[] {
+  return longReadFiles(
+    { en: "src/data/toolsCopy.en.ts", fr: "src/data/toolsCopy.fr.ts" },
+    "tools",
+    locale,
+  );
+}

@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect } from "react";
 import { templateBySlug } from "../blocks/templateCatalog.ts";
 import {
-  type Locale,
   type PublicPageKind,
   blockCategoryOf,
   blogSlugOf,
@@ -11,6 +10,7 @@ import {
   templateSlugOf,
   toolSlugOf,
 } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import type { ToolSlug } from "../data/toolsMeta.ts";
 import { offerPageTools } from "../webmcp/pageTools.ts";
 import { PUBLIC_PAGE_MODULES } from "./publicPageModules.ts";
@@ -146,7 +146,7 @@ function PublicPageContent({ locale, page, signedIn = false, onOpenDashboard }: 
   }
   const templateSlug = templateSlugOf(page);
   if (templateSlug) {
-    const template = templateBySlug(templateSlug);
+    const template = templateBySlug(templateSlug, locale);
     if (!template) {
       throw new Error(`Unknown template page "${page}"`);
     }

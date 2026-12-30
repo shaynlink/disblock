@@ -19,12 +19,14 @@ import {
 import { Tag } from "../components/Tag.tsx";
 import { COMPARE_COPY, LANDING_COMPARE_ROWS } from "../data/compareData.ts";
 import { LANDING_COPY, type LandingCopy, type LandingTemplate } from "../data/landingData.ts";
-import { type Locale, publicRoutePath, templatePageKind } from "../data/publicRoutes.ts";
+import { publicRoutePath, templatePageKind } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
 import { useHydrated } from "../lib/useHydrated.ts";
+import { translated } from "../i18n/catalog.ts";
 
 export interface LandingPageProps {
   locale: Locale;
@@ -38,8 +40,8 @@ const TEXT_LINK =
   "inline-flex items-center gap-2 font-semibold text-ink underline decoration-2 underline-offset-4 hover:decoration-4 [&_svg]:size-4";
 
 function TemplateTile({ locale, item }: { locale: Locale; item: LandingTemplate }) {
-  const template = templateInfo(item.id);
-  const copy = TEMPLATE_PAGES_COPY[locale];
+  const template = templateInfo(item.id, locale);
+  const copy = translated(TEMPLATE_PAGES_COPY, "templatePages", locale);
   const free = template.plan === "free";
   return (
     <li className="group relative row-span-2 mb-4 grid grid-cols-1 grid-rows-subgrid overflow-hidden rounded-2xl border border-line-strong bg-surface-2 transition-colors focus-within:border-ink hover:border-ink">
@@ -232,7 +234,7 @@ function ProofSection({ copy }: { copy: LandingCopy["proof"] }) {
 }
 
 function CompareSection({ locale, copy }: { locale: Locale; copy: LandingCopy["compare"] }) {
-  const compare = COMPARE_COPY[locale];
+  const compare = translated(COMPARE_COPY, "compare", locale);
   const rows = LANDING_COMPARE_ROWS.map((id) => compare.rows.find((row) => row.id === id)).filter(
     (row) => row !== undefined,
   );
@@ -291,7 +293,7 @@ function CompareSection({ locale, copy }: { locale: Locale; copy: LandingCopy["c
 
 /** `/` and `/fr`: the product, playable, then what a visitor needs to decide. */
 export function LandingPage({ locale, signedIn = false, onOpenDashboard }: LandingPageProps) {
-  const copy = LANDING_COPY[locale];
+  const copy = translated(LANDING_COPY, "landing", locale);
   const location = useLocation();
   // The build prerenders the landing without a query string.
   const hydrated = useHydrated();

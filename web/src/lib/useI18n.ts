@@ -1,9 +1,10 @@
+import type { Locale } from "../i18n/locales.ts";
 import { createContext, useContext } from "react";
-import { APP_COPY, type AppCopy, type AppLocale } from "./i18nCopy.ts";
+import { APP_COPY, type AppCopy } from "./i18nCopy.ts";
 
 export interface I18nContextValue {
-  locale: AppLocale;
-  setLocale: (locale: AppLocale) => void;
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
   copy: AppCopy;
 }
 

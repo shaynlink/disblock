@@ -5,7 +5,7 @@ use disblock_program::Program;
 use serde_json::{Value as Json, json};
 use sqlx::PgPool;
 
-use super::clicks::{CHANGED_NOTICE, EXPIRED_NOTICE, NOT_YOURS_NOTICE};
+use super::notices::Notice;
 use super::*;
 use crate::test_support::{Harness, sent};
 
@@ -126,7 +126,7 @@ async fn a_ban_confirmed_twice_after_a_restart_applies_once(db: PgPool) {
     assert_eq!(bans, usize::from(chosen_yes), "{requests:?}");
     let refused = requests
         .iter()
-        .filter(|(_, body)| body["data"]["content"] == EXPIRED_NOTICE)
+        .filter(|(_, body)| body["data"]["content"] == Notice::Expired.text(Some("fr")))
         .count();
     assert_eq!(refused, 2);
     assert_eq!(executions_used(&harness).await, 2);
@@ -168,7 +168,10 @@ async fn only_the_person_asked_can_answer(db: PgPool) {
     click(&harness, &program, "43", &buttons[0]).await;
     let requests = take(&harness);
     assert_eq!(requests.len(), 1, "{requests:?}");
-    assert_eq!(requests[0].1["data"]["content"], NOT_YOURS_NOTICE);
+    assert_eq!(
+        requests[0].1["data"]["content"],
+        Notice::NotYours.text(Some("fr"))
+    );
     assert_eq!(requests[0].1["data"]["flags"], 64);
     assert_eq!(executions_used(&harness).await, 1);
 
@@ -188,7 +191,7 @@ async fn an_old_question_or_a_changed_command_does_nothing(db: PgPool) {
     let requests = take(&harness);
     assert_eq!(requests.len(), 2, "{requests:?}");
     assert_eq!(requests[0].1["type"], 7);
-    assert_eq!(requests[1].1["content"], CHANGED_NOTICE);
+    assert_eq!(requests[1].1["content"], Notice::Changed.text(Some("fr")));
 
     let question = command(&harness, &program).await;
     sqlx::query("UPDATE pending_interactions SET expires_at = now()")
@@ -198,7 +201,10 @@ async fn an_old_question_or_a_changed_command_does_nothing(db: PgPool) {
     click(&harness, &program, "42", &buttons(&question)[0]).await;
     let requests = take(&harness);
     assert_eq!(requests.len(), 1, "{requests:?}");
-    assert_eq!(requests[0].1["data"]["content"], EXPIRED_NOTICE);
+    assert_eq!(
+        requests[0].1["data"]["content"],
+        Notice::Expired.text(Some("fr"))
+    );
     assert_eq!(executions_used(&harness).await, 2);
 
     assert_eq!(waiting(&harness).await, 1);
@@ -215,7 +221,10 @@ async fn a_held_bot_keeps_the_question(db: PgPool) {
     let question = command(&harness, &program).await;
     harness.bot.held.store(true, Ordering::Relaxed);
     click(&harness, &program, "42", &buttons(&question)[0]).await;
-    assert_eq!(take(&harness)[0].1["data"]["content"], HELD_NOTICE);
+    assert_eq!(
+        take(&harness)[0].1["data"]["content"],
+        Notice::Held.text(Some("fr"))
+    );
     assert_eq!(waiting(&harness).await, 1);
 }
 
@@ -262,7 +271,10 @@ async fn pages_turn_without_an_execution(db: PgPool) {
     assert_eq!(buttons(&last["data"])[2]["disabled"], true);
 
     click(&harness, &empty, "43", &buttons(&second["data"])[0]).await;
-    assert_eq!(take(&harness)[0].1["data"]["content"], NOT_YOURS_NOTICE);
+    assert_eq!(
+        take(&harness)[0].1["data"]["content"],
+        Notice::NotYours.text(Some("fr"))
+    );
     assert_eq!(executions_used(&harness).await, 1);
 }
 

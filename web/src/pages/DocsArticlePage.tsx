@@ -13,9 +13,11 @@ import {
   type DocSlug,
   docSectionOf,
 } from "../data/docsMeta.ts";
-import { type Locale, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { useScrollToHash } from "../lib/useDocsScroll.ts";
+import { translated } from "../i18n/catalog.ts";
 
 export interface DocsArticlePageProps {
   locale: Locale;
@@ -25,7 +27,7 @@ export interface DocsArticlePageProps {
 
 export function DocsArticlePage({ locale, slug, signedIn = false }: DocsArticlePageProps) {
   const docs = use(loadDocArticles(locale));
-  const help = HELP_COPY[locale];
+  const help = translated(HELP_COPY, "help", locale);
   const article = docs[slug];
   const section = docSectionOf(slug);
   const page = docPageKind(slug);

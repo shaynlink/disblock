@@ -8,6 +8,7 @@
  */
 import type * as Blockly from "blockly";
 import type {
+  AttachmentSpec,
   ButtonSpec,
   CommandOption,
   ComponentRow,
@@ -25,7 +26,7 @@ import type {
 } from "../types.ts";
 import { isLayoutComponent } from "../discord/layout.ts";
 import { blockArgs, blockStructures } from "./blocks.ts";
-import { MAX_COLLECTION_SIZE } from "./collectionSlots.ts";
+import { CANVAS_BLOCK, canvasSlotInput, MAX_COLLECTION_SIZE } from "./collectionSlots.ts";
 import { balanced, numberExpr, TIMEOUT_UNITS } from "./generate.ts";
 import { type BlockTranslations, type TextPart } from "./translations.ts";
 import { typedNumber } from "./typedValue.ts";
@@ -532,6 +533,28 @@ function pollState(poll: PollSpec): BlockState {
   );
 }
 
+/**
+ * A file, or the canvas drawn in its place. A program only has the names of the canvas's arguments,
+ * which stand for their IDs until the block follows its canvas (`followCanvas_`).
+ */
+function attachmentState({ filename, content, canvas }: AttachmentSpec): BlockState {
+  if (!canvas) {
+    return fill("message_attachment", { filename, content });
+  }
+  const args = Object.entries(canvas.args ?? {});
+  return {
+    type: CANVAS_BLOCK,
+    fields: { CANVAS: canvas.id, IN_EMBED: canvas.in_embed === true },
+    extraState: { args: args.map(([name]) => ({ id: name, name })) },
+    inputs: Object.fromEntries(
+      args.map(([name, value]) => {
+        const input = canvasSlotInput({ id: name });
+        return [input, slotState(CANVAS_BLOCK, input, value)];
+      }),
+    ),
+  };
+}
+
 type Rich = Partial<
   Pick<
     Extract<Statement, { type: "reply" }>,
@@ -559,7 +582,7 @@ function messageState(
       ...stacked("POLL", poll ? [pollState(poll)] : []),
       ...stacked(
         "ATTACHMENTS",
-        (attachments ?? []).map((file) => fill("message_attachment", { ...file })),
+        (attachments ?? []).map((file) => attachmentState(file)),
       ),
     },
   );

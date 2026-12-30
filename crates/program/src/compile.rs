@@ -1,9 +1,12 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
+use crate::canvas::{Canvas, CanvasError, MAX_CANVASES, MAX_MESSAGE_CANVASES};
+use crate::french::Bilingual;
 use crate::model::{
     AttachmentSpec, CalendarRepeat, CommandAvailability, CommandOption, CommandPermission,
     ComponentRow, EmbedSpec, Expr, ExpressionEventKind, HttpMethod, Localizations, ModalInputSpec,
@@ -23,6 +26,7 @@ use self::parse::{
 
 mod commands;
 mod expr;
+mod french;
 mod ir;
 mod messages;
 mod parse;
@@ -31,10 +35,11 @@ mod triggers;
 pub(crate) use self::commands::validate_choice_value;
 pub(crate) use self::ir::{
     AtTimeEntry, AutoModMatcher, AutocompleteEntry, Calc, CalendarEntry, CompiledAccessory,
-    CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor,
-    CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledImage,
-    CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer, CompiledSelectOption,
-    Confirmation, HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step, VoiceMatcher,
+    CompiledAttachment, CompiledAttachmentContent, CompiledButton, CompiledComponentRow,
+    CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji,
+    CompiledHandler, CompiledImage, CompiledMessage, CompiledModalInput, CompiledPoll,
+    CompiledPollAnswer, CompiledSelectOption, Confirmation, HttpBody, MessageMatcher,
+    ReactionMatcher, ScheduleEntry, Step, VoiceMatcher,
 };
 pub(crate) use self::parse::parse_emoji;
 
@@ -201,6 +206,12 @@ pub enum CompileError {
     TooManyWebhooks,
     #[error("a bot can have at most {MAX_SUBFLOWS} subflows")]
     TooManySubflows,
+    #[error("a bot can have at most {MAX_CANVASES} images")]
+    TooManyCanvases,
+    #[error("two images have the same ID `{0}`")]
+    DuplicateCanvas(String),
+    #[error("image \"{name}\": {reason}")]
+    Canvas { name: String, reason: CanvasError },
     #[error("trigger #{}: {reason}", .handler + 1)]
     Handler {
         handler: usize,
@@ -225,6 +236,9 @@ pub struct ErrorLocation {
     pub handler: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subflow: Option<usize>,
+    /// The canvas at fault: no block is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canvas: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub option: Option<usize>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -243,6 +257,7 @@ impl ErrorLocation {
         Self {
             handler,
             subflow: None,
+            canvas: None,
             option: None,
             steps: Vec::new(),
             expr: Vec::new(),
@@ -256,6 +271,7 @@ impl ErrorLocation {
         Self {
             handler: 0,
             subflow: Some(subflow),
+            canvas: None,
             option: None,
             steps: Vec::new(),
             expr: Vec::new(),
@@ -269,6 +285,7 @@ impl ErrorLocation {
         Self {
             handler,
             subflow: None,
+            canvas: None,
             option: Some(option),
             steps: Vec::new(),
             expr: Vec::new(),
@@ -290,6 +307,9 @@ pub struct StepRef {
     pub index: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub branch: Option<Branch>,
+    /// The case of a switch: its value without a `branch`, its actions with one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub case: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -649,6 +669,16 @@ pub enum StepError {
     TooManyAttachments,
     #[error("`{0}` is not a valid attachment filename")]
     InvalidFilename(String),
+    #[error("a file is either a text or an image, not both")]
+    CanvasWithContent,
+    #[error("a message can have at most {MAX_MESSAGE_CANVASES} images")]
+    TooManyMessageCanvases,
+    #[error("the image to send no longer exists")]
+    UnknownCanvas(String),
+    #[error("`{0}` is not an argument of the image")]
+    UnknownCanvasArg(String),
+    #[error("only one image can be shown in the embed, and the message needs an embed")]
+    InvalidCanvasEmbed,
     #[error("auto-archive duration must be 60, 1440, 4320, or 10080 minutes")]
     InvalidArchiveDuration,
     #[error("bulk delete count must be between 2 and 100")]
@@ -726,9 +756,9 @@ pub enum StepError {
     #[error("HTTP request URL {0}")]
     InvalidHttpUrl(&'static str),
     #[error("invalid HTTP header: {0}")]
-    InvalidHttpHeader(String),
+    InvalidHttpHeader(Bilingual),
     #[error("invalid HTTP query parameter: {0}")]
-    InvalidHttpQuery(String),
+    InvalidHttpQuery(Bilingual),
     #[error("an HTTP request can use either a text body or a JSON body, not both")]
     ConflictingHttpBodies,
     #[error("HTTP response status `{0}` must be between 200 and 599")]
@@ -1369,6 +1399,7 @@ struct Checker<'a> {
     can_show_modal: bool,
     feed_urls: &'a HashSet<&'a str>,
     custom_event_names: &'a HashSet<&'a str>,
+    canvases: &'a HashMap<&'a str, Arc<Canvas>>,
     saved: BTreeSet<(Scope, String)>,
     warnings: bool,
     warned_members: BTreeSet<u64>,
@@ -1383,7 +1414,9 @@ fn format_steps(refs: &[StepRef]) -> String {
     let mut parts = Vec::with_capacity(refs.len() * 2);
     for step in refs {
         parts.push(format!("step {}", step.index + 1));
-        if let Some(branch) = step.branch {
+        if let Some(case) = step.case {
+            parts.push(format!("case {}", case + 1));
+        } else if let Some(branch) = step.branch {
             parts.push(match branch {
                 Branch::Then => "then".to_owned(),
                 Branch::Else => "else".to_owned(),
@@ -1410,6 +1443,7 @@ impl Checker<'_> {
             location: Box::new(ErrorLocation {
                 handler: self.handler,
                 subflow: self.subflow,
+                canvas: None,
                 option: None,
                 steps: self.step_refs.clone(),
                 expr: Vec::new(),
@@ -1439,6 +1473,7 @@ impl Checker<'_> {
             location: Box::new(ErrorLocation {
                 handler: self.handler,
                 subflow: self.subflow,
+                canvas: None,
                 option: None,
                 steps: self.step_refs.clone(),
                 expr: if in_call {
@@ -1471,6 +1506,7 @@ impl Checker<'_> {
                 self.step_refs.push(StepRef {
                     index,
                     branch: None,
+                    case: None,
                 });
             }
             self.steps += 1;
@@ -3335,8 +3371,11 @@ impl Checker<'_> {
                 if let Some((name, _)) = parsed_headers.iter().find(|(name, _)| {
                     RESERVED_WEBHOOK_RESPONSE_HEADERS.contains(&name.to_ascii_lowercase().as_str())
                 }) {
-                    return Err(self.fail(StepError::InvalidHttpHeader(format!(
-                        "header `{name}` cannot be set on a webhook response"
+                    return Err(self.fail(StepError::InvalidHttpHeader(Bilingual::new(
+                        format!("header `{name}` cannot be set on a webhook response"),
+                        format!(
+                            "l'en-tête `{name}` ne peut pas être défini dans une réponse au webhook"
+                        ),
                     ))));
                 }
                 let text_body = body.trim().to_owned();
@@ -3701,13 +3740,15 @@ impl Checker<'_> {
         let saved_modal_gate = self.can_show_modal;
         let mut compiled_cases = Vec::with_capacity(cases.len());
         let mut can_show_modal = true;
-        for case in cases {
+        for (index, case) in cases.iter().enumerate() {
             self.can_show_modal = saved_modal_gate;
+            self.enter_case(Some(index));
             let case_value = self.check_expr(&case.value)?;
             let steps = self.sub_block(Branch::Then, &case.then_branch, nesting)?;
             can_show_modal &= self.can_show_modal;
             compiled_cases.push((case_value, steps));
         }
+        self.enter_case(None);
         self.can_show_modal = saved_modal_gate;
         let default_steps = self.sub_block(Branch::Else, default_branch, nesting)?;
         self.can_show_modal = can_show_modal && self.can_show_modal;
@@ -3716,6 +3757,14 @@ impl Checker<'_> {
             cases: compiled_cases,
             default_steps,
         })
+    }
+
+    fn enter_case(&mut self, case: Option<usize>) {
+        if self.recording_steps()
+            && let Some(current) = self.step_refs.last_mut()
+        {
+            current.case = case;
+        }
     }
 
     fn sub_block(

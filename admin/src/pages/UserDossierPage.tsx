@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { adminApi, formatCount } from "../api.ts";
 import { discordAvatarUrl, formatDateTime, formatEuros } from "../format.ts";
-import { useI18n } from "../i18n.ts";
+import { useI18n, useSay } from "../i18n.ts";
 import type { UserDossier } from "../types.ts";
 import {
   Button,
@@ -28,6 +28,13 @@ import {
   Tag,
   Textarea,
 } from "../ui.tsx";
+import {
+  auditAction,
+  loggedTrigger,
+  savedText,
+  serverSentence,
+  serverWord,
+} from "../serverTexts.ts";
 
 export function UserDossierPage({
   userId,
@@ -39,6 +46,7 @@ export function UserDossierPage({
   onOpenUser: (id: string) => void;
 }) {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const text = copy.dossier;
 
   const [dossier, setDossier] = useState<UserDossier | null>(null);
@@ -62,12 +70,15 @@ export function UserDossierPage({
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not load user dossier",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not load user dossier", "Impossible de charger le dossier du compte"),
       });
     } finally {
       setBusy(null);
     }
-  }, [userId]);
+  }, [userId, say]);
 
   useEffect(() => {
     let active = true;
@@ -81,7 +92,10 @@ export function UserDossierPage({
         if (active) {
           setNotice({
             tone: "danger",
-            message: failure instanceof Error ? failure.message : "Could not load user dossier",
+            message:
+              failure instanceof Error
+                ? failure.message
+                : say("Could not load user dossier", "Impossible de charger le dossier du compte"),
           });
         }
       },
@@ -89,7 +103,7 @@ export function UserDossierPage({
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, say]);
 
   const runAction = async (key: string, fn: () => Promise<void>, successMsg?: string) => {
     setBusy(key);
@@ -103,7 +117,8 @@ export function UserDossierPage({
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Action failed",
+        message:
+          failure instanceof Error ? failure.message : say("Action failed", "L'action a échoué"),
       });
     } finally {
       setBusy(null);
@@ -262,12 +277,12 @@ export function UserDossierPage({
               }
             />
             <MetricCard
-              label="Top-ups / Spent"
+              label={say("Top-ups / Spent", "Recharges / Dépensé")}
               value={formatEuros(dossier.billing.total_top_ups_cents, locale)}
               hint={`-${formatEuros(dossier.billing.total_spent_executions_cents, locale)}`}
             />
             <MetricCard
-              label="Admin adj. / Referral"
+              label={say("Admin adj. / Referral", "Ajust. admin / Parrainage")}
               value={formatEuros(dossier.billing.total_admin_adjustments_cents, locale, true)}
               hint={formatEuros(dossier.billing.total_referral_bonus_cents, locale, true)}
             />
@@ -318,14 +333,14 @@ export function UserDossierPage({
               <PanelBody className="space-y-3">
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
                   <div>
-                    <dt className="text-ink-muted">Source / Medium</dt>
+                    <dt className="text-ink-muted">{say("Source / Medium", "Source / Support")}</dt>
                     <dd className="font-mono">
                       {dossier.attribution.signup_source ?? "direct"} /{" "}
                       {dossier.attribution.signup_medium ?? "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-ink-muted">Campaign</dt>
+                    <dt className="text-ink-muted">{say("Campaign", "Campagne")}</dt>
                     <dd className="font-mono">
                       {dossier.attribution.campaign_code ??
                         dossier.attribution.signup_campaign ??
@@ -333,13 +348,13 @@ export function UserDossierPage({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-ink-muted">Landing path</dt>
+                    <dt className="text-ink-muted">{say("Landing path", "Page d'arrivée")}</dt>
                     <dd className="truncate font-mono">
                       {dossier.attribution.landing_path ?? "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-ink-muted">Referral code</dt>
+                    <dt className="text-ink-muted">{say("Referral code", "Code de parrainage")}</dt>
                     <dd className="font-mono font-semibold text-spark-ink">
                       {dossier.attribution.referral_code}
                     </dd>
@@ -394,19 +409,19 @@ export function UserDossierPage({
                     <thead className="text-ink-muted">
                       <tr>
                         <th scope="col" className="py-1.5 font-medium">
-                          Bot
+                          {say("Bot", "Bot")}
                         </th>
                         <th scope="col" className="py-1.5 font-medium">
-                          Plan / Status
+                          {say("Plan / Status", "Offre / État")}
                         </th>
                         <th scope="col" className="py-1.5 text-right font-medium">
-                          30d / Month
+                          {say("30d / Month", "30 j / Mois")}
                         </th>
                         <th scope="col" className="py-1.5 text-right font-medium">
-                          Guilds
+                          {say("Guilds", "Serveurs")}
                         </th>
                         <th scope="col" className="py-1.5 text-right font-medium">
-                          Action
+                          {say("Action", "Action")}
                         </th>
                       </tr>
                     </thead>
@@ -426,14 +441,14 @@ export function UserDossierPage({
                             </Tag>
                             {bot.suspension ? (
                               <Tag tone="danger" className="ml-1.5">
-                                {bot.suspension.reason}
+                                {serverWord(bot.suspension.reason, locale)}
                               </Tag>
                             ) : (
                               <Tag
                                 tone={bot.status === "online" ? "accent" : "neutral"}
                                 className="ml-1.5"
                               >
-                                {bot.status}
+                                {serverWord(bot.status, locale)}
                               </Tag>
                             )}
                           </td>
@@ -464,7 +479,13 @@ export function UserDossierPage({
                                 disabled={busy !== null}
                                 onClick={() =>
                                   void runAction(`bot-${bot.id}`, () =>
-                                    adminApi.suspendBot(bot.id, "Suspended from user dossier"),
+                                    adminApi.suspendBot(
+                                      bot.id,
+                                      say(
+                                        "Suspended from user dossier",
+                                        "Suspendu depuis le dossier du compte",
+                                      ),
+                                    ),
                                   )
                                 }
                               >
@@ -499,13 +520,13 @@ export function UserDossierPage({
                       <thead className="text-ink-muted">
                         <tr>
                           <th scope="col" className="py-1.5 font-medium">
-                            Date
+                            {say("Date", "Date")}
                           </th>
                           <th scope="col" className="py-1.5 font-medium">
-                            Reason / Note
+                            {say("Reason / Note", "Raison / Note")}
                           </th>
                           <th scope="col" className="py-1.5 text-right font-medium">
-                            Delta
+                            {say("Delta", "Variation")}
                           </th>
                         </tr>
                       </thead>
@@ -516,9 +537,11 @@ export function UserDossierPage({
                               {formatDateTime(row.created_at, locale)}
                             </td>
                             <td className="py-1.5">
-                              <Tag tone="outline">{row.reason}</Tag>
+                              <Tag tone="outline">{serverWord(row.reason, locale)}</Tag>
                               {row.note && (
-                                <span className="ml-1.5 text-ink-muted">{row.note}</span>
+                                <span className="ml-1.5 text-ink-muted">
+                                  {serverSentence(row.note, locale)}
+                                </span>
                               )}
                             </td>
                             <td
@@ -551,13 +574,13 @@ export function UserDossierPage({
                       <thead className="text-ink-muted">
                         <tr>
                           <th scope="col" className="py-1.5 font-medium">
-                            Bot / Trigger
+                            {say("Bot / Trigger", "Bot / Déclencheur")}
                           </th>
                           <th scope="col" className="py-1.5 font-medium">
-                            Result
+                            {say("Result", "Résultat")}
                           </th>
                           <th scope="col" className="py-1.5 text-right font-medium">
-                            Duration
+                            {say("Duration", "Durée")}
                           </th>
                         </tr>
                       </thead>
@@ -566,14 +589,18 @@ export function UserDossierPage({
                           <tr key={`${ex.created_at}-${idx}`} className="border-t border-line">
                             <td className="py-1.5">
                               <span className="font-medium">{ex.bot_name}</span>
-                              <span className="ml-1.5 font-mono text-ink-muted">{ex.trigger}</span>
+                              <span className="ml-1.5 font-mono text-ink-muted">
+                                {loggedTrigger(ex.trigger, locale)}
+                              </span>
                             </td>
                             <td className="py-1.5">
                               <Tag tone={ex.success ? "accent" : "danger"}>
-                                {ex.success ? "ok" : "error"}
+                                {ex.success ? "ok" : say("error", "erreur")}
                               </Tag>
                               {ex.error && (
-                                <span className="ml-1.5 text-[11px] text-danger">{ex.error}</span>
+                                <span className="ml-1.5 text-[11px] text-danger">
+                                  {savedText(ex.error, ex.error_fr, locale)}
+                                </span>
                               )}
                             </td>
                             <td className="py-1.5 text-right font-mono tabular-nums">
@@ -611,7 +638,7 @@ export function UserDossierPage({
                         </button>
                         <div className="flex items-center gap-2">
                           <Tag tone={r.status === "rewarded" ? "accent" : "neutral"}>
-                            {r.status}
+                            {serverWord(r.status, locale)}
                           </Tag>
                           <span className="font-mono">{formatEuros(r.reward_cents, locale)}</span>
                         </div>
@@ -635,7 +662,7 @@ export function UserDossierPage({
                         className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 first:border-t-0 first:pt-0"
                       >
                         <span>
-                          <Tag tone="outline">{a.action}</Tag>
+                          <Tag tone="outline">{auditAction(a.action, locale)}</Tag>
                           <span className="ml-2 text-ink-muted">{a.admin_username ?? "—"}</span>
                         </span>
                         <span className="text-ink-faint">

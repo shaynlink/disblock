@@ -1,0 +1,223 @@
+{
+  "seo.title": {
+    "en": "Disblock vs BotGhost — Discord bot builders compared",
+    "fr": "Disblock vs BotGhost — Comparatif des offres et limites"
+  },
+  "seo.description": {
+    "en": "Disblock and BotGhost side by side: free plan limits, whether free bots switch off, price per bot, plans for every bot and version history, with sources.",
+    "fr": "Disblock et BotGhost côte à côte : limites de l'offre gratuite, mise en veille, prix par bot et historique des versions, avec les sources."
+  },
+  "breadcrumb": {
+    "en": "Disblock vs BotGhost",
+    "fr": "Disblock vs BotGhost"
+  },
+  "hero.eyebrow": {
+    "en": "Compare",
+    "fr": "Comparatif"
+  },
+  "hero.title": {
+    "en": "Disblock vs BotGhost",
+    "fr": "Disblock vs BotGhost"
+  },
+  "hero.subtitle": {
+    "en": "Both let you build a Discord bot from blocks and host it for you. Here is how their plans differ, fact by fact, with BotGhost's figures taken from its own pricing page.",
+    "fr": "Les deux permettent de créer un bot Discord avec des blocs et l'hébergent pour vous. Voici en quoi leurs offres diffèrent, point par point, avec les chiffres de BotGhost tirés de sa propre page de tarifs."
+  },
+  "checked": {
+    "en": "BotGhost facts last checked on {date}. Prices change: the linked sources have the current ones.",
+    "fr": "Informations sur BotGhost vérifiées le {date}. Les prix évoluent : les sources en lien donnent les prix actuels.",
+    "note": "Filled with date."
+  },
+  "table.caption": {
+    "en": "Disblock and BotGhost plans compared",
+    "fr": "Les offres de Disblock et BotGhost comparées"
+  },
+  "table.disblock": {
+    "en": "Disblock",
+    "fr": "Disblock"
+  },
+  "table.botghost": {
+    "en": "BotGhost",
+    "fr": "BotGhost"
+  },
+  "rows.0.topic": {
+    "en": "Bots on the free plan",
+    "fr": "Bots avec l'offre gratuite"
+  },
+  "rows.0.disblock": {
+    "en": "{freeBots} Free bots per account",
+    "fr": "{freeBots} bots Free par compte",
+    "note": "Filled with freeBots."
+  },
+  "rows.0.botghost": {
+    "en": "One bot; a free account has one bot online at a time",
+    "fr": "Un bot ; un compte gratuit a un seul bot en ligne à la fois"
+  },
+  "rows.1.topic": {
+    "en": "Servers per free bot",
+    "fr": "Serveurs par bot gratuit"
+  },
+  "rows.2.topic": {
+    "en": "What a free bot runs",
+    "fr": "Ce qu'un bot gratuit exécute"
+  },
+  "rows.2.disblock": {
+    "en": "Slash commands, buttons, menus and modals, with no Disblock limit on how many; event triggers need a paid plan",
+    "fr": "Commandes slash, boutons, menus et modales, sans limite de nombre côté Disblock ; les déclencheurs d'événements demandent une offre payante"
+  },
+  "rows.2.botghost": {
+    "en": "3 custom commands and 3 custom events live at once, plus 31 ready-made modules",
+    "fr": "3 commandes et 3 événements personnalisés actifs à la fois, plus 31 modules prêts à l'emploi"
+  },
+  "rows.3.topic": {
+    "en": "Monthly limits on the free plan",
+    "fr": "Limites mensuelles de l'offre gratuite"
+  },
+  "rows.3.disblock": {
+    "en": "{runs, number} runs per bot",
+    "fr": "{runs, number} exécutions par bot",
+    "note": "Filled with runs."
+  },
+  "rows.3.botghost": {
+    "en": "500 buttons and menu options, 500 data saves",
+    "fr": "500 boutons et options de menu, 500 enregistrements de données"
+  },
+  "rows.4.topic": {
+    "en": "A free bot nobody uses",
+    "fr": "Un bot gratuit que personne n'utilise"
+  },
+  "rows.4.disblock": {
+    "en": "Stays online: it answers over HTTP interactions and holds no connection",
+    "fr": "Reste en ligne : il répond via les interactions HTTP et ne garde aucune connexion ouverte"
+  },
+  "rows.4.botghost": {
+    "en": "Switched off after 7 days with no activity",
+    "fr": "Éteint après 7 jours sans activité"
+  },
+  "rows.5.topic": {
+    "en": "Branding on the free plan",
+    "fr": "Mention de la marque en gratuit"
+  },
+  "rows.5.disblock": {
+    "en": "“Made with Disblock” under the last embed of a message, and “Made by Disblock” in the bot's bio",
+    "fr": "« Made with Disblock » sous le dernier embed d'un message, et « Made by Disblock » dans la bio du bot"
+  },
+  "rows.5.botghost": {
+    "en": "“Made with BotGhost.com” as the bot's status",
+    "fr": "« Made with BotGhost.com » comme statut du bot"
+  },
+  "rows.6.topic": {
+    "en": "Paid plan for one bot",
+    "fr": "Offre payante pour un bot"
+  },
+  "rows.6.disblock": {
+    "en": "Pro: {month} a month, or {year} a year",
+    "fr": "Pro : {month} par mois, ou {year} par an",
+    "note": "Filled with month, year."
+  },
+  "rows.6.botghost": {
+    "en": "Premium: $12.50 a month, or $75 a year",
+    "fr": "Premium : 12,50 $ par mois, ou 75 $ par an"
+  },
+  "rows.7.topic": {
+    "en": "Plan for every bot you own",
+    "fr": "Offre pour tous vos bots"
+  },
+  "rows.7.disblock": {
+    "en": "None: each bot has its own plan",
+    "fr": "Aucune : chaque bot a sa propre offre"
+  },
+  "rows.7.botghost": {
+    "en": "Premium, every bot: $25 a month, or $150 a year",
+    "fr": "Premium, tous les bots : 25 $ par mois, ou 150 $ par an"
+  },
+  "rows.8.topic": {
+    "en": "Version history",
+    "fr": "Historique des versions"
+  },
+  "rows.8.disblock": {
+    "en": "On every plan: the last {versions} versions on Free, up to all of them on Ultra and Max",
+    "fr": "Sur toutes les offres : les {versions} dernières versions en Free, jusqu'à toutes en Ultra et Max",
+    "note": "Filled with versions."
+  },
+  "rows.8.botghost": {
+    "en": "30 days, with the Priority Hosting add-on ($15 a month)",
+    "fr": "30 jours, avec l'option Priority Hosting (15 $ par mois)"
+  },
+  "rows.9.topic": {
+    "en": "Currency",
+    "fr": "Devise"
+  },
+  "rows.9.disblock": {
+    "en": "Euros, tax included",
+    "fr": "Euros, TTC"
+  },
+  "rows.9.botghost": {
+    "en": "US dollars",
+    "fr": "Dollars américains"
+  },
+  "strengths.heading": {
+    "en": "Which one fits",
+    "fr": "Lequel choisir"
+  },
+  "strengths.disblock.title": {
+    "en": "Disblock is a better fit if you want",
+    "fr": "Disblock vous conviendra mieux si vous voulez"
+  },
+  "strengths.disblock.items.0": {
+    "en": "Free bots that never switch off, in more servers",
+    "fr": "Des bots gratuits qui ne s'éteignent jamais, sur plus de serveurs"
+  },
+  "strengths.disblock.items.1": {
+    "en": "No limit on how many commands and buttons a Free bot has",
+    "fr": "Aucune limite de nombre de commandes et de boutons pour un bot Free"
+  },
+  "strengths.disblock.items.2": {
+    "en": "A lower monthly price for one paid bot",
+    "fr": "Un prix mensuel plus bas pour un bot payant"
+  },
+  "strengths.disblock.items.3": {
+    "en": "Version history and a simulator to test flows before they go live",
+    "fr": "Un historique des versions et un simulateur pour tester avant la mise en ligne"
+  },
+  "strengths.botghost.title": {
+    "en": "BotGhost is a better fit if you want",
+    "fr": "BotGhost vous conviendra mieux si vous voulez"
+  },
+  "strengths.botghost.items.0": {
+    "en": "Event triggers on the free plan (3 at once)",
+    "fr": "Des déclencheurs d'événements avec l'offre gratuite (3 à la fois)"
+  },
+  "strengths.botghost.items.1": {
+    "en": "One plan covering every bot you own",
+    "fr": "Une seule offre pour tous vos bots"
+  },
+  "strengths.botghost.items.2": {
+    "en": "31 ready-made modules such as tickets or economy, free on every bot, and music on Premium",
+    "fr": "31 modules prêts à l'emploi comme les tickets ou l'économie, gratuits sur chaque bot, et la musique en Premium"
+  },
+  "sources.heading": {
+    "en": "Sources",
+    "fr": "Sources"
+  },
+  "sources.note": {
+    "en": "BotGhost is a trademark of its owner. Disblock is not affiliated with BotGhost.",
+    "fr": "BotGhost est une marque de son propriétaire. Disblock n'est pas affilié à BotGhost."
+  },
+  "cta.title": {
+    "en": "Try Disblock for free",
+    "fr": "Essayez Disblock gratuitement"
+  },
+  "cta.subtitle": {
+    "en": "No card needed. Your first bot can answer commands in a few minutes.",
+    "fr": "Sans carte bancaire. Votre premier bot peut répondre aux commandes en quelques minutes."
+  },
+  "cta.button": {
+    "en": "Start free with Discord",
+    "fr": "Commencer gratuitement avec Discord"
+  },
+  "cta.pricing": {
+    "en": "See Disblock pricing",
+    "fr": "Voir les tarifs de Disblock"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "seoTitle": {
+    "en": "Page not found — Disblock",
+    "fr": "Page introuvable — Disblock"
+  },
+  "title": {
+    "en": "This page does not exist",
+    "fr": "Cette page n'existe pas"
+  },
+  "text": {
+    "en": "The address may be mistyped, or the page may have moved. These are good places to start again.",
+    "fr": "L'adresse contient peut-être une erreur, ou la page a été déplacée. Voici de bons points de départ."
+  },
+  "home": {
+    "en": "Back to the home page",
+    "fr": "Retour à l'accueil"
+  },
+  "linksHeading": {
+    "en": "Where to go next",
+    "fr": "Où aller ensuite"
+  }
+}

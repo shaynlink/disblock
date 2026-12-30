@@ -4,6 +4,7 @@
 //! checked, so a host cannot answer with a public address to the check and a
 //! private one to the connection.
 
+use disblock_program::French;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::Arc;
 
@@ -23,6 +24,27 @@ pub enum Refused {
     NoAddress,
     #[error("HTTP requests cannot connect to private or internal network addresses")]
     PrivateAddress,
+}
+
+impl French for Refused {
+    fn french(&self) -> String {
+        match self {
+            Self::PrivateLiteral => {
+                "une requête HTTP ne peut pas viser une adresse IP privée ou locale".to_owned()
+            }
+            Self::InternalName => {
+                "une requête HTTP ne peut pas viser localhost ni un domaine interne".to_owned()
+            }
+            Self::Resolve(error) => {
+                format!("l'hôte de la requête HTTP est introuvable : {error}")
+            }
+            Self::NoAddress => "l'hôte de la requête HTTP n'a aucune adresse".to_owned(),
+            Self::PrivateAddress => {
+                "une requête HTTP ne peut pas se connecter à une adresse privée ou interne"
+                    .to_owned()
+            }
+        }
+    }
 }
 
 /// The client every "HTTP request" block sends through. It never follows

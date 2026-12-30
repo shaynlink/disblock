@@ -1,0 +1,191 @@
+{
+  "title": {
+    "en": "Free to start. Priced per bot as you grow.",
+    "fr": "Gratuit pour commencer. Un prix par bot ensuite."
+  },
+  "subtitle": {
+    "en": "Free bots answer commands, buttons and menus. Upgrade one bot at a time for events, schedules and higher limits. Prices include tax.",
+    "fr": "Les bots Free répondent aux commandes, boutons et menus. Passez un bot à la fois à une offre payante pour les événements, les planifications et des limites plus hautes. Prix TTC."
+  },
+  "plans.0.name": {
+    "en": "Free",
+    "fr": "Free"
+  },
+  "plans.0.badge": {
+    "en": "No card needed",
+    "fr": "Sans carte bancaire"
+  },
+  "plans.0.price": {
+    "en": "€0",
+    "fr": "0 €"
+  },
+  "plans.0.period": {
+    "en": "forever",
+    "fr": "pour toujours"
+  },
+  "plans.0.description": {
+    "en": "Commands, buttons, menus and modals, answered over HTTP interactions.",
+    "fr": "Commandes, boutons, menus et modales, via les interactions HTTP."
+  },
+  "plans.0.features.0": {
+    "en": "{freeBots} Free bots per account",
+    "fr": "{freeBots} bots Free par compte",
+    "note": "Filled with freeBots."
+  },
+  "plans.0.features.1": {
+    "en": "1,000 runs a month per bot",
+    "fr": "1 000 exécutions par mois et par bot"
+  },
+  "plans.0.features.2": {
+    "en": "Up to 50 servers per bot",
+    "fr": "Jusqu'à 50 serveurs par bot"
+  },
+  "plans.0.features.3": {
+    "en": "5 saved variables, 7 days of history",
+    "fr": "5 variables sauvegardées, 7 jours d'historique"
+  },
+  "plans.0.features.4": {
+    "en": "Logic, cooldowns, embeds and HTTP calls",
+    "fr": "Logique, cooldowns, embeds et appels HTTP"
+  },
+  "plans.0.features.5": {
+    "en": "“Made with Disblock” under the last embed or the layout of a message",
+    "fr": "« Made with Disblock » sous le dernier embed ou la mise en page d'un message"
+  },
+  "plans.0.cta": {
+    "en": "Start free with Discord",
+    "fr": "Démarrer gratuitement avec Discord"
+  },
+  "plans.1.name": {
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "plans.1.badge": {
+    "en": "Recommended",
+    "fr": "Recommandé"
+  },
+  "plans.1.price": {
+    "en": "€6",
+    "fr": "6 €"
+  },
+  "plans.1.period": {
+    "en": "/ bot / month, or €60 / year",
+    "fr": "/ bot / mois, ou 60 € / an"
+  },
+  "plans.1.description": {
+    "en": "Everything a community bot needs, events and schedules included.",
+    "fr": "Tout ce qu'il faut à un bot communautaire, événements et planifications compris."
+  },
+  "plans.1.features.0": {
+    "en": "Gateway events: joins, messages, reactions, bans",
+    "fr": "Événements gateway : arrivées, messages, réactions, bannissements"
+  },
+  "plans.1.features.1": {
+    "en": "Scheduled tasks and a custom status",
+    "fr": "Tâches planifiées et statut personnalisé"
+  },
+  "plans.1.features.2": {
+    "en": "25,000 runs a month, up to 2,500 servers",
+    "fr": "25 000 exécutions par mois, jusqu'à 2 500 serveurs"
+  },
+  "plans.1.features.3": {
+    "en": "Unlimited saved variables, 30 days of history",
+    "fr": "Variables sauvegardées illimitées, 30 jours d'historique"
+  },
+  "plans.1.features.4": {
+    "en": "No “Made with Disblock” footer",
+    "fr": "Sans pied « Made with Disblock »"
+  },
+  "plans.1.cta": {
+    "en": "Start free, upgrade any bot",
+    "fr": "Démarrer gratuitement"
+  },
+  "plans.2.name": {
+    "en": "Ultra",
+    "fr": "Ultra"
+  },
+  "plans.2.price": {
+    "en": "€20",
+    "fr": "20 €"
+  },
+  "plans.2.period": {
+    "en": "/ bot / month, or €200 / year",
+    "fr": "/ bot / mois, ou 200 € / an"
+  },
+  "plans.2.description": {
+    "en": "For busy servers and bots in many communities.",
+    "fr": "Pour les serveurs très actifs et les bots présents dans de nombreuses communautés."
+  },
+  "plans.2.features.0": {
+    "en": "Everything in Pro",
+    "fr": "Tout Pro"
+  },
+  "plans.2.features.1": {
+    "en": "100,000 runs a month",
+    "fr": "100 000 exécutions par mois"
+  },
+  "plans.2.features.2": {
+    "en": "Unlimited servers",
+    "fr": "Serveurs illimités"
+  },
+  "plans.2.features.3": {
+    "en": "90 days of history, every version kept",
+    "fr": "90 jours d'historique, toutes les versions conservées"
+  },
+  "plans.2.features.4": {
+    "en": "Priority support",
+    "fr": "Support prioritaire"
+  },
+  "plans.2.cta": {
+    "en": "Start free, upgrade any bot",
+    "fr": "Démarrer gratuitement"
+  },
+  "plans.3.name": {
+    "en": "Max",
+    "fr": "Max"
+  },
+  "plans.3.price": {
+    "en": "€50",
+    "fr": "50 €"
+  },
+  "plans.3.period": {
+    "en": "/ bot / month, or €500 / year",
+    "fr": "/ bot / mois, ou 500 € / an"
+  },
+  "plans.3.description": {
+    "en": "For the largest public bots.",
+    "fr": "Pour les plus grands bots publics."
+  },
+  "plans.3.features.0": {
+    "en": "Everything in Ultra",
+    "fr": "Tout Ultra"
+  },
+  "plans.3.features.1": {
+    "en": "1,000,000 runs a month (fair use)",
+    "fr": "1 000 000 d'exécutions par mois (usage raisonnable)"
+  },
+  "plans.3.features.2": {
+    "en": "180 days of history",
+    "fr": "180 jours d'historique"
+  },
+  "plans.3.features.3": {
+    "en": "Priority support",
+    "fr": "Support prioritaire"
+  },
+  "plans.3.cta": {
+    "en": "Start free, upgrade any bot",
+    "fr": "Démarrer gratuitement"
+  },
+  "credits.title": {
+    "en": "Prepaid credits",
+    "fr": "Crédits prépayés"
+  },
+  "credits.text": {
+    "en": "Top up €5, €10 or €20 for your account. When a bot passes its monthly runs, it buys 1,000 more for €0.50. Never billed after the fact: without credits, the bot waits for next month.",
+    "fr": "Rechargez 5 €, 10 € ou 20 € sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant."
+  },
+  "compareAll": {
+    "en": "Compare every limit",
+    "fr": "Comparer toutes les limites"
+  }
+}

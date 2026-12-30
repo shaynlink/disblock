@@ -1,0 +1,233 @@
+{
+  "seo.title": {
+    "en": "Disblock pricing — Free Discord bots, Pro from €6",
+    "fr": "Tarifs Disblock — Bots Discord gratuits, Pro dès 6 €"
+  },
+  "seo.description": {
+    "en": "Compare Disblock's Free, Pro, Ultra and Max plans: price per bot, runs per month, servers, saved variables, event triggers, history and prepaid credits.",
+    "fr": "Comparez les offres Free, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables, événements et crédits prépayés."
+  },
+  "breadcrumb": {
+    "en": "Pricing",
+    "fr": "Tarifs"
+  },
+  "hero.eyebrow": {
+    "en": "Pricing",
+    "fr": "Tarifs"
+  },
+  "hero.title": {
+    "en": "Free to start. Priced per bot as you grow.",
+    "fr": "Gratuit pour commencer. Un prix par bot quand vous grandissez."
+  },
+  "hero.subtitle": {
+    "en": "Free bots answer slash commands, buttons, menus and modals, and never sleep. Upgrade one bot at a time for events, schedules and higher limits. Each account hosts up to {freeBots} Free bots. Prices include tax.",
+    "fr": "Les bots Free répondent aux commandes slash, boutons, menus et modales, et ne s'endorment jamais. Passez un bot à la fois à une offre payante pour les événements, les tâches planifiées et des limites plus hautes. Chaque compte héberge jusqu'à {freeBots} bots Free. Prix TTC.",
+    "note": "Filled with freeBots."
+  },
+  "plansHeading": {
+    "en": "Plans",
+    "fr": "Offres"
+  },
+  "table.heading": {
+    "en": "Compare every limit",
+    "fr": "Toutes les limites"
+  },
+  "table.caption": {
+    "en": "What each plan includes, per bot.",
+    "fr": "Ce que chaque offre inclut, par bot."
+  },
+  "table.featureHeader": {
+    "en": "Per bot",
+    "fr": "Par bot"
+  },
+  "table.rows.0.label": {
+    "en": "Price per month",
+    "fr": "Prix par mois"
+  },
+  "table.rows.1.label": {
+    "en": "Price per year",
+    "fr": "Prix par an"
+  },
+  "table.rows.2.label": {
+    "en": "Commands, buttons, menus and modals",
+    "fr": "Commandes, boutons, menus et modales"
+  },
+  "table.rows.3.label": {
+    "en": "Event triggers and scheduled tasks",
+    "fr": "Déclencheurs d'événements et tâches planifiées"
+  },
+  "table.rows.4.label": {
+    "en": "Runs per month",
+    "fr": "Exécutions par mois"
+  },
+  "table.rows.5.label": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
+  "table.rows.6.label": {
+    "en": "Saved variables",
+    "fr": "Variables enregistrées"
+  },
+  "table.rows.7.label": {
+    "en": "Execution history",
+    "fr": "Historique des exécutions"
+  },
+  "table.rows.8.label": {
+    "en": "API requests per minute",
+    "fr": "Requêtes API par minute"
+  },
+  "table.rows.9.label": {
+    "en": "Outgoing webhooks",
+    "fr": "Webhooks sortants"
+  },
+  "table.rows.10.label": {
+    "en": "Program versions kept",
+    "fr": "Versions du programme conservées"
+  },
+  "table.rows.11.label": {
+    "en": "Custom status",
+    "fr": "Statut personnalisé"
+  },
+  "table.rows.12.label": {
+    "en": "“Made with Disblock” footer",
+    "fr": "Pied « Made with Disblock »"
+  },
+  "table.rows.13.label": {
+    "en": "Support",
+    "fr": "Support"
+  },
+  "table.words.included": {
+    "en": "Included",
+    "fr": "Inclus"
+  },
+  "table.words.runs(runs,plan)": {
+    "en": "{runs, number}{plan, select, max { (fair use)} other {}}",
+    "fr": "{runs, number}{plan, select, max { (usage raisonnable)} other {}}"
+  },
+  "table.words.unlimitedServers": {
+    "en": "Unlimited",
+    "fr": "Illimités"
+  },
+  "table.words.unlimitedVariables": {
+    "en": "Unlimited",
+    "fr": "Illimitées"
+  },
+  "table.words.days(days)": {
+    "en": "{days} days",
+    "fr": "{days} jours"
+  },
+  "table.words.allVersions": {
+    "en": "All",
+    "fr": "Toutes"
+  },
+  "table.words.lastVersions(count)": {
+    "en": "Last {count}",
+    "fr": "Les {count} dernières"
+  },
+  "table.words.shown": {
+    "en": "Shown",
+    "fr": "Affiché"
+  },
+  "table.words.removed": {
+    "en": "Removed",
+    "fr": "Retiré"
+  },
+  "table.words.priority": {
+    "en": "Priority",
+    "fr": "Prioritaire"
+  },
+  "table.words.community": {
+    "en": "Community",
+    "fr": "Communauté"
+  },
+  "table.footnote": {
+    "en": "A run is one trigger firing, whatever it does. Yearly prices are two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
+    "fr": "Une exécution correspond à un déclencheur qui se lance, quoi qu'il fasse. Les prix annuels offrent deux mois. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement."
+  },
+  "credits.heading": {
+    "en": "Prepaid credits",
+    "fr": "Crédits prépayés"
+  },
+  "credits.text": {
+    "en": "Top up {amounts} for your account. When a bot passes its monthly runs, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.",
+    "fr": "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.",
+    "note": "Filled with amounts, block, price, needed, included, cost."
+  },
+  "credits.exampleTitle": {
+    "en": "Example",
+    "fr": "Exemple"
+  },
+  "credits.example": {
+    "en": "A Pro bot that needs {needed, number} runs in a month uses its {included, number} runs, then buys 2 blocks of {block, number}: {cost} from your credits.",
+    "fr": "Un bot Pro qui a besoin de {needed, number} exécutions dans le mois utilise ses {included, number} exécutions, puis achète 2 tranches de {block, number} : {cost} pris sur vos crédits.",
+    "note": "Filled with amounts, block, price, needed, included, cost."
+  },
+  "faq.heading": {
+    "en": "Pricing questions",
+    "fr": "Questions sur les tarifs"
+  },
+  "faq.items.0.question": {
+    "en": "What happens when a bot reaches its monthly runs?",
+    "fr": "Que se passe-t-il quand un bot atteint ses exécutions mensuelles ?"
+  },
+  "faq.items.0.answer": {
+    "en": "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, or once the bot spent the monthly cap you set for it, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
+    "fr": "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, ou une fois dépensé le plafond mensuel que vous avez fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup."
+  },
+  "faq.items.1.question": {
+    "en": "Is the price per bot or per account?",
+    "fr": "Le prix est-il par bot ou par compte ?"
+  },
+  "faq.items.1.answer": {
+    "en": "Per bot. You can keep some bots on Free and upgrade only the ones that need events, schedules or higher limits. Credits are shared by every bot of your account.",
+    "fr": "Par bot. Vous pouvez garder certains bots en Free et ne passer à une offre payante que ceux qui ont besoin d'événements, de tâches planifiées ou de limites plus hautes. Les crédits sont partagés par tous les bots du compte."
+  },
+  "faq.items.2.question": {
+    "en": "What happens if I downgrade or cancel?",
+    "fr": "Que se passe-t-il si je change d'offre ou résilie ?"
+  },
+  "faq.items.2.answer": {
+    "en": "A cancelled subscription stays active until the end of the paid period, and you can resume it until then. Back on Free, the bot keeps answering interactions; a program with event triggers, schedules or more than 5 saved variables can no longer be saved until you upgrade again.",
+    "fr": "Un abonnement résilié reste actif jusqu'à la fin de la période payée, et vous pouvez le reprendre d'ici là. De retour en Free, le bot continue de répondre aux interactions ; un programme avec des déclencheurs d'événements, des tâches planifiées ou plus de 5 variables enregistrées ne peut plus être enregistré tant que le bot n'est pas repassé à une offre payante."
+  },
+  "faq.items.3.question": {
+    "en": "Can I get a refund?",
+    "fr": "Puis-je être remboursé ?"
+  },
+  "faq.items.3.answer": {
+    "en": "Your statutory consumer rights, including the right of withdrawal where it applies, are not limited. Contact us from the legal notice for any question about an order.",
+    "fr": "Vos droits de consommateur, y compris le droit de rétractation lorsqu'il s'applique, ne sont pas limités. Contactez l'éditeur indiqué dans les mentions légales pour toute question sur une commande."
+  },
+  "faq.items.4.question": {
+    "en": "Do Free bots go offline when nobody uses them?",
+    "fr": "Les bots Free se mettent-ils hors ligne quand personne ne les utilise ?"
+  },
+  "faq.items.4.answer": {
+    "en": "No. A Free bot answers over Discord's HTTP interactions: it holds no connection, so there is nothing to switch off while it is idle.",
+    "fr": "Non. Un bot Free répond via les interactions HTTP de Discord : il ne garde aucune connexion ouverte, il n'y a donc rien à éteindre quand il est inactif."
+  },
+  "faq.items.5.question": {
+    "en": "My bot used events before plans existed. What changes?",
+    "fr": "Mon bot utilisait des événements avant les offres. Qu'est-ce qui change ?"
+  },
+  "faq.items.5.answer": {
+    "en": "Bots created before plans keep their event triggers on Free for 30 days. The bot's overview shows the date.",
+    "fr": "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours. La vue d'ensemble du bot indique la date."
+  },
+  "cta.title": {
+    "en": "Start with a Free bot",
+    "fr": "Commencez avec un bot Free"
+  },
+  "cta.subtitle": {
+    "en": "No card needed. Upgrade any bot when it needs more.",
+    "fr": "Sans carte bancaire. Passez un bot à une offre payante quand il en a besoin."
+  },
+  "cta.button": {
+    "en": "Start free with Discord",
+    "fr": "Commencer gratuitement avec Discord"
+  },
+  "cta.docs": {
+    "en": "Read the plans documentation",
+    "fr": "Lire la documentation des offres"
+  }
+}

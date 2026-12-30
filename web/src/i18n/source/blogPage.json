@@ -1,0 +1,298 @@
+{
+  "breadcrumb": {
+    "en": "Blog",
+    "fr": "Blog"
+  },
+  "author": {
+    "en": "Disblock",
+    "fr": "Disblock"
+  },
+  "index.seo.title": {
+    "en": "Disblock Blog — Discord bot guides, tutorials and hosting",
+    "fr": "Blog Disblock — Guides pour créer des bots Discord"
+  },
+  "index.seo.description": {
+    "en": "Practical guides to building Discord bots without code: welcome flows, role menus, levels, slash commands, moderation, tickets and managed hosting.",
+    "fr": "Guides pratiques pour créer des bots Discord sans code : accueil, menus de rôles, niveaux, commandes slash, modération, tickets et hébergement géré."
+  },
+  "index.hero.eyebrow": {
+    "en": "Blog",
+    "fr": "Blog"
+  },
+  "index.hero.title": {
+    "en": "Guides for building and hosting Discord bots",
+    "fr": "Guides pour créer et héberger des bots Discord"
+  },
+  "index.hero.subtitle": {
+    "en": "Step-by-step tutorials, architecture trade-offs and honest comparisons of Free vs Pro workflows—written by the Disblock team.",
+    "fr": "Tutoriels étape par étape, choix d'architecture et comparaison honnête entre Free et Pro, rédigés par l'équipe Disblock."
+  },
+  "index.allTags": {
+    "en": "All topics",
+    "fr": "Tous les sujets"
+  },
+  "index.filterLabel": {
+    "en": "Filter by topic",
+    "fr": "Filtrer par sujet"
+  },
+  "index.postsCount(count)": {
+    "en": "{count, plural, one {# article} other {# articles}}",
+    "fr": "{count, plural, =1 {# article} other {# articles}}"
+  },
+  "index.readPost": {
+    "en": "Read article",
+    "fr": "Lire l'article"
+  },
+  "index.rssLabel": {
+    "en": "RSS feed",
+    "fr": "Flux RSS"
+  },
+  "tagPage.eyebrow": {
+    "en": "Blog · Topic",
+    "fr": "Blog · Sujet"
+  },
+  "tagPage.title(tagName)": {
+    "en": "{tagName} articles",
+    "fr": "Articles « {tagName} »"
+  },
+  "tagPage.subtitle(tagName,count)": {
+    "en": "{count, plural, one {# article} other {# articles}} tagged {tagName}.",
+    "fr": "{count, plural, =1 {# article classé} other {# articles classés}} sous {tagName}."
+  },
+  "tagPage.seoTitle(tagName)": {
+    "en": "{tagName} — Disblock Blog",
+    "fr": "{tagName} — Blog Disblock"
+  },
+  "tagPage.seoDescription(tagName)": {
+    "en": "Discord bot guides and tutorials tagged {tagName} from the Disblock team.",
+    "fr": "Guides et tutoriels Discord sur le sujet {tagName} par l'équipe Disblock."
+  },
+  "tagPage.allPosts": {
+    "en": "Back to all articles",
+    "fr": "Voir tous les articles"
+  },
+  "post.byline(author)": {
+    "en": "By the {author} team",
+    "fr": "Par l'équipe {author}"
+  },
+  "post.publishedOn": {
+    "en": "Published",
+    "fr": "Publié le"
+  },
+  "post.updatedOn": {
+    "en": "Updated",
+    "fr": "Mis à jour le"
+  },
+  "post.readingTime(minutes)": {
+    "en": "{minutes} min read",
+    "fr": "{minutes} min de lecture"
+  },
+  "post.tagsLabel": {
+    "en": "Topics",
+    "fr": "Sujets"
+  },
+  "post.relatedHeading": {
+    "en": "Use this in your bot",
+    "fr": "Passer à la pratique"
+  },
+  "post.relatedTemplates": {
+    "en": "Templates",
+    "fr": "Modèles"
+  },
+  "post.relatedTools": {
+    "en": "Free tools",
+    "fr": "Outils gratuits"
+  },
+  "post.relatedDocs": {
+    "en": "Documentation",
+    "fr": "Documentation"
+  },
+  "post.relatedPages": {
+    "en": "More from Disblock",
+    "fr": "Aller plus loin"
+  },
+  "post.freeTag": {
+    "en": "Free",
+    "fr": "Free"
+  },
+  "post.proTag": {
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "post.pagerLabel": {
+    "en": "Blog articles",
+    "fr": "Articles du blog"
+  },
+  "post.previous": {
+    "en": "Previous article",
+    "fr": "Article précédent"
+  },
+  "post.next": {
+    "en": "Next article",
+    "fr": "Article suivant"
+  },
+  "post.allPosts": {
+    "en": "All blog articles",
+    "fr": "Tous les articles"
+  },
+  "cta.title": {
+    "en": "Build your bot without managing servers",
+    "fr": "Créez votre bot sans gérer de serveur"
+  },
+  "cta.subtitle": {
+    "en": "Start on the Free plan with 3 bots that never sleep on HTTP interactions, or upgrade a bot to Pro for €6/month when you need events and schedules.",
+    "fr": "Démarrez en Free avec 3 bots qui ne s'endorment jamais grâce aux interactions HTTP, ou passez un bot en Pro à 6 €/mois pour les événements et planifications."
+  },
+  "cta.button": {
+    "en": "Start free with Discord",
+    "fr": "Commencer gratuitement avec Discord"
+  },
+  "cta.templates": {
+    "en": "Browse templates",
+    "fr": "Parcourir les modèles"
+  },
+  "tags.onboarding": {
+    "en": "Onboarding",
+    "fr": "Accueil"
+  },
+  "tags.no-code": {
+    "en": "No-code",
+    "fr": "Sans code"
+  },
+  "tags.roles": {
+    "en": "Roles",
+    "fr": "Rôles"
+  },
+  "tags.interactions": {
+    "en": "Interactions",
+    "fr": "Interactions"
+  },
+  "tags.engagement": {
+    "en": "Engagement",
+    "fr": "Engagement"
+  },
+  "tags.slash-commands": {
+    "en": "Slash commands",
+    "fr": "Commandes slash"
+  },
+  "tags.hosting": {
+    "en": "Hosting",
+    "fr": "Hébergement"
+  },
+  "tags.comparison": {
+    "en": "Comparisons",
+    "fr": "Comparatifs"
+  },
+  "tags.moderation": {
+    "en": "Moderation",
+    "fr": "Modération"
+  },
+  "tags.changelog": {
+    "en": "Release notes",
+    "fr": "Notes de version"
+  },
+  "tags.support": {
+    "en": "Support",
+    "fr": "Support"
+  },
+  "docTitles.getting-started": {
+    "en": "Create and host your first bot",
+    "fr": "Créer et héberger votre premier bot"
+  },
+  "docTitles.block-editor": {
+    "en": "Tour of the block editor",
+    "fr": "Découvrir l'éditeur de blocs"
+  },
+  "docTitles.triggers": {
+    "en": "Triggers: commands, components and events",
+    "fr": "Déclencheurs : commandes, composants et événements"
+  },
+  "docTitles.logic-and-variables": {
+    "en": "Logic and saved variables",
+    "fr": "Logique et variables sauvegardées"
+  },
+  "docTitles.messages-and-placeholders": {
+    "en": "Messages, embeds and placeholders",
+    "fr": "Messages, embeds et placeholders"
+  },
+  "docTitles.testing-and-activity": {
+    "en": "Test, simulate and read activity",
+    "fr": "Tester, simuler et suivre l'activité"
+  },
+  "docTitles.discord-setup": {
+    "en": "Intents, permissions and HTTP interactions",
+    "fr": "Intents, permissions et interactions HTTP"
+  },
+  "docTitles.plans-and-billing": {
+    "en": "Plans, limits and billing",
+    "fr": "Offres, limites et facturation"
+  },
+  "docTitles.security-and-data": {
+    "en": "Security and your data",
+    "fr": "Sécurité et données personnelles"
+  },
+  "docTitles.troubleshooting": {
+    "en": "Troubleshooting",
+    "fr": "Dépannage"
+  },
+  "toolTitles.discord-embed-builder": {
+    "en": "Embed builder",
+    "fr": "Créateur d'embeds"
+  },
+  "toolTitles.discord-permissions-calculator": {
+    "en": "Permissions calculator",
+    "fr": "Calculateur de permissions"
+  },
+  "toolTitles.discord-timestamp-generator": {
+    "en": "Timestamp generator",
+    "fr": "Générateur de timestamps"
+  },
+  "toolTitles.discord-text-formatting": {
+    "en": "Text formatting preview",
+    "fr": "Aperçu de mise en forme"
+  },
+  "toolTitles.discord-components-builder": {
+    "en": "Components builder",
+    "fr": "Créateur de composants"
+  },
+  "toolTitles.discord-snowflake-decoder": {
+    "en": "Snowflake decoder",
+    "fr": "Décodeur de Snowflake"
+  },
+  "toolTitles.discord-color-picker": {
+    "en": "Colour picker",
+    "fr": "Sélecteur de couleur"
+  },
+  "toolTitles.discord-slash-command-builder": {
+    "en": "Slash command builder",
+    "fr": "Générateur de commandes slash"
+  },
+  "pageTitles.pricing": {
+    "en": "Plans and pricing",
+    "fr": "Tarifs et offres"
+  },
+  "pageTitles.compare/botghost": {
+    "en": "Disblock vs BotGhost",
+    "fr": "Disblock vs BotGhost"
+  },
+  "changelogRss.title": {
+    "en": "Disblock release notes",
+    "fr": "Notes de version de Disblock"
+  },
+  "changelogRss.description": {
+    "en": "Subscribe to the RSS feed to get the full release notes as soon as each new version goes live.",
+    "fr": "Abonnez-vous au flux RSS pour recevoir la liste complète des changements dès la mise en ligne de chaque version."
+  },
+  "changelogRss.label": {
+    "en": "Release notes RSS",
+    "fr": "Flux RSS des versions"
+  },
+  "rss.title": {
+    "en": "Disblock Blog",
+    "fr": "Blog Disblock"
+  },
+  "rss.description": {
+    "en": "Practical guides to building and hosting Discord bots with visual blocks.",
+    "fr": "Guides pratiques pour créer et héberger des bots Discord avec des blocs visuels."
+  }
+}

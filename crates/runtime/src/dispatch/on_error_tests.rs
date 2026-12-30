@@ -46,8 +46,18 @@ async fn slash_ban(bot: &BotContext, program: &CompiledProgram) {
         state: ReplyState::Pending,
         answered: false,
         ack: None,
+        locale: None,
     });
-    interactions::run_interaction(bot, program, &event, TARGET, reply, "/ban", "missing").await;
+    interactions::run_interaction(
+        bot,
+        program,
+        &event,
+        TARGET,
+        reply,
+        "/ban",
+        Notice::MissingCommand,
+    )
+    .await;
 }
 
 fn contents(requests: &Requests) -> Vec<(String, String)> {
@@ -109,7 +119,7 @@ async fn the_usual_notice_stays_when_the_handler_does_not_reply(db: PgPool) {
         .into_iter()
         .map(|(_, content)| content)
         .collect();
-    assert_eq!(contents, ["/ban", FAILURE_NOTICE]);
+    assert_eq!(contents, ["/ban", Notice::Failure.text(None)]);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -162,5 +172,5 @@ async fn the_handler_counts_as_an_execution_and_stops_with_the_quota(db: PgPool)
     slash_ban(&harness.bot, &program).await;
     let contents = contents(&harness.requests);
     assert_eq!(contents.len(), 1, "{contents:?}");
-    assert_eq!(contents[0].1, FAILURE_NOTICE);
+    assert_eq!(contents[0].1, Notice::Failure.text(None));
 }

@@ -33,7 +33,7 @@ export async function workspaceInsights(
   const insights: WorkspaceInsight[] = [];
 
   const enabledSubflows = outline.subflows.filter(
-    (subflow) => !subflow.disabled && subflow.name !== "(unnamed subflow)",
+    (subflow) => !subflow.disabled && !subflow.unnamed,
   );
   if (enabledSubflows.length > 0) {
     const starts = outline.handlers

@@ -23,7 +23,7 @@
   "rows.4.disblock": "계속 온라인: HTTP 상호작용으로 응답하며 연결을 유지하지 않습니다",
   "rows.4.botghost": "7일 동안 활동이 없으면 꺼짐",
   "rows.5.topic": "무료 요금제의 브랜딩",
-  "rows.5.disblock": "“Made with Disblock”이 메시지의 마지막 임베드 아래에 표시됨",
+  "rows.5.disblock": "메시지의 마지막 임베드 아래 “Made with Disblock”, 그리고 봇 소개란의 “Made by Disblock”",
   "rows.5.botghost": "“Made with BotGhost.com”이 봇 상태로 표시됨",
   "rows.6.topic": "봇 하나를 위한 유료 요금제",
   "rows.6.disblock": "Pro: 월 {month}, 또는 연 {year}",

@@ -5,13 +5,8 @@
  * `data-markdown="skip"` is left out of it.
  */
 import { htmlToMarkdown } from "mdream";
-import {
-  LOCALE_META,
-  type Locale,
-  type PublicPageKind,
-  localeUrl,
-  publicRoutePath,
-} from "../data/publicRoutes.ts";
+import { type PublicPageKind, localeUrl, publicRoutePath } from "../data/publicRoutes.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { type IndexedPage, markdownSections } from "../search/siteSearch.ts";
 import { AGENT_SEARCH_DOCUMENTATION, AGENT_SEARCH_INSTRUCTIONS, agentSearchUrl } from "./agents.ts";
 import { isIndexablePage, pageFilePath, publicPageEntries } from "./build.ts";

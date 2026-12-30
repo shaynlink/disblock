@@ -14,6 +14,7 @@ import {
   Segmented,
 } from "../../components/ui.tsx";
 import type { AppCopy } from "../../lib/i18nCopy.ts";
+import { savedText } from "../../lib/say.ts";
 import { cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import type {
@@ -99,7 +100,9 @@ function EnvironmentCard({
       />
       <PanelBody className="flex flex-1 flex-col gap-4">
         {environment.status_detail && !environment.token_rejected && (
-          <Notice tone="warning">{environment.status_detail}</Notice>
+          <Notice tone="warning">
+            {savedText(environment.status_detail, environment.status_detail_fr, locale)}
+          </Notice>
         )}
         {environment.slug === TEST && environment.token_rejected && (
           <>

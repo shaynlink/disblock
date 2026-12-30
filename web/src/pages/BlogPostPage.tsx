@@ -25,11 +25,11 @@ import {
 import { Tag } from "../components/Tag.tsx";
 import { BLOG_COPY, formatBlogDate, loadBlogPosts } from "../data/blogData.ts";
 import { BLOG_META, BLOG_RELATED, BLOG_SLUGS_BY_DATE, type BlogSlug } from "../data/blogMeta.ts";
-import { CHANGELOG_FEEDS } from "../data/changelogFeed.ts";
+import { sayIn } from "../lib/say.ts";
+import { changelogFeedPath } from "../data/changelogFeed.ts";
 import { latestRelease, releases } from "../data/releasePosts.ts";
 import { readingMinutes } from "../data/docsData.ts";
 import {
-  type Locale,
   blogPostPageKind,
   blogTagPageKind,
   docPageKind,
@@ -37,8 +37,10 @@ import {
   templatePageKind,
   toolPageKind,
 } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { siteButtonClass } from "../lib/styles.ts";
+import { translated } from "../i18n/catalog.ts";
 
 export interface BlogPostPageProps {
   locale: Locale;
@@ -69,7 +71,7 @@ function RelatedCard({
 /** `/blog/<slug>`: one article, its metadata, blocks and related templates/tools/docs. */
 export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPageProps) {
   const posts = use(loadBlogPosts(locale));
-  const copy = BLOG_COPY[locale];
+  const copy = translated(BLOG_COPY, "blogPage", locale);
   const post = posts[slug];
   const meta = BLOG_META[slug];
   const related = BLOG_RELATED[slug];
@@ -144,7 +146,7 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
             {release && (
               <li>
                 <a
-                  href={CHANGELOG_FEEDS[locale]}
+                  href={changelogFeedPath(locale)}
                   className="inline-flex min-h-8 items-center gap-2 rounded-lg bg-surface-2 px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-3"
                 >
                   <Rss className="size-4" aria-hidden="true" />
@@ -185,7 +187,7 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
               className="mt-10 inline-flex items-center gap-2 text-sm font-semibold text-spark-ink hover:underline"
               href={`https://github.com/shaynlink/disblock/releases/tag/v${release.version}`}
             >
-              {locale === "fr" ? "Voir sur GitHub" : "View on GitHub"}
+              {sayIn(locale)("View on GitHub", "Voir sur GitHub")}
               <ArrowRight className="size-4" aria-hidden="true" />
             </a>
           ) : (
@@ -203,7 +205,7 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
                     icon={<LayoutTemplate className="size-4 text-spark-ink" aria-hidden="true" />}
                   >
                     {related.templates.map((id) => {
-                      const tpl = templateInfo(id);
+                      const tpl = templateInfo(id, locale);
                       return (
                         <li key={id} className="flex items-center justify-between gap-2">
                           <Link

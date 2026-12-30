@@ -22,6 +22,9 @@ export const BLOG_SLUGS = [
 ] as const;
 export type BlogSlug = (typeof BLOG_SLUGS)[number];
 
+/** The posts written as articles, unlike the releases. */
+export type BlogArticleSlug = Exclude<BlogSlug, ReleaseSlug>;
+
 export function isBlogSlug(value: string): value is BlogSlug {
   return (BLOG_SLUGS as readonly string[]).includes(value);
 }

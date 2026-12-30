@@ -2,13 +2,8 @@ import { lazy } from "react";
 import { Navigate, type RouteObject } from "react-router";
 import App from "./App.tsx";
 import { RouteError } from "./components/RouteError.tsx";
-import {
-  DEFAULT_LOCALE,
-  LOCALE_META,
-  PUBLIC_PAGE_KINDS,
-  SUPPORTED_LOCALES,
-  publicRoutePath,
-} from "./data/publicRoutes.ts";
+import { PUBLIC_PAGE_KINDS, publicRoutePath } from "./data/publicRoutes.ts";
+import { DEFAULT_LOCALE, LOCALE_META, SUPPORTED_LOCALES } from "./i18n/locales.ts";
 import { AUTHORIZE_PATH } from "./lib/pendingAuthorization.ts";
 
 const loadBotsPage = () =>

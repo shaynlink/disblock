@@ -15,6 +15,7 @@ import {
   PanelHeader,
   Switch,
 } from "../../../components/ui.tsx";
+import { LOCALE_META } from "../../../i18n/locales.ts";
 import { CHOICE_CLASS } from "../../../lib/styles.ts";
 import { useI18n } from "../../../lib/useI18n.ts";
 import {
@@ -45,7 +46,7 @@ type Open =
 
 function useDateTime(): (value: string) => string {
   const { locale } = useI18n();
-  const format = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : undefined, {
+  const format = new Intl.DateTimeFormat(LOCALE_META[locale].intl, {
     dateStyle: "medium",
     timeStyle: "short",
   });

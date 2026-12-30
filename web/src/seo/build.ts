@@ -7,12 +7,8 @@ import { latestRelease } from "../data/releasePosts.ts";
 import { BLOG_COPY } from "../data/blogData.ts";
 import { BLOG_META, isBlogTagIndexable } from "../data/blogMeta.ts";
 import {
-  DEFAULT_LOCALE,
-  LOCALE_META,
-  type Locale,
   PUBLIC_PAGE_KINDS,
   type PublicPageKind,
-  SUPPORTED_LOCALES,
   blogSlugOf,
   blogTagOf,
   docSlugOf,
@@ -24,12 +20,14 @@ import {
   toolSlugOf,
 } from "../data/publicRoutes.ts";
 import { NOT_FOUND_COPY } from "../data/notFoundCopy.ts";
+import { DEFAULT_LOCALE, LOCALE_META, type Locale, SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import { publicPageSources } from "../pages/publicPageModules.ts";
 import { notFoundPath, renderNotFoundHtml, renderPublicPageHtml } from "../prerender.ts";
 import { agentSearchMeta } from "./agents.ts";
 import { withAppLoader } from "./appLoader.ts";
 import { buildJsonLd, publicPageLastModified, publicPageSeo } from "./pages.ts";
 import { rssFilePath, rssUrl, rssXml } from "./rss.ts";
+import { translated } from "../i18n/catalog.ts";
 
 export { rssFilePath, rssUrl, rssXml };
 
@@ -133,8 +131,8 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
   const releasePage = blogTagOf(page) === "changelog" || blogSlug?.startsWith("release-");
   const rss = isBlogPageKind(page)
     ? [
-        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(BLOG_COPY[locale].rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
-        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(BLOG_COPY[locale].changelogRss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale, "changelog"))}" />`,
+        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(translated(BLOG_COPY, "blogPage", locale).rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
+        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(translated(BLOG_COPY, "blogPage", locale).changelogRss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale, "changelog"))}" />`,
       ]
     : [];
   if (releasePage) rss.reverse();
@@ -297,7 +295,7 @@ export async function notFoundDocument(
   locale: Locale,
   assets: BuiltAssets,
 ): Promise<string> {
-  const copy = NOT_FOUND_COPY[locale];
+  const copy = translated(NOT_FOUND_COPY, "notFound", locale);
   return prerenderedDocument(indexHtml, assets, {
     locale,
     title: copy.seoTitle,

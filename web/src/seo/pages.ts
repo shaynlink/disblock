@@ -1,5 +1,5 @@
 import {
-  TEMPLATE_CATALOG,
+  templateCatalog,
   type TemplateInfo,
   templateBySlug,
   templateSlug,
@@ -14,16 +14,14 @@ import {
   blogLatestModified,
   blogPostsForTag,
 } from "../data/blogMeta.ts";
-import { BLOG_POSTS } from "../data/blogPostsAll.ts";
+import { blogPostsIn } from "../data/blogPostsAll.ts";
 import { COMPARE_CHECKED_ON, COMPARE_COPY, COMPARE_SOURCES } from "../data/compareData.ts";
-import { DOCS_COPY } from "../data/docsCopy.ts";
+import { docsIn } from "../data/docsCopy.ts";
 import { type DocArticle, HELP_COPY, stripInline } from "../data/docsData.ts";
 import { DOC_SLUGS, DOC_UPDATED } from "../data/docsMeta.ts";
 import { LANDING_COPY } from "../data/landingData.ts";
 import { LEGAL_COPY, LEGAL_UPDATED } from "../data/legalCopy.ts";
 import {
-  LOCALE_META,
-  type Locale,
   PUBLIC_PAGE_KINDS,
   type PublicPageKind,
   blockCategoryOf,
@@ -41,14 +39,17 @@ import {
   toolPageKind,
   toolSlugOf,
 } from "../data/publicRoutes.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY, PRICING_UPDATED } from "../data/pricingData.ts";
-import { TEMPLATE_TEXT } from "../data/templateTextAll.ts";
+import { templateTextsIn } from "../data/templateTextAll.ts";
 import { TEMPLATE_PAGES_COPY, TEMPLATES_UPDATED } from "../data/templatePagesData.ts";
-import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
+import { toolsCopyIn } from "../data/toolsCopyAll.ts";
 import { TOOL_SLUGS, TOOL_UPDATED } from "../data/toolsMeta.ts";
 import { SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { ogImageFilePath } from "./build.ts";
+import { sayIn } from "../lib/say.ts";
+import { translated } from "../i18n/catalog.ts";
 
 type JsonLd = Record<string, unknown>;
 
@@ -77,8 +78,8 @@ function organization(siteUrl: string, locale: Locale): JsonLd {
   const root = rootUrl(siteUrl);
   return {
     ...publisher(siteUrl),
-    description: LANDING_COPY[locale].seo.description,
-    disambiguatingDescription: LANDING_COPY[locale].identity,
+    description: translated(LANDING_COPY, "landing", locale).seo.description,
+    disambiguatingDescription: translated(LANDING_COPY, "landing", locale).identity,
     logo: {
       "@type": "ImageObject",
       url: `${root}/disblock-icon.png`,
@@ -99,10 +100,10 @@ function website(siteUrl: string, locale: Locale): JsonLd {
   };
 }
 
-/** The template of a `templates/<slug>` page. */
-export function templateOfPage(page: PublicPageKind): TemplateInfo {
+/** The template of a `templates/<slug>` page, in `locale`. */
+export function templateOfPage(page: PublicPageKind, locale: Locale): TemplateInfo {
   const slug = templateSlugOf(page);
-  const template = slug ? templateBySlug(slug) : null;
+  const template = slug ? templateBySlug(slug, locale) : null;
   if (!template) {
     throw new Error(`Unknown template page "${page}"`);
   }
@@ -119,30 +120,30 @@ export function publicPageSeo(
     ogImageAlt: seo.title,
   });
   if (page === "landing") {
-    return LANDING_COPY[locale].seo;
+    return translated(LANDING_COPY, "landing", locale).seo;
   }
   if (isLegalPageKind(page)) {
-    const doc = LEGAL_COPY[locale][page];
+    const doc = translated(LEGAL_COPY, "legal", locale)[page];
     return withAlt({ title: doc.seoTitle, description: doc.seoDescription });
   }
   if (page === "help") {
-    return withAlt(HELP_COPY[locale].seo);
+    return withAlt(translated(HELP_COPY, "help", locale).seo);
   }
   if (page === "pricing") {
-    return withAlt(PRICING_COPY[locale].seo);
+    return withAlt(translated(PRICING_COPY, "pricing", locale).seo);
   }
   if (page === "compare/botghost") {
-    return withAlt(COMPARE_COPY[locale].seo);
+    return withAlt(translated(COMPARE_COPY, "compare", locale).seo);
   }
   if (page === "tools") {
-    return withAlt(TOOLS_COPY[locale].index.seo);
+    return withAlt(toolsCopyIn(locale).index.seo);
   }
   const tool = toolSlugOf(page);
   if (tool) {
-    const text = TOOLS_COPY[locale].tools[tool];
+    const text = toolsCopyIn(locale).tools[tool];
     return withAlt({ title: text.seoTitle, description: text.seoDescription });
   }
-  const blogCopy = BLOG_COPY[locale];
+  const blogCopy = translated(BLOG_COPY, "blogPage", locale);
   if (page === "blog") {
     return withAlt(blogCopy.index.seo);
   }
@@ -156,15 +157,15 @@ export function publicPageSeo(
   }
   const blogSlug = blogSlugOf(page);
   if (blogSlug) {
-    const post = BLOG_POSTS[locale][blogSlug];
+    const post = blogPostsIn(locale)[blogSlug];
     return withAlt({ title: post.seoTitle, description: post.seoDescription });
   }
-  const templates = TEMPLATE_PAGES_COPY[locale].seo;
+  const templates = translated(TEMPLATE_PAGES_COPY, "templatePages", locale).seo;
   if (page === "templates") {
     return withAlt({ title: templates.indexTitle, description: templates.indexDescription });
   }
   if (templateSlugOf(page)) {
-    const text = TEMPLATE_TEXT[locale][templateOfPage(page).id];
+    const text = templateTextsIn(locale)[templateOfPage(page, locale).id];
     return withAlt({ title: text.seoTitle, description: text.seoDescription });
   }
   if (isBlockReferencePageKind(page)) {
@@ -174,7 +175,7 @@ export function publicPageSeo(
   if (!slug) {
     throw new Error(`Unknown public page "${page}"`);
   }
-  const article = DOCS_COPY[locale][slug];
+  const article = docsIn(locale)[slug];
   return withAlt({ title: article.seoTitle, description: article.seoDescription });
 }
 
@@ -308,17 +309,18 @@ function euros(cents: number): string {
 
 /** Disblock as a product: what it is and does, without its prices. */
 function product(siteUrl: string, locale: Locale): JsonLd {
+  const landing = translated(LANDING_COPY, "landing", locale);
   return {
     "@type": "SoftwareApplication",
     "@id": `${rootUrl(siteUrl)}/#software`,
     name: "Disblock",
     applicationCategory: "DeveloperApplication",
-    applicationSubCategory: LANDING_COPY[locale].category,
+    applicationSubCategory: landing.category,
     operatingSystem: "Web",
     inLanguage: LOCALE_META[locale].htmlLang,
     url: localeUrl(siteUrl, locale),
-    description: LANDING_COPY[locale].seo.description,
-    featureList: LANDING_COPY[locale].features,
+    description: landing.seo.description,
+    featureList: landing.features,
     screenshot: `${rootUrl(siteUrl)}/og-image.png`,
     publisher: { "@id": `${rootUrl(siteUrl)}/#organization` },
   };
@@ -361,7 +363,7 @@ export function buildJsonLd(
   const home = { name: "Disblock", url: localeUrl(siteUrl, locale) };
 
   if (isLegalPageKind(page)) {
-    const doc = LEGAL_COPY[locale][page];
+    const doc = translated(LEGAL_COPY, "legal", locale)[page];
     return {
       "@context": "https://schema.org",
       "@type": "WebPage",
@@ -374,7 +376,7 @@ export function buildJsonLd(
   }
 
   if (page === "help") {
-    const help = HELP_COPY[locale];
+    const help = translated(HELP_COPY, "help", locale);
     return {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
@@ -385,14 +387,14 @@ export function buildJsonLd(
       dateModified,
       hasPart: DOC_SLUGS.map((slug) => ({
         "@type": "TechArticle",
-        headline: DOCS_COPY[locale][slug].title,
+        headline: docsIn(locale)[slug].title,
         url: localeUrl(siteUrl, locale, docPageKind(slug)),
       })),
     };
   }
 
   if (page === "pricing") {
-    const pricing = PRICING_COPY[locale];
+    const pricing = translated(PRICING_COPY, "pricing", locale);
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -412,7 +414,7 @@ export function buildJsonLd(
   }
 
   if (page === "compare/botghost") {
-    const compare = COMPARE_COPY[locale];
+    const compare = translated(COMPARE_COPY, "compare", locale);
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -434,7 +436,7 @@ export function buildJsonLd(
     };
   }
 
-  const tools = TOOLS_COPY[locale];
+  const tools = toolsCopyIn(locale);
   const toolsIndex = { name: tools.common.breadcrumb, url: localeUrl(siteUrl, locale, "tools") };
 
   if (page === "tools") {
@@ -475,7 +477,7 @@ export function buildJsonLd(
           description: text.seoDescription,
           applicationCategory: "DeveloperApplication",
           operatingSystem: "Web",
-          browserRequirements: "Requires JavaScript",
+          browserRequirements: sayIn(locale)("Requires JavaScript", "Nécessite JavaScript"),
           isAccessibleForFree: true,
           offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
           publisher: publisher(siteUrl),
@@ -490,12 +492,12 @@ export function buildJsonLd(
     };
   }
 
-  const blogCopy = BLOG_COPY[locale];
+  const blogCopy = translated(BLOG_COPY, "blogPage", locale);
   const blogIndex = { name: blogCopy.breadcrumb, url: localeUrl(siteUrl, locale, "blog") };
   const blogPublisher = publisher(siteUrl);
 
   if (page === "blog") {
-    const posts = BLOG_POSTS[locale];
+    const posts = blogPostsIn(locale);
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -525,7 +527,7 @@ export function buildJsonLd(
   const blogTag = blogTagOf(page);
   if (blogTag) {
     const tagName = blogCopy.tags[blogTag];
-    const posts = BLOG_POSTS[locale];
+    const posts = blogPostsIn(locale);
     const tagged = blogPostsForTag(blogTag);
     return {
       "@context": "https://schema.org",
@@ -554,7 +556,7 @@ export function buildJsonLd(
 
   const blogSlug = blogSlugOf(page);
   if (blogSlug) {
-    const post = BLOG_POSTS[locale][blogSlug];
+    const post = blogPostsIn(locale)[blogSlug];
     const meta = BLOG_META[blogSlug];
     const imageUrl = `${siteUrl.replace(/\/+$/, "")}/${ogImageFilePath(locale, page)}`;
     return {
@@ -580,7 +582,7 @@ export function buildJsonLd(
     };
   }
 
-  const templatesCopy = TEMPLATE_PAGES_COPY[locale];
+  const templatesCopy = translated(TEMPLATE_PAGES_COPY, "templatePages", locale);
   const templatesIndex = {
     name: templatesCopy.breadcrumb,
     url: localeUrl(siteUrl, locale, "templates"),
@@ -599,10 +601,10 @@ export function buildJsonLd(
           dateModified,
           mainEntity: {
             "@type": "ItemList",
-            itemListElement: TEMPLATE_CATALOG.map((template, index) => ({
+            itemListElement: templateCatalog(locale).map((template, index) => ({
               "@type": "ListItem",
               position: index + 1,
-              name: TEMPLATE_TEXT[locale][template.id].name,
+              name: templateTextsIn(locale)[template.id].name,
               url: localeUrl(siteUrl, locale, templatePageKind(templateSlug(template.id))),
             })),
           },
@@ -613,7 +615,7 @@ export function buildJsonLd(
   }
 
   if (templateSlugOf(page)) {
-    const text = TEMPLATE_TEXT[locale][templateOfPage(page).id];
+    const text = templateTextsIn(locale)[templateOfPage(page, locale).id];
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -638,12 +640,12 @@ export function buildJsonLd(
   }
 
   const helpCenter = {
-    name: HELP_COPY[locale].nav.helpCenter,
+    name: translated(HELP_COPY, "help", locale).nav.helpCenter,
     url: localeUrl(siteUrl, locale, "help"),
   };
 
   if (isBlockReferencePageKind(page)) {
-    const blocks = BLOCK_REFERENCE_COPY[locale];
+    const blocks = translated(BLOCK_REFERENCE_COPY, "blockReference", locale);
     const seo = blockReferenceSeo(locale, blockCategoryOf(page));
     const reference = { name: blocks.title, url: localeUrl(siteUrl, locale, "docs/blocks") };
     const category = blockCategoryOf(page);
@@ -693,7 +695,7 @@ export function buildJsonLd(
 
   const slug = docSlugOf(page);
   if (slug) {
-    const article = DOCS_COPY[locale][slug];
+    const article = docsIn(locale)[slug];
     return {
       "@context": "https://schema.org",
       "@graph": [
@@ -715,7 +717,7 @@ export function buildJsonLd(
     };
   }
 
-  const copy = LANDING_COPY[locale];
+  const copy = translated(LANDING_COPY, "landing", locale);
   const prices = PLAN_GRID.plans.map(({ limits }) => limits.price_month_cents);
   return {
     "@context": "https://schema.org",

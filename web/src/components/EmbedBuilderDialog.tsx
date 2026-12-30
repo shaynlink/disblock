@@ -10,30 +10,40 @@ import type { PreviewMessage } from "../blocks/preview.ts";
 import { applyWatermark, planWatermark } from "../blocks/watermark.ts";
 import type { Plan } from "../api.ts";
 import type { Bot as BotRecord, BotResources, ButtonStyle } from "../types.ts";
+import type { Say } from "../lib/say.ts";
+import { useSay } from "../lib/useSay.ts";
 import { MessagePreview } from "./DiscordPreview.tsx";
 import { Button, Dialog, Input } from "./ui.tsx";
 import type * as Blockly from "blockly";
 
-const INITIAL_DRAFT: EmbedDraftSpec = {
-  actionKind: "reply_rich",
-  channelId: "{channel.id}",
-  ephemeral: false,
-  content: "",
-  title: "Server Announcement",
-  titleUrl: "",
-  description: "Share details here with {user}.",
-  color: "#5865F2",
-  timestamp: true,
-  authorName: "",
-  authorUrl: "",
-  authorIconUrl: "",
-  footerText: "",
-  footerIconUrl: "",
-  thumbnailUrl: "",
-  imageUrl: "",
-  fields: [{ name: "Summary", value: "Ready to review", inline: true }],
-  buttons: [],
-};
+function initialDraft(say: Say): EmbedDraftSpec {
+  return {
+    actionKind: "reply_rich",
+    channelId: "{channel.id}",
+    ephemeral: false,
+    content: "",
+    title: say("Server Announcement", "Annonce du serveur"),
+    titleUrl: "",
+    description: say("Share details here with {user}.", "Écrivez ici les détails pour {user}."),
+    color: "#5865F2",
+    timestamp: true,
+    authorName: "",
+    authorUrl: "",
+    authorIconUrl: "",
+    footerText: "",
+    footerIconUrl: "",
+    thumbnailUrl: "",
+    imageUrl: "",
+    fields: [
+      {
+        name: say("Summary", "Résumé"),
+        value: say("Ready to review", "Prêt à relire"),
+        inline: true,
+      },
+    ],
+    buttons: [],
+  };
+}
 
 const COLOR_SWATCHES = ["#5865F2", "#57F287", "#FEE75C", "#EB459E", "#ED4245", "#F59E0B"];
 
@@ -57,7 +67,8 @@ export function EmbedBuilderDialog({
   onClose: () => void;
   onInsertStack: (state: Blockly.serialization.blocks.State) => void;
 }) {
-  const [spec, setSpec] = useState<EmbedDraftSpec>(INITIAL_DRAFT);
+  const say = useSay();
+  const [spec, setSpec] = useState<EmbedDraftSpec>(() => initialDraft(say));
 
   const channels = useMemo(() => {
     const out: Array<{ id: string; name: string }> = [];
@@ -73,17 +84,19 @@ export function EmbedBuilderDialog({
 
   const watermark = useMemo(() => planWatermark(plan), [plan]);
   const previewMessage: PreviewMessage = useMemo(() => {
-    const message = draftMessage(spec);
+    const message = draftMessage(spec, say);
     return {
       handlerIndex: 0,
       trigger:
-        spec.actionKind === "reply_rich" ? "/command" : `send in ${spec.channelId || "#channel"}`,
+        spec.actionKind === "reply_rich"
+          ? say("/command", "/commande")
+          : say("send in {value}", "envoi dans {value}", { value: spec.channelId || "#channel" }),
       kind: spec.actionKind === "reply_rich" ? "reply" : "message",
       ephemeral: spec.actionKind === "reply_rich" && spec.ephemeral,
       ...message,
       embeds: watermark ? applyWatermark(message.embeds, watermark.iconUrl) : message.embeds,
     };
-  }, [spec, watermark]);
+  }, [spec, watermark, say]);
 
   const insertTimestamp = () => {
     const token = discordTimestampToken(Math.floor(Date.now() / 1000) + 3600, "R");
@@ -94,7 +107,7 @@ export function EmbedBuilderDialog({
   };
 
   const handleInsert = () => {
-    const state = buildRichMessageBlockState(spec);
+    const state = buildRichMessageBlockState(spec, say);
     onInsertStack(state);
     onClose();
   };
@@ -104,14 +117,17 @@ export function EmbedBuilderDialog({
       open={open}
       onClose={onClose}
       size="xl"
-      title="Visual Embed & Rich Message Studio"
-      description="Design an embed, attach action buttons, preview it live, and insert the connected blocks."
+      title={say("Visual Embed & Rich Message Studio", "Créateur d'embeds et de messages enrichis")}
+      description={say(
+        "Design an embed, attach action buttons, preview it live, and insert the connected blocks.",
+        "Composez un embed, ajoutez des boutons, voyez l'aperçu en direct et insérez les blocs reliés.",
+      )}
     >
       <div className="grid gap-5 md:grid-cols-[1.15fr_1fr]">
         <div className="max-h-[62dvh] space-y-3 overflow-y-auto pr-1 text-xs">
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="font-medium">Action type</span>
+              <span className="font-medium">{say("Action type", "Type d'action")}</span>
               <select
                 value={spec.actionKind}
                 onChange={(event) =>
@@ -122,8 +138,12 @@ export function EmbedBuilderDialog({
                 }
                 className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs"
               >
-                <option value="reply_rich">Reply to trigger</option>
-                <option value="send_rich_message">Send to channel</option>
+                <option value="reply_rich">
+                  {say("Reply to trigger", "Répondre au déclencheur")}
+                </option>
+                <option value="send_rich_message">
+                  {say("Send to channel", "Envoyer dans un salon")}
+                </option>
               </select>
             </label>
             {spec.actionKind === "reply_rich" ? (
@@ -135,11 +155,18 @@ export function EmbedBuilderDialog({
                     setSpec((prev) => ({ ...prev, ephemeral: event.target.checked }))
                   }
                 />
-                <span>Only visible to triggering user (ephemeral)</span>
+                <span>
+                  {say(
+                    "Only visible to triggering user (ephemeral)",
+                    "Visible uniquement par la personne",
+                  )}
+                </span>
               </label>
             ) : (
               <label className="space-y-1">
-                <span className="font-medium">Channel ID or template</span>
+                <span className="font-medium">
+                  {say("Channel ID or template", "ID du salon ou placeholder")}
+                </span>
                 <Input
                   list="embed-builder-channels"
                   value={spec.channelId}
@@ -162,24 +189,29 @@ export function EmbedBuilderDialog({
           </div>
 
           <label className="block space-y-1">
-            <span className="font-medium">Message text above embed (optional)</span>
+            <span className="font-medium">
+              {say(
+                "Message text above embed (optional)",
+                "Texte au-dessus de l'embed (facultatif)",
+              )}
+            </span>
             <Input
               value={spec.content}
               onChange={(event) => setSpec((prev) => ({ ...prev, content: event.target.value }))}
-              placeholder="Hey {user}, check this out!"
+              placeholder={say("Hey {user}, check this out!", "{user}, regardez ça !")}
             />
           </label>
 
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <label className="space-y-1">
-              <span className="font-medium">Embed title</span>
+              <span className="font-medium">{say("Embed title", "Titre de l'embed")}</span>
               <Input
                 value={spec.title}
                 onChange={(event) => setSpec((prev) => ({ ...prev, title: event.target.value }))}
               />
             </label>
             <div className="space-y-1">
-              <span className="block font-medium">Color</span>
+              <span className="block font-medium">{say("Color", "Couleur")}</span>
               <div className="flex items-center gap-1.5">
                 <input
                   type="color"
@@ -193,7 +225,7 @@ export function EmbedBuilderDialog({
                   <button
                     key={hex}
                     type="button"
-                    aria-label={`Color ${hex}`}
+                    aria-label={say("Color {hex}", "Couleur {hex}", { hex })}
                     onClick={() => setSpec((prev) => ({ ...prev, color: hex }))}
                     className="size-5 cursor-pointer rounded-full border border-black/15"
                     style={{ backgroundColor: hex }}
@@ -205,14 +237,14 @@ export function EmbedBuilderDialog({
 
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="font-medium">Description</span>
+              <span className="font-medium">{say("Description", "Description")}</span>
               <button
                 type="button"
                 onClick={insertTimestamp}
                 className="inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted"
               >
                 <Clock className="size-3" aria-hidden="true" />
-                Insert &lt;t:UNIX:R&gt;
+                {say("Insert <t:UNIX:R>", "Insérer <t:UNIX:R>")}
               </button>
             </div>
             <textarea
@@ -227,7 +259,7 @@ export function EmbedBuilderDialog({
 
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="font-medium">Author (optional)</span>
+              <span className="font-medium">{say("Author (optional)", "Auteur (facultatif)")}</span>
               <Input
                 value={spec.authorName}
                 onChange={(event) =>
@@ -237,20 +269,22 @@ export function EmbedBuilderDialog({
               />
             </label>
             <label className="space-y-1">
-              <span className="font-medium">Footer (optional)</span>
+              <span className="font-medium">
+                {say("Footer (optional)", "Pied de page (facultatif)")}
+              </span>
               <Input
                 value={spec.footerText}
                 onChange={(event) =>
                   setSpec((prev) => ({ ...prev, footerText: event.target.value }))
                 }
-                placeholder="Footer note"
+                placeholder={say("Footer note", "Note de pied de page")}
               />
             </label>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
-              <span className="font-medium">Thumbnail URL</span>
+              <span className="font-medium">{say("Thumbnail URL", "URL de la petite image")}</span>
               <Input
                 value={spec.thumbnailUrl}
                 onChange={(event) =>
@@ -260,7 +294,7 @@ export function EmbedBuilderDialog({
               />
             </label>
             <label className="space-y-1">
-              <span className="font-medium">Image URL</span>
+              <span className="font-medium">{say("Image URL", "URL de l'image")}</span>
               <Input
                 value={spec.imageUrl}
                 onChange={(event) => setSpec((prev) => ({ ...prev, imageUrl: event.target.value }))}
@@ -277,31 +311,38 @@ export function EmbedBuilderDialog({
                 setSpec((prev) => ({ ...prev, timestamp: event.target.checked }))
               }
             />
-            <span>Show current footer timestamp</span>
+            <span>
+              {say("Show current footer timestamp", "Afficher la date dans le pied de page")}
+            </span>
           </label>
 
           <div className="space-y-2 rounded-lg border p-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-semibold">Fields ({spec.fields.length})</span>
+              <span className="font-semibold">
+                {say("Fields", "Champs")} ({spec.fields.length})
+              </span>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() =>
                   setSpec((prev) => ({
                     ...prev,
-                    fields: [...prev.fields, { name: "Field", value: "Value", inline: true }],
+                    fields: [
+                      ...prev.fields,
+                      { name: say("Field", "Champ"), value: say("Value", "Valeur"), inline: true },
+                    ],
                   }))
                 }
               >
                 <Plus className="size-3" aria-hidden="true" />
-                Add field
+                {say("Add field", "Ajouter un champ")}
               </Button>
             </div>
             {spec.fields.map((field, idx) => (
               <div key={idx} className="grid grid-cols-[1fr_1fr_auto_auto] items-center gap-1.5">
                 <Input
                   value={field.name}
-                  placeholder="Name"
+                  placeholder={say("Name", "Nom")}
                   onChange={(event) =>
                     setSpec((prev) => ({
                       ...prev,
@@ -313,7 +354,7 @@ export function EmbedBuilderDialog({
                 />
                 <Input
                   value={field.value}
-                  placeholder="Value"
+                  placeholder={say("Value", "Valeur")}
                   onChange={(event) =>
                     setSpec((prev) => ({
                       ...prev,
@@ -336,11 +377,11 @@ export function EmbedBuilderDialog({
                       }))
                     }
                   />
-                  Inline
+                  {say("Inline", "Sur la même ligne")}
                 </label>
                 <button
                   type="button"
-                  aria-label="Remove field"
+                  aria-label={say("Remove field", "Retirer le champ")}
                   onClick={() =>
                     setSpec((prev) => ({
                       ...prev,
@@ -357,7 +398,9 @@ export function EmbedBuilderDialog({
 
           <div className="space-y-2 rounded-lg border p-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-semibold">Action buttons ({spec.buttons.length}/5)</span>
+              <span className="font-semibold">
+                {say("Action buttons", "Boutons")} ({spec.buttons.length}/5)
+              </span>
               <Button
                 variant="outline"
                 size="sm"
@@ -368,7 +411,7 @@ export function EmbedBuilderDialog({
                     buttons: [
                       ...prev.buttons,
                       {
-                        label: "Action",
+                        label: say("Action", "Action"),
                         style: "primary",
                         id: `btn_${prev.buttons.length + 1}`,
                       },
@@ -377,14 +420,14 @@ export function EmbedBuilderDialog({
                 }
               >
                 <Plus className="size-3" aria-hidden="true" />
-                Add button
+                {say("Add button", "Ajouter un bouton")}
               </Button>
             </div>
             {spec.buttons.map((btn, idx) => (
               <div key={idx} className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-1.5">
                 <Input
                   value={btn.label}
-                  placeholder="Label"
+                  placeholder={say("Label", "Libellé")}
                   onChange={(event) =>
                     setSpec((prev) => ({
                       ...prev,
@@ -406,10 +449,10 @@ export function EmbedBuilderDialog({
                   }
                   className="h-9 rounded-md border border-input bg-background px-2 text-xs"
                 >
-                  <option value="primary">Blue</option>
-                  <option value="secondary">Grey</option>
-                  <option value="success">Green</option>
-                  <option value="danger">Red</option>
+                  <option value="primary">{say("Blue", "Bleu")}</option>
+                  <option value="secondary">{say("Grey", "Gris")}</option>
+                  <option value="success">{say("Green", "Vert")}</option>
+                  <option value="danger">{say("Red", "Rouge")}</option>
                 </select>
                 <Input
                   value={btn.id}
@@ -425,7 +468,7 @@ export function EmbedBuilderDialog({
                 />
                 <button
                   type="button"
-                  aria-label="Remove button"
+                  aria-label={say("Remove button", "Retirer le bouton")}
                   onClick={() =>
                     setSpec((prev) => ({
                       ...prev,
@@ -444,7 +487,7 @@ export function EmbedBuilderDialog({
         <div className="flex flex-col justify-between gap-3 rounded-lg border bg-[#1e1f22] text-[#f2f3f5]">
           <div>
             <p className="border-b border-white/10 px-4 py-2.5 text-xs font-semibold text-[#b5bac1]">
-              Live Embed Preview
+              {say("Live Embed Preview", "Aperçu de l'embed en direct")}
             </p>
             <div className="max-h-[48dvh] overflow-y-auto">
               <MessagePreview message={previewMessage} bot={bot} />
@@ -452,11 +495,11 @@ export function EmbedBuilderDialog({
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-white/10 bg-[#18191c] px-4 py-3">
             <Button variant="ghost" size="sm" onClick={onClose} className="text-[#dbdee1]">
-              Cancel
+              {say("Cancel", "Annuler")}
             </Button>
             <Button size="sm" onClick={handleInsert}>
               <Sparkles className="size-3.5" aria-hidden="true" />
-              Insert block stack
+              {say("Insert block stack", "Insérer les blocs")}
             </Button>
           </div>
         </div>

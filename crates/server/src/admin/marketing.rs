@@ -4,6 +4,7 @@
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Json, Router, routing};
+use disblock_program::Bilingual;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use time::OffsetDateTime;
@@ -692,21 +693,24 @@ async fn create_campaign(
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
     {
-        return Err(ApiError::BadRequest(
-            "slug must be lowercase alphanumeric, hyphen, or underscore".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "slug must be lowercase alphanumeric, hyphen, or underscore",
+            "l'identifiant ne peut contenir que des minuscules, des chiffres, des tirets et des _",
+        )));
     }
     let name = body.name.trim();
     let channel = body.channel.trim();
     if name.is_empty() || channel.is_empty() {
-        return Err(ApiError::BadRequest(
-            "name and channel are required".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "name and channel are required",
+            "le nom et le canal sont obligatoires",
+        )));
     }
     if body.bonus_credits_cents < 0 || body.budget_cents < 0 {
-        return Err(ApiError::BadRequest(
-            "bonus credits and budget cannot be negative".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "bonus credits and budget cannot be negative",
+            "les crédits offerts et le budget ne peuvent pas être négatifs",
+        )));
     }
     let promo_code = body
         .promo_code
@@ -807,7 +811,10 @@ async fn create_campaign(
     .await
     .map_err(|error| match &error {
         sqlx::Error::Database(db) if db.is_unique_violation() => {
-            ApiError::Conflict("slug or promo code already exists".to_owned())
+            ApiError::Conflict(Bilingual::new(
+                "slug or promo code already exists",
+                "cet identifiant ou ce code promo existe déjà",
+            ))
         }
         _ => ApiError::Database(error),
     })?;
@@ -840,9 +847,10 @@ async fn update_campaign(
     Json(body): Json<UpdateCampaignRequest>,
 ) -> Result<StatusCode, ApiError> {
     if body.budget_cents.is_some_and(|v| v < 0) || body.bonus_credits_cents.is_some_and(|v| v < 0) {
-        return Err(ApiError::BadRequest(
-            "budget and bonus credits must be non-negative".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "budget and bonus credits must be non-negative",
+            "le budget et les crédits offerts ne peuvent pas être négatifs",
+        )));
     }
     let updated = sqlx::query!(
         "UPDATE marketing_campaigns
@@ -890,12 +898,16 @@ async fn update_capacity(
     Json(body): Json<UpdateCapacityRequest>,
 ) -> Result<StatusCode, ApiError> {
     if body.monthly_infra_cost_cents < 0 || body.free_bot_monthly_cost_cents < 0 {
-        return Err(ApiError::BadRequest("costs cannot be negative".to_owned()));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "costs cannot be negative",
+            "les coûts ne peuvent pas être négatifs",
+        )));
     }
     if !(0..=95).contains(&body.target_gross_margin_pct) {
-        return Err(ApiError::BadRequest(
-            "target gross margin must be between 0% and 95%".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "target gross margin must be between 0% and 95%",
+            "la marge brute visée doit être entre 0 % et 95 %",
+        )));
     }
 
     let mut tx = state.db.begin().await?;
@@ -936,6 +948,19 @@ struct ReviewReferralRequest {
     reason: Option<String>,
 }
 
+/// A referral whose review is over cannot be reviewed again.
+fn already_reviewed(status: &str) -> Bilingual {
+    let status_fr = match status {
+        "rewarded" => "récompensé",
+        "rejected" => "refusé",
+        other => other,
+    };
+    Bilingual::new(
+        format!("referral is already {status}"),
+        format!("ce parrainage est déjà {status_fr}"),
+    )
+}
+
 async fn review_referral(
     State(state): State<AppState>,
     AdminUser(admin): AdminUser,
@@ -955,10 +980,7 @@ async fn review_referral(
     .ok_or(ApiError::NotFound)?;
 
     if row.status != "pending" {
-        return Err(ApiError::Conflict(format!(
-            "referral is already {}",
-            row.status
-        )));
+        return Err(ApiError::Conflict(already_reviewed(&row.status)));
     }
 
     match body.action.as_str() {
@@ -1000,9 +1022,10 @@ async fn review_referral(
             .await?;
         }
         _ => {
-            return Err(ApiError::BadRequest(
-                "action must be `approve` or `reject`".to_owned(),
-            ));
+            return Err(ApiError::BadRequest(Bilingual::new(
+                "action must be `approve` or `reject`",
+                "l'action doit être `approve` ou `reject`",
+            )));
         }
     }
 

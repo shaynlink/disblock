@@ -8,6 +8,7 @@ use rust_decimal::Decimal;
 use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
+use crate::canvas::CanvasCall;
 use crate::compile::{
     AutocompleteEntry, Calc, CalendarSpec, CompiledHandler, CompiledProgram, HttpBody,
     MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_BUTTON_LABEL_LEN,
@@ -52,6 +53,7 @@ use self::values::{
 };
 
 mod dates;
+mod french;
 
 pub(crate) use self::dates::is_known_timezone;
 mod render;
@@ -64,6 +66,10 @@ pub use self::warnings::{Warning, WarningWrite};
 pub(crate) use self::text::truncate_chars;
 
 /// Effects one run may perform, so a handler cannot flood a server.
+/// What a check without its own message fails with.
+const ASSERTION_FAILED: &str = "Assertion failed";
+/// What an "error" block without its own message throws.
+const THROWN: &str = "Error thrown by flow";
 const MAX_EFFECTS: usize = 50;
 /// Total waiting in one run. Discord accepts answers to a slash command for
 /// 15 minutes.
@@ -278,7 +284,14 @@ pub struct RenderedPollAnswer {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderedAttachment {
     pub filename: String,
-    pub content: String,
+    pub content: AttachmentContent,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AttachmentContent {
+    Text(String),
+    /// An image to draw.
+    Canvas(CanvasCall),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2557,7 +2570,7 @@ impl<'a, R: Random> Runner<'a, R> {
                 if !self.eval(condition)?.is_truthy() {
                     let message = truncate_chars(&self.eval(message)?.to_string(), 256);
                     return Err(RunError::AssertionFailed(if message.trim().is_empty() {
-                        "Assertion failed".to_owned()
+                        ASSERTION_FAILED.to_owned()
                     } else {
                         message
                     }));
@@ -2566,7 +2579,7 @@ impl<'a, R: Random> Runner<'a, R> {
             Step::Throw { message } => {
                 let message = truncate_chars(&self.eval(message)?.to_string(), 256);
                 return Err(RunError::Thrown(if message.trim().is_empty() {
-                    "Error thrown by flow".to_owned()
+                    THROWN.to_owned()
                 } else {
                     message
                 }));
@@ -2891,14 +2904,16 @@ impl<'a, R: Random> Runner<'a, R> {
                 no_label,
                 style,
             } => {
+                let message = self.message(message, true)?;
                 let label = |template: &str| {
                     self.render_required(template, MAX_BUTTON_LABEL_LEN, "button label")
                 };
+                let (yes_label, no_label) = (label(yes_label)?, label(no_label)?);
                 let effect = Effect::Confirm {
-                    message: self.message(message, true)?,
+                    message,
                     ephemeral: *ephemeral,
-                    yes_label: label(yes_label)?,
-                    no_label: label(no_label)?,
+                    yes_label,
+                    no_label,
                     style: *style,
                     run: Box::new(PausedRun::new(
                         confirmation.clone(),

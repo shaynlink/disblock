@@ -1,9 +1,9 @@
 {
   "title": "Dokumentacja bloków",
-  "seo.indexTitle": "Dokumentacja bloków – wszystkie bloki Disblock według kategorii",
-  "seo.indexDescription": "Wszystkie bloki edytora Disblock: wyzwalacze, opcje, logika, wartości, zmienne, wiadomości, embedy, komponenty, działania serwera, moderacja i przepływ, wraz z planem i intencjami Discorda, których każdy wymaga.",
-  "seo.categoryTitle(category)": "Bloki: {category} – dokumentacja bloków Disblock",
-  "seo.categoryDescription(category,count)": "{count} bloków kategorii {category} w edytorze Disblock: co robi każdy z nich, jaki plan wymaga i jakich intencji oraz uprawnień Discorda potrzebuje.",
+  "seo.indexTitle": "Dokumentacja bloków – wszystkie bloki Disblock",
+  "seo.indexDescription": "Wszystkie bloki edytora Disblock: wyzwalacze, logika, zmienne, wiadomości, embedy, moderacja i przepływ, z planem i intencjami Discorda, których każdy wymaga.",
+  "seo.categoryTitle(category)": "Bloki: {category} – Disblock",
+  "seo.categoryDescription(category,count)": "{count} bloków kategorii {category} w Disblock: co robi każdy, jaki plan wymaga i jakich intencji oraz uprawnień Discorda potrzebuje.",
   "hero.eyebrow": "Dokumentacja",
   "hero.title": "Dokumentacja bloków",
   "hero.subtitle": "Wszystkie bloki edytora, pogrupowane według kategorii w palecie: co robią, czy mogą z nich korzystać boty Free i czego Discord potrzebuje, by działały.",

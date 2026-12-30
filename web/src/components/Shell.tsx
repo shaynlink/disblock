@@ -20,7 +20,6 @@ import { Link, NavLink, Outlet, useMatch } from "react-router";
 import { avatarUrl } from "../api.ts";
 import { publicRoutePath } from "../data/publicRoutes.ts";
 import { SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
-import { APP_LOCALES, type AppLocale } from "../lib/i18nCopy.ts";
 import { UserContext } from "../lib/session.ts";
 import { type ShellSlots, ShellSlotsContext } from "../lib/shellSlots.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
@@ -31,7 +30,7 @@ import { CommunityLink } from "./CommunityLink.tsx";
 import { I18nProvider } from "./I18nProvider.tsx";
 import { LogoMark } from "./Logo.tsx";
 import { ThemeProvider } from "./ThemeProvider.tsx";
-import { Avatar, Segmented } from "./ui.tsx";
+import { Avatar, LocalePicker, Segmented } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
 
 interface NavItem {
@@ -126,7 +125,6 @@ function Sidebar({
         { to: `/bots/${botId}/billing`, label: copy.nav.billing, icon: <CreditCard /> },
       ]
     : [];
-  const localeOptions = APP_LOCALES.map((code) => ({ value: code, label: code.toUpperCase() }));
   const themeOptions: Array<{ value: AppTheme; label: ReactNode; title: string }> = [
     {
       value: "night",
@@ -229,12 +227,11 @@ function Sidebar({
       </nav>
       {collapsed && (
         <div className="hidden shrink-0 flex-col items-center gap-2 border-t border-line py-3 md:flex">
-          <Segmented<AppLocale>
+          <LocalePicker
             label={copy.nav.languageGroup}
             value={locale}
             onChange={setLocale}
-            orientation="vertical"
-            options={localeOptions}
+            compact
           />
           <Segmented<AppTheme>
             label={copy.nav.themeGroup}
@@ -279,12 +276,7 @@ function Sidebar({
           </button>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <Segmented<AppLocale>
-            label={copy.nav.languageGroup}
-            value={locale}
-            onChange={setLocale}
-            options={localeOptions}
-          />
+          <LocalePicker label={copy.nav.languageGroup} value={locale} onChange={setLocale} />
           <Segmented<AppTheme>
             label={copy.nav.themeGroup}
             value={theme}

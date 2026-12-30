@@ -23,6 +23,7 @@ import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { blockDocsPath } from "../data/publicRoutes.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import { useSay } from "../lib/useSay.ts";
 import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { getPreviewMessages } from "../blocks/preview.ts";
 import { planWatermark } from "../blocks/watermark.ts";
@@ -31,6 +32,7 @@ import type { StaticValuePreview } from "../blocks/valuePreview.ts";
 import { DiscordPreview } from "./DiscordPreview.tsx";
 import { Button, Notice, Segmented } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
+import { translated } from "../i18n/catalog.ts";
 
 const FlowSimulator = lazy(() =>
   import("./FlowSimulator.tsx").then((mod) => ({ default: mod.FlowSimulator })),
@@ -107,6 +109,7 @@ export function EditorRightPane({
   className?: string;
 }) {
   const { copy, locale } = useI18n();
+  const say = useSay();
   const text = copy.editor.inspector;
   const docsCategory = selectedBlock?.category ?? null;
   const [internalTab, setInternalTab] = useState<RightPaneTab>("preview");
@@ -280,7 +283,11 @@ export function EditorRightPane({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Tag>
-                      {BLOCK_REFERENCE_COPY[locale].categories[selectedBlock.category].name}
+                      {
+                        translated(BLOCK_REFERENCE_COPY, "blockReference", locale).categories[
+                          selectedBlock.category
+                        ].name
+                      }
                     </Tag>
                     <Tag tone={selectedBlock.disabled ? "warning" : "accent"}>
                       {selectedBlock.disabled ? text.disabled : text.active}
@@ -335,7 +342,9 @@ export function EditorRightPane({
                     aria-pressed={isFavorite}
                   >
                     <Star className={isFavorite ? "fill-current" : undefined} />
-                    {isFavorite ? "Unfavorite" : "Favorite"}
+                    {isFavorite
+                      ? say("Unfavorite", "Retirer des favoris")
+                      : say("Favorite", "Ajouter aux favoris")}
                   </Button>
                 )}
                 {docsCategory && (
@@ -365,7 +374,7 @@ export function EditorRightPane({
                     className="block text-xs font-semibold text-ink"
                     htmlFor={`alias-${selectedBlock.blockId}`}
                   >
-                    Palette alias
+                    {say("Palette alias", "Nom dans la palette")}
                   </label>
                   <div className="mt-2 flex gap-2">
                     <input
@@ -374,26 +383,29 @@ export function EditorRightPane({
                       key={`${selectedBlock.type}:${alias ?? ""}`}
                       defaultValue={alias ?? ""}
                       maxLength={60}
-                      placeholder="e.g. Announce"
+                      placeholder={say("e.g. Announce", "par ex. Annoncer")}
                       className="h-8 min-w-0 flex-1 rounded-md border border-line-control bg-surface-1 px-2 text-xs text-ink"
                     />
                     <Button type="submit" variant="outline" size="sm">
-                      Save
+                      {say("Save", "Enregistrer")}
                     </Button>
                   </div>
                   <p className="mt-1.5 text-[11px] leading-4 text-ink-muted">
-                    Shown in the block palette and search only.
+                    {say(
+                      "Shown in the block palette and search only.",
+                      "Affiché seulement dans la palette et la recherche de blocs.",
+                    )}
                   </p>
                 </form>
               )}
 
               {selectedBlock.valuePreview && (
                 <section
-                  aria-label="Calculated value"
+                  aria-label={say("Calculated value", "Valeur calculée")}
                   className="overflow-hidden rounded-lg border border-line bg-surface-2"
                 >
                   <h3 className="border-b border-line px-3 py-2 text-xs font-semibold text-ink">
-                    Calculated value
+                    {say("Calculated value", "Valeur calculée")}
                   </h3>
                   {"value" in selectedBlock.valuePreview ? (
                     <pre className="overflow-x-auto p-3 font-mono text-xs text-spark-ink">
@@ -409,10 +421,12 @@ export function EditorRightPane({
 
               {blockCost && (
                 <section
-                  aria-label="API cost"
+                  aria-label={say("API cost", "Coût en API")}
                   className="rounded-lg border border-line bg-surface-2 p-3"
                 >
-                  <h3 className="text-xs font-semibold text-ink">API cost & limit</h3>
+                  <h3 className="text-xs font-semibold text-ink">
+                    {say("API cost & limit", "Coût et limite d'API")}
+                  </h3>
                   <p className="mt-1 text-xs leading-relaxed text-ink-muted">{blockCost}</p>
                 </section>
               )}
@@ -425,7 +439,7 @@ export function EditorRightPane({
                   <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
                     <h3 className="text-xs font-semibold text-ink">{text.capability}</h3>
                     <Tag tone="info">
-                      {capabilityTransportLabel(selectedBlock.capability.transport)}
+                      {capabilityTransportLabel(selectedBlock.capability.transport, locale)}
                     </Tag>
                   </div>
                   <dl className="divide-y divide-line text-xs">

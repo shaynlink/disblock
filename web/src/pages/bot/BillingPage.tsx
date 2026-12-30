@@ -22,6 +22,7 @@ import { formatCount, formatEuros, planFeatures } from "../../lib/plan.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
 import { trackEvent } from "../../lib/analytics.ts";
 import { useI18n } from "../../lib/useI18n.ts";
+import { useSay } from "../../lib/useSay.ts";
 import { useBot } from "./context.ts";
 import { CreditCapPanel } from "./CreditCapPanel.tsx";
 
@@ -29,6 +30,7 @@ type Busy = { kind: "checkout"; plan: Plan } | { kind: "portal" } | null;
 
 export function BillingPage() {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const { bot } = useBot();
   const [searchParams] = useSearchParams();
   const returned = searchParams.get("billing");
@@ -49,13 +51,17 @@ export function BillingPage() {
       })
       .catch((failure: unknown) => {
         if (active) {
-          setError(failure instanceof Error ? failure.message : "Could not load billing");
+          setError(
+            failure instanceof Error
+              ? failure.message
+              : say("Could not load billing", "Impossible de charger la facturation"),
+          );
         }
       });
     return () => {
       active = false;
     };
-  }, [bot.id]);
+  }, [bot.id, say]);
 
   const redirect = async (next: NonNullable<Busy>) => {
     setBusy(next);
@@ -70,7 +76,11 @@ export function BillingPage() {
           : await api.billingPortal();
       window.location.assign(result.url);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not open billing");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not open billing", "Impossible d'ouvrir la facturation"),
+      );
       setBusy(null);
     }
   };

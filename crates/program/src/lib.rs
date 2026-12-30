@@ -12,9 +12,11 @@
 //! same way, without effect nor write, and [`CompiledProgram::resume`] goes on with a
 //! run that stopped on a question.
 
+mod canvas;
 mod capabilities;
 mod compile;
 pub mod feeds;
+mod french;
 mod model;
 mod resume;
 mod run;
@@ -23,6 +25,11 @@ mod template;
 mod value;
 mod watermark;
 
+pub use canvas::{
+    Align, CANVAS_EXTENSION, Canvas, CanvasArg, CanvasArgKind, CanvasCall, CanvasElement,
+    CanvasError, CanvasFont, ElementError, Formula, FormulaError, FormulaValue, ImageFit,
+    ImageMask, MAX_MESSAGE_CANVASES, Measure, PATH_SCALE, Paint, Shadow, Shape, Stroke,
+};
 pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
     AtTimeSpec, Branch, CalendarSpec, CompileError, CompileFailure, CompiledProgram,
@@ -31,8 +38,9 @@ pub use compile::{
     RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec,
     SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
 };
+pub use french::{Bilingual, French};
 pub use model::{
-    AttachmentSpec, ButtonSpec, ButtonStyle, CalendarRepeat, ChannelFilter,
+    AttachmentSpec, ButtonSpec, ButtonStyle, CalendarRepeat, CanvasUse, ChannelFilter,
     ChannelPermissionPreset, CommandAvailability, CommandContext, CommandIntegrationType,
     CommandOption, CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat,
     DatePart, DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec,
@@ -46,9 +54,9 @@ pub use model::{
 };
 pub use resume::PausedRun;
 pub use run::{
-    ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind, Execution,
-    InviteTarget, MessagePayload, Random, RenderedAccessory, RenderedAttachment, RenderedButton,
-    RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
+    AttachmentContent, ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind,
+    Execution, InviteTarget, MessagePayload, Random, RenderedAccessory, RenderedAttachment,
+    RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
     RenderedEmbedFooter, RenderedImage, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
     RenderedSelectOption, RoleTarget, RunError, SavedVariables, ScheduledEventTarget,
     StickerTarget, Suggestion, Suggestions, TaskTarget, VariableWrite, Warning, WarningWrite,

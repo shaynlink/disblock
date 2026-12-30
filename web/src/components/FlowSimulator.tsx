@@ -19,9 +19,10 @@ import {
   Zap,
 } from "lucide-react";
 import type { ProgramMap } from "../blocks/generate.ts";
+import { nestedStatements } from "../blocks/nestedStatements.ts";
 import {
-  COMMAND_PERMISSION_LABELS,
   answerConfirmation,
+  commandPermissionLabel,
   simulateHandler,
   type SimValue,
   type SimulationInput,
@@ -45,12 +46,16 @@ import type {
   BotResources,
   CommandPermission,
   Program,
-  Statement,
   Trigger,
+  Statement,
 } from "../types.ts";
 import type { InteractivePreviewActions } from "./DiscordMessageView.tsx";
 import { MessagePreview } from "./DiscordPreview.tsx";
 import { SELECT_CLASS, cn } from "../lib/styles.ts";
+import { useI18n } from "../lib/useI18n.ts";
+import { useSay } from "../lib/useSay.ts";
+import { stepName } from "../blocks/stepNames.ts";
+import { optionKindWord } from "../blocks/wording.ts";
 import { Button, Notice } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
 
@@ -113,37 +118,19 @@ function parseVariableOverrides(raw: string): Record<string, SimValue> {
   return result;
 }
 
-function statementsContainHttpRequest(
-  statements: Statement[],
-  kind: "rss_read" | "http_request" = "http_request",
-): boolean {
-  for (const stmt of statements) {
-    if (stmt.type === kind) {
-      return true;
-    }
-    if (stmt.type === "if" || stmt.type === "confirm") {
-      if (
-        statementsContainHttpRequest(stmt.then, kind) ||
-        statementsContainHttpRequest(stmt.else, kind)
-      ) {
-        return true;
-      }
-    } else if (
-      stmt.type === "repeat" ||
-      stmt.type === "while" ||
-      stmt.type === "for_each" ||
-      stmt.type === "for_each_value"
-    ) {
-      if (statementsContainHttpRequest(stmt.do, kind)) {
-        return true;
-      }
-    } else if (stmt.type === "cooldown") {
-      if (statementsContainHttpRequest(stmt.on_cooldown, kind)) {
-        return true;
-      }
-    }
-  }
-  return false;
+/** Whether these statements, or those inside them, hold one of a type. */
+function holdsStatement(statements: Statement[], type: Statement["type"]): boolean {
+  return statements.some(
+    (statement) =>
+      statement.type === type ||
+      nestedStatements(statement).some((branch) => holdsStatement(branch, type)),
+  );
+}
+
+function programHolds(program: Program | null, type: Statement["type"]): boolean {
+  return [...(program?.handlers ?? []), ...(program?.subflows ?? [])].some(({ actions }) =>
+    holdsStatement(actions, type),
+  );
 }
 
 function buildInput(params: {
@@ -282,6 +269,8 @@ export function FlowSimulator({
   watermark?: Watermark | null;
 }) {
   const handlers = useMemo(() => program?.handlers ?? [], [program]);
+  const { locale } = useI18n();
+  const say = useSay();
   const [selectedIndex, setSelectedIndex] = useState(initialHandlerIndex);
   const activeIndex = selectedIndex < handlers.length ? selectedIndex : 0;
   const activeHandler = handlers[activeIndex] ?? null;
@@ -384,17 +373,11 @@ export function FlowSimulator({
   const currentOptions = activeHandler
     ? (commandOptions(handlers, activeHandler.trigger) ?? [])
     : [];
-  const hasHttpRequests = useMemo(() => {
-    if (!program) return false;
-    return (
-      program.handlers.some((h) => statementsContainHttpRequest(h.actions)) ||
-      (program.subflows ?? []).some((s) => statementsContainHttpRequest(s.actions))
-    );
-  }, [program]);
-  const usesFeed =
-    activeHandler?.trigger.type === "rss_item" ||
-    program?.handlers.some((h) => statementsContainHttpRequest(h.actions, "rss_read")) ||
-    program?.subflows?.some((s) => statementsContainHttpRequest(s.actions, "rss_read"));
+  const hasHttpRequests = useMemo(() => programHolds(program, "http_request"), [program]);
+  const usesFeed = useMemo(
+    () => activeHandler?.trigger.type === "rss_item" || programHolds(program, "rss_read"),
+    [activeHandler, program],
+  );
   const isWebhookTrigger = activeHandler?.trigger.type === "webhook_received";
 
   const executeHandler = (
@@ -459,7 +442,7 @@ export function FlowSimulator({
       });
     }
 
-    const label = triggerLabel(handlers[handlerIdx].trigger);
+    const label = triggerLabel(handlers[handlerIdx].trigger, locale);
     setTraceHistory((prev) => (appendTrace ? [...prev.slice(-4), label] : [label]));
     requestAnimationFrame(() => {
       outputRef.current?.scrollTo({ top: 0, behavior: "smooth" });
@@ -478,10 +461,10 @@ export function FlowSimulator({
     if (!program || !activeHandler) {
       return;
     }
-    const label = triggerLabel(activeHandler.trigger);
+    const label = triggerLabel(activeHandler.trigger, locale);
     const scenario: BotTestScenario = {
       id: `${Date.now()}`,
-      name: scenarioName.trim() || `Test ${label}`,
+      name: scenarioName.trim() || say("Test {label}", "Test de {label}", { label }),
       triggerIndex: activeIndex,
       triggerLabel: label,
       input: buildInput({
@@ -574,7 +557,11 @@ export function FlowSimulator({
       );
       if (idx === -1) {
         setChainNotice(
-          `No “when button ${customId} is clicked” handler found in this workspace yet.`,
+          say(
+            "No “when button {customId} is clicked” handler found in this workspace yet.",
+            "Aucun déclencheur « quand le bouton {customId} est cliqué » dans cet éditeur pour l'instant.",
+            { customId },
+          ),
         );
         return;
       }
@@ -587,7 +574,11 @@ export function FlowSimulator({
       );
       if (idx === -1) {
         setChainNotice(
-          `No “when a choice is made in menu ${customId}” handler found in this workspace yet.`,
+          say(
+            "No “when a choice is made in menu {customId}” handler found in this workspace yet.",
+            "Aucun déclencheur « quand un choix est fait dans le menu {customId} » dans cet éditeur pour l'instant.",
+            { customId },
+          ),
         );
         return;
       }
@@ -599,7 +590,11 @@ export function FlowSimulator({
       );
       if (idx === -1) {
         setChainNotice(
-          `No “when form ${modalId || "…"} is submitted” handler found in this workspace yet.`,
+          say(
+            "No “when form {value} is submitted” handler found in this workspace yet.",
+            "Aucun déclencheur « quand le formulaire {value} est envoyé » dans cet éditeur pour l'instant.",
+            { value: modalId || "…" },
+          ),
         );
         return;
       }
@@ -610,8 +605,15 @@ export function FlowSimulator({
   if (error) {
     return (
       <div className="p-4">
-        <Notice tone="warning" title="Fix the incomplete block first">
-          The simulator runs the compiled program. {error}
+        <Notice
+          tone="warning"
+          title={say("Fix the incomplete block first", "Corrigez d'abord le bloc incomplet")}
+        >
+          {say(
+            "The simulator runs the compiled program.",
+            "Le simulateur exécute le programme compilé.",
+          )}{" "}
+          {error}
         </Notice>
       </div>
     );
@@ -621,7 +623,10 @@ export function FlowSimulator({
     return (
       <div className="flex min-h-48 flex-1 flex-col items-center justify-center px-6 text-center text-[13px] text-ink-muted">
         <Sparkles className="mb-3 size-6 text-ink-faint" aria-hidden="true" />
-        Add a trigger block with actions to test how your bot responds.
+        {say(
+          "Add a trigger block with actions to test how your bot responds.",
+          "Ajoutez un bloc déclencheur avec des actions pour tester la réponse de votre bot.",
+        )}
       </div>
     );
   }
@@ -640,21 +645,47 @@ export function FlowSimulator({
   const contextSummary = [
     userName.trim() || "alice",
     `#${channelName.trim() || "general"}`,
-    `${activeRoleSet.size} role${activeRoleSet.size === 1 ? "" : "s"}`,
-    `${memberPermissions.length} permission${memberPermissions.length === 1 ? "" : "s"}`,
-    ...(sessionEntries.length > 0 ? [`${sessionEntries.length} saved`] : []),
+    say(
+      "{count, plural, one {# role} other {# roles}}",
+      "{count, plural, one {# rôle} other {# rôles}}",
+      {
+        count: activeRoleSet.size,
+      },
+    ),
+    say(
+      "{count, plural, one {# permission} other {# permissions}}",
+      "{count, plural, one {# permission} other {# permissions}}",
+      { count: memberPermissions.length },
+    ),
+    ...(sessionEntries.length > 0
+      ? [
+          say("{count} saved", "{count, plural, one {# conservée} other {# conservées}}", {
+            count: sessionEntries.length,
+          }),
+        ]
+      : []),
   ].join(" · ");
 
   const dockTabs: Array<{ id: DockTab; label: string; count: number; icon: typeof Zap }> = [
-    { id: "trace", label: "Trace", count: activeResult?.trace.length ?? 0, icon: Route },
-    { id: "effects", label: "Effects", count: activeResult?.actions.length ?? 0, icon: Zap },
+    {
+      id: "trace",
+      label: say("Trace", "Étapes"),
+      count: activeResult?.trace.length ?? 0,
+      icon: Route,
+    },
+    {
+      id: "effects",
+      label: say("Effects", "Effets"),
+      count: activeResult?.actions.length ?? 0,
+      icon: Zap,
+    },
     {
       id: "variables",
-      label: "Variables",
+      label: say("Variables", "Variables"),
       count: (activeResult?.variableWrites.length ?? 0) + sessionEntries.length,
       icon: Database,
     },
-    { id: "tests", label: "Tests", count: scenarios.length, icon: ListChecks },
+    { id: "tests", label: say("Tests", "Tests"), count: scenarios.length, icon: ListChecks },
   ];
 
   return (
@@ -662,7 +693,7 @@ export function FlowSimulator({
       <div className="max-h-[50%] shrink-0 space-y-2.5 overflow-y-auto border-b border-line p-3 text-xs">
         <div className="flex items-end gap-2">
           <label className="min-w-0 flex-1 space-y-1">
-            <span className={FIELD_LABEL}>Trigger to test</span>
+            <span className={FIELD_LABEL}>{say("Trigger to test", "Déclencheur à tester")}</span>
             <select
               id="sim-handler-select"
               value={activeIndex}
@@ -671,14 +702,14 @@ export function FlowSimulator({
             >
               {handlers.map((handler, idx) => (
                 <option key={idx} value={idx}>
-                  {idx + 1}. {triggerLabel(handler.trigger)}
+                  {idx + 1}. {triggerLabel(handler.trigger, locale)}
                 </option>
               ))}
             </select>
           </label>
           <Button size="sm" className="h-[30px]" onClick={() => executeHandler(activeIndex)}>
             <Play />
-            Run simulation
+            {say("Run simulation", "Lancer la simulation")}
           </Button>
           <Button
             variant="ghost"
@@ -686,8 +717,8 @@ export function FlowSimulator({
             className="h-[30px] w-[30px] px-0"
             onClick={resetSessionState}
             disabled={sessionEntries.length === 0 && traceHistory.length === 0 && !lastRun}
-            aria-label="Reset session state"
-            title="Reset session state"
+            aria-label={say("Reset session state", "Réinitialiser la session")}
+            title={say("Reset session state", "Réinitialiser la session")}
           >
             <RotateCcw />
           </Button>
@@ -695,12 +726,14 @@ export function FlowSimulator({
 
         {currentOptions.length > 0 && (
           <fieldset className="space-y-1.5">
-            <legend className={FIELD_LABEL}>Command options</legend>
+            <legend className={FIELD_LABEL}>
+              {say("Command options", "Options de la commande")}
+            </legend>
             <div className="grid grid-cols-2 gap-2">
               {currentOptions.map((option) => (
                 <label key={option.name} className="space-y-1">
                   <span className="block truncate text-[11px] text-ink-muted">
-                    {option.name} ({option.kind})
+                    {option.name} ({say(option.kind, optionKindWord(option.kind))})
                   </span>
                   <input
                     type="text"
@@ -711,7 +744,12 @@ export function FlowSimulator({
                         [option.name]: event.target.value,
                       }))
                     }
-                    placeholder={option.choices?.[0]?.value ?? `Sample ${option.name}`}
+                    placeholder={
+                      option.choices?.[0]?.value ??
+                      say("Sample {optionName}", "Exemple de {optionName}", {
+                        optionName: option.name,
+                      })
+                    }
                     className={FIELD}
                   />
                 </label>
@@ -728,12 +766,14 @@ export function FlowSimulator({
             className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-surface-2"
           >
             <SlidersHorizontal className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-            <span className="shrink-0 font-medium text-ink">Context</span>
+            <span className="shrink-0 font-medium text-ink">{say("Context", "Contexte")}</span>
             <span className="min-w-0 flex-1 truncate text-[11px] text-ink-muted">
               {contextSummary}
             </span>
             {requiredPermission && !memberPermissions.includes(requiredPermission) && (
-              <Tag tone="warning">Needs {COMMAND_PERMISSION_LABELS[requiredPermission]}</Tag>
+              <Tag tone="warning">
+                {say("Needs", "Demande")} {commandPermissionLabel(requiredPermission, locale)}
+              </Tag>
             )}
             <ChevronDown
               className={cn(
@@ -747,7 +787,7 @@ export function FlowSimulator({
             <div className="space-y-2.5 border-t border-line p-2.5">
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-1">
-                  <span className={FIELD_LABEL}>User name</span>
+                  <span className={FIELD_LABEL}>{say("User name", "Nom de l'utilisateur")}</span>
                   <input
                     type="text"
                     value={userName}
@@ -757,18 +797,20 @@ export function FlowSimulator({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className={FIELD_LABEL}>Channel name</span>
+                  <span className={FIELD_LABEL}>{say("Channel name", "Nom du salon")}</span>
                   <input
                     type="text"
                     value={channelName}
                     onChange={(event) => setChannelName(event.target.value)}
-                    placeholder="general"
+                    placeholder={say("general", "général")}
                     className={FIELD}
                   />
                 </label>
                 <label className="space-y-1">
                   <span className={FIELD_LABEL}>
-                    {usesSelectValue ? "Selected value" : "User ID"}
+                    {usesSelectValue
+                      ? say("Selected value", "Valeur choisie")
+                      : say("User ID", "ID de l'utilisateur")}
                   </span>
                   <input
                     type="text"
@@ -782,7 +824,9 @@ export function FlowSimulator({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className={FIELD_LABEL}>Variables (k=v)</span>
+                  <span className={FIELD_LABEL}>
+                    {say("Variables (k=v)", "Variables (clé=valeur)")}
+                  </span>
                   <input
                     type="text"
                     value={variablesText}
@@ -795,7 +839,9 @@ export function FlowSimulator({
 
               <div className="space-y-1">
                 <label className="block space-y-1">
-                  <span className={FIELD_LABEL}>Role IDs (comma-separated)</span>
+                  <span className={FIELD_LABEL}>
+                    {say("Role IDs (comma-separated)", "ID des rôles (séparés par des virgules)")}
+                  </span>
                   <input
                     type="text"
                     value={roleIdsText}
@@ -820,7 +866,9 @@ export function FlowSimulator({
               </div>
 
               <div className="space-y-1">
-                <span className={FIELD_LABEL}>Member permissions</span>
+                <span className={FIELD_LABEL}>
+                  {say("Member permissions", "Permissions du membre")}
+                </span>
                 <div className="flex flex-wrap gap-1">
                   {SIMULATABLE_PERMISSIONS.map((perm) => (
                     <ChipToggle
@@ -834,7 +882,7 @@ export function FlowSimulator({
                         )
                       }
                     >
-                      {COMMAND_PERMISSION_LABELS[perm]}
+                      {commandPermissionLabel(perm, locale)}
                     </ChipToggle>
                   ))}
                 </div>
@@ -853,10 +901,12 @@ export function FlowSimulator({
               )}
               {isWebhookTrigger && (
                 <div className="space-y-1.5">
-                  <span className={FIELD_LABEL}>Mock incoming webhook ({`{webhook.*}`})</span>
+                  <span className={FIELD_LABEL}>
+                    {say("Mock incoming webhook", "Webhook reçu simulé")} ({`{webhook.*}`})
+                  </span>
                   <textarea
                     rows={2}
-                    aria-label="Mock webhook JSON body"
+                    aria-label={say("Mock webhook JSON body", "Corps JSON du webhook simulé")}
                     value={webhookBodyText}
                     onChange={(event) => setWebhookBodyText(event.target.value)}
                     placeholder='{"event":"order.created"}'
@@ -865,7 +915,7 @@ export function FlowSimulator({
                   <div className="grid gap-1.5 sm:grid-cols-2">
                     <input
                       type="text"
-                      aria-label="Mock webhook headers"
+                      aria-label={say("Mock webhook headers", "En-têtes du webhook simulé")}
                       value={webhookHeadersText}
                       onChange={(event) => setWebhookHeadersText(event.target.value)}
                       placeholder="x-github-event: push"
@@ -873,7 +923,7 @@ export function FlowSimulator({
                     />
                     <input
                       type="text"
-                      aria-label="Mock webhook query"
+                      aria-label={say("Mock webhook query", "Paramètres d'URL du webhook simulé")}
                       value={webhookQueryText}
                       onChange={(event) => setWebhookQueryText(event.target.value)}
                       placeholder="source=checkout"
@@ -886,9 +936,11 @@ export function FlowSimulator({
               {hasHttpRequests && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={FIELD_LABEL}>Mock HTTP response ({`{http.*}`})</span>
+                    <span className={FIELD_LABEL}>
+                      {say("Mock HTTP response", "Réponse HTTP simulée")} ({`{http.*}`})
+                    </span>
                     <label className="flex items-center gap-1.5 text-[11px] text-ink-muted">
-                      Status
+                      {say("Status", "Statut")}
                       <input
                         type="number"
                         min={100}
@@ -914,13 +966,13 @@ export function FlowSimulator({
       </div>
 
       <section
-        aria-label="Simulated conversation"
+        aria-label={say("Simulated conversation", "Conversation simulée")}
         ref={outputRef}
         className="min-h-[160px] flex-1 overflow-y-auto bg-[#313338] text-[#dbdee1]"
       >
         {traceHistory.length > 1 && (
           <p className="border-b border-white/10 px-4 py-1.5 text-[11px] text-[#b5bac1]">
-            Chain: {traceHistory.join(" → ")}
+            {say("Chain:", "Enchaînement :")} {traceHistory.join(" → ")}
           </p>
         )}
         {chainNotice && (
@@ -931,8 +983,10 @@ export function FlowSimulator({
         {!activeResult ? (
           <div className="flex h-full min-h-40 flex-col items-center justify-center px-6 text-center text-xs text-[#b5bac1]">
             <Terminal className="mb-2 size-5 text-[#949ba4]" aria-hidden="true" />
-            Press Run to see how the bot replies, then click its buttons and menus to follow the
-            flow.
+            {say(
+              "Press Run to see how the bot replies, then click its buttons and menus to follow the flow.",
+              "Lancez la simulation pour voir la réponse du bot, puis cliquez sur ses boutons et menus pour suivre le flux.",
+            )}
           </div>
         ) : (
           <>
@@ -948,7 +1002,7 @@ export function FlowSimulator({
             {activeResult.webhookResponse && (
               <div className="m-3 rounded-md border border-white/10 bg-[#2b2d31] p-2.5 text-xs">
                 <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-[#949ba4]">
-                  <span>Webhook HTTP response</span>
+                  <span>{say("Webhook HTTP response", "Réponse HTTP du webhook")}</span>
                   <span className="rounded-xs bg-[#1e1f22] px-1.5 py-0.5 text-[#f2f3f5]">
                     HTTP {activeResult.webhookResponse.status}
                   </span>
@@ -962,8 +1016,15 @@ export function FlowSimulator({
             )}
             {activeResult.messages.length === 0 ? (
               <p className="px-4 py-6 text-center text-xs text-[#b5bac1]">
-                This branch completed with no Discord messages
-                {activeResult.actions.length > 0 ? " — see Effects below." : "."}
+                {activeResult.actions.length > 0
+                  ? say(
+                      "This branch completed with no Discord messages — see Effects below.",
+                      "Cette branche s'est terminée sans message Discord : voir Effets ci-dessous.",
+                    )
+                  : say(
+                      "This branch completed with no Discord messages.",
+                      "Cette branche s'est terminée sans message Discord.",
+                    )}
               </p>
             ) : (
               activeResult.messages.map((message, idx) => (
@@ -981,14 +1042,18 @@ export function FlowSimulator({
       </section>
 
       <section
-        aria-label="Debug"
+        aria-label={say("Debug", "Débogage")}
         className={cn(
           "flex shrink-0 flex-col border-t border-line bg-surface-1",
           dockOpen && "h-[38%] min-h-[150px]",
         )}
       >
         <div className="flex items-center gap-1 border-b border-line px-2">
-          <div role="tablist" aria-label="Debug panels" className="flex min-w-0 flex-1 gap-0.5">
+          <div
+            role="tablist"
+            aria-label={say("Debug panels", "Panneaux de débogage")}
+            className="flex min-w-0 flex-1 gap-0.5"
+          >
             {dockTabs.map((tab) => {
               const Icon = tab.icon;
               const active = dockOpen && dockTab === tab.id;
@@ -1025,8 +1090,16 @@ export function FlowSimulator({
             type="button"
             onClick={() => setDockOpen((open) => !open)}
             aria-expanded={dockOpen}
-            aria-label={dockOpen ? "Collapse debug panel" : "Expand debug panel"}
-            title={dockOpen ? "Collapse debug panel" : "Expand debug panel"}
+            aria-label={
+              dockOpen
+                ? say("Collapse debug panel", "Replier le panneau de débogage")
+                : say("Expand debug panel", "Déplier le panneau de débogage")
+            }
+            title={
+              dockOpen
+                ? say("Collapse debug panel", "Replier le panneau de débogage")
+                : say("Expand debug panel", "Déplier le panneau de débogage")
+            }
             className="inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-ink-muted hover:bg-surface-3 hover:text-ink"
           >
             <ChevronDown
@@ -1055,15 +1128,18 @@ export function FlowSimulator({
                           traceBadgeClass(step.outcome),
                         )}
                       >
-                        {step.stepType}
+                        {stepName(step.stepType, locale)}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-ink">{step.detail}</span>
                       {step.blockId && onFocusBlock && (
                         <button
                           type="button"
                           onClick={() => onFocusBlock(step.blockId!)}
-                          aria-label="Focus block on canvas"
-                          title="Focus block on canvas"
+                          aria-label={say(
+                            "Focus block on canvas",
+                            "Montrer le bloc dans l'éditeur",
+                          )}
+                          title={say("Focus block on canvas", "Montrer le bloc dans l'éditeur")}
                           className="shrink-0 cursor-pointer text-ink-muted hover:text-ink"
                         >
                           <LocateFixed className="size-3" aria-hidden="true" />
@@ -1073,7 +1149,12 @@ export function FlowSimulator({
                   ))}
                 </ol>
               ) : (
-                <DockEmpty>Run a simulation to trace each block it goes through.</DockEmpty>
+                <DockEmpty>
+                  {say(
+                    "Run a simulation to trace each block it goes through.",
+                    "Lancez une simulation pour suivre chaque bloc traversé.",
+                  )}
+                </DockEmpty>
               ))}
 
             {dockTab === "effects" &&
@@ -1085,7 +1166,7 @@ export function FlowSimulator({
                       className="flex items-start gap-2 rounded-sm border border-line bg-surface-0 px-2 py-1.5"
                     >
                       <span className="shrink-0 rounded-xs bg-warning-soft px-1.5 py-0.5 font-mono text-[10px] text-warning">
-                        {action.type}
+                        {stepName(action.type, locale)}
                       </span>
                       <span className="min-w-0 break-words text-ink">{action.summary}</span>
                     </li>
@@ -1093,7 +1174,10 @@ export function FlowSimulator({
                 </ul>
               ) : (
                 <DockEmpty>
-                  Kicks, role changes, channel edits and other Discord side effects show up here.
+                  {say(
+                    "Kicks, role changes, channel edits and other Discord side effects show up here.",
+                    "Les expulsions, changements de rôle, modifications de salon et autres effets dans Discord s'affichent ici.",
+                  )}
                 </DockEmpty>
               ))}
 
@@ -1101,7 +1185,10 @@ export function FlowSimulator({
               (activeResult?.variableWrites.length || sessionEntries.length ? (
                 <div className="space-y-2.5">
                   {activeResult && activeResult.variableWrites.length > 0 && (
-                    <ul className="space-y-1" aria-label="Variable writes">
+                    <ul
+                      className="space-y-1"
+                      aria-label={say("Variable writes", "Variables écrites")}
+                    >
                       {activeResult.variableWrites.map((write, idx) => (
                         <li
                           key={idx}
@@ -1119,7 +1206,9 @@ export function FlowSimulator({
                   )}
                   {sessionEntries.length > 0 && (
                     <div className="space-y-1">
-                      <p className={FIELD_LABEL}>Kept between runs</p>
+                      <p className={FIELD_LABEL}>
+                        {say("Kept between runs", "Conservées entre les exécutions")}
+                      </p>
                       <div className="flex flex-wrap gap-1">
                         {sessionEntries.map(([key, val]) => (
                           <span
@@ -1135,8 +1224,10 @@ export function FlowSimulator({
                 </div>
               ) : (
                 <DockEmpty>
-                  Variables written by a run, and what is kept between runs: member or server
-                  values, and warnings.
+                  {say(
+                    "Variables written by a run, and what is kept between runs: member or server values, and warnings.",
+                    "Les variables écrites par une exécution, et ce qui est conservé entre les exécutions : valeurs de membre ou de serveur, et avertissements.",
+                  )}
                 </DockEmpty>
               ))}
 
@@ -1147,16 +1238,16 @@ export function FlowSimulator({
                     type="text"
                     value={scenarioName}
                     onChange={(event) => setScenarioName(event.target.value)}
-                    placeholder="Scenario name"
-                    aria-label="Scenario name"
+                    placeholder={say("Scenario name", "Nom du scénario")}
+                    aria-label={say("Scenario name", "Nom du scénario")}
                     className={FIELD}
                   />
                   <input
                     type="text"
                     value={scenarioContains}
                     onChange={(event) => setScenarioContains(event.target.value)}
-                    placeholder="Expect reply contains…"
-                    aria-label="Expected reply text"
+                    placeholder={say("Expect reply contains…", "La réponse doit contenir…")}
+                    aria-label={say("Expected reply text", "Texte de réponse attendu")}
                     className={FIELD}
                   />
                 </div>
@@ -1168,7 +1259,7 @@ export function FlowSimulator({
                     onClick={handleSaveScenario}
                   >
                     <BookmarkPlus />
-                    Save current inputs
+                    {say("Save current inputs", "Enregistrer ces valeurs")}
                   </Button>
                   <Button
                     size="sm"
@@ -1177,7 +1268,7 @@ export function FlowSimulator({
                     onClick={handleRunAllScenarios}
                   >
                     <Play />
-                    Run all
+                    {say("Run all", "Tout lancer")}
                   </Button>
                 </div>
                 {scenarios.length > 0 && (
@@ -1195,12 +1286,12 @@ export function FlowSimulator({
                                 (ev.passed ? (
                                   <CheckCircle2
                                     className="size-3 shrink-0 text-spark-ink"
-                                    aria-label="Passed"
+                                    aria-label={say("Check passed", "Vérification réussie")}
                                   />
                                 ) : (
                                   <XCircle
                                     className="size-3 shrink-0 text-danger"
-                                    aria-label="Failed"
+                                    aria-label={say("Check failed", "Vérification échouée")}
                                   />
                                 ))}
                               <span className="truncate font-medium text-ink">{sc.name}</span>
@@ -1212,7 +1303,11 @@ export function FlowSimulator({
                           </div>
                           <button
                             type="button"
-                            aria-label={`Delete scenario ${sc.name}`}
+                            aria-label={say(
+                              "Delete scenario {scName}",
+                              "Supprimer le scénario {scName}",
+                              { scName: sc.name },
+                            )}
                             onClick={() => handleDeleteScenario(sc.id)}
                             className="cursor-pointer text-ink-faint hover:text-danger"
                           >

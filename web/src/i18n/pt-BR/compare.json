@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock vs BotGhost – comparação entre criadores de bots para Discord",
-  "seo.description": "Disblock e BotGhost lado a lado: limites do plano gratuito, se os bots gratuitos desligam, preço por bot, planos para cada bot e histórico de versões, com fontes.",
+  "seo.title": "Disblock vs BotGhost – criadores de bots comparados",
+  "seo.description": "Disblock e BotGhost lado a lado: limites do plano gratuito, se bots gratuitos desligam, preço por bot, planos para cada bot e histórico de versões, com fontes.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Comparação",
   "hero.title": "Disblock vs BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Continua online: responde por interações HTTP e não mantém conexão",
   "rows.4.botghost": "Desligado após 7 dias sem atividade",
   "rows.5.topic": "Marca no plano gratuito",
-  "rows.5.disblock": "“Made with Disblock” abaixo do último embed de uma mensagem",
+  "rows.5.disblock": "“Made with Disblock” abaixo do último embed de uma mensagem, e “Made by Disblock” na bio do bot",
   "rows.5.botghost": "“Made with BotGhost.com” como status do bot",
   "rows.6.topic": "Plano pago para um bot",
   "rows.6.disblock": "Pro: {month} por mês, ou {year} por ano",

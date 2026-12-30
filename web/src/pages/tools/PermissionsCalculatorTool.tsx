@@ -7,7 +7,7 @@ import {
   TOOL_PANEL,
   ToolLayout,
 } from "../../components/ToolLayout.tsx";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { type PermissionPreset, loadToolsCopy } from "../../data/toolsData.ts";
 import {
   DISBLOCK_BOT_PERMISSIONS,
@@ -24,6 +24,7 @@ import {
   unknownBits,
 } from "../../discord/permissions.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
+import { pairText } from "../../i18n/catalog.ts";
 
 const SLUG = "discord-permissions-calculator";
 const PRESET_ORDER: PermissionPreset[] = ["disblock", "moderation", "readOnly", "administrator"];
@@ -143,7 +144,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
             <p className="text-sm text-ink-muted" aria-live="polite">
               {ui.selected(selected.size)}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setAll(toBitfield(PERMISSION_FLAGS.map((flag) => flag.key)))}
@@ -186,7 +187,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
                           className="mt-0.5 size-4 shrink-0 accent-[var(--spark)]"
                         />
                         <span>
-                          {flag.label[locale]}{" "}
+                          {pairText(flag.label, locale)}{" "}
                           <span
                             id={`${ids.flag}-${flag.key}`}
                             aria-hidden="true"

@@ -1,5 +1,5 @@
-import type { TemplateCategory, TemplateInfo } from "../blocks/templateCatalog.ts";
-import type { Locale } from "./publicRoutes.ts";
+import { message, type SourceCopy } from "../i18n/catalog.ts";
+import type { TemplateInfo } from "../blocks/templateCatalog.ts";
 
 /**
  * The page chrome of `/templates` and `/templates/<slug>`. What each template does is in
@@ -13,8 +13,6 @@ export interface TemplatePagesCopy {
     indexDescription: string;
   };
   breadcrumb: string;
-  /** The catalog's categories, by their English name. */
-  categories: Record<TemplateCategory, string>;
   hero: { eyebrow: string; title: string; subtitle: string };
   freeVsPro: { title: string; text: string; pricingLink: string };
   free: string;
@@ -52,7 +50,7 @@ export interface TemplatePagesCopy {
   };
 }
 
-export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
+export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
   en: {
     seo: {
       indexTitle: "Discord bot templates you edit as blocks | Disblock",
@@ -60,14 +58,6 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
         "Ready-made Discord bot templates you can add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Pro.",
     },
     breadcrumb: "Templates",
-    categories: {
-      Community: "Community",
-      Engagement: "Engagement",
-      Roles: "Roles",
-      Safety: "Safety",
-      Support: "Support",
-      Moderation: "Moderation",
-    },
     hero: {
       eyebrow: "Templates",
       title: "Discord bot templates, ready in one click",
@@ -83,10 +73,10 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
     pro: "Pro",
     freeHint: "Works on every plan",
     proHint: "Needs Pro, Ultra or Max",
-    open: (name) => `Open the ${name} template`,
+    open: message.en("Open the {name} template", "name"),
     page: {
-      eyebrow: (category) => `Template · ${category}`,
-      editorName: (name) => `In the editor: ${name}`,
+      eyebrow: message.en("Template · {category}", "category"),
+      editorName: message.en("In the editor: {name}", "name"),
       whatItDoes: "What it does",
       howItWorks: "How it works",
       ideas: "Make it yours",
@@ -96,8 +86,8 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
       plan: "Plan",
       freePlan: "Free: it answers interactions only, so it works on every plan.",
       paidPlan: "Pro: it listens to server events, which need Pro, Ultra or Max.",
-      freeVersion: (name) => `On a Free bot, use its Free version: ${name}`,
-      proVersion: (name) => `Free version of ${name}`,
+      freeVersion: message.en("On a Free bot, use its Free version: {name}", "name"),
+      proVersion: message.en("Free version of {name}", "name"),
       intents: "Discord intents",
       intentsNone: "None",
       intentLabels: { members: "Server Members", message_content: "Message Content" },
@@ -108,7 +98,7 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
       allTemplates: "All templates",
     },
     howTo: {
-      name: (name) => `Add the ${name} template to a Discord bot`,
+      name: message.en("Add the {name} template to a Discord bot", "name"),
       steps: [
         { name: "Sign in", text: "Sign in to Disblock with Discord." },
         { name: "Pick a bot", text: "Choose the bot that should get the template." },
@@ -127,14 +117,6 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
         "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Pro.",
     },
     breadcrumb: "Modèles",
-    categories: {
-      Community: "Communauté",
-      Engagement: "Animation",
-      Roles: "Rôles",
-      Safety: "Sécurité",
-      Support: "Support",
-      Moderation: "Modération",
-    },
     hero: {
       eyebrow: "Modèles",
       title: "Des modèles de bot Discord prêts en un clic",
@@ -150,10 +132,10 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
     pro: "Pro",
     freeHint: "Fonctionne avec toutes les offres",
     proHint: "Nécessite Pro, Ultra ou Max",
-    open: (name) => `Ouvrir le modèle ${name}`,
+    open: message.fr("Ouvrir le modèle {name}", "name"),
     page: {
-      eyebrow: (category) => `Modèle · ${category}`,
-      editorName: (name) => `Dans l'éditeur : ${name}`,
+      eyebrow: message.fr("Modèle · {category}", "category"),
+      editorName: message.fr("Dans l'éditeur : {name}", "name"),
       whatItDoes: "Ce qu'il fait",
       howItWorks: "Comment il fonctionne",
       ideas: "Adaptez-le",
@@ -164,8 +146,8 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
       freePlan:
         "Free : il ne répond qu'aux interactions, il fonctionne donc avec toutes les offres.",
       paidPlan: "Pro : il écoute les événements du serveur, qui demandent Pro, Ultra ou Max.",
-      freeVersion: (name) => `Sur un bot Free, utilisez sa version Free : ${name}`,
-      proVersion: (name) => `Version Free de ${name}`,
+      freeVersion: message.fr("Sur un bot Free, utilisez sa version Free : {name}", "name"),
+      proVersion: message.fr("Version Free de {name}", "name"),
       intents: "Intents Discord",
       intentsNone: "Aucun",
       intentLabels: { members: "Server Members", message_content: "Message Content" },
@@ -177,7 +159,7 @@ export const TEMPLATE_PAGES_COPY: Record<Locale, TemplatePagesCopy> = {
       allTemplates: "Tous les modèles",
     },
     howTo: {
-      name: (name) => `Ajouter le modèle ${name} à un bot Discord`,
+      name: message.fr("Ajouter le modèle {name} à un bot Discord", "name"),
       steps: [
         { name: "Se connecter", text: "Connectez-vous à Disblock avec Discord." },
         { name: "Choisir un bot", text: "Choisissez le bot qui reçoit le modèle." },

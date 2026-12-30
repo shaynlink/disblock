@@ -80,7 +80,13 @@ pub(super) async fn sync_bio(
         .description(&wanted)
         .await
         .map_err(|error| {
-            RuntimeError::from_http(&error, "Discord refused the bot's description")
+            RuntimeError::from_http(
+                &error,
+                (
+                    "Discord refused the bot's description",
+                    "Discord a refusé la description du bot",
+                ),
+            )
         })?;
     Ok(())
 }

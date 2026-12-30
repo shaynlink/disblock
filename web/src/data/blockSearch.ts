@@ -2,7 +2,13 @@
  * The help center's search over the block reference: a chunk the help center loads once a
  * reader starts typing, so the page itself does not carry every block's description.
  */
-import { BLOCK_REFERENCE, type BlockReferenceEntry, blockCategory } from "./blockReference.ts";
+import {
+  BLOCK_REFERENCE,
+  type BlockReferenceEntry,
+  blockCategory,
+  blockReferenceLabel,
+} from "./blockReference.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { normalizeSearchText, searchTerms } from "./searchText.ts";
 
 export interface BlockSearchHit {
@@ -20,6 +26,7 @@ export interface BlockSearchHit {
  */
 export function searchBlocks(
   query: string,
+  locale: Locale,
   translated: Record<string, string> | null,
   limit = 6,
 ): BlockSearchHit[] {
@@ -31,7 +38,7 @@ export function searchBlocks(
   const hits: BlockSearchHit[] = [];
   for (const block of BLOCK_REFERENCE) {
     const description = translated?.[block.type] ?? block.description;
-    const label = translated ? `${block.label.en} ${block.label.fr}` : block.label.en;
+    const label = `${block.label.en} ${blockReferenceLabel(block, locale)}`;
     const name = normalizeSearchText(`${label} ${block.type} ${block.type.replaceAll("_", " ")}`);
     const text = normalizeSearchText(`${block.description} ${description}`);
     if (!terms.every((term) => name.includes(term) || text.includes(term))) {

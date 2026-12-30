@@ -1,8 +1,8 @@
 {
   "title": "Tham chiếu khối",
   "seo.indexTitle": "Tham chiếu khối – mọi khối của Disblock, theo danh mục",
-  "seo.indexDescription": "Mọi khối trong trình chỉnh sửa Disblock: sự kiện kích hoạt, tùy chọn, logic, giá trị, biến, tin nhắn, embed, thành phần, thao tác máy chủ, kiểm duyệt và luồng, cùng với gói và intent của Discord mà mỗi khối cần.",
-  "seo.categoryTitle(category)": "Khối {category} – tham chiếu khối của Disblock",
+  "seo.indexDescription": "Mọi khối của trình chỉnh sửa Disblock: trình kích hoạt, logic, biến, tin nhắn, embed, kiểm duyệt và luồng, kèm gói và intent Discord mỗi khối cần.",
+  "seo.categoryTitle(category)": "Khối {category} – Tham chiếu Disblock",
   "seo.categoryDescription(category,count)": "{count} khối {category} trong trình chỉnh sửa Disblock: mỗi khối làm gì, cần gói nào, cùng các intent và quyền của Discord.",
   "hero.eyebrow": "Tài liệu",
   "hero.title": "Tham chiếu khối",

@@ -1,0 +1,916 @@
+{
+  "seo.title": {
+    "en": "Free Discord Bot Maker | No-Code & Scratch-Style | Disblock",
+    "fr": "Disblock — Créer un bot Discord gratuit, sans code"
+  },
+  "seo.description": {
+    "en": "Disblock is a free Discord bot maker for no-code and low-code Discord bots. Build Scratch-style bot logic with visual blocks, then host it 24/7.",
+    "fr": "Disblock est un créateur de bots Discord gratuit, no-code et low-code. Assemblez des blocs visuels, comme dans Scratch, puis hébergez votre bot 24/7."
+  },
+  "seo.ogImageAlt": {
+    "en": "Free no-code Discord bot maker with Scratch-style visual blocks",
+    "fr": "Créateur gratuit de bots Discord no-code avec éditeur visuel en blocs"
+  },
+  "category": {
+    "en": "No-code Discord bot builder",
+    "fr": "Créateur de bots Discord sans code"
+  },
+  "features.0": {
+    "en": "Visual editor with 357 blocks, in the browser",
+    "fr": "Éditeur visuel de 357 blocs, dans le navigateur"
+  },
+  "features.1": {
+    "en": "Hosting included, 24/7, without a server to rent",
+    "fr": "Hébergement inclus, 24/7, sans serveur à louer"
+  },
+  "features.2": {
+    "en": "Slash commands, buttons, select menus and modals on every plan",
+    "fr": "Commandes slash, boutons, menus et modales avec toutes les offres"
+  },
+  "features.3": {
+    "en": "Gateway events and scheduled tasks on Pro, Ultra and Max",
+    "fr": "Événements gateway et tâches planifiées avec Pro, Ultra et Max"
+  },
+  "features.4": {
+    "en": "Saved variables per member and per server",
+    "fr": "Variables sauvegardées par membre et par serveur"
+  },
+  "features.5": {
+    "en": "Simulator to test a bot before it goes live",
+    "fr": "Simulateur pour tester un bot avant sa mise en ligne"
+  },
+  "features.6": {
+    "en": "19 ready-made bot templates",
+    "fr": "19 modèles de bots prêts à l'emploi"
+  },
+  "features.7": {
+    "en": "Version history on every plan",
+    "fr": "Historique des versions avec toutes les offres"
+  },
+  "identity": {
+    "en": "Disblock (disblock.org) is a web app for building and hosting your own Discord bots. It is not the former Disblock bot of disblock.xyz, a separate project that shut down on 31 July 2025.",
+    "fr": "Disblock (disblock.org) est une application web pour créer et héberger ses propres bots Discord. Ce n'est pas l'ancien bot Disblock de disblock.xyz, un projet distinct qui a fermé le 31 juillet 2025."
+  },
+  "hero.title": {
+    "en": "Make free Discord bots by snapping blocks together",
+    "fr": "Créez des bots Discord gratuits en emboîtant des blocs"
+  },
+  "hero.subtitle": {
+    "en": "Disblock is a no-code and low-code Discord bot maker. Stack a command, a condition and a reply like Scratch blocks, press Save, and your bot is live. We host it 24/7.",
+    "fr": "Disblock est un créateur de bots Discord no-code et low-code. Empilez une commande, une condition et une réponse comme dans Scratch, enregistrez, et votre bot est en ligne. Nous l'hébergeons 24/7."
+  },
+  "hero.primaryCta": {
+    "en": "Build my bot for free",
+    "fr": "Créer mon bot gratuitement"
+  },
+  "hero.secondaryCta": {
+    "en": "Try it right here",
+    "fr": "Essayer ici même"
+  },
+  "hero.note": {
+    "en": "No card needed. Free bots stay online, even when nobody uses them.",
+    "fr": "Sans carte bancaire. Les bots Free restent en ligne, même quand personne ne les utilise."
+  },
+  "hero.cancelledNotice": {
+    "en": "Discord sign-in was cancelled. You can try again whenever you are ready.",
+    "fr": "La connexion Discord a été annulée. Vous pouvez réessayer quand vous voulez."
+  },
+  "playground.programLabel": {
+    "en": "Example program, editable",
+    "fr": "Programme d'exemple, modifiable"
+  },
+  "playground.fields.command": {
+    "en": "daily",
+    "fr": "daily"
+  },
+  "playground.fields.role": {
+    "en": "Regular",
+    "fr": "Habitué"
+  },
+  "playground.fields.announce": {
+    "en": "{user} now has {member:coins} coins!",
+    "fr": "{user} a maintenant {member:coins} pièces !"
+  },
+  "playground.fields.reply": {
+    "en": "Here you go! You have {member:coins} coins.",
+    "fr": "Et voilà ! Vous avez {member:coins} pièces."
+  },
+  "playground.fieldLabels.command": {
+    "en": "Command name",
+    "fr": "Nom de la commande"
+  },
+  "playground.fieldLabels.coins": {
+    "en": "Coins added",
+    "fr": "Pièces ajoutées"
+  },
+  "playground.fieldLabels.bonus": {
+    "en": "Largest bonus",
+    "fr": "Bonus maximal"
+  },
+  "playground.fieldLabels.threshold": {
+    "en": "Coins needed for the role",
+    "fr": "Pièces nécessaires pour le rôle"
+  },
+  "playground.fieldLabels.role": {
+    "en": "Role name",
+    "fr": "Nom du rôle"
+  },
+  "playground.fieldLabels.announce": {
+    "en": "Announcement in #general",
+    "fr": "Annonce dans #général"
+  },
+  "playground.fieldLabels.reply": {
+    "en": "Reply text",
+    "fr": "Texte de la réponse"
+  },
+  "playground.blocks.when": {
+    "en": "when /",
+    "fr": "quand /"
+  },
+  "playground.blocks.used": {
+    "en": "is used",
+    "fr": "est utilisée"
+  },
+  "playground.blocks.coins": {
+    "en": "add to the member's coins",
+    "fr": "ajouter aux pièces du membre"
+  },
+  "playground.blocks.bonus": {
+    "en": "add to the member's coins a random number from 1 to",
+    "fr": "ajouter aux pièces du membre un nombre au hasard de 1 à"
+  },
+  "playground.blocks.role": {
+    "en": "if member's coins ≥",
+    "fr": "si pièces du membre ≥"
+  },
+  "playground.blocks.giveRole": {
+    "en": "give role",
+    "fr": "donner le rôle"
+  },
+  "playground.blocks.announce": {
+    "en": "send in #general",
+    "fr": "envoyer dans #général"
+  },
+  "playground.blocks.reply": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "playground.names.coins": {
+    "en": "Add coins",
+    "fr": "Ajouter des pièces"
+  },
+  "playground.names.bonus": {
+    "en": "Random bonus",
+    "fr": "Bonus au hasard"
+  },
+  "playground.names.role": {
+    "en": "Give a role at a score",
+    "fr": "Donner un rôle au bon score"
+  },
+  "playground.names.announce": {
+    "en": "Announce in #general",
+    "fr": "Annoncer dans #général"
+  },
+  "playground.names.reply": {
+    "en": "Reply",
+    "fr": "Répondre"
+  },
+  "playground.trayTitle": {
+    "en": "Snap on another block",
+    "fr": "Emboîtez un autre bloc"
+  },
+  "playground.trayEmpty": {
+    "en": "Every block is in. Run it a few times and watch the coins add up.",
+    "fr": "Tous les blocs sont en place. Lancez la commande plusieurs fois et regardez les pièces s'accumuler."
+  },
+  "playground.remove(name)": {
+    "en": "Remove the block “{name}”",
+    "fr": "Retirer le bloc « {name} »"
+  },
+  "playground.previewTitle": {
+    "en": "What members see in Discord",
+    "fr": "Ce que voient les membres sur Discord"
+  },
+  "playground.botName": {
+    "en": "Your bot",
+    "fr": "Votre bot"
+  },
+  "playground.usedCommand": {
+    "en": "used",
+    "fr": "a utilisé"
+  },
+  "playground.announceChannel": {
+    "en": "in #general",
+    "fr": "dans #général"
+  },
+  "playground.roleGiven(member,role)": {
+    "en": "{member} received the role {role}.",
+    "fr": "{member} a reçu le rôle {role}."
+  },
+  "playground.noReply": {
+    "en": "The command ran, but nothing answered. Snap on a reply block.",
+    "fr": "La commande s'est exécutée, mais rien n'a répondu. Emboîtez un bloc répondre."
+  },
+  "playground.run(command)": {
+    "en": "Run /{command}",
+    "fr": "Lancer /{command}"
+  },
+  "playground.reset": {
+    "en": "Reset",
+    "fr": "Réinitialiser"
+  },
+  "templates.title": {
+    "en": "Start from a bot that already works",
+    "fr": "Partez d'un bot qui marche déjà"
+  },
+  "templates.subtitle": {
+    "en": "Pick a template, fill in a channel or a role, then change any block you like. Free templates run on every plan.",
+    "fr": "Choisissez un modèle, indiquez un salon ou un rôle, puis changez les blocs que vous voulez. Les modèles Free fonctionnent avec toutes les offres."
+  },
+  "templates.items.0.name": {
+    "en": "Support tickets",
+    "fr": "Tickets de support"
+  },
+  "templates.items.0.text": {
+    "en": "Each request opens its own private channel, with a button to close it.",
+    "fr": "Chaque demande ouvre son propre salon privé, avec un bouton pour le fermer."
+  },
+  "templates.items.0.blocks.0.label": {
+    "en": "when /",
+    "fr": "quand /"
+  },
+  "templates.items.0.blocks.0.detail": {
+    "en": "ticket",
+    "fr": "ticket"
+  },
+  "templates.items.0.blocks.1.label": {
+    "en": "create channel",
+    "fr": "créer un salon"
+  },
+  "templates.items.0.blocks.1.detail": {
+    "en": "ticket-{user.name}",
+    "fr": "ticket-{user.name}"
+  },
+  "templates.items.0.blocks.2.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "templates.items.0.blocks.2.detail": {
+    "en": "Your ticket is open",
+    "fr": "Ticket ouvert"
+  },
+  "templates.items.1.name": {
+    "en": "Levels and XP",
+    "fr": "Niveaux et XP"
+  },
+  "templates.items.1.text": {
+    "en": "Members claim XP once an hour, level up and show off their rank card.",
+    "fr": "Les membres réclament de l'XP chaque heure, montent de niveau et affichent leur rang."
+  },
+  "templates.items.1.blocks.0.label": {
+    "en": "when /",
+    "fr": "quand /"
+  },
+  "templates.items.1.blocks.0.detail": {
+    "en": "claim-xp",
+    "fr": "claim-xp"
+  },
+  "templates.items.1.blocks.1.label": {
+    "en": "add to the member's xp",
+    "fr": "ajouter à l'xp du membre"
+  },
+  "templates.items.1.blocks.1.detail": {
+    "en": "15 to 30",
+    "fr": "15 à 30"
+  },
+  "templates.items.1.blocks.2.label": {
+    "en": "if member's xp ≥",
+    "fr": "si xp du membre ≥"
+  },
+  "templates.items.1.blocks.3.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "templates.items.1.blocks.3.detail": {
+    "en": "Level up!",
+    "fr": "Niveau gagné !"
+  },
+  "templates.items.2.name": {
+    "en": "Role menu",
+    "fr": "Menu de rôles"
+  },
+  "templates.items.2.text": {
+    "en": "Members pick their roles from a menu. Picking one again removes it.",
+    "fr": "Les membres choisissent leurs rôles dans un menu. Choisir à nouveau retire le rôle."
+  },
+  "templates.items.2.blocks.0.label": {
+    "en": "when menu is chosen",
+    "fr": "quand menu choisi"
+  },
+  "templates.items.2.blocks.0.detail": {
+    "en": "roles",
+    "fr": "roles"
+  },
+  "templates.items.2.blocks.1.label": {
+    "en": "give role",
+    "fr": "donner le rôle"
+  },
+  "templates.items.2.blocks.1.detail": {
+    "en": "Events",
+    "fr": "Événements"
+  },
+  "templates.items.2.blocks.2.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "templates.items.2.blocks.2.detail": {
+    "en": "Role added",
+    "fr": "Rôle ajouté"
+  },
+  "templates.items.3.name": {
+    "en": "Moderation",
+    "fr": "Modération"
+  },
+  "templates.items.3.blocks.0.label": {
+    "en": "when /",
+    "fr": "quand /"
+  },
+  "templates.items.3.blocks.0.detail": {
+    "en": "warn",
+    "fr": "warn"
+  },
+  "templates.items.3.blocks.1.label": {
+    "en": "option",
+    "fr": "option"
+  },
+  "templates.items.3.blocks.1.detail": {
+    "en": "member",
+    "fr": "membre"
+  },
+  "templates.items.3.blocks.2.label": {
+    "en": "if member has role",
+    "fr": "si le membre a le rôle"
+  },
+  "templates.items.3.blocks.2.detail": {
+    "en": "Moderator",
+    "fr": "Modo"
+  },
+  "templates.items.3.blocks.3.label": {
+    "en": "send in #mod-log",
+    "fr": "envoyer dans #logs"
+  },
+  "templates.items.3.blocks.3.detail": {
+    "en": "Warned",
+    "fr": "Averti"
+  },
+  "templates.items.4.name": {
+    "en": "Rules to accept",
+    "fr": "Règlement à accepter"
+  },
+  "templates.items.4.text": {
+    "en": "New members read your rules and click a button to get their role.",
+    "fr": "Les nouveaux membres lisent vos règles et cliquent sur un bouton pour avoir leur rôle."
+  },
+  "templates.items.4.blocks.0.label": {
+    "en": "when button is clicked",
+    "fr": "quand bouton cliqué"
+  },
+  "templates.items.4.blocks.0.detail": {
+    "en": "I accept",
+    "fr": "J'accepte"
+  },
+  "templates.items.4.blocks.1.label": {
+    "en": "give role",
+    "fr": "donner le rôle"
+  },
+  "templates.items.4.blocks.1.detail": {
+    "en": "Member",
+    "fr": "Membre"
+  },
+  "templates.items.4.blocks.2.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "templates.items.4.blocks.2.detail": {
+    "en": "Welcome in!",
+    "fr": "Bienvenue !"
+  },
+  "templates.items.5.name": {
+    "en": "Welcome and goodbye",
+    "fr": "Bienvenue et au revoir"
+  },
+  "templates.items.5.text": {
+    "en": "Greets each new member with a card and gives them a starter role.",
+    "fr": "Accueille chaque nouveau membre avec une carte et lui donne un premier rôle."
+  },
+  "templates.items.5.blocks.0.label": {
+    "en": "when a member joins",
+    "fr": "quand un membre arrive"
+  },
+  "templates.items.5.blocks.0.detail": {
+    "en": "any",
+    "fr": "tous"
+  },
+  "templates.items.5.blocks.1.label": {
+    "en": "send in #welcome",
+    "fr": "envoyer dans #accueil"
+  },
+  "templates.items.5.blocks.1.detail": {
+    "en": "Hi {user}!",
+    "fr": "Salut {user} !"
+  },
+  "templates.items.5.blocks.2.label": {
+    "en": "give role",
+    "fr": "donner le rôle"
+  },
+  "templates.items.5.blocks.2.detail": {
+    "en": "Newcomer",
+    "fr": "Nouveau"
+  },
+  "templates.all": {
+    "en": "See all {templateCount} templates",
+    "fr": "Voir les {templateCount} modèles",
+    "note": "Filled with templateCount."
+  },
+  "steps.title": {
+    "en": "Online in three steps",
+    "fr": "En ligne en trois étapes"
+  },
+  "steps.subtitle": {
+    "en": "Everything happens in your browser. Your computer can stay off.",
+    "fr": "Tout se passe dans votre navigateur. Votre ordinateur peut rester éteint."
+  },
+  "steps.tokenLabel": {
+    "en": "Bot token",
+    "fr": "Token du bot"
+  },
+  "steps.tokenState": {
+    "en": "Encrypted",
+    "fr": "Chiffré"
+  },
+  "steps.checked": {
+    "en": "No problems found",
+    "fr": "Aucun problème trouvé"
+  },
+  "steps.save": {
+    "en": "Save",
+    "fr": "Enregistrer"
+  },
+  "steps.saved": {
+    "en": "Live on your server",
+    "fr": "En ligne sur votre serveur"
+  },
+  "steps.items.0.title": {
+    "en": "Connect a bot",
+    "fr": "Connectez un bot"
+  },
+  "steps.items.0.text": {
+    "en": "Create an application in Discord's Developer Portal and paste its bot token. The setup guide shows where to click.",
+    "fr": "Créez une application dans le portail développeur de Discord et collez son token. Le guide montre où cliquer."
+  },
+  "steps.items.1.title": {
+    "en": "Snap your blocks",
+    "fr": "Emboîtez vos blocs"
+  },
+  "steps.items.1.text": {
+    "en": "{blockCount} blocks cover commands, buttons, roles, moderation, saved variables and web requests. Anything incomplete is flagged before you save.",
+    "fr": "{blockCount} blocs couvrent commandes, boutons, rôles, modération, variables enregistrées et requêtes web. Ce qui est incomplet est signalé avant l'enregistrement.",
+    "note": "Filled with blockCount."
+  },
+  "steps.items.2.title": {
+    "en": "Press Save",
+    "fr": "Enregistrez"
+  },
+  "steps.items.2.text": {
+    "en": "Your slash commands go to Discord and the new version replaces the old one in seconds, while the bot stays online.",
+    "fr": "Vos commandes slash partent chez Discord et la nouvelle version remplace l'ancienne en quelques secondes, sans couper le bot."
+  },
+  "steps.guide": {
+    "en": "Read the setup guide",
+    "fr": "Lire le guide d'installation"
+  },
+  "steps.blocks": {
+    "en": "Browse all {blockCount} blocks",
+    "fr": "Parcourir les {blockCount} blocs",
+    "note": "Filled with blockCount."
+  },
+  "proof.title": {
+    "en": "Break it here, not on your server",
+    "fr": "Cassez tout ici, pas sur votre serveur"
+  },
+  "proof.subtitle": {
+    "en": "Testing, undoing and finding out what went wrong are part of every plan.",
+    "fr": "Tester, revenir en arrière et comprendre une erreur font partie de toutes les offres."
+  },
+  "proof.simulator.title": {
+    "en": "Try a command before anyone sees it",
+    "fr": "Essayez une commande avant tout le monde"
+  },
+  "proof.simulator.text": {
+    "en": "The simulator runs any trigger with the member and options you choose, and shows each step. Save the test and replay it after a change.",
+    "fr": "Le simulateur lance n'importe quel déclencheur avec le membre et les options de votre choix, et montre chaque étape. Gardez le test et rejouez-le après une modification."
+  },
+  "proof.simulator.steps.0": {
+    "en": "Read option: member",
+    "fr": "Option lue : membre"
+  },
+  "proof.simulator.steps.1": {
+    "en": "Has role Moderator? No",
+    "fr": "A le rôle Modo ? Non"
+  },
+  "proof.simulator.steps.2": {
+    "en": "Reply: Moderators only",
+    "fr": "Réponse : réservé aux modos"
+  },
+  "proof.simulator.passed": {
+    "en": "Scenario passed",
+    "fr": "Scénario réussi"
+  },
+  "proof.history.title": {
+    "en": "Undo a bad save",
+    "fr": "Annulez un mauvais enregistrement"
+  },
+  "proof.history.text": {
+    "en": "Every save is a version you can compare and restore in one click. A Free bot keeps the last {freeVersions}.",
+    "fr": "Chaque enregistrement est une version à comparer et à restaurer en un clic. Un bot Free garde les {freeVersions} dernières.",
+    "note": "Filled with freeVersions."
+  },
+  "proof.history.versions.0.name": {
+    "en": "Version 12",
+    "fr": "Version 12"
+  },
+  "proof.history.versions.0.change": {
+    "en": "Changed the reply of /daily",
+    "fr": "Réponse de /daily modifiée"
+  },
+  "proof.history.versions.1.name": {
+    "en": "Version 11",
+    "fr": "Version 11"
+  },
+  "proof.history.versions.1.change": {
+    "en": "Added /ticket",
+    "fr": "Ajout de /ticket"
+  },
+  "proof.history.versions.2.name": {
+    "en": "Version 10",
+    "fr": "Version 10"
+  },
+  "proof.history.versions.2.change": {
+    "en": "Added the role menu",
+    "fr": "Ajout du menu de rôles"
+  },
+  "proof.history.current": {
+    "en": "Live",
+    "fr": "En ligne"
+  },
+  "proof.history.restore": {
+    "en": "Restore",
+    "fr": "Restaurer"
+  },
+  "proof.activity.title": {
+    "en": "See why a run failed",
+    "fr": "Comprenez pourquoi ça a échoué"
+  },
+  "proof.activity.text": {
+    "en": "The activity log keeps each run with its trigger, its duration and the error if there was one.",
+    "fr": "Le journal d'activité garde chaque exécution avec son déclencheur, sa durée et l'erreur s'il y en a une."
+  },
+  "proof.activity.runs.0.detail": {
+    "en": "64 ms",
+    "fr": "64 ms"
+  },
+  "proof.activity.runs.1.detail": {
+    "en": "Missing permission: Manage Roles",
+    "fr": "Permission manquante : Gérer les rôles"
+  },
+  "proof.activity.runs.2.detail": {
+    "en": "13 ms",
+    "fr": "13 ms"
+  },
+  "proof.activity.ok": {
+    "en": "Succeeded",
+    "fr": "Réussie"
+  },
+  "proof.activity.failed": {
+    "en": "Failed",
+    "fr": "Échouée"
+  },
+  "compare.title": {
+    "en": "Free, and it stays on",
+    "fr": "Gratuit, et toujours allumé"
+  },
+  "compare.subtitle": {
+    "en": "Disblock and BotGhost side by side: what you get for free, then the price of one paid bot.",
+    "fr": "Disblock et BotGhost côte à côte : ce que vous avez gratuitement, puis le prix d'un bot payant."
+  },
+  "compare.tradeoff": {
+    "en": "BotGhost's free plan also has things ours does not: 3 event triggers and ready-made modules. On Disblock, events such as a member joining start with Pro.",
+    "fr": "L'offre gratuite de BotGhost contient aussi ce que la nôtre n'a pas : 3 déclencheurs d'événements et des modules prêts à l'emploi. Sur Disblock, les événements comme l'arrivée d'un membre commencent avec Pro."
+  },
+  "compare.link": {
+    "en": "Read the full comparison and its sources",
+    "fr": "Lire le comparatif complet et ses sources"
+  },
+  "security.title": {
+    "en": "Your token and your server stay yours",
+    "fr": "Votre token et votre serveur restent à vous"
+  },
+  "security.items.0.title": {
+    "en": "The token is encrypted",
+    "fr": "Le token est chiffré"
+  },
+  "security.items.0.description": {
+    "en": "Sealed with AES-256-GCM and tied to its bot. It is never sent back to a browser, not even yours.",
+    "fr": "Scellé en AES-256-GCM et lié à son bot. Il n'est jamais renvoyé à un navigateur, pas même au vôtre."
+  },
+  "security.items.1.title": {
+    "en": "No surprise @everyone",
+    "fr": "Pas de @everyone surprise"
+  },
+  "security.items.1.description": {
+    "en": "Text typed by a member can't ping @everyone or a role through your bot's messages.",
+    "fr": "Le texte saisi par un membre ne peut mentionner ni @everyone ni un rôle dans les messages de votre bot."
+  },
+  "security.items.2.title": {
+    "en": "Only the events you use",
+    "fr": "Seulement les événements utiles"
+  },
+  "security.items.2.description": {
+    "en": "Disblock reads your blocks and asks Discord for those events, nothing else.",
+    "fr": "Disblock lit vos blocs et ne demande à Discord que ces événements-là, rien d'autre."
+  },
+  "pricing.title": {
+    "en": "Free to start. Priced per bot as you grow.",
+    "fr": "Gratuit pour commencer. Un prix par bot ensuite."
+  },
+  "pricing.subtitle": {
+    "en": "Free bots answer commands, buttons and menus. Upgrade one bot at a time for events, schedules and higher limits. Prices include tax.",
+    "fr": "Les bots Free répondent aux commandes, boutons et menus. Passez un bot à la fois à une offre payante pour les événements, les planifications et des limites plus hautes. Prix TTC."
+  },
+  "pricing.plans.0.name": {
+    "en": "Free",
+    "fr": "Free"
+  },
+  "pricing.plans.0.badge": {
+    "en": "No card needed",
+    "fr": "Sans carte bancaire"
+  },
+  "pricing.plans.0.price": {
+    "en": "€0",
+    "fr": "0 €"
+  },
+  "pricing.plans.0.period": {
+    "en": "forever",
+    "fr": "pour toujours"
+  },
+  "pricing.plans.0.description": {
+    "en": "Commands, buttons, menus and modals, answered over HTTP interactions.",
+    "fr": "Commandes, boutons, menus et modales, via les interactions HTTP."
+  },
+  "pricing.plans.0.features.0": {
+    "en": "{freeBots} Free bots per account",
+    "fr": "{freeBots} bots Free par compte",
+    "note": "Filled with freeBots."
+  },
+  "pricing.plans.0.features.1": {
+    "en": "1,000 runs a month per bot",
+    "fr": "1 000 exécutions par mois et par bot"
+  },
+  "pricing.plans.0.features.2": {
+    "en": "Up to 50 servers per bot",
+    "fr": "Jusqu'à 50 serveurs par bot"
+  },
+  "pricing.plans.0.features.3": {
+    "en": "5 saved variables, 7 days of history",
+    "fr": "5 variables sauvegardées, 7 jours d'historique"
+  },
+  "pricing.plans.0.features.4": {
+    "en": "Logic, cooldowns, embeds and HTTP calls",
+    "fr": "Logique, cooldowns, embeds et appels HTTP"
+  },
+  "pricing.plans.0.features.5": {
+    "en": "“Made with Disblock” under the last embed or the layout of a message",
+    "fr": "« Made with Disblock » sous le dernier embed ou la mise en page d'un message"
+  },
+  "pricing.plans.0.cta": {
+    "en": "Start free with Discord",
+    "fr": "Démarrer gratuitement avec Discord"
+  },
+  "pricing.plans.1.name": {
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "pricing.plans.1.badge": {
+    "en": "Recommended",
+    "fr": "Recommandé"
+  },
+  "pricing.plans.1.price": {
+    "en": "€6",
+    "fr": "6 €"
+  },
+  "pricing.plans.1.period": {
+    "en": "/ bot / month, or €60 / year",
+    "fr": "/ bot / mois, ou 60 € / an"
+  },
+  "pricing.plans.1.description": {
+    "en": "Everything a community bot needs, events and schedules included.",
+    "fr": "Tout ce qu'il faut à un bot communautaire, événements et planifications compris."
+  },
+  "pricing.plans.1.features.0": {
+    "en": "Gateway events: joins, messages, reactions, bans",
+    "fr": "Événements gateway : arrivées, messages, réactions, bannissements"
+  },
+  "pricing.plans.1.features.1": {
+    "en": "Scheduled tasks and a custom status",
+    "fr": "Tâches planifiées et statut personnalisé"
+  },
+  "pricing.plans.1.features.2": {
+    "en": "25,000 runs a month, up to 2,500 servers",
+    "fr": "25 000 exécutions par mois, jusqu'à 2 500 serveurs"
+  },
+  "pricing.plans.1.features.3": {
+    "en": "Unlimited saved variables, 30 days of history",
+    "fr": "Variables sauvegardées illimitées, 30 jours d'historique"
+  },
+  "pricing.plans.1.features.4": {
+    "en": "No “Made with Disblock” footer",
+    "fr": "Sans pied « Made with Disblock »"
+  },
+  "pricing.plans.1.cta": {
+    "en": "Start free, upgrade any bot",
+    "fr": "Démarrer gratuitement"
+  },
+  "pricing.plans.2.name": {
+    "en": "Ultra",
+    "fr": "Ultra"
+  },
+  "pricing.plans.2.price": {
+    "en": "€20",
+    "fr": "20 €"
+  },
+  "pricing.plans.2.period": {
+    "en": "/ bot / month, or €200 / year",
+    "fr": "/ bot / mois, ou 200 € / an"
+  },
+  "pricing.plans.2.description": {
+    "en": "For busy servers and bots in many communities.",
+    "fr": "Pour les serveurs très actifs et les bots présents dans de nombreuses communautés."
+  },
+  "pricing.plans.2.features.0": {
+    "en": "Everything in Pro",
+    "fr": "Tout Pro"
+  },
+  "pricing.plans.2.features.1": {
+    "en": "100,000 runs a month",
+    "fr": "100 000 exécutions par mois"
+  },
+  "pricing.plans.2.features.2": {
+    "en": "Unlimited servers",
+    "fr": "Serveurs illimités"
+  },
+  "pricing.plans.2.features.3": {
+    "en": "90 days of history, every version kept",
+    "fr": "90 jours d'historique, toutes les versions conservées"
+  },
+  "pricing.plans.2.features.4": {
+    "en": "Priority support",
+    "fr": "Support prioritaire"
+  },
+  "pricing.plans.2.cta": {
+    "en": "Start free, upgrade any bot",
+    "fr": "Démarrer gratuitement"
+  },
+  "pricing.plans.3.name": {
+    "en": "Max",
+    "fr": "Max"
+  },
+  "pricing.plans.3.price": {
+    "en": "€50",
+    "fr": "50 €"
+  },
+  "pricing.plans.3.period": {
+    "en": "/ bot / month, or €500 / year",
+    "fr": "/ bot / mois, ou 500 € / an"
+  },
+  "pricing.plans.3.description": {
+    "en": "For the largest public bots.",
+    "fr": "Pour les plus grands bots publics."
+  },
+  "pricing.plans.3.features.0": {
+    "en": "Everything in Ultra",
+    "fr": "Tout Ultra"
+  },
+  "pricing.plans.3.features.1": {
+    "en": "1,000,000 runs a month (fair use)",
+    "fr": "1 000 000 d'exécutions par mois (usage raisonnable)"
+  },
+  "pricing.plans.3.features.2": {
+    "en": "180 days of history",
+    "fr": "180 jours d'historique"
+  },
+  "pricing.plans.3.features.3": {
+    "en": "Priority support",
+    "fr": "Support prioritaire"
+  },
+  "pricing.plans.3.cta": {
+    "en": "Start free, upgrade any bot",
+    "fr": "Démarrer gratuitement"
+  },
+  "pricing.credits.title": {
+    "en": "Prepaid credits",
+    "fr": "Crédits prépayés"
+  },
+  "pricing.credits.text": {
+    "en": "Top up €5, €10 or €20 for your account. When a bot passes its monthly runs, it buys 1,000 more for €0.50. Never billed after the fact: without credits, the bot waits for next month.",
+    "fr": "Rechargez 5 €, 10 € ou 20 € sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant."
+  },
+  "pricing.compareAll": {
+    "en": "Compare every limit",
+    "fr": "Comparer toutes les limites"
+  },
+  "faq.title": {
+    "en": "Questions people ask first",
+    "fr": "Les premières questions qu'on nous pose"
+  },
+  "faq.items.0.question": {
+    "en": "What is Disblock?",
+    "fr": "Qu'est-ce que Disblock ?"
+  },
+  "faq.items.0.answer": {
+    "en": "Disblock is a free, no-code Discord bot maker that runs in your browser. You snap blocks together to build slash commands, buttons, menus and automations, and Disblock hosts the bot 24/7. The bot is your own Discord application, with its own name and picture.",
+    "fr": "Disblock est un créateur de bots Discord gratuit et sans code, dans votre navigateur. Vous emboîtez des blocs pour créer des commandes slash, des boutons, des menus et des automatisations, et Disblock héberge le bot 24/7. Le bot est votre propre application Discord, avec son nom et son image."
+  },
+  "faq.items.1.question": {
+    "en": "Do I need to know how to code or rent a VPS?",
+    "fr": "Faut-il savoir coder ou louer un VPS ?"
+  },
+  "faq.items.1.answer": {
+    "en": "No. You assemble your bot visually using Disblock's block editor in your browser, and Disblock runs and hosts the bot 24/7 for you.",
+    "fr": "Non. Vous assemblez le comportement de votre bot dans l'éditeur visuel depuis votre navigateur, et Disblock l'héberge en continu 24/7."
+  },
+  "faq.items.2.question": {
+    "en": "Is my Discord bot token safe with Disblock?",
+    "fr": "Mon token de bot Discord est-il en sécurité ?"
+  },
+  "faq.items.2.answer": {
+    "en": "Yes. Your bot token is encrypted at rest using AES-256-GCM bound to your bot's ID, used solely to connect your bot to Discord, and never sent back to the frontend.",
+    "fr": "Oui. Votre token est chiffré au repos en AES-256-GCM avec liaison à l'ID du bot, utilisé uniquement pour connecter le bot à Discord et jamais renvoyé au navigateur."
+  },
+  "faq.items.3.question": {
+    "en": "How quickly do changes go live after editing blocks?",
+    "fr": "Combien de temps faut-il pour appliquer une modification ?"
+  },
+  "faq.items.3.answer": {
+    "en": "Within seconds. When you click Save, Disblock validates your blocks, updates your slash commands on Discord, and swaps the new program into the running bot without disconnecting it.",
+    "fr": "Quelques secondes. À la sauvegarde, Disblock valide vos blocs, met à jour les commandes slash sur Discord et remplace le programme en cours d'exécution sans déconnecter le bot."
+  },
+  "faq.items.4.question": {
+    "en": "What happens if my bot already had slash commands?",
+    "fr": "Que deviennent les commandes slash existantes de mon bot ?"
+  },
+  "faq.items.4.answer": {
+    "en": "Once connected, Disblock manages the bot's slash commands based on the triggers defined in your block workspace, keeping Discord in sync whenever you save.",
+    "fr": "Une fois connecté, Disblock gère les commandes slash de votre bot à partir des déclencheurs présents dans votre espace de blocs afin de garder Discord synchronisé."
+  },
+  "faq.items.5.question": {
+    "en": "Can my bot remember points, levels, or counters per member?",
+    "fr": "Mon bot peut-il mémoriser des points, niveaux ou compteurs ?"
+  },
+  "faq.items.5.answer": {
+    "en": "Yes. A variable is saved per member, user, channel, message or server, or for the whole bot, and keeps its value between runs. Read it in a message with {member:NAME} or {guild:NAME}.",
+    "fr": "Oui. Une variable se sauvegarde par membre, utilisateur, salon, message ou serveur, ou pour tout le bot, et garde sa valeur entre les exécutions. Lisez-la dans un message avec {member:NOM} ou {guild:NOM}."
+  },
+  "faq.items.6.question": {
+    "en": "How much does Disblock cost?",
+    "fr": "Combien coûte Disblock ?"
+  },
+  "faq.items.6.answer": {
+    "en": "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Pro (€6 a month), Ultra (€20) or Max (€50), chosen per bot. Prepaid credits cover extra runs.",
+    "fr": "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires."
+  },
+  "faq.items.7.question": {
+    "en": "Is this the same Disblock as the old Discord bot?",
+    "fr": "Est-ce le même Disblock que l'ancien bot Discord ?"
+  },
+  "faq.items.7.answer": {
+    "en": "No. Another project named Disblock, a single Discord bot at disblock.xyz, shut down on 31 July 2025. Disblock at disblock.org is a different service, online today, where you build and host bots of your own.",
+    "fr": "Non. Un autre projet nommé Disblock, un bot Discord unique sur disblock.xyz, a fermé le 31 juillet 2025. Disblock sur disblock.org est un service différent, en ligne aujourd'hui, où vous créez et hébergez vos propres bots."
+  },
+  "faq.help": {
+    "en": "Search the help center",
+    "fr": "Chercher dans le centre d'aide"
+  },
+  "finalCta.title": {
+    "en": "Snap your first block",
+    "fr": "Emboîtez votre premier bloc"
+  },
+  "finalCta.subtitle": {
+    "en": "Up to {freeBots} Free bots per account, no card needed. Sign in with Discord and start with one command.",
+    "fr": "Jusqu'à {freeBots} bots Free par compte, sans carte bancaire. Connectez-vous avec Discord et commencez par une commande.",
+    "note": "Filled with freeBots."
+  },
+  "finalCta.cta": {
+    "en": "Build my bot for free",
+    "fr": "Créer mon bot gratuitement"
+  }
+}

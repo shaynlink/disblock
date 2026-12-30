@@ -2,6 +2,7 @@
 //! change without a deploy, the waiting list for new accounts, and the single
 //! rule that decides whether a bot may run.
 
+use disblock_program::Bilingual;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -75,23 +76,32 @@ impl Settings {
     /// Refuse values the guards cannot work with.
     pub fn validate(&self) -> Result<(), ApiError> {
         if self.max_active_free_bots < 0 {
-            return Err(ApiError::BadRequest(
-                "the active Free bots cap cannot be negative".to_owned(),
-            ));
+            return Err(ApiError::BadRequest(Bilingual::new(
+                "the active Free bots cap cannot be negative",
+                "la limite de bots Free actifs ne peut pas être négative",
+            )));
         }
-        for (name, value) in [
-            ("Free", self.free_executions_per_minute),
-            ("paid", self.paid_executions_per_minute),
+        for (name, name_fr, value) in [
+            ("Free", "Free", self.free_executions_per_minute),
+            ("paid", "payants", self.paid_executions_per_minute),
         ] {
             if !(1..=MAX_EXECUTIONS_PER_MINUTE).contains(&value) {
-                return Err(ApiError::BadRequest(format!(
-                    "executions per minute on {name} bots must be between 1 and {MAX_EXECUTIONS_PER_MINUTE}"
+                return Err(ApiError::BadRequest(Bilingual::new(
+                    format!(
+                        "executions per minute on {name} bots must be between 1 and {MAX_EXECUTIONS_PER_MINUTE}"
+                    ),
+                    format!(
+                        "les exécutions par minute des bots {name_fr} doivent être entre 1 et {MAX_EXECUTIONS_PER_MINUTE}"
+                    ),
                 )));
             }
         }
         if !(1..=MAX_SUSPEND_AFTER_MINUTES).contains(&self.suspend_after_minutes) {
-            return Err(ApiError::BadRequest(format!(
-                "suspension must come after 1 to {MAX_SUSPEND_AFTER_MINUTES} minutes"
+            return Err(ApiError::BadRequest(Bilingual::new(
+                format!("suspension must come after 1 to {MAX_SUSPEND_AFTER_MINUTES} minutes"),
+                format!(
+                    "la suspension doit intervenir après 1 à {MAX_SUSPEND_AFTER_MINUTES} minutes"
+                ),
             )));
         }
         Ok(())

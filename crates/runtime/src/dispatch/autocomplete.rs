@@ -3,7 +3,7 @@
 
 use std::sync::atomic::Ordering;
 
-use disblock_program::{CompiledProgram, OptionPath, SavedVariables, Suggestion};
+use disblock_program::{CompiledProgram, French, OptionPath, SavedVariables, Suggestion};
 use time::OffsetDateTime;
 use twilight_model::application::command::{
     CommandOptionChoice, CommandOptionChoiceValue, CommandOptionType,
@@ -193,7 +193,7 @@ async fn computed_suggestions(
     if let Some(error) = suggestions.error
         && bot.admit_suggestion_failure(minute)
     {
-        record_failure(bot, &suggestions.trigger, error.to_string());
+        record_failure(bot, &suggestions.trigger, error.bilingual());
     }
     suggestions.choices
 }

@@ -1,11 +1,12 @@
 /** A list of predefined values, picked instead of typed, and kept separated by commas. */
 import * as Blockly from "blockly";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { type ChoiceList, hasFieldHost, openFieldSession } from "./fieldSessions.ts";
+import { type Pair, pairText } from "../i18n/catalog.ts";
 
 export interface FieldChoice {
   value: string;
-  label: Record<Locale, string>;
+  label: Pair;
   /** What tells more about it, such as a file's MIME type. */
   detail: string | null;
 }
@@ -60,7 +61,7 @@ export const FIELD_CHOICES: Readonly<Record<ChoiceList, readonly FieldChoice[]>>
 /** What the blocks that once offered a single choice saved for none. */
 const NO_CHOICE = "any";
 
-const ANY: Record<Locale, string> = { en: "any", fr: "tous" };
+const ANY: Pair = { en: "any", fr: "tous" };
 
 /** The filter Discord takes for a file type typed as `pdf`, `.pdf`, `image/*` or a MIME type. */
 export function fileTypeOf(typed: string): string | null {
@@ -120,12 +121,11 @@ export class FieldChoices extends Blockly.Field<string> {
   }
 
   protected override getText_(): string {
-    const labels = splitChoices(this.getValue() ?? "").map(
-      (value) =>
-        FIELD_CHOICES[this.list].find((entry) => entry.value === value)?.label[this.locale] ??
-        value,
-    );
-    return labels.join(", ") || ANY[this.locale];
+    const labels = splitChoices(this.getValue() ?? "").map((value) => {
+      const label = FIELD_CHOICES[this.list].find((entry) => entry.value === value)?.label;
+      return label ? pairText(label, this.locale) : value;
+    });
+    return labels.join(", ") || pairText(ANY, this.locale);
   }
 
   protected override getDisplayText_(): string {

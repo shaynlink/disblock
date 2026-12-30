@@ -1,5 +1,6 @@
 import { tryAdminMockRequest } from "./devMock.ts";
 import { formatCount } from "./format.ts";
+import { readStoredLocale } from "./i18n.ts";
 import type {
   AdminOverview,
   AdminSettings,
@@ -53,10 +54,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     const contentType = response.headers.get("content-type") ?? "";
     let message = response.statusText || `HTTP ${response.status}`;
     if (contentType.includes("application/json")) {
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      if (payload?.error) {
-        message = payload.error;
-      }
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        error_fr?: string;
+      } | null;
+      // The server sends both languages: `error` is English, `error_fr` French.
+      message = (readStoredLocale() === "fr" && payload?.error_fr) || payload?.error || message;
     }
     throw new AdminApiError(response.status, message);
   }

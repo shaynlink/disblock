@@ -4,15 +4,17 @@ import type { BlockCatalogEntry, WorkspaceBlockSummary } from "../blocks/catalog
 import { PLACEHOLDER_GROUP_NAMES } from "../blocks/placeholders.ts";
 import { BLOCK_CATEGORY_SLUG_LIST, type BlockCategorySlug } from "../data/blockCategories.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
-import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
+import { blockSnippets, type BlockSnippet } from "../blocks/snippets.ts";
 import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
 import type { TemplateId } from "../blocks/templateCatalog.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import { useSay } from "../lib/useSay.ts";
 import type { SearchKind } from "../search/searchDocuments.ts";
 import { type SearchResult, searchResults } from "../search/searchResults.ts";
 import { useEditorSearch } from "../search/useEditorSearch.ts";
 import { Dialog, Input } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
+import { pairText, translated } from "../i18n/catalog.ts";
 
 export type BlockSearchMode = "add" | "workspace" | "snippets";
 
@@ -94,6 +96,8 @@ function BlockSearchBody({
   onFocusBlock: (blockId: string) => void;
 }) {
   const { copy, locale } = useI18n();
+  const say = useSay();
+  const snippets = blockSnippets(locale);
   const text = copy.editor.search;
   const [mode, setMode] = useState<BlockSearchMode>(initialMode);
   const [query, setQuery] = useState("");
@@ -108,7 +112,7 @@ function BlockSearchBody({
   const optionIdPrefix = useId();
   const groupIdPrefix = useId();
 
-  const categories = BLOCK_REFERENCE_COPY[locale].categories;
+  const categories = translated(BLOCK_REFERENCE_COPY, "blockReference", locale).categories;
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -153,14 +157,14 @@ function BlockSearchBody({
   const snippetResults = useMemo(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (tokens.length === 0) {
-      return BLOCK_SNIPPETS;
+      return snippets;
     }
-    return BLOCK_SNIPPETS.filter((item) => {
+    return snippets.filter((item) => {
       const itemText =
         `${item.title} ${categories[item.category].name} ${item.description} ${item.searchText}`.toLowerCase();
       return tokens.every((token) => itemText.includes(token));
     });
-  }, [query, categories]);
+  }, [query, categories, snippets]);
 
   const resultCount =
     mode === "add"
@@ -360,8 +364,8 @@ function BlockSearchBody({
           content: (
             <ResultText
               title={<code className="font-mono text-[13px]">{item.entry.token}</code>}
-              tags={<Tag>{PLACEHOLDER_GROUP_NAMES[item.entry.group][locale]}</Tag>}
-              detail={item.entry.description[locale]}
+              tags={<Tag>{pairText(PLACEHOLDER_GROUP_NAMES[item.entry.group], locale)}</Tag>}
+              detail={pairText(item.entry.description, locale)}
             />
           ),
         };
@@ -424,7 +428,7 @@ function BlockSearchBody({
         <div className="inline-flex rounded-lg border bg-muted/40 p-1">
           {modeButton("add", text.modeAll)}
           {modeButton("workspace", text.modeWorkspace(workspaceBlocks.length))}
-          {onInsertSnippet && modeButton("snippets", text.modeSnippets(BLOCK_SNIPPETS.length))}
+          {onInsertSnippet && modeButton("snippets", text.modeSnippets(snippets.length))}
         </div>
         <span className="text-xs text-muted-foreground" aria-live="polite">
           {text.results(resultCount)}
@@ -566,9 +570,13 @@ function BlockSearchBody({
         <span className="flex items-center gap-2">
           <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]">↑↓</kbd>
           {text.navigate}
-          <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]">Enter</kbd>
+          <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            {say("Enter", "Entrée")}
+          </kbd>
           {text.select}
-          <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]">Esc</kbd>
+          <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[11px]">
+            {say("Esc", "Échap")}
+          </kbd>
           {text.close}
         </span>
       </div>

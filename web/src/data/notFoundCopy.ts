@@ -1,4 +1,4 @@
-import type { Locale } from "./publicRoutes.ts";
+import type { SourceCopy } from "../i18n/catalog.ts";
 
 /** The page of an address that names nothing. */
 export interface NotFoundCopy {
@@ -9,7 +9,7 @@ export interface NotFoundCopy {
   linksHeading: string;
 }
 
-export const NOT_FOUND_COPY: Record<Locale, NotFoundCopy> = {
+export const NOT_FOUND_COPY: SourceCopy<NotFoundCopy> = {
   en: {
     seoTitle: "Page not found — Disblock",
     title: "This page does not exist",

@@ -1,0 +1,1377 @@
+{
+  "scopes.local": {
+    "en": "local",
+    "fr": "de l'exécution",
+    "note": "Who a saved variable belongs to, as a complement of the word for variable."
+  },
+  "scopes.bot": {
+    "en": "bot",
+    "fr": "du bot",
+    "note": "Who a saved variable belongs to, as a complement of the word for variable."
+  },
+  "scopes.guild": {
+    "en": "guild",
+    "fr": "du serveur",
+    "note": "Who a saved variable belongs to, as a complement of the word for variable."
+  },
+  "scopes.server": {
+    "en": "server",
+    "fr": "du serveur",
+    "note": "Who a saved variable belongs to, as a complement of the word for variable."
+  },
+  "scopes.channel": {
+    "en": "channel",
+    "fr": "du salon",
+    "note": "Who a saved variable belongs to, as a complement of the word for variable."
+  },
+  "scopes.member": {
+    "en": "member",
+    "fr": "du membre",
+    "note": "Who a saved variable belongs to, as a complement of the word for variable."
+  },
+  "scopes.user": {
+    "en": "user",
+    "fr": "de l'utilisateur",
+    "note": "Who a saved variable belongs to, as a complement of the word for variable."
+  },
+  "scopes.message": {
+    "en": "message",
+    "fr": "du message",
+    "note": "Who a saved variable belongs to, as a complement of the word for variable."
+  },
+  "units.second": {
+    "en": "second",
+    "fr": "seconde",
+    "note": "A unit of time, after a number."
+  },
+  "units.seconds": {
+    "en": "seconds",
+    "fr": "secondes",
+    "note": "A unit of time, after a number."
+  },
+  "units.minute": {
+    "en": "minute",
+    "fr": "minute",
+    "note": "A unit of time, after a number."
+  },
+  "units.minutes": {
+    "en": "minutes",
+    "fr": "minutes",
+    "note": "A unit of time, after a number."
+  },
+  "units.hour": {
+    "en": "hour",
+    "fr": "heure",
+    "note": "A unit of time, after a number."
+  },
+  "units.hours": {
+    "en": "hours",
+    "fr": "heures",
+    "note": "A unit of time, after a number."
+  },
+  "units.day": {
+    "en": "day",
+    "fr": "jour",
+    "note": "A unit of time, after a number."
+  },
+  "units.days": {
+    "en": "days",
+    "fr": "jours",
+    "note": "A unit of time, after a number."
+  },
+  "actions.kick": {
+    "en": "kick",
+    "fr": "expulser le membre",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.ban": {
+    "en": "ban",
+    "fr": "bannir le membre",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.update": {
+    "en": "update",
+    "fr": "modifier",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.delete": {
+    "en": "delete",
+    "fr": "supprimer",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.create stage instance": {
+    "en": "create stage instance",
+    "fr": "démarrer la conférence",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.update stage instance": {
+    "en": "update stage instance",
+    "fr": "modifier la conférence",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.add thread member": {
+    "en": "add thread member",
+    "fr": "ajouter un membre au fil",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.bulk delete messages": {
+    "en": "bulk delete messages",
+    "fr": "supprimer des messages",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.clear reactions": {
+    "en": "clear reactions",
+    "fr": "effacer les réactions",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.create automod rule": {
+    "en": "create automod rule",
+    "fr": "créer une règle AutoMod",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.create thread": {
+    "en": "create thread",
+    "fr": "créer un fil",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.create thread from message": {
+    "en": "create thread from message",
+    "fr": "ouvrir un fil sur le message",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.delete channel": {
+    "en": "delete channel",
+    "fr": "supprimer un salon",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.delete invite": {
+    "en": "delete invite",
+    "fr": "supprimer une invitation",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.delete message": {
+    "en": "delete message",
+    "fr": "supprimer le message déclencheur",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.delete message by id": {
+    "en": "delete message by id",
+    "fr": "supprimer un message",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.delete role": {
+    "en": "delete role",
+    "fr": "supprimer un rôle",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.delete scheduled event": {
+    "en": "delete scheduled event",
+    "fr": "supprimer un événement",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.discord read": {
+    "en": "discord read",
+    "fr": "lire une information de Discord",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.end poll": {
+    "en": "end poll",
+    "fr": "terminer un sondage",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.join thread": {
+    "en": "join thread",
+    "fr": "rejoindre un fil",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.moderate voice": {
+    "en": "moderate voice",
+    "fr": "modération vocale",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.pin message": {
+    "en": "pin message",
+    "fr": "épingler un message",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.publish message": {
+    "en": "publish message",
+    "fr": "publier une annonce",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.react": {
+    "en": "react",
+    "fr": "réagir",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.remove thread member": {
+    "en": "remove thread member",
+    "fr": "retirer un membre du fil",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.remove timeout": {
+    "en": "remove timeout",
+    "fr": "lever l'exclusion temporaire",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.set nickname": {
+    "en": "set nickname",
+    "fr": "changer le pseudo",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.timeout": {
+    "en": "timeout",
+    "fr": "exclure temporairement le membre",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.transfer message": {
+    "en": "transfer message",
+    "fr": "transférer un message",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.unban": {
+    "en": "unban",
+    "fr": "débannir l'utilisateur",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.unpin message": {
+    "en": "unpin message",
+    "fr": "désépingler un message",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "actions.update thread": {
+    "en": "update thread",
+    "fr": "modifier un fil",
+    "note": "What an action does, quoted in a sentence."
+  },
+  "messageKinds.reply": {
+    "en": "reply",
+    "fr": "réponse",
+    "note": "What sort of message a preview shows."
+  },
+  "messageKinds.interaction follow-up": {
+    "en": "interaction follow-up",
+    "fr": "réponse de plus",
+    "note": "What sort of message a preview shows."
+  },
+  "messageKinds.message": {
+    "en": "message",
+    "fr": "message",
+    "note": "What sort of message a preview shows."
+  },
+  "messageKinds.temporary message": {
+    "en": "temporary message",
+    "fr": "message temporaire",
+    "note": "What sort of message a preview shows."
+  },
+  "messageKinds.updated message": {
+    "en": "updated message",
+    "fr": "message modifié",
+    "note": "What sort of message a preview shows."
+  },
+  "messageKinds.direct message": {
+    "en": "direct message",
+    "fr": "message privé",
+    "note": "What sort of message a preview shows."
+  },
+  "messageKinds.modal": {
+    "en": "modal",
+    "fr": "formulaire",
+    "note": "What sort of message a preview shows."
+  },
+  "messageKinds.forum post": {
+    "en": "forum post",
+    "fr": "post de forum",
+    "note": "What sort of message a preview shows."
+  },
+  "channelKinds.text": {
+    "en": "text",
+    "fr": "textuel",
+    "note": "A kind of channel, after the word for channel."
+  },
+  "channelKinds.voice": {
+    "en": "voice",
+    "fr": "vocal",
+    "note": "A kind of channel, after the word for channel."
+  },
+  "channelKinds.announcement": {
+    "en": "announcement",
+    "fr": "d'annonces",
+    "note": "A kind of channel, after the word for channel."
+  },
+  "channelKinds.forum": {
+    "en": "forum",
+    "fr": "de forum",
+    "note": "A kind of channel, after the word for channel."
+  },
+  "channelKinds.stage": {
+    "en": "stage",
+    "fr": "de conférence",
+    "note": "A kind of channel, after the word for channel."
+  },
+  "channelKinds.category": {
+    "en": "category",
+    "fr": "catégorie",
+    "note": "A kind of channel, after the word for channel."
+  },
+  "targetKinds.member": {
+    "en": "member",
+    "fr": "le membre",
+    "note": "Who a channel permission is for."
+  },
+  "targetKinds.role": {
+    "en": "role",
+    "fr": "le rôle",
+    "note": "Who a channel permission is for."
+  },
+  "presets.allow_view_send": {
+    "en": "allow_view_send",
+    "fr": "autoriser à voir et écrire",
+    "note": "A channel permission preset."
+  },
+  "presets.deny_view": {
+    "en": "deny_view",
+    "fr": "interdire de voir",
+    "note": "A channel permission preset."
+  },
+  "presets.deny_send": {
+    "en": "deny_send",
+    "fr": "interdire d'écrire",
+    "note": "A channel permission preset."
+  },
+  "presets.allow_voice": {
+    "en": "allow_voice",
+    "fr": "autoriser le vocal",
+    "note": "A channel permission preset."
+  },
+  "presets.deny_voice": {
+    "en": "deny_voice",
+    "fr": "interdire le vocal",
+    "note": "A channel permission preset."
+  },
+  "presets.reset": {
+    "en": "reset",
+    "fr": "revenir aux permissions normales",
+    "note": "A channel permission preset."
+  },
+  "optionKinds.string": {
+    "en": "string",
+    "fr": "texte",
+    "note": "The kind of value a command option takes."
+  },
+  "optionKinds.integer": {
+    "en": "integer",
+    "fr": "nombre entier",
+    "note": "The kind of value a command option takes."
+  },
+  "optionKinds.number": {
+    "en": "number",
+    "fr": "nombre décimal",
+    "note": "The kind of value a command option takes."
+  },
+  "optionKinds.boolean": {
+    "en": "boolean",
+    "fr": "oui / non",
+    "note": "The kind of value a command option takes."
+  },
+  "optionKinds.user": {
+    "en": "user",
+    "fr": "membre",
+    "note": "The kind of value a command option takes."
+  },
+  "optionKinds.channel": {
+    "en": "channel",
+    "fr": "salon",
+    "note": "The kind of value a command option takes."
+  },
+  "optionKinds.role": {
+    "en": "role",
+    "fr": "rôle",
+    "note": "The kind of value a command option takes."
+  },
+  "optionKinds.mentionable": {
+    "en": "mentionable",
+    "fr": "membre ou rôle",
+    "note": "The kind of value a command option takes."
+  },
+  "optionKinds.attachment": {
+    "en": "attachment",
+    "fr": "fichier",
+    "note": "The kind of value a command option takes."
+  },
+  "defaultTexts.A celebration sticker": {
+    "en": "A celebration sticker",
+    "fr": "Un autocollant de fête",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Are you sure?": {
+    "en": "Are you sure?",
+    "fr": "Vous confirmez ?",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Blocked words": {
+    "en": "Blocked words",
+    "fr": "Mots bloqués",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Bookmark Message": {
+    "en": "Bookmark Message",
+    "fr": "Garder ce message",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Cancel": {
+    "en": "Cancel",
+    "fr": "Annuler",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Choose an option…": {
+    "en": "Choose an option…",
+    "fr": "Choisissez une option…",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Click me": {
+    "en": "Click me",
+    "fr": "Cliquez ici",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Community Event": {
+    "en": "Community Event",
+    "fr": "Événement de la communauté",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Community Town Hall": {
+    "en": "Community Town Hall",
+    "fr": "Assemblée de la communauté",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Confirm": {
+    "en": "Confirm",
+    "fr": "Confirmer",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Details": {
+    "en": "Details",
+    "fr": "Détails",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Discord Stage": {
+    "en": "Discord Stage",
+    "fr": "Conférence Discord",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Discussion": {
+    "en": "Discussion",
+    "fr": "Discussion",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Done.": {
+    "en": "Done.",
+    "fr": "C'est fait.",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Explain this step": {
+    "en": "Explain this step",
+    "fr": "Expliquez cette étape",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Field": {
+    "en": "Field",
+    "fr": "Champ",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Flow failed: {var:error}": {
+    "en": "Flow failed: {var:error}",
+    "fr": "Le flux a échoué : {var:error}",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Footer": {
+    "en": "Footer",
+    "fr": "Pied de page",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Heads, Tails": {
+    "en": "Heads, Tails",
+    "fr": "Pile, Face",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Hello {user}!": {
+    "en": "Hello {user}!",
+    "fr": "Bonjour {user} !",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Inspect User": {
+    "en": "Inspect User",
+    "fr": "Voir ce membre",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.List": {
+    "en": "List",
+    "fr": "Liste",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Live Q&A": {
+    "en": "Live Q&A",
+    "fr": "Questions en direct",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Message text": {
+    "en": "Message text",
+    "fr": "Texte du message",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.My Community": {
+    "en": "My Community",
+    "fr": "Ma communauté",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.New Role": {
+    "en": "New Role",
+    "fr": "Nouveau rôle",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.New thread": {
+    "en": "New thread",
+    "fr": "Nouveau fil",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.New topic": {
+    "en": "New topic",
+    "fr": "Nouveau sujet",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Open link": {
+    "en": "Open link",
+    "fr": "Ouvrir le lien",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Option 1": {
+    "en": "Option 1",
+    "fr": "Option 1",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Option A": {
+    "en": "Option A",
+    "fr": "Option A",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Pick from server…": {
+    "en": "Pick from server…",
+    "fr": "Choisissez dans le serveur…",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Please review the server rules.": {
+    "en": "Please review the server rules.",
+    "fr": "Merci de relire le règlement du serveur.",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Preparation": {
+    "en": "Preparation",
+    "fr": "Préparation",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Reached this step": {
+    "en": "Reached this step",
+    "fr": "Étape atteinte",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Relay": {
+    "en": "Relay",
+    "fr": "Relais",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Report for {user.name}": {
+    "en": "Report for {user.name}",
+    "fr": "Rapport pour {user.name}",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Run a subcommand": {
+    "en": "Run a subcommand",
+    "fr": "Lancer une sous-commande",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Say hello": {
+    "en": "Say hello",
+    "fr": "Dire bonjour",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Send feedback": {
+    "en": "Send feedback",
+    "fr": "Envoyer un avis",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Section text": {
+    "en": "Section text",
+    "fr": "Texte de la section",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Some text": {
+    "en": "Some text",
+    "fr": "Un texte",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Started by {user}": {
+    "en": "Started by {user}",
+    "fr": "Lancé par {user}",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.This message will disappear.": {
+    "en": "This message will disappear.",
+    "fr": "Ce message va disparaître.",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Title": {
+    "en": "Title",
+    "fr": "Titre",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Update from {user}": {
+    "en": "Update from {user}",
+    "fr": "Nouvelle de {user}",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Updated Role": {
+    "en": "Updated Role",
+    "fr": "Rôle modifié",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Updated message": {
+    "en": "Updated message",
+    "fr": "Message modifié",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Value": {
+    "en": "Value",
+    "fr": "Valeur",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Welcome {user}!": {
+    "en": "Welcome {user}!",
+    "fr": "Bienvenue {user} !",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.What should we do?": {
+    "en": "What should we do?",
+    "fr": "Que fait-on ?",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Yes": {
+    "en": "Yes",
+    "fr": "Oui",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.celebrate,party": {
+    "en": "celebrate,party",
+    "fr": "fête,bravo",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.spam, scam": {
+    "en": "spam, scam",
+    "fr": "spam, arnaque",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.summary.txt": {
+    "en": "summary.txt",
+    "fr": "resume.txt",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "steps.acquire_mutex": {
+    "en": "acquire mutex",
+    "fr": "prendre le verrou",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.action_timeout": {
+    "en": "action timeout",
+    "fr": "durée limite",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.add_role": {
+    "en": "add role",
+    "fr": "donner le rôle",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.add_thread_member": {
+    "en": "add thread member",
+    "fr": "ajouter au fil",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.append_variable_list": {
+    "en": "append variable list",
+    "fr": "ajouter à la liste",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.assert": {
+    "en": "assert",
+    "fr": "vérification",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.ban": {
+    "en": "ban",
+    "fr": "bannir",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.break": {
+    "en": "break",
+    "fr": "arrêter la boucle",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.bulk_delete_messages": {
+    "en": "bulk delete messages",
+    "fr": "supprimer des messages",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.call_subflow": {
+    "en": "call subflow",
+    "fr": "sous-flux",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.cancel_task": {
+    "en": "cancel task",
+    "fr": "annuler la tâche",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.change_score": {
+    "en": "change score",
+    "fr": "changer le score",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.change_variable": {
+    "en": "change variable",
+    "fr": "changer la variable",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.clear_reactions": {
+    "en": "clear reactions",
+    "fr": "effacer les réactions",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.clear_warnings": {
+    "en": "clear warnings",
+    "fr": "effacer tous les avertissements",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.compare_and_set_variable": {
+    "en": "compare and set variable",
+    "fr": "comparer et définir",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.confirm": {
+    "en": "confirm",
+    "fr": "demander une confirmation",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.continue": {
+    "en": "continue",
+    "fr": "tour suivant",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.cooldown": {
+    "en": "cooldown",
+    "fr": "délai de récupération",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_automod_rule": {
+    "en": "create automod rule",
+    "fr": "créer une règle AutoMod",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_channel": {
+    "en": "create channel",
+    "fr": "créer un salon",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_forum_post": {
+    "en": "create forum post",
+    "fr": "créer un post",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_guild_emoji": {
+    "en": "create guild emoji",
+    "fr": "créer un emoji",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_guild_sticker": {
+    "en": "create guild sticker",
+    "fr": "créer un autocollant",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_invite": {
+    "en": "create invite",
+    "fr": "créer une invitation",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_role": {
+    "en": "create role",
+    "fr": "créer un rôle",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_scheduled_event": {
+    "en": "create scheduled event",
+    "fr": "programmer un événement",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_stage_instance": {
+    "en": "create stage instance",
+    "fr": "démarrer la conférence",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_temporary_voice": {
+    "en": "create temporary voice",
+    "fr": "créer un salon vocal temporaire",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_thread": {
+    "en": "create thread",
+    "fr": "créer un fil",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_thread_from_message": {
+    "en": "create thread from message",
+    "fr": "ouvrir un fil",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_webhook": {
+    "en": "create webhook",
+    "fr": "créer un webhook",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.debounce": {
+    "en": "debounce",
+    "fr": "anti-rebond",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.debug_log": {
+    "en": "debug log",
+    "fr": "journal",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.defer_interaction": {
+    "en": "defer interaction",
+    "fr": "réponse différée",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_automod_rule": {
+    "en": "delete automod rule",
+    "fr": "supprimer la règle AutoMod",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_channel": {
+    "en": "delete channel",
+    "fr": "supprimer le salon",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_guild_emoji": {
+    "en": "delete guild emoji",
+    "fr": "supprimer l'emoji",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_guild_sticker": {
+    "en": "delete guild sticker",
+    "fr": "supprimer l'autocollant",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_invite": {
+    "en": "delete invite",
+    "fr": "supprimer l'invitation",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_message": {
+    "en": "delete message",
+    "fr": "supprimer le message",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_message_by_id": {
+    "en": "delete message by id",
+    "fr": "supprimer un message",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_original_interaction_response": {
+    "en": "delete original interaction response",
+    "fr": "supprimer la réponse",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_role": {
+    "en": "delete role",
+    "fr": "supprimer le rôle",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_scheduled_event": {
+    "en": "delete scheduled event",
+    "fr": "supprimer l'événement",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_stage_instance": {
+    "en": "delete stage instance",
+    "fr": "terminer la conférence",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_variable": {
+    "en": "delete variable",
+    "fr": "supprimer la variable",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.delete_webhook": {
+    "en": "delete webhook",
+    "fr": "supprimer le webhook",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.direct_message": {
+    "en": "direct message",
+    "fr": "message privé",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.discord_read": {
+    "en": "discord read",
+    "fr": "lire Discord",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.edit_message": {
+    "en": "edit message",
+    "fr": "modifier un message",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.edit_original_interaction_response": {
+    "en": "edit original interaction response",
+    "fr": "modifier la réponse",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.emit_custom_event": {
+    "en": "emit custom event",
+    "fr": "émettre un événement",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.end_poll": {
+    "en": "end poll",
+    "fr": "terminer le sondage",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.execute_webhook": {
+    "en": "execute webhook",
+    "fr": "envoyer par webhook",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.followup_interaction": {
+    "en": "followup interaction",
+    "fr": "réponse de plus",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.for_each": {
+    "en": "for each",
+    "fr": "pour chaque",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.for_each_value": {
+    "en": "for each value",
+    "fr": "pour chaque valeur",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.http_request": {
+    "en": "http request",
+    "fr": "requête HTTP",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.if": {
+    "en": "if",
+    "fr": "si",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.increment_metric": {
+    "en": "increment metric",
+    "fr": "compteur",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.join_thread": {
+    "en": "join thread",
+    "fr": "rejoindre le fil",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.kick": {
+    "en": "kick",
+    "fr": "expulser",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.measure_duration": {
+    "en": "measure duration",
+    "fr": "mesurer la durée",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.moderate_voice": {
+    "en": "moderate voice",
+    "fr": "modération vocale",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.notify_owner": {
+    "en": "notify owner",
+    "fr": "prévenir le propriétaire",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.parallel": {
+    "en": "parallel",
+    "fr": "en parallèle",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.pin_message": {
+    "en": "pin message",
+    "fr": "épingler",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.publish_message": {
+    "en": "publish message",
+    "fr": "publier l'annonce",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.react": {
+    "en": "react",
+    "fr": "réagir",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.release_mutex": {
+    "en": "release mutex",
+    "fr": "libérer le verrou",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.remove_role": {
+    "en": "remove role",
+    "fr": "retirer le rôle",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.remove_thread_member": {
+    "en": "remove thread member",
+    "fr": "retirer du fil",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.remove_timeout": {
+    "en": "remove timeout",
+    "fr": "lever l'exclusion",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.remove_user_reaction": {
+    "en": "remove user reaction",
+    "fr": "retirer une réaction",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.remove_variable_list": {
+    "en": "remove variable list",
+    "fr": "retirer de la liste",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.remove_warning": {
+    "en": "remove warning",
+    "fr": "effacer un avertissement",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.repeat": {
+    "en": "repeat",
+    "fr": "répéter",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.reply": {
+    "en": "reply",
+    "fr": "réponse",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.retry": {
+    "en": "retry",
+    "fr": "réessayer",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.return": {
+    "en": "return",
+    "fr": "renvoyer",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.rss_read": {
+    "en": "rss read",
+    "fr": "lire le flux RSS",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.rss_subscription": {
+    "en": "rss subscription",
+    "fr": "gérer l'abonnement RSS",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.sample": {
+    "en": "sample",
+    "fr": "échantillon",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.schedule_task": {
+    "en": "schedule task",
+    "fr": "programmer une tâche",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.send_message": {
+    "en": "send message",
+    "fr": "envoyer un message",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.send_temporary_message": {
+    "en": "send temporary message",
+    "fr": "message temporaire",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_channel_permission": {
+    "en": "set channel permission",
+    "fr": "permission du salon",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_member_role": {
+    "en": "set member role",
+    "fr": "rôle du membre",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_nickname": {
+    "en": "set nickname",
+    "fr": "changer le pseudo",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_role_position": {
+    "en": "set role position",
+    "fr": "position du rôle",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_score": {
+    "en": "set score",
+    "fr": "définir le score",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_stored_variable": {
+    "en": "set stored variable",
+    "fr": "définir la variable",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_variable": {
+    "en": "set variable",
+    "fr": "définir la variable",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_variable_object_field": {
+    "en": "set variable object field",
+    "fr": "définir un champ",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.set_variable_ttl": {
+    "en": "set variable ttl",
+    "fr": "expiration de la variable",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.show_modal": {
+    "en": "show modal",
+    "fr": "ouvrir un formulaire",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.stop": {
+    "en": "stop",
+    "fr": "arrêt",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.paginate": {
+    "en": "paginate",
+    "fr": "afficher une liste en pages",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.suggest": {
+    "en": "suggest",
+    "fr": "suggérer les choix",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.switch": {
+    "en": "switch",
+    "fr": "selon la valeur",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.throw": {
+    "en": "throw",
+    "fr": "erreur",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.timeout": {
+    "en": "timeout",
+    "fr": "exclure temporairement",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.trace_branch": {
+    "en": "trace branch",
+    "fr": "branche",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.transaction": {
+    "en": "transaction",
+    "fr": "transaction",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.transfer_message": {
+    "en": "transfer message",
+    "fr": "transférer",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.trigger_typing": {
+    "en": "trigger typing",
+    "fr": "en train d'écrire",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.try_catch": {
+    "en": "try catch",
+    "fr": "essayer",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.unban": {
+    "en": "unban",
+    "fr": "débannir",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.unpin_message": {
+    "en": "unpin message",
+    "fr": "désépingler",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_automod_rule": {
+    "en": "update automod rule",
+    "fr": "modifier la règle AutoMod",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_channel": {
+    "en": "update channel",
+    "fr": "modifier le salon",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_guild": {
+    "en": "update guild",
+    "fr": "modifier le serveur",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_guild_emoji": {
+    "en": "update guild emoji",
+    "fr": "modifier l'emoji",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_guild_public_updates_channel": {
+    "en": "update guild public updates channel",
+    "fr": "salon des nouveautés",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_guild_rules_channel": {
+    "en": "update guild rules channel",
+    "fr": "salon du règlement",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_guild_sticker": {
+    "en": "update guild sticker",
+    "fr": "modifier l'autocollant",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_guild_system_channel": {
+    "en": "update guild system channel",
+    "fr": "salon système",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_guild_widget": {
+    "en": "update guild widget",
+    "fr": "widget du serveur",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_message": {
+    "en": "update message",
+    "fr": "modifier le message",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_role": {
+    "en": "update role",
+    "fr": "modifier le rôle",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_scheduled_event": {
+    "en": "update scheduled event",
+    "fr": "modifier l'événement",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_stage_instance": {
+    "en": "update stage instance",
+    "fr": "modifier la conférence",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_thread": {
+    "en": "update thread",
+    "fr": "modifier le fil",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.update_webhook": {
+    "en": "update webhook",
+    "fr": "modifier le webhook",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.wait": {
+    "en": "wait",
+    "fr": "attendre",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.wait_until": {
+    "en": "wait until",
+    "fr": "attendre jusqu'à",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.warn_member": {
+    "en": "warn member",
+    "fr": "avertir le membre",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.websub_publish": {
+    "en": "websub publish",
+    "fr": "publier via WebSub",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.while": {
+    "en": "while",
+    "fr": "tant que",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.webhook_response": {
+    "en": "webhook response",
+    "fr": "réponse HTTP",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "conditions.when the condition is met": {
+    "en": "when the condition is met",
+    "fr": "quand la condition est vraie",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.otherwise": {
+    "en": "otherwise",
+    "fr": "sinon",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.in each repeat iteration": {
+    "en": "in each repeat iteration",
+    "fr": "à chaque tour de la boucle",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.in each turn of the while loop": {
+    "en": "in each turn of the while loop",
+    "fr": "à chaque tour de la boucle « tant que »",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.for each list item": {
+    "en": "for each list item",
+    "fr": "pour chaque élément de la liste",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.while on cooldown": {
+    "en": "while on cooldown",
+    "fr": "pendant le délai de récupération",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.if an error occurs": {
+    "en": "if an error occurs",
+    "fr": "en cas d'erreur",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.when they confirm": {
+    "en": "when they confirm",
+    "fr": "après confirmation",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.when they decline": {
+    "en": "when they decline",
+    "fr": "après refus",
+    "note": "When a message of a preview is sent, lowercase."
+  }
+}

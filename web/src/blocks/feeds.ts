@@ -1,4 +1,6 @@
 /** Pure simulator inputs. Reading or publishing a feed never makes a network request here. */
+import { say } from "./wording.ts";
+
 export const SAMPLE_FEED =
   '<rss version="2.0"><channel><title>Disblock</title><item><title>Disblock v0.1.0</title><link>https://disblock.org/blog/release-0-1-0/</link></item></channel></rss>';
 
@@ -6,12 +8,17 @@ export class FeedError extends Error {}
 
 function root(xml: string) {
   if (new TextEncoder().encode(xml).length > 524288 || /<!DOCTYPE/i.test(xml))
-    throw new FeedError("XML exceeds 512 KiB or contains a DTD.");
+    throw new FeedError(
+      say("XML exceeds 512 KiB or contains a DTD.", "Le XML dépasse 512 Kio ou contient une DTD."),
+    );
   const doc = new DOMParser().parseFromString(xml, "application/xml");
-  if (doc.querySelector("parsererror")) throw new FeedError("Invalid XML.");
+  if (doc.querySelector("parsererror")) throw new FeedError(say("Invalid XML.", "XML non valide."));
   let count = 0;
   function check(node: Node, depth: number) {
-    if (depth > 32 || ++count > 12000) throw new FeedError("XML is too large or deeply nested.");
+    if (depth > 32 || ++count > 12000)
+      throw new FeedError(
+        say("XML is too large or deeply nested.", "Le XML est trop gros ou trop imbriqué."),
+      );
     for (const child of node.childNodes) check(child, depth + 1);
   }
   check(doc.documentElement, 1);
@@ -43,12 +50,12 @@ export function parseXml(xml: string): XmlNode {
 export function stringifyXml(value: unknown) {
   function name(key: unknown) {
     if (typeof key !== "string" || !key || /[\s<>&=/"'!?]/u.test(key))
-      throw new FeedError("Invalid XML name.");
+      throw new FeedError(say("Invalid XML name.", "Nom XML non valide."));
     return key;
   }
   function escape(v: unknown) {
     if (v != null && typeof v !== "string" && typeof v !== "number" && typeof v !== "boolean")
-      throw new FeedError("Expected XML text.");
+      throw new FeedError(say("Expected XML text.", "Un texte XML est attendu."));
     return String(v ?? "")
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
@@ -59,7 +66,8 @@ export function stringifyXml(value: unknown) {
       .replaceAll("\t", "&#9;");
   }
   function write(v: unknown, depth: number): string {
-    if (depth > 32 || !v || typeof v !== "object") throw new FeedError("Expected an XML element.");
+    if (depth > 32 || !v || typeof v !== "object")
+      throw new FeedError(say("Expected an XML element.", "Un élément XML est attendu."));
     const { name: key, attributes = {}, children = [] } = v as Partial<XmlNode>;
     const tag = name(key);
     if (
@@ -68,7 +76,12 @@ export function stringifyXml(value: unknown) {
       Array.isArray(attributes) ||
       !Array.isArray(children)
     )
-      throw new FeedError("Expected XML attributes and children.");
+      throw new FeedError(
+        say(
+          "Expected XML attributes and children.",
+          "Des attributs et des enfants XML sont attendus.",
+        ),
+      );
     const attrs = Object.entries(attributes)
       .map(([k, val]) => ` ${name(k)}="${escape(val)}"`)
       .join("");
@@ -104,7 +117,8 @@ export function parseFeed(xml: string) {
       : node.localName === "feed"
         ? node
         : null;
-  if (!channel) throw new FeedError("Expected RSS 2.0 or Atom.");
+  if (!channel)
+    throw new FeedError(say("Expected RSS 2.0 or Atom.", "Un flux RSS 2.0 ou Atom est attendu."));
   const items = Array.from(channel.children)
     .filter((c) => c.localName === (node.localName === "rss" ? "item" : "entry"))
     .slice(0, 100)

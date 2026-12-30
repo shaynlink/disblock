@@ -1,7 +1,7 @@
 {
   "title": "Referensi blok",
   "seo.indexTitle": "Referensi blok — setiap blok Disblock, per kategori",
-  "seo.indexDescription": "Setiap blok di editor Disblock: pemicu, opsi, logika, nilai, variabel, pesan, embed, komponen, aksi server, moderasi, dan alur, beserta paket dan Intents Discord yang dibutuhkan masing-masing.",
+  "seo.indexDescription": "Setiap blok di editor Disblock: pemicu, logika, variabel, pesan, embed, moderasi, dan alur, beserta paket dan intent Discord yang dibutuhkan masing-masing.",
   "seo.categoryTitle(category)": "Blok {category} — referensi blok Disblock",
   "seo.categoryDescription(category,count)": "{count} blok {category} di editor Disblock: apa fungsi masing-masing, paket yang dibutuhkan, serta Intents dan izin Discord-nya.",
   "hero.eyebrow": "Dokumentasi",

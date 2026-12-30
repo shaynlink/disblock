@@ -2,7 +2,7 @@
  * The words every public page shows around its content: the header, the footer, the
  * accessibility labels and the help links. Pages keep their own copy in their own chunk.
  */
-import type { Locale } from "./publicRoutes.ts";
+import { message, type SourceCopy } from "../i18n/catalog.ts";
 
 export interface SiteCopy {
   landing: {
@@ -66,7 +66,7 @@ export interface SiteCopy {
   };
 }
 
-export const SITE_COPY: Record<Locale, SiteCopy> = {
+export const SITE_COPY: SourceCopy<SiteCopy> = {
   en: {
     landing: {
       a11y: {
@@ -118,7 +118,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         breadcrumb: "Breadcrumb",
         onThisPage: "On this page",
         browseDocs: "Browse the documentation",
-        readingTime: (minutes) => `${minutes} min read`,
+        readingTime: message.en("{minutes} min read", "minutes"),
         previous: "Previous",
         next: "Next",
         stillStuck: "Didn't find your answer?",
@@ -181,7 +181,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         breadcrumb: "Fil d'Ariane",
         onThisPage: "Sur cette page",
         browseDocs: "Parcourir la documentation",
-        readingTime: (minutes) => `${minutes} min de lecture`,
+        readingTime: message.fr("{minutes} min de lecture", "minutes"),
         previous: "Précédent",
         next: "Suivant",
         stillStuck: "Vous n'avez pas trouvé votre réponse ?",

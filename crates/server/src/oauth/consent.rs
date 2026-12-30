@@ -18,6 +18,7 @@ use crate::AppState;
 use crate::access::{self, DEFAULT_SCOPES, Scope};
 use crate::auth::CurrentUser;
 use disblock_core::error::ApiError;
+use disblock_program::{Bilingual, French};
 
 /// Codes are exchanged as soon as the application receives them.
 const CODE_SECONDS: i32 = 60;
@@ -87,6 +88,8 @@ enum ConsentError {
     Invalid {
         code: &'static str,
         message: &'static str,
+        /// The page tells the user in their language; the application gets the English.
+        french: &'static str,
         redirect: Box<Redirect>,
     },
 }
@@ -101,7 +104,7 @@ impl From<ClientError> for ApiError {
     fn from(error: ClientError) -> Self {
         match error {
             ClientError::Database(error) => Self::Database(error),
-            ClientError::Unknown | ClientError::Metadata(_) => Self::BadRequest(error.to_string()),
+            ClientError::Unknown | ClientError::Metadata(_) => Self::BadRequest(error.bilingual()),
         }
     }
 }
@@ -113,11 +116,13 @@ impl IntoResponse for ConsentError {
             Self::Invalid {
                 code,
                 message,
+                french,
                 redirect,
             } => (
                 StatusCode::BAD_REQUEST,
                 Json(json!({
                     "error": message,
+                    "error_fr": french,
                     "code": code,
                     "redirect_to": redirect.with(&[
                         ("error", code),
@@ -136,11 +141,20 @@ async fn validate(
     state: &AppState,
     query: AuthorizationParameters,
 ) -> Result<AuthorizationRequest, ConsentError> {
-    let refused = |message: &str| ConsentError::Refused(ApiError::BadRequest(message.to_owned()));
-    let Query(query) = query.map_err(|_| refused("this authorization link is malformed"))?;
-    let client_id = query
-        .client_id
-        .ok_or_else(|| refused("this authorization link names no application"))?;
+    let refused =
+        |en: &str, fr: &str| ConsentError::Refused(ApiError::BadRequest(Bilingual::new(en, fr)));
+    let Query(query) = query.map_err(|_| {
+        refused(
+            "this authorization link is malformed",
+            "ce lien d'autorisation est mal formé",
+        )
+    })?;
+    let client_id = query.client_id.ok_or_else(|| {
+        refused(
+            "this authorization link names no application",
+            "ce lien d'autorisation ne nomme aucune application",
+        )
+    })?;
     let client = clients::resolve(state, &client_id)
         .await
         .map_err(|error| ConsentError::Refused(error.into()))?;
@@ -148,18 +162,27 @@ async fn validate(
         .redirect_uri
         .filter(|uri| client.allows_redirect(uri))
         .ok_or_else(|| {
-            refused("this authorization link leads to an address the application did not register")
+            refused(
+                "this authorization link leads to an address the application did not register",
+                "ce lien d'autorisation mène à une adresse que l'application n'a pas déclarée",
+            )
         })?;
-    let uri = Url::parse(&raw).map_err(|_| refused("this authorization link is malformed"))?;
+    let uri = Url::parse(&raw).map_err(|_| {
+        refused(
+            "this authorization link is malformed",
+            "ce lien d'autorisation est mal formé",
+        )
+    })?;
     let redirect = Redirect {
         uri,
         raw,
         state: query.state,
         issuer: state.config.public_url.clone(),
     };
-    let invalid = |code, message| ConsentError::Invalid {
+    let invalid = |code, message, french| ConsentError::Invalid {
         code,
         message,
+        french,
         redirect: Box::new(redirect.clone()),
     };
 
@@ -167,6 +190,7 @@ async fn validate(
         return Err(invalid(
             "unsupported_response_type",
             "response_type must be code",
+            "response_type doit être code",
         ));
     }
     let code_challenge = query
@@ -177,13 +201,19 @@ async fn validate(
             invalid(
                 "invalid_request",
                 "a PKCE code_challenge with the S256 method is required",
+                "un code_challenge PKCE avec la méthode S256 est obligatoire",
             )
         })?;
     let public_url = &state.config.public_url;
     let resource = match query.resource.as_deref() {
         None => Resource::Api,
-        Some(asked) => Resource::named(asked, public_url)
-            .ok_or_else(|| invalid("invalid_target", "this resource does not exist on Disblock"))?,
+        Some(asked) => Resource::named(asked, public_url).ok_or_else(|| {
+            invalid(
+                "invalid_target",
+                "this resource does not exist on Disblock",
+                "cette ressource n'existe pas sur Disblock",
+            )
+        })?,
     };
     let scopes = match query.scope.as_deref().map(str::trim) {
         None | Some("") => DEFAULT_SCOPES.to_vec(),
@@ -197,6 +227,7 @@ async fn validate(
         return Err(invalid(
             "invalid_scope",
             "none of these scopes exists on Disblock",
+            "aucune de ces permissions n'existe sur Disblock",
         ));
     }
     Ok(AuthorizationRequest {
@@ -279,9 +310,10 @@ async fn decide(
     }
     let scopes = access::normalized(decision.scopes);
     if scopes.is_empty() || !scopes.iter().all(|scope| request.scopes.contains(scope)) {
-        return Err(ConsentError::Refused(ApiError::BadRequest(
-            "choose at least one of the permissions the application asks for".to_owned(),
-        )));
+        return Err(ConsentError::Refused(ApiError::BadRequest(Bilingual::new(
+            "choose at least one of the permissions the application asks for",
+            "choisissez au moins une des permissions que l'application demande",
+        ))));
     }
     let bot_ids = access::owned_bots(&state.db, user.id, decision.bot_ids).await?;
 

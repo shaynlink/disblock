@@ -1,9 +1,9 @@
 {
   "title": "Blockreferens",
   "seo.indexTitle": "Blockreferens – alla Disblock-block, per kategori",
-  "seo.indexDescription": "Varje block i Disblock-redigeraren: utlösare, alternativ, logik, värden, variabler, meddelanden, embeds, komponenter, serveråtgärder, moderering och flöde, med abonnemang och Discord-intents som varje block behöver.",
-  "seo.categoryTitle(category)": "{category}-block – Disblocks blockreferens",
-  "seo.categoryDescription(category,count)": "De {count} {category}-blocken i Disblock-redigeraren: vad vart och ett gör, vilket abonnemang det kräver och dess Discord-intents och behörigheter.",
+  "seo.indexDescription": "Alla block i Disblock-editorn: utlösare, logik, variabler, meddelanden, embeds, moderering och flöde, med abonnemang och Discord-intents per block.",
+  "seo.categoryTitle(category)": "{category}-block – Disblock",
+  "seo.categoryDescription(category,count)": "De {count} {category}-blocken i Disblock: vad vart och ett gör, vilket abonnemang det kräver samt Discord-intents och behörigheter.",
   "hero.eyebrow": "Dokumentation",
   "hero.title": "Blockreferens",
   "hero.subtitle": "Varje block i redigeraren, per kategori i verktygslådan: vad det gör, om gratisbottar kan använda det och vad Discord behöver för att det ska fungera.",

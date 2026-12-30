@@ -1,5 +1,6 @@
 /** What a value typed on a block stands for: a number when it is written as one. */
 import type * as Blockly from "blockly";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { slotType } from "./valueTypes.ts";
 
 /**
@@ -26,11 +27,16 @@ export function typedSlotNumber(field: Blockly.Block): number | null {
     : null;
 }
 
+/** Whether a language writes one and a half as `1,5`. */
+function decimalComma(locale: Locale): boolean {
+  return new Intl.NumberFormat(LOCALE_META[locale].intl).format(1.5).includes(",");
+}
+
 /**
  * A number written with a decimal comma, as a decimal point. `1,500` is fifteen hundred in
- * English and one and a half in French.
+ * English and one and a half in French or German.
  */
-export function withDecimalPoint(raw: string, locale: string): string {
-  const grouped = locale !== "fr" && /^\s*-?\d{1,3}(,\d{3})+(\.\d+)?\s*$/.test(raw);
+export function withDecimalPoint(raw: string, locale: Locale): string {
+  const grouped = !decimalComma(locale) && /^\s*-?\d{1,3}(,\d{3})+(\.\d+)?\s*$/.test(raw);
   return grouped || raw.includes(".") ? raw : raw.replace(/^(\s*-?\d*),(\d*\s*)$/, "$1.$2");
 }

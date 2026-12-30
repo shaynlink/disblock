@@ -1,0 +1,258 @@
+{
+  "seo.title": {
+    "en": "Help center & documentation — Disblock",
+    "fr": "Centre d'aide et documentation — Disblock"
+  },
+  "seo.description": {
+    "en": "Guides to build, host and debug Discord bots with Disblock: first bot, block editor, triggers, variables, intents, billing and troubleshooting.",
+    "fr": "Guides pour créer, héberger et déboguer vos bots Discord avec Disblock : premier bot, éditeur, déclencheurs, variables, intents et facturation."
+  },
+  "nav.helpCenter": {
+    "en": "Help center",
+    "fr": "Centre d'aide"
+  },
+  "nav.docs": {
+    "en": "Documentation",
+    "fr": "Documentation"
+  },
+  "nav.backToHome": {
+    "en": "Back to home",
+    "fr": "Retour à l'accueil"
+  },
+  "nav.signIn": {
+    "en": "Sign in with Discord",
+    "fr": "Connexion avec Discord"
+  },
+  "nav.openDashboard": {
+    "en": "Open dashboard",
+    "fr": "Ouvrir le tableau de bord"
+  },
+  "nav.community": {
+    "en": "Community Discord",
+    "fr": "Discord communautaire"
+  },
+  "nav.status": {
+    "en": "Status",
+    "fr": "Statut"
+  },
+  "hero.eyebrow": {
+    "en": "Help center",
+    "fr": "Centre d'aide"
+  },
+  "hero.title": {
+    "en": "How can we help?",
+    "fr": "Comment pouvons-nous vous aider ?"
+  },
+  "hero.subtitle": {
+    "en": "Guides for every step, from pasting your first bot token to debugging a trigger that never fires.",
+    "fr": "Des guides pour chaque étape, du premier token de bot collé jusqu'au déclencheur qui ne se lance jamais."
+  },
+  "hero.searchLabel": {
+    "en": "Search the documentation",
+    "fr": "Rechercher dans la documentation"
+  },
+  "hero.searchPlaceholder": {
+    "en": "Search: intents, cooldown, {member:points}, billing…",
+    "fr": "Rechercher : intents, cooldown, {member:points}, facturation…"
+  },
+  "hero.resultsLabel": {
+    "en": "Search results",
+    "fr": "Résultats de recherche"
+  },
+  "hero.noResults": {
+    "en": "Nothing matches that search.",
+    "fr": "Aucun résultat pour cette recherche."
+  },
+  "hero.noResultsHint": {
+    "en": "Try a block name, a placeholder or an error message.",
+    "fr": "Essayez un nom de bloc, un placeholder ou un message d'erreur."
+  },
+  "hero.popularLabel": {
+    "en": "Popular:",
+    "fr": "Populaire :"
+  },
+  "sections.start.title": {
+    "en": "Get started",
+    "fr": "Bien démarrer"
+  },
+  "sections.start.description": {
+    "en": "Connect a Discord bot, find your way around the editor and go live.",
+    "fr": "Connectez un bot Discord, prenez l'éditeur en main et mettez-le en ligne."
+  },
+  "sections.build.title": {
+    "en": "Build with blocks",
+    "fr": "Créer avec les blocs"
+  },
+  "sections.build.description": {
+    "en": "Triggers, logic, saved variables, messages, embeds and placeholders.",
+    "fr": "Déclencheurs, logique, variables, messages, embeds et placeholders."
+  },
+  "sections.run.title": {
+    "en": "Run and debug",
+    "fr": "Exécuter et déboguer"
+  },
+  "sections.run.description": {
+    "en": "Simulate flows, read the activity log and set up Discord correctly.",
+    "fr": "Simulez vos flux, lisez l'activité et configurez Discord correctement."
+  },
+  "sections.account.title": {
+    "en": "Account and billing",
+    "fr": "Compte et facturation"
+  },
+  "sections.account.description": {
+    "en": "Plans and limits, security, your data, and fixes for common problems.",
+    "fr": "Offres et limites, sécurité, vos données et solutions aux problèmes courants."
+  },
+  "browse.eyebrow": {
+    "en": "Documentation",
+    "fr": "Documentation"
+  },
+  "browse.title": {
+    "en": "Browse by topic",
+    "fr": "Parcourir par thème"
+  },
+  "browse.articlesCount(count)": {
+    "en": "{count, plural, one {# article} other {# articles}}",
+    "fr": "{count, plural, =1 {# article} other {# articles}}"
+  },
+  "browse.tools.title": {
+    "en": "Free Discord tools",
+    "fr": "Outils Discord gratuits"
+  },
+  "browse.tools.text": {
+    "en": "Build an embed, work out permissions, generate timestamps and preview formatting, without an account.",
+    "fr": "Créez un embed, calculez des permissions, générez des timestamps et prévisualisez la mise en forme, sans compte."
+  },
+  "quickStart.eyebrow": {
+    "en": "Quick start",
+    "fr": "Démarrage rapide"
+  },
+  "quickStart.title": {
+    "en": "Your first bot in four steps",
+    "fr": "Votre premier bot en quatre étapes"
+  },
+  "quickStart.subtitle": {
+    "en": "About ten minutes, no code and nothing to install.",
+    "fr": "Une dizaine de minutes, sans code et sans rien installer."
+  },
+  "quickStart.cta": {
+    "en": "Read the full guide",
+    "fr": "Lire le guide complet"
+  },
+  "quickStart.steps.0.title": {
+    "en": "Create a Discord application",
+    "fr": "Créez une application Discord"
+  },
+  "quickStart.steps.0.text": {
+    "en": "In the Discord Developer Portal, then copy its bot token.",
+    "fr": "Dans le Discord Developer Portal, puis copiez le token du bot."
+  },
+  "quickStart.steps.1.title": {
+    "en": "Connect it to Disblock",
+    "fr": "Connectez-la à Disblock"
+  },
+  "quickStart.steps.1.text": {
+    "en": "Paste the token in Bots → New bot. It is encrypted right away.",
+    "fr": "Collez le token dans Bots → Nouveau bot. Il est chiffré aussitôt."
+  },
+  "quickStart.steps.2.title": {
+    "en": "Snap your blocks",
+    "fr": "Assemblez vos blocs"
+  },
+  "quickStart.steps.2.text": {
+    "en": "Start from a template or a slash command trigger.",
+    "fr": "Partez d'un modèle ou d'un déclencheur de commande slash."
+  },
+  "quickStart.steps.3.title": {
+    "en": "Save and invite",
+    "fr": "Enregistrez et invitez"
+  },
+  "quickStart.steps.3.text": {
+    "en": "Saving deploys in seconds. Invite the bot from Settings.",
+    "fr": "L'enregistrement déploie en quelques secondes. Invitez le bot depuis Paramètres."
+  },
+  "commonIssues.eyebrow": {
+    "en": "Troubleshooting",
+    "fr": "Dépannage"
+  },
+  "commonIssues.title": {
+    "en": "Common problems",
+    "fr": "Problèmes fréquents"
+  },
+  "commonIssues.subtitle": {
+    "en": "The fixes we are asked about most.",
+    "fr": "Les solutions qu'on nous demande le plus souvent."
+  },
+  "commonIssues.viewAll": {
+    "en": "All troubleshooting",
+    "fr": "Tout le dépannage"
+  },
+  "contact.title": {
+    "en": "Still stuck?",
+    "fr": "Toujours bloqué ?"
+  },
+  "contact.text": {
+    "en": "Get help through the Disblock community and check the status page for current incidents.",
+    "fr": "Obtenez de l'aide dans la communauté Disblock et consultez la page de statut pour les incidents en cours."
+  },
+  "contact.communityNote": {
+    "en": "A community Discord server and a status page are coming with the launch.",
+    "fr": "Un serveur Discord communautaire et une page de statut arrivent avec le lancement."
+  },
+  "article.breadcrumb": {
+    "en": "Breadcrumb",
+    "fr": "Fil d'Ariane"
+  },
+  "article.onThisPage": {
+    "en": "On this page",
+    "fr": "Sur cette page"
+  },
+  "article.browseDocs": {
+    "en": "Browse the documentation",
+    "fr": "Parcourir la documentation"
+  },
+  "article.readingTime(minutes)": {
+    "en": "{minutes} min read",
+    "fr": "{minutes} min de lecture"
+  },
+  "article.previous": {
+    "en": "Previous",
+    "fr": "Précédent"
+  },
+  "article.next": {
+    "en": "Next",
+    "fr": "Suivant"
+  },
+  "article.stillStuck": {
+    "en": "Didn't find your answer?",
+    "fr": "Vous n'avez pas trouvé votre réponse ?"
+  },
+  "article.stillStuckText": {
+    "en": "Search every guide from the help center, or contact us.",
+    "fr": "Cherchez dans tous les guides depuis le centre d'aide, ou contactez-nous."
+  },
+  "article.stillStuckCta": {
+    "en": "Go to the help center",
+    "fr": "Aller au centre d'aide"
+  },
+  "article.calloutLabels.tip": {
+    "en": "Tip",
+    "fr": "Astuce"
+  },
+  "article.calloutLabels.note": {
+    "en": "Good to know",
+    "fr": "Bon à savoir"
+  },
+  "article.calloutLabels.warning": {
+    "en": "Careful",
+    "fr": "Attention"
+  },
+  "article.docsNav": {
+    "en": "Documentation",
+    "fr": "Documentation"
+  },
+  "article.exampleLabel": {
+    "en": "Example",
+    "fr": "Exemple"
+  }
+}

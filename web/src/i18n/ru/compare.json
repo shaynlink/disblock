@@ -23,7 +23,7 @@
   "rows.4.disblock": "Остаётся в сети: отвечает через HTTP-взаимодействия и не держит соединения",
   "rows.4.botghost": "Отключается после 7 дней без активности",
   "rows.5.topic": "Брендирование на бесплатном тарифе",
-  "rows.5.disblock": "«Made with Disblock» под последним эмбедом сообщения",
+  "rows.5.disblock": "«Made with Disblock» под последним эмбедом сообщения и «Made by Disblock» в описании бота",
   "rows.5.botghost": "«Made with BotGhost.com» в статусе бота",
   "rows.6.topic": "Платный тариф для одного бота",
   "rows.6.disblock": "Pro: {month} в месяц или {year} в год",

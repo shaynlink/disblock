@@ -4,9 +4,11 @@ import { APP_COPY } from "../lib/i18nCopy.ts";
 import { registerBlocks } from "./blocks.ts";
 import { CONTEXT_FIELDS, PLACEHOLDER_ENTRIES } from "./placeholders.ts";
 import { loadProgram } from "./slotFields.ts";
-import { BLOCK_SNIPPETS } from "./snippets.ts";
-import { BOT_TEMPLATES } from "./templates.ts";
+import { blockSnippets } from "./snippets.ts";
+import { botTemplates } from "./templates.ts";
 import { TextVariables, unavailableVariables } from "./textVariables.ts";
+
+const BOT_TEMPLATES = botTemplates("en");
 
 type BlockState = Blockly.serialization.blocks.State;
 
@@ -65,7 +67,7 @@ describe("unavailableVariables", () => {
     },
   );
 
-  it.each(BLOCK_SNIPPETS.map((snippet) => [snippet.id, snippet] as const))(
+  it.each(blockSnippets("en").map((snippet) => [snippet.id, snippet] as const))(
     "finds nothing to say about the %s snippet",
     (_id, snippet) => {
       // A snippet may read a variable the program it is added to sets.

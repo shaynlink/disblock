@@ -1,6 +1,17 @@
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { AlertTriangle, Check, CircleCheck, Copy, Info, OctagonAlert, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  CircleCheck,
+  Copy,
+  Globe,
+  Info,
+  OctagonAlert,
+  X,
+} from "lucide-react";
 import { NavLink } from "react-router";
+import { LOCALE_META, type Locale, SUPPORTED_LOCALES, isLocale } from "../i18n/locales.ts";
+import { savedText } from "../lib/say.ts";
 import { type ButtonSize, type ButtonVariant, appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import type { Bot, BotStatus } from "../types.ts";
@@ -135,9 +146,9 @@ const STATUS_TEXT: Record<BotStatus, string> = {
 export function StatusBadge({
   bot,
 }: {
-  bot: Pick<Bot, "status" | "status_detail" | "token_rejected">;
+  bot: Pick<Bot, "status" | "status_detail" | "status_detail_fr" | "token_rejected">;
 }) {
-  const { copy } = useI18n();
+  const { locale, copy } = useI18n();
   const status = bot.token_rejected ? "error" : bot.status;
   return (
     <span
@@ -145,7 +156,11 @@ export function StatusBadge({
         "inline-flex items-center gap-1.5 text-xs leading-4 font-medium",
         STATUS_TEXT[status],
       )}
-      title={(bot.token_rejected ? copy.tokenRejected.title : bot.status_detail) ?? undefined}
+      title={
+        (bot.token_rejected
+          ? copy.tokenRejected.title
+          : savedText(bot.status_detail, bot.status_detail_fr, locale)) ?? undefined
+      }
     >
       <span className={cn("shrink-0", STATUS_MARK[status])} aria-hidden="true" />
       {bot.token_rejected ? copy.tokenRejected.status : copy.status[status]}
@@ -359,6 +374,52 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** The language of the interface: its short code on a button, every language in its menu. */
+export function LocalePicker({
+  label,
+  value,
+  onChange,
+  compact = false,
+}: {
+  label: string;
+  value: Locale;
+  onChange: (value: Locale) => void;
+  /** Only the short code, for the editor's icon rail. */
+  compact?: boolean;
+}) {
+  return (
+    <label
+      className={cn(
+        "relative inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line bg-surface-0 text-xs leading-4 font-medium text-ink transition-colors hover:border-line-strong focus-within:ring-2 focus-within:ring-accent/40 [&_svg]:size-3.5",
+        compact ? "w-9" : "px-2.5",
+      )}
+      title={label}
+    >
+      <span className="visually-hidden">{label}</span>
+      {!compact && <Globe aria-hidden="true" className="text-ink-muted" />}
+      <span aria-hidden="true">
+        {compact ? LOCALE_META[value].shortLabel : LOCALE_META[value].label}
+      </span>
+      <select
+        value={value}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (isLocale(next)) {
+            onChange(next);
+          }
+        }}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        {SUPPORTED_LOCALES.map((code) => (
+          <option key={code} value={code}>
+            {LOCALE_META[code].label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

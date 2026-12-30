@@ -1,0 +1,118 @@
+{
+  "appBadge": {
+    "en": "App",
+    "fr": "Appli"
+  },
+  "webhookBadge": {
+    "en": "Webhook",
+    "fr": "Webhook"
+  },
+  "timestamp": {
+    "en": "Today at 12:00",
+    "fr": "Aujourd'hui à 12:00"
+  },
+  "thumbnailAlt": {
+    "en": "Embed thumbnail",
+    "fr": "Miniature de l'embed"
+  },
+  "imageAlt": {
+    "en": "Embed image",
+    "fr": "Image de l'embed"
+  },
+  "layoutImageAlt": {
+    "en": "Image",
+    "fr": "Image"
+  },
+  "buttonFallback": {
+    "en": "Button",
+    "fr": "Bouton"
+  },
+  "previewOnly(label)": {
+    "en": "{label}, preview only",
+    "fr": "{label}, aperçu seulement"
+  },
+  "simulateClick(customId)": {
+    "en": "Simulate click on button \"{customId}\"",
+    "fr": "Simuler un clic sur le bouton « {customId} »"
+  },
+  "simulateSelect(customId)": {
+    "en": "Simulate select menu {customId}",
+    "fr": "Simuler le menu {customId}"
+  },
+  "selectToTrigger": {
+    "en": "Select an option to trigger handler…",
+    "fr": "Choisissez une option pour lancer le déclencheur…"
+  },
+  "selectPreviewOnly": {
+    "en": "Select menu preview only",
+    "fr": "Aperçu du menu seulement"
+  },
+  "selectOption": {
+    "en": "Select an option",
+    "fr": "Choisissez une option"
+  },
+  "entityPlaceholders.user": {
+    "en": "Select member(s)",
+    "fr": "Choisissez un ou des membres"
+  },
+  "entityPlaceholders.role": {
+    "en": "Select role(s)",
+    "fr": "Choisissez un ou des rôles"
+  },
+  "entityPlaceholders.mentionable": {
+    "en": "Select member(s) or role(s)",
+    "fr": "Choisissez des membres ou des rôles"
+  },
+  "entityPlaceholders.channel": {
+    "en": "Select channel(s)",
+    "fr": "Choisissez un ou des salons"
+  },
+  "pollFallback": {
+    "en": "Poll",
+    "fr": "Sondage"
+  },
+  "pollMultiple": {
+    "en": "Multiple choices allowed",
+    "fr": "Plusieurs choix possibles"
+  },
+  "pollSingle": {
+    "en": "Single choice",
+    "fr": "Un seul choix"
+  },
+  "modalFallback": {
+    "en": "Modal",
+    "fr": "Formulaire"
+  },
+  "fieldFallback": {
+    "en": "Field",
+    "fr": "Champ"
+  },
+  "typeSample": {
+    "en": "Type sample input…",
+    "fr": "Saisissez une réponse d'essai…"
+  },
+  "userTypesHere": {
+    "en": "User types here…",
+    "fr": "Le membre écrit ici…"
+  },
+  "submitModal(modalId)": {
+    "en": "Submit modal ({modalId})",
+    "fr": "Envoyer le formulaire ({modalId})"
+  },
+  "submitUnnamedModal": {
+    "en": "Submit modal (modal)",
+    "fr": "Envoyer le formulaire (formulaire)"
+  },
+  "spoiler": {
+    "en": "Spoiler",
+    "fr": "Spoiler"
+  },
+  "revealSpoiler": {
+    "en": "Click to reveal spoiler",
+    "fr": "Cliquez pour révéler le spoiler"
+  },
+  "hideSpoiler": {
+    "en": "Click to hide spoiler",
+    "fr": "Cliquez pour masquer le spoiler"
+  }
+}

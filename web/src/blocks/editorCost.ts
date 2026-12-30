@@ -1,4 +1,6 @@
 import type { Program, Statement } from "../types.ts";
+import { nestedStatements } from "./nestedStatements.ts";
+import { say } from "./wording.ts";
 
 export interface EditorCostEstimate {
   httpRequests: number;
@@ -74,38 +76,7 @@ function visit(statements: readonly Statement[], estimate: EditorCostEstimate): 
     if (!NO_DISCORD_REQUEST.has(statement.type)) {
       estimate.discordRequests += 1;
     }
-    switch (statement.type) {
-      case "if":
-      case "confirm":
-        visit(statement.then, estimate);
-        visit(statement.else, estimate);
-        break;
-      case "try_catch":
-        visit(statement.try, estimate);
-        visit(statement.catch, estimate);
-        break;
-      case "switch":
-        statement.cases.forEach((entry) => visit(entry.then, estimate));
-        visit(statement.default, estimate);
-        break;
-      case "repeat":
-      case "while":
-      case "for_each":
-      case "for_each_value":
-        visit(statement.do, estimate);
-        break;
-      case "cooldown":
-        visit(statement.on_cooldown, estimate);
-        break;
-      case "transaction":
-      case "measure_duration":
-      case "sample":
-      case "parallel":
-      case "retry":
-      case "action_timeout":
-        visit(statement.actions, estimate);
-        break;
-    }
+    nestedStatements(statement).forEach((nested) => visit(nested, estimate));
     if (
       statement.type === "wait" ||
       statement.type === "wait_until" ||
@@ -132,15 +103,19 @@ export function costLabelForBlock(type: string): string | null {
     type === "flow_http_request" ||
     type === "flow_http_json_request"
   ) {
-    return `1 HTTP request · maximum ${HTTP_LIMIT_PER_RUN} per run`;
+    return say(
+      "1 HTTP request · maximum {http_limit_per_run} per run",
+      "1 requête HTTP · {http_limit_per_run} au maximum par exécution",
+      { http_limit_per_run: HTTP_LIMIT_PER_RUN },
+    );
   }
-  if (type === "flow_discord_read") return "1 Discord API read";
+  if (type === "flow_discord_read") return say("1 Discord API read", "1 lecture de l'API Discord");
   if (
     /^(send_|reply|edit_|delete_|react|create_|update_|remove_|kick|ban|timeout|unban|defer_)/.test(
       type,
     )
   ) {
-    return "Usually 1 Discord API request";
+    return say("Usually 1 Discord API request", "En général 1 requête à l'API Discord");
   }
   return null;
 }

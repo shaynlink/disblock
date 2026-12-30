@@ -23,7 +23,7 @@
   "rows.4.disblock": "Tetap online: ia menjawab lewat interaksi HTTP dan tidak memegang koneksi",
   "rows.4.botghost": "Dimatikan setelah 7 hari tanpa aktivitas",
   "rows.5.topic": "Branding di paket gratis",
-  "rows.5.disblock": "“Made with Disblock” di bawah embed terakhir sebuah pesan",
+  "rows.5.disblock": "“Made with Disblock” di bawah embed terakhir sebuah pesan, dan “Made by Disblock” di bio bot",
   "rows.5.botghost": "“Made with BotGhost.com” sebagai status bot",
   "rows.6.topic": "Paket berbayar untuk satu bot",
   "rows.6.disblock": "Pro: {month} per bulan, atau {year} per tahun",

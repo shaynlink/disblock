@@ -42,6 +42,18 @@ describe("the site's search", () => {
     expect(found("bot").filter(([path]) => path === "/docs/triggers/")).toHaveLength(2);
   });
 
+  it("finds words in languages written without spaces, and with combining marks", () => {
+    const site = siteSearch([
+      page("/zh-cn/docs/", "机器人", [[null, "如何创建您的第一个机器人。"]]),
+      page("/th/docs/", "บอท", [[null, "สร้างบอทตัวแรกของคุณ"]]),
+      page("/hi/docs/", "बॉट", [[null, "अपना पहला बॉट बनाएँ।"]]),
+    ]);
+    const paths = (query: string) => site.search(query).map(({ path }) => path);
+    expect(paths("创建机器人")[0]).toBe("/zh-cn/docs/");
+    expect(paths("สร้างบอท")[0]).toBe("/th/docs/");
+    expect(paths("बॉट")).toEqual(["/hi/docs/"]);
+  });
+
   it("finds nothing without a word", () => {
     expect(found("?!")).toEqual([]);
   });

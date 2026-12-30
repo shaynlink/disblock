@@ -26,6 +26,7 @@ use crate::oauth::Resource;
 use crate::ratelimit;
 use disblock_core::error::ApiError;
 use disblock_core::plans;
+use disblock_program::Bilingual;
 
 /// Prefixes tell the tokens apart, and let secret scanners find leaked ones.
 pub const PERSONAL_TOKEN_PREFIX: &str = "disblock_pat_";
@@ -126,7 +127,10 @@ pub async fn owned_bots(
     bot_ids.sort_unstable();
     bot_ids.dedup();
     if bot_ids.is_empty() {
-        return Err(ApiError::BadRequest("choose at least one bot".to_owned()));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "choose at least one bot",
+            "choisissez au moins un bot",
+        )));
     }
     let owned = sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM bots WHERE owner_id = $1 AND id = ANY($2)"#,
@@ -136,9 +140,10 @@ pub async fn owned_bots(
     .fetch_one(db)
     .await?;
     if usize::try_from(owned) != Ok(bot_ids.len()) {
-        return Err(ApiError::BadRequest(
-            "one of these bots does not exist anymore".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "one of these bots does not exist anymore",
+            "un de ces bots n'existe plus",
+        )));
     }
     Ok(Some(bot_ids))
 }
