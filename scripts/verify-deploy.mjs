@@ -35,6 +35,11 @@ export async function verify(site, revision, version, request = fetch) {
       assert(rss.includes(`<link>${origin}${path}</link>`), `Missing release in ${blog}rss.xml`);
       const response = await get(feed);
       assert.match(response.headers.get("content-type") ?? "", /^application\/rss\+xml\b/i);
+      assert.equal(
+        response.headers.get("x-disblock-version"),
+        version,
+        `Wrong bell version at ${feed}`,
+      );
       const xml = await response.text();
       assert(xml.includes(`href="${origin}${feed}" rel="self"`), `Wrong feed at ${feed}`);
       assert(xml.includes(`href="${WEBSUB_HUB}" rel="hub"`), `No WebSub hub at ${feed}`);

@@ -1,3 +1,4 @@
+import { CHANGELOG_FEEDS } from "./src/data/changelogFeed.ts";
 import releases from "../releases.json" with { type: "json" };
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -11,6 +12,7 @@ import { type Plugin, createServer, defineConfig, lazyPlugins } from "vite-plus"
 const dates: Record<string, string> = JSON.parse(process.env.DISBLOCK_RELEASE_DATES ?? "{}");
 const preview = process.env.DISBLOCK_PREVIEW_RELEASES === "1";
 const visible = releases.filter(({ version }) => preview || dates[version]);
+const releaseVersion = visible[0]?.version ?? "none";
 const releaseDefines = {
   __RELEASES__: JSON.stringify(
     visible.map(({ version }) => ({
@@ -164,6 +166,7 @@ function disblockSeoPlugin(): Plugin {
           request.url?.split("?")[0] ?? "",
         );
         if (!match) return next();
+        if (match[2]) response.setHeader("X-Disblock-Version", releaseVersion);
         server
           .ssrLoadModule("/src/seo/rss.ts")
           .then(({ rssXml }) => {
@@ -352,9 +355,13 @@ function disblockSeoPlugin(): Plugin {
         }
         const posthogKey = appEnv.VITE_POSTHOG_KEY?.trim();
         const headers = await fs.readFile(path.join(outDir, "_headers"), "utf8");
+        // A visible tab can check the current version without downloading the archive.
+        const releaseHeaders = Object.values(CHANGELOG_FEEDS)
+          .map((path) => `${path}\n  X-Disblock-Version: ${releaseVersion}`)
+          .join("\n\n");
         await write(
           "_headers",
-          `${headers.trimEnd()}\n\n${await seo.securityHeadersRule({
+          `${headers.trimEnd()}\n\n${releaseHeaders}\n\n${await seo.securityHeadersRule({
             appLoaderScript,
             posthogHost: posthogKey
               ? appEnv.VITE_POSTHOG_HOST?.trim() || "https://eu.i.posthog.com"

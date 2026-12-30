@@ -125,3 +125,18 @@ test("the release subscription is separate from the blog feed", async ({ page })
     expect(xml).not.toContain("<item>");
   }
 });
+
+test("an open tab notices a new production release without a reload", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/fr/blog/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.route("**/blog/changelog/rss.xml", (route) => {
+    expect(route.request().method()).toBe("HEAD");
+    return route.fulfill({ status: 200, headers: { "x-disblock-version": "42.3.1" } });
+  });
+  const bell = page.getByRole("link", { name: "Nouvelle version · Disblock v42.3.1" });
+  await expect(bell).toHaveCount(0);
+  await page.clock.fastForward(16_000);
+  await expect(bell).toHaveAttribute("href", "/fr/blog/release-42-3-1/");
+  await expect(page).toHaveURL(/\/fr\/blog\/$/);
+});

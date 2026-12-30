@@ -1,4 +1,3 @@
-import { latestRelease } from "../data/releasePosts.ts";
 import { ReleaseBell } from "./ReleaseBell.tsx";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
@@ -209,15 +208,13 @@ function Sidebar({
               <span className={cn(collapsed && "md:sr-only")}>{copy.nav.docsAndHelp}</span>
             </Link>
           </li>
-          {latestRelease && (
-            <li className="hidden md:block">
-              <ReleaseBell
-                locale={locale}
-                expanded={!collapsed}
-                className={cn(NAV_ITEM, collapsed ? NAV_ITEM_RAIL : "justify-start")}
-              />
-            </li>
-          )}
+          <li className="hidden md:block empty:md:hidden">
+            <ReleaseBell
+              locale={locale}
+              expanded={!collapsed}
+              className={cn(NAV_ITEM, collapsed ? NAV_ITEM_RAIL : "justify-start")}
+            />
+          </li>
           {SUPPORT_DISCORD_URL && (
             <li>
               <CommunityLink
