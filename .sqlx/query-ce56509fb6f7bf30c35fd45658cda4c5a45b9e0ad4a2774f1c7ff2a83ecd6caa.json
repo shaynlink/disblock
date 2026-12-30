@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO gateway_sessions\n           (environment_id, shard_id, session_id, sequence, resume_url, voice_members)\n         VALUES ($1, $2, $3, $4, $5, $6)\n         ON CONFLICT (environment_id, shard_id) DO UPDATE SET\n           voice_members = CASE WHEN gateway_sessions.session_id = EXCLUDED.session_id\n             THEN COALESCE(EXCLUDED.voice_members, gateway_sessions.voice_members)\n             ELSE EXCLUDED.voice_members END,\n           session_id = EXCLUDED.session_id, sequence = EXCLUDED.sequence,\n           resume_url = EXCLUDED.resume_url, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Int8",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ce56509fb6f7bf30c35fd45658cda4c5a45b9e0ad4a2774f1c7ff2a83ecd6caa"
+}

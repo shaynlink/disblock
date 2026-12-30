@@ -177,6 +177,12 @@ export function serverTriggerLabel(trigger: Trigger): string {
       return "poll vote removed";
     case "voice_state_update":
       return "voice state update";
+    case "voice_join":
+      return trigger.channel_id ? `voice join ${trigger.channel_id}` : "voice join";
+    case "voice_leave":
+      return trigger.channel_id ? `voice leave ${trigger.channel_id}` : "voice leave";
+    case "voice_move":
+      return trigger.channel_id ? `voice move ${trigger.channel_id}` : "voice move";
     case "button_click":
       return `button ${trigger.id}`;
     case "select_menu":

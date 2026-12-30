@@ -1052,6 +1052,7 @@ fn compiles_unfiltered_message_and_update_triggers() {
     assert_eq!(
         compiled.gateway_needs(),
         GatewayNeeds {
+            servers: true,
             messages: true,
             ..GatewayNeeds::default()
         }
@@ -1793,6 +1794,7 @@ fn compiles_and_validates_webhooks_stage_audit_and_channel_updates() {
     assert_eq!(
         valid.gateway_needs(),
         GatewayNeeds {
+            servers: true,
             moderation: true,
             webhooks: true,
             expressions: true,
@@ -2967,4 +2969,30 @@ fn a_task_scheduled_after_an_answer_is_known() {
     ))
     .expect("compiles");
     assert!(program.dynamic_tasks);
+}
+
+#[test]
+fn a_voice_trigger_takes_a_channel_or_any() {
+    let compile = |channel: serde_json::Value| {
+        let program: Program = serde_json::from_value(serde_json::json!({"handlers": [{
+            "trigger": {"type": "voice_join", "channel_id": channel}, "actions": [{"type": "stop"}],
+        }]}))
+        .expect("program");
+        program.compile()
+    };
+    for channel in [
+        serde_json::Value::Null,
+        serde_json::json!(" "),
+        serde_json::json!("123456789012345678"),
+    ] {
+        let compiled = compile(channel).expect("compiles");
+        assert!(compiled.gateway_needs().voice_states);
+    }
+    let error = compile(serde_json::json!("general")).expect_err("not an ID");
+    assert!(
+        error
+            .to_string()
+            .contains("`general` is not a valid voice channel ID"),
+        "{error}"
+    );
 }

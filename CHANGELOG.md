@@ -9,6 +9,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Voice triggers: when a member joins, leaves or switches voice channel, for one
+  channel or any. Muting or turning a camera on does not run them, even for a
+  member who was in voice before the bot restarted. With a channel, joining and
+  leaving also count members who come from or go to another channel.
+  `{voice.previous_channel}` is the channel they come from. "When a member's voice
+  state changes" is unchanged.
 - Warnings of members: blocks to warn a member with a reason, count their
   warnings, list them, and erase one or all of them. "At the third warning, time
   out" works in a single flow, and two moderators who warn the same member at
@@ -466,6 +472,12 @@ tagged release yet: everything below ships with the V1 described in
 - The "Made by Disblock" line in the bio of Free bots shows a clickable address.
   It was a Markdown link, which Discord shows as typed in a bio. The hourly check
   replaces the line in the bios that already have it.
+- Six triggers never ran, because the bot dropped the Discord events they wait
+  for: when a channel is updated, when a role is updated, when an audit log entry
+  is created, on a stage event, when webhooks are updated, and when the server's
+  emojis or stickers are updated. Bots that already use them start running them.
+- A bot whose only triggers are about threads, channels, roles or stages now
+  connects to Discord. It showed as online, but never received anything.
 - The legal notice no longer shows a note meant for whoever deploys the site.
 - The documentation and the home page list every scope of a variable: member,
   user, channel, message, server and whole bot. They only named two, with

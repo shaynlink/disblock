@@ -1002,6 +1002,12 @@ pub(crate) struct ReactionMatcher {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct VoiceMatcher {
+    pub(crate) channel_id: Option<u64>,
+    pub(crate) handler: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct AutoModMatcher {
     pub(crate) rule_id: Option<u64>,
     pub(crate) handler: usize,

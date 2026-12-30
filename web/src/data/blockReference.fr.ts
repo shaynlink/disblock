@@ -75,7 +75,13 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   poll_vote_remove:
     "S'exécute quand un membre retire son vote d'un sondage. Utilisez {user}, {poll.answer_id} et {message.id}.",
   voice_state_update:
-    "S'exécute quand un membre rejoint, quitte ou change de salon vocal. Utilisez {user} et {channel}.",
+    "S'exécute à chaque changement d'un membre en vocal : il rejoint, quitte ou change de salon, mais aussi coupe son micro ou allume sa caméra. Utilisez {user} et {channel}.",
+  voice_join:
+    "S'exécute quand un membre se connecte en vocal. Avec un salon, s'exécute quand il y entre, même depuis un autre salon. Couper son micro ne déclenche rien. Utilisez {user} et {channel}.",
+  voice_leave:
+    "S'exécute quand un membre se déconnecte du vocal. Avec un salon, s'exécute quand il le quitte, même pour un autre salon. {channel} est le salon quitté.",
+  voice_move:
+    "S'exécute quand un membre passe d'un salon vocal à un autre : celui que vous choisissez, ou n'importe lequel. Utilisez {user}, {voice.previous_channel} et {channel}.",
   schedule:
     "S'exécute automatiquement à intervalle fixe tant que le bot est en ligne (de 1 minute à 30 jours). Redémarrer le bot ne remet pas l'intervalle à zéro.",
 

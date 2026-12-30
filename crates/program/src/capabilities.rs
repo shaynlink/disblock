@@ -75,6 +75,9 @@ mod tests {
             r#"{"type":"poll_vote_add"}"#,
             r#"{"type":"poll_vote_remove"}"#,
             r#"{"type":"voice_state_update"}"#,
+            r#"{"type":"voice_join"}"#,
+            r#"{"type":"voice_leave"}"#,
+            r#"{"type":"voice_move"}"#,
             r#"{"type":"schedule","interval":5,"unit":"minutes"}"#,
         ];
         for json in triggers {

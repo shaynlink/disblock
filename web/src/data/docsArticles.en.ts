@@ -414,6 +414,10 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "p",
+            text: "In voice, [[trigger:when a member joins voice channel …]] and [[trigger:when a member leaves voice channel …]] run once when the member connects or disconnects, not when they mute themselves. With a channel, they also run for a member who comes from another channel or goes to one. [[trigger:when a member switches to voice channel …]] gives the channel they come from in `{voice.previous_channel}`.",
+          },
+          {
+            type: "p",
             text: "Disblock asks Discord only for the events your blocks use. Two families are **privileged** and must also be enabled in the Developer Portal: member events ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile change]]) and message content ([[trigger:when a message contains]], [[trigger:when a message is edited]]). See [intents](discord-setup#privileged-intents).",
           },
           {

@@ -18,7 +18,8 @@ use crate::compile::{
     MAX_LAYOUT_TEXT_LEN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN, MAX_MUTEX_TTL_SECONDS,
     MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK, MAX_STAGE_TOPIC_LEN,
     MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
-    MAX_WARNINGS_PER_MEMBER, MAX_WEBHOOK_NAME_LEN, OptionPath, Step, validate_choice_value,
+    MAX_WARNINGS_PER_MEMBER, MAX_WEBHOOK_NAME_LEN, OptionPath, Step, VoiceMatcher,
+    validate_choice_value,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
@@ -153,6 +154,20 @@ pub enum EventKind<'a> {
     PollVoteAdd,
     PollVoteRemove,
     VoiceStateUpdate,
+    /// `moved` when the member comes from another channel.
+    VoiceJoin {
+        channel_id: u64,
+        moved: bool,
+    },
+    /// `moved` when the member goes to another channel.
+    VoiceLeave {
+        channel_id: u64,
+        moved: bool,
+    },
+    /// The channel is the one the member goes to.
+    VoiceMove {
+        channel_id: u64,
+    },
     ButtonClick {
         id: &'a str,
     },
@@ -1171,15 +1186,15 @@ impl CompiledProgram {
         self.confirmations.contains_key(&paused.confirmation)
     }
 
-    /// Plan every handler matched by `event`, in program order.
+    /// Whether some handler runs on an event of this kind.
     #[must_use]
-    pub fn handle(
-        &self,
-        event: &Event<'_>,
-        saved: &SavedVariables,
-        random: &mut impl Random,
-    ) -> Vec<Execution> {
-        let matched: Vec<usize> = match event.kind {
+    pub fn reacts_to(&self, kind: EventKind<'_>) -> bool {
+        !self.matching(kind).is_empty()
+    }
+
+    /// The handlers that run on an event of this kind, in program order.
+    fn matching(&self, kind: EventKind<'_>) -> Vec<usize> {
+        match kind {
             EventKind::SlashCommand { name } => self.slash.get(name).copied().into_iter().collect(),
             EventKind::SlashSubcommand {
                 command,
@@ -1270,6 +1285,15 @@ impl CompiledProgram {
             EventKind::PollVoteAdd => self.poll_vote_add.clone(),
             EventKind::PollVoteRemove => self.poll_vote_remove.clone(),
             EventKind::VoiceStateUpdate => self.voice_state_update.clone(),
+            EventKind::VoiceJoin { channel_id, moved } => {
+                matching_voice(&self.voice_join, channel_id, !moved)
+            }
+            EventKind::VoiceLeave { channel_id, moved } => {
+                matching_voice(&self.voice_leave, channel_id, !moved)
+            }
+            EventKind::VoiceMove { channel_id } => {
+                matching_voice(&self.voice_move, channel_id, true)
+            }
             EventKind::ButtonClick { id } => self.buttons.get(id).copied().into_iter().collect(),
             EventKind::SelectMenu { id } => self.selects.get(id).copied().into_iter().collect(),
             EventKind::Schedule { interval, unit } => self
@@ -1295,7 +1319,18 @@ impl CompiledProgram {
             }
             EventKind::OnError => self.on_error.into_iter().collect(),
             EventKind::Webhook { name } => self.webhooks.get(name).copied().into_iter().collect(),
-        };
+        }
+    }
+
+    /// Plan every handler matched by `event`, in program order.
+    #[must_use]
+    pub fn handle(
+        &self,
+        event: &Event<'_>,
+        saved: &SavedVariables,
+        random: &mut impl Random,
+    ) -> Vec<Execution> {
+        let matched = self.matching(event.kind);
 
         // Two handlers of one event may warn the same member: each sees the warnings of
         // the ones before it, so that they count them all and give each its own number.
@@ -1351,6 +1386,19 @@ fn list_items(list: Value) -> Option<Vec<Value>> {
         ),
         _ => None,
     }
+}
+
+/// The triggers of `channel_id`, and those of any channel if `any`.
+fn matching_voice(matchers: &[VoiceMatcher], channel_id: u64, any: bool) -> Vec<usize> {
+    matchers
+        .iter()
+        .filter(|matcher| {
+            matcher
+                .channel_id
+                .map_or(any, |wanted| wanted == channel_id)
+        })
+        .map(|matcher| matcher.handler)
+        .collect()
 }
 
 fn matching_reactions(

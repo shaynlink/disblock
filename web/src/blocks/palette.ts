@@ -49,14 +49,11 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Members", fr: "Membres" },
-          blocks: [
-            "member_join",
-            "member_leave",
-            "member_update",
-            "member_ban",
-            "member_unban",
-            "voice_state_update",
-          ],
+          blocks: ["member_join", "member_leave", "member_update", "member_ban", "member_unban"],
+        },
+        {
+          name: { en: "Voice", fr: "Vocal" },
+          blocks: ["voice_join", "voice_leave", "voice_move", "voice_state_update"],
         },
         {
           name: { en: "Time", fr: "Temps" },
