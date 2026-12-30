@@ -3,14 +3,22 @@ name: Database restore drill
 on:
   workflow_dispatch:
     inputs:
-      backup_uri:
-        description: Encrypted s3:// object to restore into the isolated drill database
-        required: true
+      backup_key:
+        description: Object to restore, such as monthly/disblock-….dump.age (empty for the newest daily backup)
+        required: false
         type: string
 
 permissions:
   contents: read
-  id-token: write
+
+concurrency:
+  group: restore-drill
+  cancel-in-progress: false
+
+env:
+  # Same major version as in database-backup.yml.
+  POSTGRES_VERSION: "18"
+  BACKUP_BUCKET: disblock-backups
 
 jobs:
   restore:
@@ -18,33 +26,102 @@ jobs:
     # must point to an isolated Neon branch, never staging or production.
     environment: restore-drill
     runs-on: ubuntu-24.04
-    env:
-      BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
-      BACKUP_RESTORE_DATABASE_URL: ${{ secrets.BACKUP_RESTORE_DATABASE_URL }}
-      AWS_REGION: ${{ vars.AWS_REGION }}
-      AWS_ROLE_ARN: ${{ secrets.AWS_BACKUP_ROLE_ARN }}
-      BACKUP_URI: ${{ inputs.backup_uri }}
+    timeout-minutes: 30
     steps:
-      - name: Validate restore target
+      - name: Validate drill configuration
+        env:
+          BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+          BACKUP_RESTORE_DATABASE_URL: ${{ secrets.BACKUP_RESTORE_DATABASE_URL }}
+          BACKUP_R2_READ_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_READ_ACCESS_KEY_ID }}
+          BACKUP_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_READ_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          test -n "$BACKUP_AGE_IDENTITY"
-          test -n "$BACKUP_RESTORE_DATABASE_URL"
-          test -n "$AWS_REGION"
-          test -n "$AWS_ROLE_ARN"
-          case "$BACKUP_URI" in s3://*.age) ;; *) exit 1 ;; esac
-      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
-        with:
-          role-to-assume: ${{ secrets.AWS_BACKUP_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          missing=0
+          for name in BACKUP_AGE_IDENTITY BACKUP_RESTORE_DATABASE_URL BACKUP_R2_READ_ACCESS_KEY_ID \
+            BACKUP_R2_READ_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set"
+              missing=1
+            fi
+          done
+          exit "$missing"
       - name: Install PostgreSQL client and encryption tool
-        run: sudo apt-get update && sudo apt-get install --yes postgresql-client age
-      - name: Restore and verify
         run: |
-          aws s3 cp "$BACKUP_URI" backup.dump.age
-          printf '%s' "$BACKUP_AGE_IDENTITY" > age-key.txt
-          age --decrypt --identity age-key.txt --output backup.dump backup.dump.age
-          pg_restore --clean --if-exists --no-owner --no-privileges \
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install --yes "postgresql-client-$POSTGRES_VERSION"
+          echo "/usr/lib/postgresql/$POSTGRES_VERSION/bin" >> "$GITHUB_PATH"
+      # The drill erases its target. Production and staging use the database
+      # neondb, so only one named restore_drill is accepted.
+      - name: Check that the target is the drill database
+        id: target
+        env:
+          BACKUP_RESTORE_DATABASE_URL: ${{ secrets.BACKUP_RESTORE_DATABASE_URL }}
+        run: |
+          database=$(psql "$BACKUP_RESTORE_DATABASE_URL" --no-psqlrc --tuples-only --no-align \
+            --command "SELECT current_database()")
+          if [ "$database" != restore_drill ]; then
+            echo "::error::The drill only restores into a database named restore_drill"
+            exit 1
+          fi
+      - name: Download and check the backup
+        env:
+          BACKUP_KEY: ${{ inputs.backup_key }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_READ_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_READ_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          AWS_REGION: auto
+        run: |
+          key="$BACKUP_KEY"
+          if [ -z "$key" ]; then
+            key=$(aws s3api list-objects-v2 --bucket "$BACKUP_BUCKET" --prefix daily/ \
+              --query "sort_by(Contents[?ends_with(Key, '.dump.age')], &LastModified)[-1].Key" \
+              --output text)
+          fi
+          case "$key" in
+            daily/*.dump.age | monthly/*.dump.age) ;;
+            *)
+              echo "::error::Not a backup: $key"
+              exit 1
+              ;;
+          esac
+          mkdir backup
+          aws s3 cp --no-progress "s3://$BACKUP_BUCKET/$key" backup/
+          aws s3 cp --no-progress "s3://$BACKUP_BUCKET/$key.sha256" backup/
+          (cd backup && sha256sum --check -- *.sha256)
+          mv backup/*.dump.age backup.dump.age
+          echo "Backup: \`$key\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Decrypt
+        env:
+          BACKUP_AGE_IDENTITY: ${{ secrets.BACKUP_AGE_IDENTITY }}
+        run: |
+          age --decrypt --identity <(printf '%s\n' "$BACKUP_AGE_IDENTITY") \
+            --output backup.dump backup.dump.age
+      - name: Restore and verify
+        env:
+          BACKUP_RESTORE_DATABASE_URL: ${{ secrets.BACKUP_RESTORE_DATABASE_URL }}
+        run: |
+          query() {
+            psql "$BACKUP_RESTORE_DATABASE_URL" --no-psqlrc --quiet --tuples-only --no-align \
+              --set ON_ERROR_STOP=on --command "$1"
+          }
+          query "SET client_min_messages = warning; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"
+          pg_restore --exit-on-error --no-owner --no-privileges \
             --dbname "$BACKUP_RESTORE_DATABASE_URL" backup.dump
-          psql "$BACKUP_RESTORE_DATABASE_URL" --set ON_ERROR_STOP=on \
-            --command "SELECT count(*) AS users FROM users; SELECT count(*) AS bots FROM bots;"
-          rm -f backup.dump.age backup.dump age-key.txt
+          expected=$(pg_restore --list backup.dump | grep --count ' TABLE public ')
+          tables=$(query "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+          users=$(query "SELECT count(*) FROM users")
+          bots=$(query "SELECT count(*) FROM bots")
+          echo "Restored $tables of $expected tables, $users users, $bots bots" \
+            | tee --append "$GITHUB_STEP_SUMMARY"
+          test "$tables" -eq "$expected"
+          test "$users" -gt 0
+      - name: Erase the restored data
+        if: ${{ always() && steps.target.outcome == 'success' }}
+        env:
+          BACKUP_RESTORE_DATABASE_URL: ${{ secrets.BACKUP_RESTORE_DATABASE_URL }}
+        run: |
+          rm -rf backup backup.dump backup.dump.age
+          psql "$BACKUP_RESTORE_DATABASE_URL" --no-psqlrc --quiet --set ON_ERROR_STOP=on \
+            --command "SET client_min_messages = warning; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"
