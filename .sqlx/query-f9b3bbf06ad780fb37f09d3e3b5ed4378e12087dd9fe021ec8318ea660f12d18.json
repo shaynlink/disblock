@@ -1,0 +1,72 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT step AS \"step?\", trigger AS \"trigger?\",\n                  count(*) AS \"runs!\",\n                  count(*) FILTER (WHERE NOT success) AS \"failed!\",\n                  percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_ms) AS p50_ms,\n                  percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95_ms,\n                  percentile_cont(0.99) WITHIN GROUP (ORDER BY duration_ms) AS p99_ms\n           FROM (SELECT date_bin(make_interval(secs => $3), created_at, $2) AS step,\n                        trigger, success, duration_ms\n                 FROM executions\n                 WHERE environment_id = $1 AND created_at >= $2) x\n           GROUP BY GROUPING SETS ((), (step), (trigger))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "step?",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "trigger?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "trigger"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "runs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "p50_ms",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "p95_ms",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "p99_ms",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "f9b3bbf06ad780fb37f09d3e3b5ed4378e12087dd9fe021ec8318ea660f12d18"
+}

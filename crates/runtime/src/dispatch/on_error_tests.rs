@@ -25,7 +25,7 @@ fn program(actions: &serde_json::Value) -> CompiledProgram {
     .expect("compiles")
 }
 
-async fn slash_ban(bot: &BotContext, program: &CompiledProgram) {
+pub(super) async fn slash_ban(bot: &BotContext, program: &CompiledProgram) {
     let event = Event {
         kind: EventKind::SlashCommand { name: "ban" },
         context: Context {

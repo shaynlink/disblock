@@ -5,6 +5,7 @@ import {
   Blocks,
   BookOpen,
   Bot,
+  ChartLine,
   CreditCard,
   LayoutDashboard,
   LogOut,
@@ -121,6 +122,7 @@ function Sidebar({
         { to: `/bots/${botId}/blocks`, label: copy.nav.blocks, icon: <Blocks /> },
         { to: `/bots/${botId}/environments`, label: copy.nav.environments, icon: <Rocket /> },
         { to: `/bots/${botId}/activity`, label: copy.nav.activity, icon: <Activity /> },
+        { to: `/bots/${botId}/analytics`, label: copy.nav.analytics, icon: <ChartLine /> },
         { to: `/bots/${botId}/settings`, label: copy.nav.settings, icon: <Settings /> },
         { to: `/bots/${botId}/billing`, label: copy.nav.billing, icon: <CreditCard /> },
       ]

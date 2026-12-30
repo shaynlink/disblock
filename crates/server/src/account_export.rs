@@ -222,7 +222,8 @@ async fn write_executions(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result
         let page = sqlx::query!(
             r#"SELECT e.id, e.created_at, jsonb_build_object(
                  'environment', env.slug, 'trigger', e.trigger, 'success', e.success,
-                 'error', e.error, 'error_fr', e.error_fr, 'duration_ms', e.duration_ms, 'created_at', e.created_at
+                 'error', e.error, 'error_fr', e.error_fr, 'duration_ms', e.duration_ms, 'steps', e.steps,
+                 'created_at', e.created_at
                ) AS "row!"
                FROM executions e
                JOIN bot_environments env ON env.id = e.environment_id

@@ -1,0 +1,111 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, trigger, success, error, error_fr, duration_ms, created_at,\n                  CASE WHEN logged THEN steps END AS \"steps: Jsonb<Vec<Step>>\"\n           FROM executions\n           WHERE environment_id = $1\n             AND (logged OR NOT success)\n             AND (NOT $2::bool OR NOT success)\n             AND ($3::text IS NULL\n                  OR strpos(lower(concat_ws(' ', trigger, error, error_fr)), $3) > 0\n                  OR (logged AND EXISTS (\n                        SELECT 1 FROM jsonb_to_recordset(steps) AS s (kind TEXT, detail TEXT)\n                        WHERE s.kind IN ('debug_log', 'trace_branch', 'measure_duration')\n                          AND strpos(lower(s.detail), $3) > 0)))\n             AND ($4::int8 IS NULL OR (created_at, id) <\n                  (SELECT b.created_at, b.id FROM executions b\n                   WHERE b.id = $4 AND b.environment_id = $1))\n           ORDER BY created_at DESC, id DESC\n           LIMIT $5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "trigger",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "trigger"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "success",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "success"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "error_fr",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "error_fr"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "duration_ms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "duration_ms"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "executions",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "steps: Jsonb<Vec<Step>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "e949af233fdb709c1428f6b4d7149040060fe09f3f38fc133ad8b6f237cf874e"
+}

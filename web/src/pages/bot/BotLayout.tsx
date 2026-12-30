@@ -202,6 +202,7 @@ export function BotLayout() {
   const pageLabel: Record<string, string> = {
     blocks: copy.nav.blocks,
     activity: copy.nav.activity,
+    analytics: copy.nav.analytics,
     environments: copy.nav.environments,
     billing: copy.nav.billing,
     settings: copy.nav.settings,

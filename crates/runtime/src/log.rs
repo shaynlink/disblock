@@ -5,10 +5,12 @@ use std::time::Duration;
 
 use disblock_program::Bilingual;
 use sqlx::PgPool;
+use sqlx::types::Json;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 
+use crate::trace::Step;
 use disblock_core::signals;
 
 const CHANNEL_CAPACITY: usize = 10_000;
@@ -24,6 +26,8 @@ pub struct Record {
     pub trigger: String,
     pub error: Option<Bilingual>,
     pub duration: Duration,
+    /// What it did, in the order it started.
+    pub steps: Vec<Step>,
 }
 
 #[derive(Clone)]
@@ -111,6 +115,8 @@ async fn flush(db: &PgPool, batch: &[Record]) -> Result<(), sqlx::Error> {
     let mut errors = Vec::with_capacity(batch.len());
     let mut errors_fr = Vec::with_capacity(batch.len());
     let mut durations = Vec::with_capacity(batch.len());
+    let mut steps = Vec::with_capacity(batch.len());
+    let mut logged = Vec::with_capacity(batch.len());
     for record in batch {
         bot_ids.push(record.bot_id);
         environment_ids.push(record.environment_id);
@@ -119,17 +125,21 @@ async fn flush(db: &PgPool, batch: &[Record]) -> Result<(), sqlx::Error> {
         errors.push(record.error.as_ref().map(|error| error.en.clone()));
         errors_fr.push(record.error.as_ref().map(|error| error.fr.clone()));
         durations.push(i32::try_from(record.duration.as_millis()).unwrap_or(i32::MAX));
+        steps.push((!record.steps.is_empty()).then_some(Json(&record.steps)));
+        logged.push(record.steps.iter().any(Step::is_log_line));
     }
 
     // Records of an environment deleted in the meantime are skipped by the join.
     sqlx::query!(
         r#"INSERT INTO executions
-               (bot_id, environment_id, trigger, success, error, error_fr, duration_ms)
+               (bot_id, environment_id, trigger, success, error, error_fr, duration_ms, steps,
+                logged)
            SELECT r.bot_id, r.environment_id, r.trigger, r.success, r.error, r.error_fr,
-                  r.duration_ms
+                  r.duration_ms, r.steps, r.logged
            FROM UNNEST($1::uuid[], $2::uuid[], $3::text[], $4::bool[], $5::text[], $6::text[],
-                       $7::int4[])
-                AS r (bot_id, environment_id, trigger, success, error, error_fr, duration_ms)
+                       $7::int4[], $8::jsonb[], $9::bool[])
+                AS r (bot_id, environment_id, trigger, success, error, error_fr, duration_ms,
+                      steps, logged)
            JOIN bot_environments e ON e.id = r.environment_id AND e.bot_id = r.bot_id"#,
         &bot_ids,
         &environment_ids,
@@ -138,6 +148,8 @@ async fn flush(db: &PgPool, batch: &[Record]) -> Result<(), sqlx::Error> {
         &errors as &[Option<String>],
         &errors_fr as &[Option<String>],
         &durations,
+        &steps as &[Option<Json<&Vec<Step>>>],
+        &logged,
     )
     .execute(db)
     .await?;

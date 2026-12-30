@@ -1253,6 +1253,87 @@ export interface ExecutionEntry {
   created_at: string;
 }
 
+/** The period a bot's figures cover. */
+export type AnalyticsRange = "24h" | "7d" | "30d" | "90d";
+
+export interface RunFigures {
+  runs: number;
+  failed: number;
+  /** `null` without a run. */
+  p50_ms: number | null;
+  p95_ms: number | null;
+  p99_ms: number | null;
+}
+
+export interface AnalyticsPoint extends RunFigures {
+  /** When the step starts. */
+  at: string;
+}
+
+export interface BotAnalytics {
+  step_seconds: number;
+  totals: RunFigures;
+  /** The period before; `null` when the plan's history does not hold all of it. */
+  previous: RunFigures | null;
+  series: AnalyticsPoint[];
+  triggers: Array<RunFigures & { trigger: string }>;
+  errors: Array<{ error: string; error_fr: string | null; count: number; last_seen: string }>;
+  /** The slowest kinds of action, over the latest runs. */
+  actions: Array<{ kind: string; count: number; failed: number; p95_ms: number }>;
+  counters: Array<{ name: string; value: number; updated_at: string }>;
+}
+
+/** An action a run did. */
+export interface RunStep {
+  /** The action's `type` in the program. */
+  kind: string;
+  /** How many actions hold it. */
+  depth?: number;
+  /** When it started, from the start of the run. */
+  at_ms: number;
+  ms: number;
+  failed?: boolean;
+  /** The line it wrote in the log, or what it called. */
+  detail?: string;
+}
+
+export interface RunTrace extends ExecutionEntry {
+  /** `null` when nothing was traced. */
+  steps: RunStep[] | null;
+}
+
+export interface RunLogEntry extends ExecutionEntry {
+  /** What the run wrote in the log. */
+  lines: RunStep[];
+}
+
+export interface RunPage<T> {
+  items: T[];
+  more: boolean;
+}
+
+export interface RunFilters {
+  status: "all" | "success" | "failed";
+  sort: "newest" | "slowest";
+  q: string;
+}
+
+/** How a bot's environment is doing now. */
+export interface BotHealth {
+  status: BotStatus;
+  status_detail: string | null;
+  status_detail_fr: string | null;
+  token_rejected: boolean;
+  deployed_version: number | null;
+  gateway_connections: number;
+  gateway_event_at: string | null;
+  last_run_at: string | null;
+  last_failure_at: string | null;
+  hour_runs: number;
+  hour_failed: number;
+  pending_tasks: number;
+}
+
 export interface BotVersionSummary {
   id: number;
   version: number;
