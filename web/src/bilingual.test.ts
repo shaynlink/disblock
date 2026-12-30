@@ -20,6 +20,14 @@ const TRANSLATOR_NOTES = new Set(["wordTable"]);
 /** Names that are the same in both languages. */
 const NAMES = new Set([
   ...["Disblock", "Discord", "Free", "Pro", "Ultra", "Max", "Made with Disblock"],
+  // The status the runtime gives the bots of the Free plan, in every language.
+  "Made by Disblock · disblock.org",
+  // The assistants the dashboard helps to connect, and what to type in them.
+  ...["Claude Code", "Codex"],
+  "claude plugin marketplace add … && claude plugin install disblock@disblock",
+  "codex plugin marketplace add … && codex plugin add disblock@disblock && codex mcp login disblock",
+  // The title of a release, before the one its notes have in each language.
+  "Disblock v…\u00a0· …",
   // Discord's own names, as its developer portal writes them.
   ...["Bot", "Reset Token", "Bot → Privileged Gateway Intents"],
   ...["Server Members Intent", "Message Content Intent"],
@@ -41,6 +49,7 @@ const NAMES = new Set([
 const COVERED_ELSEWHERE: Readonly<Record<string, string>> = {
   "web/src/blocks/language/en.ts": "its type gives it the same texts as fr.ts",
   "web/src/blocks/language/fr.ts": "its type gives it the same texts as en.ts",
+  "web/src/blocks/calendar.ts": "triggerNames.ts has the French of the labels the server writes",
   "web/src/blocks/emojis.ts": "words the French search also finds an emoji with",
   "web/src/blocks/triggerNames.ts": "the French of the labels preview.ts and the server write",
   "web/src/blocks/wording.ts": "the French of the words of the program",
@@ -50,7 +59,12 @@ const COVERED_ELSEWHERE: Readonly<Record<string, string>> = {
   "web/src/seo/ogImage.ts": "names of fonts",
   "web/src/seo/build.ts": "robots.txt and sitemap.xml are for crawlers",
   "web/src/seo/llms.ts": "llms.txt is for language models, which read it in English",
+  "web/src/seo/agents.ts": "documents for assistants, which read them in English",
+  "web/src/seo/securityTxt.ts": "a file for security tools, whose format is in English",
   "web/src/seo/securityHeaders.ts": "a comment of a generated file",
+  "web/src/webmcp/editorTools.ts": "tools for assistants, which read them in English",
+  "web/src/webmcp/pageTools.ts": "tools for assistants, which read them in English",
+  "web/src/webmcp/siteTools.ts": "tools for assistants, which read them in English",
   "admin/src/serverTexts.ts": "the French of what the server writes",
 };
 

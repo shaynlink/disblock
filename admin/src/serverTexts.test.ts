@@ -14,7 +14,7 @@ const PROVIDERS = import.meta.glob<string>("../../crates/server/src/providers/*.
 });
 
 const SERVER = import.meta.glob<string>(
-  ["../../crates/server/src/guards.rs", "../../crates/server/src/admin/*.rs"],
+  ["../../crates/core/src/guards.rs", "../../crates/server/src/admin/*.rs"],
   { query: "?raw", import: "default", eager: true },
 );
 

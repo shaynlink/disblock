@@ -31,8 +31,11 @@ export function releasePosts(locale: Locale, notes: ReleaseNotes[]): Record<Rele
     posts[slug] = {
       title: `Disblock v${version}\u00a0· ${title}`,
       summary,
-      seoTitle:
-        say("Disblock v{version} · Release notes", "Disblock v{version} · Notes de version", { version }),
+      seoTitle: say(
+        "Disblock v{version} · Release notes",
+        "Disblock v{version} · Notes de version",
+        { version },
+      ),
       seoDescription: summary,
       sections: [
         {

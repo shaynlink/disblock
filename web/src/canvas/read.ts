@@ -14,6 +14,7 @@ import {
   newId,
   type Paint,
   PATH_SCALE,
+  type ProgramCanvas,
   type Shadow,
   type Shape,
   type Stroke,
@@ -195,6 +196,41 @@ function readCanvas(raw: Raw): BotCanvas {
         .filter((element) => element !== null),
     ),
   };
+}
+
+/**
+ * A canvas of a published program, which has none of the editor's own details. It takes them from
+ * the canvas the editor had before it, where they still stand for the same argument or element.
+ */
+export function canvasOfProgram(published: ProgramCanvas, before?: BotCanvas): BotCanvas {
+  const canvas = readCanvas({ ...published });
+  const looks = before ? before.elements.filter(({ hidden }) => !hidden) : [];
+  return {
+    ...canvas,
+    args: canvas.args.map((arg) => {
+      const known = before?.args.find(({ name }) => name === arg.name);
+      return known ? { ...arg, id: known.id, sample: known.sample } : arg;
+    }),
+    elements: canvas.elements.map((element) => {
+      const same = looks.findIndex((known) => sameLook(known, element));
+      if (same === -1) {
+        return element;
+      }
+      const [{ id, name, locked }] = looks.splice(same, 1);
+      return { ...element, id, name, locked };
+    }),
+  };
+}
+
+function sameLook(left: CanvasElement, right: CanvasElement): boolean {
+  const look = ({
+    id: _id,
+    name: _name,
+    locked: _locked,
+    hidden: _hidden,
+    ...rest
+  }: CanvasElement) => JSON.stringify(rest);
+  return look(left) === look(right);
 }
 
 export function readCanvases(state: unknown): BotCanvas[] {

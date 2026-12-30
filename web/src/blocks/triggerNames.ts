@@ -147,11 +147,7 @@ function calendar(
   const at = { time, timezone };
   switch (repeat.type) {
     case "daily":
-      return say(
-        "every day at {time} ({timezone})",
-        "tous les jours à {time} ({timezone})",
-        at,
-      );
+      return say("every day at {time} ({timezone})", "tous les jours à {time} ({timezone})", at);
     case "weekly":
       return say(
         "every week ({days}) at {time} ({timezone})",
@@ -175,10 +171,14 @@ function loggedDays(names: string): Weekday[] {
 }
 
 function suggestions(option: string, command: string, say: Say): string {
-  return say("suggestions for “{option}” of {command}", "suggestions pour « {option} » de {command}", {
-    option,
-    command,
-  });
+  return say(
+    "suggestions for “{option}” of {command}",
+    "suggestions pour « {option} » de {command}",
+    {
+      option,
+      command,
+    },
+  );
 }
 
 function unixDate(date: string, say: Say): string {

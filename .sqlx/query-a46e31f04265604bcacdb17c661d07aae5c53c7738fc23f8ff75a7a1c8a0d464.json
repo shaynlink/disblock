@@ -1,12 +1,6 @@
 {
   "db_name": "PostgreSQL",
-<<<<<<<< HEAD:.sqlx/query-620b7623101cfe93040b366d01a7c023486fc0deec4e751fa6e07945e50a0cc2.json
-  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                  e.status_detail_fr,\n                  e.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                  b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                  b.created_at, b.interactions_verified_at, b.suspended_at,\n                  b.suspension_reason, b.suspension_note, b.workspace,\n                  v.program AS \"program?: DbJson<Program>\"\n           FROM bots b\n           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE b.id = $1 AND b.owner_id = $2",
-|||||||| a02691d:.sqlx/query-726b2f088efff785af127f9edbe7b736122d4160001e2976ad8769052c268486.json
-  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                  e.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                  b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                  b.created_at, b.interactions_verified_at, b.suspended_at,\n                  b.suspension_reason, b.suspension_note, b.workspace,\n                  v.program AS \"program?: DbJson<Program>\"\n           FROM bots b\n           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           WHERE b.id = $1 AND b.owner_id = $2",
-========
-  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                  e.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                  b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                  b.created_at, b.interactions_verified_at, b.suspended_at,\n                  b.suspension_reason, b.suspension_note, b.workspace,\n                  v.program AS \"program?: DbJson<Program>\",\n                  latest.version AS \"latest_version?\",\n                  CASE WHEN latest.workspace IS NULL THEN latest.program END\n                    AS \"unopened_program: DbJson<Program>\",\n                  CASE WHEN t.id IS NULL THEN e.deployed_version_id ELSE t.deployed_version_id END\n                    = latest.id AS online\n           FROM bots b\n           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n           LEFT JOIN bot_environments t ON t.bot_id = b.id AND t.slug = 'test'\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           LEFT JOIN LATERAL (\n             SELECT id, version, workspace, program FROM bot_versions\n             WHERE bot_id = b.id ORDER BY version DESC LIMIT 1\n           ) latest ON true\n           WHERE b.id = $1 AND b.owner_id = $2",
->>>>>>>> 5aa9d48:.sqlx/query-7c2d354b2a6f55f78620b6b17c099e0d682b8f5779991290f82d0995eaaec8f5.json
+  "query": "SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,\n                  e.status_detail_fr,\n                  e.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                  b.presence_status, b.presence_activity_type, b.presence_activity_text,\n                  b.created_at, b.interactions_verified_at, b.suspended_at,\n                  b.suspension_reason, b.suspension_note, b.workspace,\n                  v.program AS \"program?: DbJson<Program>\",\n                  latest.version AS \"latest_version?\",\n                  CASE WHEN latest.workspace IS NULL THEN latest.program END\n                    AS \"unopened_program: DbJson<Program>\",\n                  CASE WHEN t.id IS NULL THEN e.deployed_version_id ELSE t.deployed_version_id END\n                    = latest.id AS online\n           FROM bots b\n           JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'\n           LEFT JOIN bot_environments t ON t.bot_id = b.id AND t.slug = 'test'\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           LEFT JOIN LATERAL (\n             SELECT id, version, workspace, program FROM bot_versions\n             WHERE bot_id = b.id ORDER BY version DESC LIMIT 1\n           ) latest ON true\n           WHERE b.id = $1 AND b.owner_id = $2",
   "describe": {
     "columns": [
       {
@@ -214,7 +208,7 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 19,
         "name": "latest_version?",
         "type_info": "Int4",
         "origin": {
@@ -225,13 +219,13 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 20,
         "name": "unopened_program: DbJson<Program>",
         "type_info": "Jsonb",
         "origin": "Expression"
       },
       {
-        "ordinal": 20,
+        "ordinal": 21,
         "name": "online",
         "type_info": "Bool",
         "origin": "Expression"
@@ -268,11 +262,5 @@
       null
     ]
   },
-<<<<<<<< HEAD:.sqlx/query-620b7623101cfe93040b366d01a7c023486fc0deec4e751fa6e07945e50a0cc2.json
-  "hash": "620b7623101cfe93040b366d01a7c023486fc0deec4e751fa6e07945e50a0cc2"
-|||||||| a02691d:.sqlx/query-726b2f088efff785af127f9edbe7b736122d4160001e2976ad8769052c268486.json
-  "hash": "726b2f088efff785af127f9edbe7b736122d4160001e2976ad8769052c268486"
-========
-  "hash": "7c2d354b2a6f55f78620b6b17c099e0d682b8f5779991290f82d0995eaaec8f5"
->>>>>>>> 5aa9d48:.sqlx/query-7c2d354b2a6f55f78620b6b17c099e0d682b8f5779991290f82d0995eaaec8f5.json
+  "hash": "a46e31f04265604bcacdb17c661d07aae5c53c7738fc23f8ff75a7a1c8a0d464"
 }

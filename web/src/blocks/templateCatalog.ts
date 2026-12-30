@@ -843,27 +843,53 @@ const buildCatalog = (say: Say): TemplateInfo[] => [
     name: say("Temporary Voice Channels", "Vocaux temporaires"),
     category: say("Community", "Communauté"),
     plan: "paid",
-    summary:
-      say("Members join one voice channel to get their own, deleted as soon as the last person leaves.", "Les membres rejoignent un salon vocal pour obtenir le leur, supprimé dès que la dernière personne en sort."),
+    summary: say(
+      "Members join one voice channel to get their own, deleted as soon as the last person leaves.",
+      "Les membres rejoignent un salon vocal pour obtenir le leur, supprimé dès que la dernière personne en sort.",
+    ),
     highlights: [
-      say("A voice channel named after the member who asks for it", "Un salon vocal au nom du membre qui le demande"),
-      say("Deleted once empty, even if the bot was offline in between", "Supprimé une fois vide, même si le bot était hors ligne entre-temps"),
-      say("A welcome message in the channel's own chat", "Un message d'accueil dans le chat du salon"),
+      say(
+        "A voice channel named after the member who asks for it",
+        "Un salon vocal au nom du membre qui le demande",
+      ),
+      say(
+        "Deleted once empty, even if the bot was offline in between",
+        "Supprimé une fois vide, même si le bot était hors ligne entre-temps",
+      ),
+      say(
+        "A welcome message in the channel's own chat",
+        "Un message d'accueil dans le chat du salon",
+      ),
     ],
     intents: [],
     fields: [
       {
         key: "lobbyChannelId",
         label: say("Voice channel to join", "Salon vocal à rejoindre"),
-        placeholder: say("Voice channel ID (or pick from server)", "ID du salon vocal (ou choisissez-le dans le serveur)"),
-        hint: say("Members who join it get a voice channel of their own.", "Les membres qui le rejoignent obtiennent un salon vocal à eux."),
+        placeholder: say(
+          "Voice channel ID (or pick from server)",
+          "ID du salon vocal (ou choisissez-le dans le serveur)",
+        ),
+        hint: say(
+          "Members who join it get a voice channel of their own.",
+          "Les membres qui le rejoignent obtiennent un salon vocal à eux.",
+        ),
         kind: "channel",
       },
       {
         key: "categoryId",
-        label: say("Category of the new channels (optional)", "Catégorie des nouveaux salons (facultatif)"),
-        placeholder: say("Leave blank or paste a category ID", "Laissez vide ou collez l'ID d'une catégorie"),
-        hint: say("Voice channels are created in this category when set.", "Les salons vocaux sont créés dans cette catégorie si elle est choisie."),
+        label: say(
+          "Category of the new channels (optional)",
+          "Catégorie des nouveaux salons (facultatif)",
+        ),
+        placeholder: say(
+          "Leave blank or paste a category ID",
+          "Laissez vide ou collez l'ID d'une catégorie",
+        ),
+        hint: say(
+          "Voice channels are created in this category when set.",
+          "Les salons vocaux sont créés dans cette catégorie si elle est choisie.",
+        ),
         kind: "channel",
       },
     ],

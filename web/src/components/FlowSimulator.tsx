@@ -46,7 +46,9 @@ import type {
   BotResources,
   CommandPermission,
   Program,
-  Trigger, Statement } from "../types.ts";
+  Trigger,
+  Statement,
+} from "../types.ts";
 import type { InteractivePreviewActions } from "./DiscordMessageView.tsx";
 import { MessagePreview } from "./DiscordPreview.tsx";
 import { SELECT_CLASS, cn } from "../lib/styles.ts";

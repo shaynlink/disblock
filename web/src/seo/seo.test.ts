@@ -461,7 +461,7 @@ describe("document head", () => {
       assets,
     );
     expect(blogPost).toContain(
-      '"pagePreloads":["/assets/src/pages/BlogPostPage.tsx.js","/assets/src/data/blogPosts.fr.ts.js"]',
+      '"pagePreloads":["/assets/src/pages/BlogPostPage.tsx.js","/assets/src/data/blogPosts.fr.ts.js","/assets/src/data/releaseNotes.fr.ts.js"]',
     );
   });
 

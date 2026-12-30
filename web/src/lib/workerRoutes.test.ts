@@ -4,7 +4,7 @@ import staging from "../../wrangler.staging.jsonc?raw";
 import { publicRoutePath } from "../data/publicRoutes.ts";
 import { publicPageEntries } from "../seo/build.ts";
 import { appRoutes } from "../routes.tsx";
-import { isAppPath, keepsOpener } from "../../worker/paths.ts";
+import { docsIndexTarget, isAppPath, keepsOpener } from "../../worker/paths.ts";
 import { AUTHORIZE_PATH } from "./pendingAuthorization.ts";
 import { SIGNED_IN_PARAM } from "./session.ts";
 import type { RouteObject } from "react-router";
@@ -44,6 +44,15 @@ describe("paths the worker receives", () => {
     expect(patterns(staging)).toEqual(patterns(production));
   });
 
+  // Cloudflare refuses the whole list otherwise.
+  it("are each needed", () => {
+    const all = patterns(production);
+    const covered = all.filter((path) =>
+      all.some((rule) => rule !== path && rule.endsWith("*") && path.startsWith(rule.slice(0, -1))),
+    );
+    expect(covered).toEqual([]);
+  });
+
   it("include every public page, whose Markdown it may choose", () => {
     const paths = publicPageEntries().flatMap(({ page, locale }) => [
       publicRoutePath(locale, page),
@@ -76,7 +85,7 @@ describe("paths the worker answers with the app", () => {
       ),
     );
     const views = pathsOf(appRoutes).filter(
-      (path) => !pages.has(path) && !path.endsWith("*") && !/^(?:\/fr)?\/docs$/.test(path),
+      (path) => !pages.has(path) && !path.endsWith("*") && docsIndexTarget(path) === null,
     );
     expect(views).toContain("/account/billing");
     expect(views).toContain("/bots/:id/blocks");

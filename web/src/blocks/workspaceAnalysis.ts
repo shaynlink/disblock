@@ -150,14 +150,18 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
         value: field("NAME") || "…",
       });
     case "autocomplete":
-      return say("suggestions for “{option}” of {command}", "suggestions pour « {option} » de {command}", {
-        option: field("OPTION") || "…",
-        command: autocompleteCommand({
-          command: field("COMMAND") || say("command", "commande"),
-          group: field("GROUP"),
-          subcommand: field("SUBCOMMAND"),
-        }),
-      });
+      return say(
+        "suggestions for “{option}” of {command}",
+        "suggestions pour « {option} » de {command}",
+        {
+          option: field("OPTION") || "…",
+          command: autocompleteCommand({
+            command: field("COMMAND") || say("command", "commande"),
+            group: field("GROUP"),
+            subcommand: field("SUBCOMMAND"),
+          }),
+        },
+      );
     case "on_error":
       return say("failed run", "exécution échouée");
     case "webhook_received":

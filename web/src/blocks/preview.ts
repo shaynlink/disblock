@@ -236,7 +236,9 @@ function asPreviewMessage(
       };
     case "paginate": {
       const perPage = Math.max(1, statement.per_page);
-      const items = Array.from({ length: perPage + 1 }, (_, index) => say("Item {number}", "Élément {number}", { number: index + 1 }));
+      const items = Array.from({ length: perPage + 1 }, (_, index) =>
+        say("Item {number}", "Élément {number}", { number: index + 1 }),
+      );
       return {
         handlerIndex,
         trigger,

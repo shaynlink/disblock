@@ -340,7 +340,9 @@ export function editorTools(host: EditorHost): PageTool[] {
         }
         const written = change.written.map((index) => program.handlers[index]);
         const changed = [
-          ...[...written, ...change.removed].map(({ trigger }) => formatTriggerLabel(trigger, blockLocale())),
+          ...[...written, ...change.removed].map(({ trigger }) =>
+            formatTriggerLabel(trigger, blockLocale()),
+          ),
           ...change.subflows,
         ];
         host.apply(opened, changed);

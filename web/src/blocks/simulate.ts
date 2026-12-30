@@ -2197,11 +2197,20 @@ function renderComponents(
     .find(({ url }) => !/^https?:\/\//.test(url) && !url.includes("{"));
   if (broken) {
     return {
-      error: `"${broken.url}" is not the address of an image: it must start with http:// or https://`,
+      error: say(
+        '"{url}" is not the address of an image: it must start with http:// or https://',
+        "« {url} » n'est pas l'adresse d'une image : elle doit commencer par http:// ou https://",
+        { url: broken.url },
+      ),
     };
   }
   if (rendered.length === 0 && message.files === 0 && !message.content.trim()) {
-    return { error: "a message ended up empty after replacing placeholders" };
+    return {
+      error: say(
+        "a message ended up empty after replacing placeholders",
+        "un message est vide une fois les variables remplacées",
+      ),
+    };
   }
   return {
     components: input.watermark
@@ -2657,7 +2666,11 @@ export function simulateHandler(
           }
           state.warnings = { ...state.warnings, [member]: added };
           state.work += added.length;
-          const summary = say("Warned {member}: warning number {number}.", "{member} a reçu l'avertissement numéro {number}.", { member, number: added.at(-1)!.number });
+          const summary = say(
+            "Warned {member}: warning number {number}.",
+            "{member} a reçu l'avertissement numéro {number}.",
+            { member, number: added.at(-1)!.number },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
@@ -2668,12 +2681,20 @@ export function simulateHandler(
           const before = warningsOf(state, member);
           const kept = before.filter((warning) => warning.number !== number);
           if (kept.length === before.length) {
-            const missing = say("The member has no warning number {number}.", "Le membre n'a pas d'avertissement numéro {number}.", { number: String(number) });
+            const missing = say(
+              "The member has no warning number {number}.",
+              "Le membre n'a pas d'avertissement numéro {number}.",
+              { number: String(number) },
+            );
             pushTrace(blockId, stmt.type, "error", missing);
             return missing;
           }
           state.warnings = { ...state.warnings, [member]: kept };
-          const summary = say("Erased warning number {number} of {member}.", "Avertissement numéro {number} de {member} effacé.", { number: String(number), member });
+          const summary = say(
+            "Erased warning number {number} of {member}.",
+            "Avertissement numéro {number} de {member} effacé.",
+            { number: String(number), member },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
@@ -2681,7 +2702,11 @@ export function simulateHandler(
         case "clear_warnings": {
           const member = warnedMember(renderSimText(stmt.member_id, input, state));
           state.warnings = { ...state.warnings, [member]: [] };
-          const summary = say("Erased every warning of {member}.", "Tous les avertissements de {member} sont effacés.", { member });
+          const summary = say(
+            "Erased every warning of {member}.",
+            "Tous les avertissements de {member} sont effacés.",
+            { member },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
@@ -2801,13 +2826,22 @@ export function simulateHandler(
           break;
         }
         case "rss_subscription": {
-          if (!trackEffect()) return say(
-                "Reached simulated effect cap.",
-                "Nombre maximum d'actions simulées atteint.",
-              );
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const summary = stmt.enabled
-            ? say("Simulated enabling RSS subscription to {url}", "Activation simulée de l'abonnement RSS à {url}", { url: stmt.url })
-            : say("Simulated pausing RSS subscription to {url}", "Pause simulée de l'abonnement RSS à {url}", { url: stmt.url });
+            ? say(
+                "Simulated enabling RSS subscription to {url}",
+                "Activation simulée de l'abonnement RSS à {url}",
+                { url: stmt.url },
+              )
+            : say(
+                "Simulated pausing RSS subscription to {url}",
+                "Pause simulée de l'abonnement RSS à {url}",
+                { url: stmt.url },
+              );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
@@ -2817,8 +2851,12 @@ export function simulateHandler(
         case "emit_custom_event": {
           if (stmt.type !== "emit_custom_event") {
             if (state.httpRequests++ >= 3)
-              return say("At most 3 HTTP requests can run in a single trigger.", "Un déclencheur peut faire au plus 3 requêtes HTTP.");
-            if (!trackEffect()) return say(
+              return say(
+                "At most 3 HTTP requests can run in a single trigger.",
+                "Un déclencheur peut faire au plus 3 requêtes HTTP.",
+              );
+            if (!trackEffect())
+              return say(
                 "Reached simulated effect cap.",
                 "Nombre maximum d'actions simulées atteint.",
               );
@@ -2831,7 +2869,11 @@ export function simulateHandler(
               return say("Expected HTTPS.", "Une adresse HTTPS est attendue.");
             const summary =
               stmt.type === "websub_publish"
-                ? say("Simulated WebSub publication of {url}", "Publication WebSub simulée de {url}", { url })
+                ? say(
+                    "Simulated WebSub publication of {url}",
+                    "Publication WebSub simulée de {url}",
+                    { url },
+                  )
                 : say("Simulated RSS read of {url}", "Lecture RSS simulée de {url}", { url });
             actions.push({ type: stmt.type, summary });
             pushTrace(blockId, stmt.type, "ran", summary);
@@ -3000,13 +3042,23 @@ export function simulateHandler(
             declined: { statements: stmt.else, nodes: node?.else },
           };
           state.stopped = true;
-          pushTrace(blockId, "confirm", "stopped", say("Asked: {question}", "Question posée : {question}", { question: question.slice(0, 40) }));
+          pushTrace(
+            blockId,
+            "confirm",
+            "stopped",
+            say("Asked: {question}", "Question posée : {question}", {
+              question: question.slice(0, 40),
+            }),
+          );
           return null;
         }
         case "paginate": {
           const listed = listedTexts(evalExpr(stmt.list, input, state));
           if (!listed) {
-            const message = say("Pages need a list, or a text with commas.", "Les pages ont besoin d'une liste, ou d'un texte avec des virgules.");
+            const message = say(
+              "Pages need a list, or a text with commas.",
+              "Les pages ont besoin d'une liste, ou d'un texte avec des virgules.",
+            );
             pushTrace(blockId, "paginate", "error", message);
             return message;
           }
@@ -3030,7 +3082,16 @@ export function simulateHandler(
             pages,
             ephemeral: stmt.ephemeral,
           });
-          pushTrace(blockId, "paginate", "ran", say("{count, plural, one {Showed a list of # item} other {Showed a list of # items}}", "{count, plural, one {Liste de # élément affichée} other {Liste de # éléments affichée}}", { count: pages.items.length }));
+          pushTrace(
+            blockId,
+            "paginate",
+            "ran",
+            say(
+              "{count, plural, one {Showed a list of # item} other {Showed a list of # items}}",
+              "{count, plural, one {Liste de # élément affichée} other {Liste de # éléments affichée}}",
+              { count: pages.items.length },
+            ),
+          );
           break;
         }
         case "stop":
@@ -4699,7 +4760,10 @@ export function simulateHandler(
   try {
     if (!resumed && handler.trigger.type === "rss_item") {
       const item = parseFeed(input.feedXml ?? SAMPLE_FEED).items[0];
-      if (!item) throw new FeedError(say("Add one item to the simulated feed.", "Ajoutez un article au flux simulé."));
+      if (!item)
+        throw new FeedError(
+          say("Add one item to the simulated feed.", "Ajoutez un article au flux simulé."),
+        );
       state.customEventPayload = { ...item, feed: handler.trigger.url };
     }
     error = resumed
@@ -4713,7 +4777,7 @@ export function simulateHandler(
     const names = [...state.suggestions];
     actions.push({
       type: "suggest",
-      summary: 
+      summary:
         names.length > 0
           ? say("Suggested: {names}", "Suggestions : {names}", { names: names.join(", ") })
           : say("Nothing to suggest.", "Rien à suggérer."),

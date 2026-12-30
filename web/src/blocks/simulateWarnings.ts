@@ -27,7 +27,11 @@ export function withWarning(
   { reason, ...given }: Omit<SimWarning, "number">,
 ): SimWarning[] | string {
   if (warnings.length >= MAX_WARNINGS_PER_MEMBER) {
-    return say("A member can have at most {max} warnings on a server.", "Un membre peut avoir au plus {max} avertissements sur un serveur.", { max: MAX_WARNINGS_PER_MEMBER });
+    return say(
+      "A member can have at most {max} warnings on a server.",
+      "Un membre peut avoir au plus {max} avertissements sur un serveur.",
+      { max: MAX_WARNINGS_PER_MEMBER },
+    );
   }
   const number = (warnings.at(-1)?.number ?? 0) + 1;
   return [

@@ -95,10 +95,6 @@ Detailed changes recorded before the first versioned deployment.
   and the end of each of its posts, the docs, the help center, the app's sidebar
   and the waiting list notice. The links read the invite from
   `VITE_SUPPORT_DISCORD_URL` and stay hidden without it.
-- The public site's texts are translated into 29 more languages
-  (`web/src/i18n`): home, pricing, comparison, templates, block reference and
-  legal pages. Nothing loads them yet, the site still reads in English and
-  French.
 - Free bots show "Made by Disblock", with a link, at the end of their Discord
   bio, after the owner's own text, which is never cut, and as their status when
   they hold a gateway session. It is checked every hour; upgrading the bot or
@@ -193,11 +189,6 @@ Detailed changes recorded before the first versioned deployment.
 - Production problems reach Slack: a Cloudflare Worker (`alerts/`) checks
   Fly, Sentry, Neon, Postgres and Stripe every five minutes, and posts what
   opens and what is resolved. Better Stack does the same for the site and API.
-- The official Discord server is one click away everywhere: in the headers and
-  menus of the public pages, their footers, the landing's questions, the blog
-  and the end of each of its posts, the docs, the help center, the app's sidebar
-  and the waiting list notice. The links read the invite from
-  `VITE_SUPPORT_DISCORD_URL` and stay hidden without it.
 - Disblock speaks every language Discord does, 31 of them: the dashboard, the
   editor and its blocks, the templates, the errors, the public site, the docs,
   the blog and the tools. The browser's language is picked on a first visit,
@@ -591,7 +582,6 @@ Detailed changes recorded before the first versioned deployment.
   last run is stored, and two runtimes that overlap during a deployment run it
   once.
 - Date blocks accept `UTC` as a time zone; they only knew `Etc/UTC`.
-- The footer of the docs and the help center wraps its languages instead of
 - The public site reads in the visitor's language again: its pages, the plan
   comparison and the legal texts are translated anew in 29 languages, some of
   which showed English or another language. The plan cards' prices and billing

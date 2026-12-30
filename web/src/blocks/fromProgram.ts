@@ -4,7 +4,10 @@
  * the program, and compared with it so that nothing is lost without a word.
  */
 import * as Blockly from "blockly";
+import { type BotCanvas, programCanvas } from "../canvas/canvas.ts";
+import { canvasOfProgram, readCanvases } from "../canvas/read.ts";
 import type { CalendarRepeat, Handler, Program, Subflow } from "../types.ts";
+import { CANVASES_KEY, canvasBlocks } from "./botCanvases.ts";
 import { type BotLanguages, LANGUAGES_KEY } from "./botLanguages.ts";
 import { WEEKDAYS } from "./calendar.ts";
 import { generateProgramWithMap } from "./generate.ts";
@@ -44,6 +47,10 @@ function withDefaults(part: Part): Part {
     order.filter((entry) =>
       (Array.isArray(chosen) && chosen.length > 0 ? chosen : [order[0]]).includes(entry),
     );
+  if (part.canvas) {
+    // The file of a canvas is drawn from it, and takes its name.
+    return { canvas: part.canvas };
+  }
   switch (part.type) {
     case "has_permission":
       return part.permission === "everyone" ? { type: "boolean", value: true } : part;
@@ -220,6 +227,34 @@ function languagesFor(program: Program, before: WorkspaceState | null): Partial<
     : {};
 }
 
+/** The canvases of the editor, with those of the program as it has them. */
+function canvasesFor(program: Program, before: WorkspaceState | null): BotCanvas[] {
+  const known = readCanvases(before?.[CANVASES_KEY]);
+  const published = new Map(
+    (program.canvases ?? []).map((canvas) => {
+      const same = known.find(({ id }) => id === canvas.id);
+      return [
+        canvas.id,
+        same && sameMeaning(programCanvas(same), canvas) ? same : canvasOfProgram(canvas, same),
+      ];
+    }),
+  );
+  return [
+    ...known.map((canvas) => published.get(canvas.id) ?? canvas),
+    ...[...published.values()].filter(({ id }) => !known.some((canvas) => canvas.id === id)),
+  ];
+}
+
+/** The canvases that lost something of what the program draws. */
+function incompleteCanvases(program: Program, canvases: readonly BotCanvas[]): string[] {
+  return (program.canvases ?? [])
+    .filter((published) => {
+      const canvas = canvases.find(({ id }) => id === published.id);
+      return !canvas || !sameMeaning(programCanvas(canvas), published);
+    })
+    .map(({ name }) => name);
+}
+
 function positionOf(block: Blockly.Block): { x: number; y: number } {
   const { x, y } = block.getRelativeToSurfaceXY();
   return { x, y };
@@ -297,7 +332,12 @@ function combined(older: Blockly.Workspace, newer: Blockly.Workspace, merge: boo
  * @throws {GenerateError} when the program holds what no block can.
  */
 export function openProgram(program: Program, before: WorkspaceState | null): OpenedProgram {
-  const base: WorkspaceState = { ...before, ...languagesFor(program, before) };
+  const canvases = canvasesFor(program, before);
+  const base: WorkspaceState = {
+    ...before,
+    ...languagesFor(program, before),
+    ...(canvases.length > 0 ? { [CANVASES_KEY]: canvases } : {}),
+  };
   const withBlocks = (blocks: readonly BlockState[]): WorkspaceState => ({
     ...base,
     blocks: { ...base.blocks, blocks: [...blocks] },
@@ -312,10 +352,14 @@ export function openProgram(program: Program, before: WorkspaceState | null): Op
   );
 
   return withWorkspace(drawn, (newer) => {
+    for (const block of canvasBlocks(newer)) {
+      block.followCanvas_();
+    }
     const stacks = stacksOf(newer);
-    const incomplete = parts
-      .filter((part, index) => !sameMeaning(part, stacks[index]?.part))
-      .map(labelOf);
+    const incomplete = [
+      ...parts.filter((part, index) => !sameMeaning(part, stacks[index]?.part)).map(labelOf),
+      ...incompleteCanvases(program, canvases),
+    ];
     const attempt = (merge: boolean): OpenedProgram | null => {
       try {
         const { states, placed } = withWorkspace(base, (older) => combined(older, newer, merge));

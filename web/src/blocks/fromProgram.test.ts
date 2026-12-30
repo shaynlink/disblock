@@ -1,7 +1,10 @@
 import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import schema from "../../../crates/program/fixtures/program_schema.json";
-import type { Expr, Program, Statement } from "../types.ts";
+import { programCanvas, type ProgramCanvas } from "../canvas/canvas.ts";
+import { readCanvases } from "../canvas/read.ts";
+import type { CanvasUse, Expr, Program, Statement } from "../types.ts";
+import { CANVASES_KEY } from "./botCanvases.ts";
 import { registerBlocks } from "./blocks.ts";
 import { openProgram, sameMeaning, type WorkspaceState } from "./fromProgram.ts";
 import { generateProgram } from "./generate.ts";
@@ -60,6 +63,70 @@ describe("programs opened as blocks", () => {
         Blockly.serialization.workspaces.save(workspace),
       ),
     ).toEqual(before);
+  });
+});
+
+describe("programs that send images", () => {
+  const [before] = readCanvases([
+    {
+      id: "card",
+      name: "Card",
+      width: 800,
+      height: 300,
+      background: { type: "solid", color: "#112233" },
+      args: [{ id: "arg1", name: "member", kind: "text", default: "", sample: "Ada" }],
+      elements: [
+        { id: "layer1", name: "Frame", locked: true, shape: { type: "rectangle", radius: 8 } },
+      ],
+    },
+  ]);
+  const programWith = (canvas: ProgramCanvas): Program => ({
+    canvases: [canvas],
+    handlers: [
+      {
+        trigger: { type: "member_join" },
+        actions: [
+          {
+            type: "send_message",
+            channel_id: "123456789012345678",
+            content: "",
+            attachments: [
+              {
+                filename: "card.webp",
+                content: "",
+                canvas: {
+                  id: "card",
+                  args: { member: { type: "text", value: "{user.name}" } },
+                  in_embed: false,
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+
+  it("draw the image and its values", () => {
+    const program = programWith(programCanvas(before));
+    const opened = openProgram(program, null);
+    expect(opened.incomplete).toEqual([]);
+    expect(sameMeaning(programOf(opened.workspace), program)).toBe(true);
+  });
+
+  it("keep what the editor knows of an image the program changed", () => {
+    const published = { ...programCanvas(before), width: 640 };
+    const opened = openProgram(programWith(published), { [CANVASES_KEY]: [before] });
+    expect(opened.incomplete).toEqual([]);
+    expect(opened.workspace[CANVASES_KEY]).toEqual([{ ...before, width: 640 }]);
+  });
+
+  it("keep the images the program does not send", () => {
+    const other = { ...before, id: "draft", name: "Draft" };
+    const opened = openProgram(programWith(programCanvas(before)), {
+      [CANVASES_KEY]: [other, before],
+    });
+    expect(opened.workspace[CANVASES_KEY]).toEqual([other, before]);
   });
 });
 
@@ -226,6 +293,11 @@ class Drawer {
 
   private drawObject(node: Schema, depth: number): Record<string, unknown> {
     if (!node.properties) {
+      const values = node.additionalProperties;
+      if (typeof values === "object" && values.$ref) {
+        const names = PLAIN_TEXTS.slice(0, Math.floor(this.random() * 3));
+        return Object.fromEntries(names.map((key) => [key, this.draw(values, key, depth + 1)]));
+      }
       return this.random() < 0.5 ? {} : { fr: "bonjour", "es-ES": "hola" };
     }
     const entries = Object.entries(node.properties).map(([name, property]): [string, unknown] => [
@@ -280,7 +352,36 @@ function allowed(part: Record<string, unknown>): Record<string, unknown> {
 
 const SEEDS = Array.from({ length: 12 }, (_, index) => index + 1);
 
-function expectSameProgram(program: Program): void {
+/** The images the messages of a program send, with the values they are given. */
+function canvasesOf(handlers: Program["handlers"]): ProgramCanvas[] {
+  const args = new Map<string, Set<string>>();
+  const collect = (part: unknown): void => {
+    if (typeof part !== "object" || part === null) {
+      return;
+    }
+    if ("canvas" in part && part.canvas) {
+      const use = part.canvas as CanvasUse;
+      const names = args.get(use.id) ?? new Set();
+      Object.keys(use.args).forEach((name) => names.add(name));
+      args.set(use.id, names);
+    }
+    Object.values(part).forEach(collect);
+  };
+  collect(handlers);
+  return [...args].map(([id, names]) => ({
+    id,
+    name: `Image ${id}`,
+    width: 800,
+    height: 300,
+    background: null,
+    args: [...names].map((name) => ({ name, kind: "text", default: "" })),
+    elements: [],
+  }));
+}
+
+function expectSameProgram({ handlers }: Program): void {
+  const canvases = canvasesOf(handlers);
+  const program: Program = canvases.length > 0 ? { handlers, canvases } : { handlers };
   const { incomplete, workspace } = openProgram(program, null);
   const made = programOf(workspace);
   if (incomplete.length > 0) {

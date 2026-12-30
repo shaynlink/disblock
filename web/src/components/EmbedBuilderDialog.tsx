@@ -294,7 +294,7 @@ export function EmbedBuilderDialog({
               />
             </label>
             <label className="space-y-1">
-              <span className="font-medium">{say("Image URL", "URL de la grande image")}</span>
+              <span className="font-medium">{say("Image URL", "URL de l'image")}</span>
               <Input
                 value={spec.imageUrl}
                 onChange={(event) => setSpec((prev) => ({ ...prev, imageUrl: event.target.value }))}

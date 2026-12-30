@@ -594,10 +594,7 @@ export function Editor({
     drafts.startFrom(latest);
     const before = hasBlocks(saved) ? saved : null;
     const made = unopened && openVersion(unopened.program, before);
-    loadProgram(
-      made?.opened?.workspace ?? before ?? starterWorkspace(blockLocale()),
-      editor,
-    );
+    loadProgram(made?.opened?.workspace ?? before ?? starterWorkspace(blockLocale()), editor);
     if (made?.opened) {
       spreadStacks(editor, made.opened.placed);
     }

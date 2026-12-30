@@ -1353,10 +1353,10 @@ function validateButton(
       btnBlockId,
       triggerLabel,
       say(
-              '"{emoji}" is not a valid Discord emoji.',
-              "« {emoji} » n'est pas un emoji Discord valide.",
-              { emoji: btn.emoji },
-            ),
+        '"{emoji}" is not a valid Discord emoji.',
+        "« {emoji} » n'est pas un emoji Discord valide.",
+        { emoji: btn.emoji },
+      ),
     );
   }
   if (!btn.label?.trim() && !btn.emoji?.trim()) {
@@ -1365,10 +1365,7 @@ function validateButton(
       "missing_value",
       btnBlockId,
       triggerLabel,
-      say(
-              "A button needs a label or an emoji.",
-              "Un bouton a besoin d'un libellé ou d'un emoji.",
-            ),
+      say("A button needs a label or an emoji.", "Un bouton a besoin d'un libellé ou d'un emoji."),
     );
   }
   if (btn.type === "action") {
@@ -1387,10 +1384,10 @@ function validateButton(
         btnBlockId,
         triggerLabel,
         say(
-                'Component ID "{btnId}" is duplicated in this message.',
-                "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
-                { btnId: btn.id },
-              ),
+          'Component ID "{btnId}" is duplicated in this message.',
+          "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
+          { btnId: btn.id },
+        ),
       );
     } else {
       seenIds.add(btn.id);
@@ -1402,9 +1399,9 @@ function validateButton(
       btnBlockId,
       triggerLabel,
       say(
-              "Link button URL must start with http:// or https:// (max 512 chars).",
-              "L'URL du bouton lien doit commencer par http:// ou https:// (512 caractères au maximum).",
-            ),
+        "Link button URL must start with http:// or https:// (max 512 chars).",
+        "L'URL du bouton lien doit commencer par http:// ou https:// (512 caractères au maximum).",
+      ),
     );
   }
 }
@@ -1421,13 +1418,16 @@ function validateImage(
       "missing_value",
       imageBlockId,
       triggerLabel,
-      say("An image needs a URL starting with http:// or https://.", "Une image a besoin d'une URL qui commence par http:// ou https://."),
+      say(
+        "An image needs a URL starting with http:// or https://.",
+        "Une image a besoin d'une URL qui commence par http:// ou https://.",
+      ),
     );
   } else if (image.url.includes("{")) {
     v.checkOptionalText(
       image.url,
       DISCORD_LIMITS.MAX_URL_LEN,
-      "Image URL",
+      say("Image URL", "URL de l'image"),
       imageBlockId,
       triggerLabel,
     );
@@ -1438,9 +1438,9 @@ function validateImage(
       imageBlockId,
       triggerLabel,
       say(
-          "Image URL must start with http:// or https://.",
-          "L'URL de l'image doit commencer par http:// ou https://.",
-        ),
+        "Image URL must start with http:// or https://.",
+        "L'URL de l'image doit commencer par http:// ou https://.",
+      ),
     );
   }
   v.checkOptionalText(
@@ -1466,7 +1466,7 @@ function validateComponent(
     v.checkRequiredText(
       row.content,
       DISCORD_LIMITS.MAX_MESSAGE_LEN,
-      say("Text", "Texte"),
+      say("Message text", "Texte du message"),
       rowBlockId,
       triggerLabel,
     );
@@ -1491,7 +1491,9 @@ function validateComponent(
         "discord_limit",
         node?.optionBlockIds?.[DISCORD_LIMITS.MAX_GALLERY_IMAGES] ?? rowBlockId,
         triggerLabel,
-        say("A gallery needs 1 to {max} images.", "Une galerie a besoin de 1 à {max} images.", { max: DISCORD_LIMITS.MAX_GALLERY_IMAGES }),
+        say("A gallery needs 1 to {max} images.", "Une galerie a besoin de 1 à {max} images.", {
+          max: DISCORD_LIMITS.MAX_GALLERY_IMAGES,
+        }),
       );
     }
     row.images.forEach((image, index) => {
@@ -1504,7 +1506,10 @@ function validateComponent(
         "missing_value",
         rowBlockId,
         triggerLabel,
-        say("A container needs at least one component.", "Un conteneur a besoin d'au moins un composant."),
+        say(
+          "A container needs at least one component.",
+          "Un conteneur a besoin d'au moins un composant.",
+        ),
       );
     }
     if (row.color && !isValidHexColor(row.color)) {
@@ -1527,7 +1532,10 @@ function validateComponent(
           "structure",
           node?.children?.[index]?.blockId ?? rowBlockId,
           triggerLabel,
-          say("A container cannot hold another container.", "Un conteneur ne peut pas contenir un autre conteneur."),
+          say(
+            "A container cannot hold another container.",
+            "Un conteneur ne peut pas contenir un autre conteneur.",
+          ),
         );
       }
       validateComponent(v, child, node?.children?.[index], rowBlockId, seenIds, triggerLabel);
@@ -1540,10 +1548,10 @@ function validateComponent(
         rowBlockId,
         triggerLabel,
         say(
-            "A button row must have 1 to {max_row_buttons} buttons.",
-            "Une ligne de boutons doit avoir 1 à {max_row_buttons} boutons.",
-            { max_row_buttons: DISCORD_LIMITS.MAX_ROW_BUTTONS },
-          ),
+          "A button row must have 1 to {max_row_buttons} buttons.",
+          "Une ligne de boutons doit avoir 1 à {max_row_buttons} boutons.",
+          { max_row_buttons: DISCORD_LIMITS.MAX_ROW_BUTTONS },
+        ),
       );
     }
     for (let b = 0; b < row.buttons.length; b += 1) {
@@ -1566,10 +1574,10 @@ function validateComponent(
         rowBlockId,
         triggerLabel,
         say(
-                'Component ID "{btnId}" is duplicated in this message.',
-                "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
-                { btnId: row.id },
-              ),
+          'Component ID "{btnId}" is duplicated in this message.',
+          "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
+          { btnId: row.id },
+        ),
       );
     } else {
       seenIds.add(row.id);
@@ -1589,10 +1597,10 @@ function validateComponent(
         rowBlockId,
         triggerLabel,
         say(
-            "A select menu needs 1 to {max_select_options} options.",
-            "Un menu de choix a besoin de 1 à {max_select_options} options.",
-            { max_select_options: DISCORD_LIMITS.MAX_SELECT_OPTIONS },
-          ),
+          "A select menu needs 1 to {max_select_options} options.",
+          "Un menu de choix a besoin de 1 à {max_select_options} options.",
+          { max_select_options: DISCORD_LIMITS.MAX_SELECT_OPTIONS },
+        ),
       );
     }
     const min = row.min_values ?? 1;
@@ -1609,10 +1617,10 @@ function validateComponent(
         rowBlockId,
         triggerLabel,
         say(
-            "Select min/max choices ({min}..{max}) must fit within 1..{limit}.",
-            "Les choix min et max du menu ({min}..{max}) doivent rester entre 1 et {limit}.",
-            { min, max, limit: Math.max(1, row.options.length) },
-          ),
+          "Select min/max choices ({min}..{max}) must fit within 1..{limit}.",
+          "Les choix min et max du menu ({min}..{max}) doivent rester entre 1 et {limit}.",
+          { min, max, limit: Math.max(1, row.options.length) },
+        ),
       );
     }
     const seenValues = new Set<string>();
@@ -1642,10 +1650,10 @@ function validateComponent(
             optBlockId,
             triggerLabel,
             say(
-                'Select option value "{optionValue}" is duplicated.',
-                "La valeur d'option de menu « {optionValue} » est en double.",
-                { optionValue: option.value },
-              ),
+              'Select option value "{optionValue}" is duplicated.',
+              "La valeur d'option de menu « {optionValue} » est en double.",
+              { optionValue: option.value },
+            ),
           );
         } else {
           seenValues.add(option.value);
@@ -1665,10 +1673,10 @@ function validateComponent(
           optBlockId,
           triggerLabel,
           say(
-              '"{emoji}" is not a valid Discord emoji.',
-              "« {emoji} » n'est pas un emoji Discord valide.",
-              { emoji: option.emoji },
-            ),
+            '"{emoji}" is not a valid Discord emoji.',
+            "« {emoji} » n'est pas un emoji Discord valide.",
+            { emoji: option.emoji },
+          ),
         );
       }
       if (option.default) {
@@ -1682,9 +1690,9 @@ function validateComponent(
         rowBlockId,
         triggerLabel,
         say(
-            "More select options are marked default than max choices allow.",
-            "Il y a plus d'options présélectionnées que le nombre maximum de choix.",
-          ),
+          "More select options are marked default than max choices allow.",
+          "Il y a plus d'options présélectionnées que le nombre maximum de choix.",
+        ),
       );
     }
   } else if (row.type === "entity_select_menu") {
@@ -1703,10 +1711,10 @@ function validateComponent(
         rowBlockId,
         triggerLabel,
         say(
-                'Component ID "{btnId}" is duplicated in this message.',
-                "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
-                { btnId: row.id },
-              ),
+          'Component ID "{btnId}" is duplicated in this message.',
+          "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
+          { btnId: row.id },
+        ),
       );
     } else {
       seenIds.add(row.id);
@@ -1727,10 +1735,10 @@ function validateComponent(
         rowBlockId,
         triggerLabel,
         say(
-            "Entity select min/max ({min}..{max}) must be within 1..25.",
-            "Les choix min et max du menu Discord ({min}..{max}) doivent rester entre 1 et 25.",
-            { min, max },
-          ),
+          "Entity select min/max ({min}..{max}) must be within 1..25.",
+          "Les choix min et max du menu Discord ({min}..{max}) doivent rester entre 1 et 25.",
+          { min, max },
+        ),
       );
     }
   }
@@ -1762,7 +1770,10 @@ function validateComponents(
         "compatibility",
         layoutBlockId,
         triggerLabel,
-        say("Layout blocks (text, section, gallery, separator, container) cannot be in the same message as an embed or a poll: Discord refuses it. Move what the embed says into a container, or remove the layout blocks.", "Les blocs de mise en page (texte, section, galerie, séparateur, conteneur) ne peuvent pas être dans le même message qu'un embed ou un sondage : Discord le refuse. Mettez le contenu de l'embed dans un conteneur, ou retirez les blocs de mise en page."),
+        say(
+          "Layout blocks (text, section, gallery, separator, container) cannot be in the same message as an embed or a poll: Discord refuses it. Move what the embed says into a container, or remove the layout blocks.",
+          "Les blocs de mise en page (texte, section, galerie, séparateur, conteneur) ne peuvent pas être dans le même message qu'un embed ou un sondage : Discord le refuse. Mettez le contenu de l'embed dans un conteneur, ou retirez les blocs de mise en page.",
+        ),
       );
     }
     const size = layoutSize({
@@ -1776,7 +1787,11 @@ function validateComponents(
         "discord_limit",
         layoutBlockId,
         triggerLabel,
-        say("Discord allows at most {max} components per message, counting its text, its files, each button and what containers and sections hold ({count}/{max}).", "Discord autorise au plus {max} composants par message, en comptant son texte, ses fichiers, chaque bouton et ce que contiennent les conteneurs et les sections ({count}/{max}).", { max: DISCORD_LIMITS.MAX_LAYOUT_COMPONENTS, count: size.components }),
+        say(
+          "Discord allows at most {max} components per message, counting its text, its files, each button and what containers and sections hold ({count}/{max}).",
+          "Discord autorise au plus {max} composants par message, en comptant son texte, ses fichiers, chaque bouton et ce que contiennent les conteneurs et les sections ({count}/{max}).",
+          { max: DISCORD_LIMITS.MAX_LAYOUT_COMPONENTS, count: size.components },
+        ),
       );
     }
     if (size.characters > DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN) {
@@ -1785,7 +1800,11 @@ function validateComponents(
         "discord_limit",
         layoutBlockId,
         triggerLabel,
-        say("The texts of one message can total at most {max} characters ({count}/{max}).", "Les textes d'un message font au plus {max} caractères au total ({count}/{max}).", { max: DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN, count: size.characters }),
+        say(
+          "The texts of one message can total at most {max} characters ({count}/{max}).",
+          "Les textes d'un message font au plus {max} caractères au total ({count}/{max}).",
+          { max: DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN, count: size.characters },
+        ),
       );
     }
   } else if (components.length > DISCORD_LIMITS.MAX_COMPONENT_ROWS) {
@@ -2055,7 +2074,11 @@ function validateModalInputs(
         "discord_limit",
         inputBlockId,
         triggerLabel,
-        `The length of a form field goes from 0 to ${DISCORD_LIMITS.MAX_MODAL_VALUE_LEN} characters, the smallest first.`,
+        say(
+          "The length of a form field goes from 0 to {max} characters, the smallest first.",
+          "La longueur d'un champ de formulaire va de 0 à {max} caractères, la plus petite d'abord.",
+          { max: DISCORD_LIMITS.MAX_MODAL_VALUE_LEN },
+        ),
       );
     }
   }
@@ -2421,7 +2444,10 @@ function validateExpr(
           "compatibility",
           blockId,
           triggerLabel,
-          say("Use RSS item fields inside a new RSS item trigger.", "Utilisez les champs d'article RSS sous un déclencheur de nouvel article RSS."),
+          say(
+            "Use RSS item fields inside a new RSS item trigger.",
+            "Utilisez les champs d'article RSS sous un déclencheur de nouvel article RSS.",
+          ),
         );
       return;
     case "xml_parse":
@@ -3207,7 +3233,11 @@ function checkWarnedMember(
       "compatibility",
       blockId,
       triggerLabel,
-      say('Warnings exist only on a server: they cannot be used with "{trigger}".', "Les avertissements n'existent que sur un serveur : ils ne peuvent pas servir avec « {trigger} ».", { trigger: triggerLabel }),
+      say(
+        'Warnings exist only on a server: they cannot be used with "{trigger}".',
+        "Les avertissements n'existent que sur un serveur : ils ne peuvent pas servir avec « {trigger} ».",
+        { trigger: triggerLabel },
+      ),
     );
   }
   if (checkIntrinsic) {
@@ -3229,7 +3259,11 @@ function requireInteraction(
       "compatibility",
       blockId,
       triggerLabel,
-      say("{action} only works after a command, a button, a menu or a form.", "{action} ne fonctionne qu'après une commande, un bouton, un menu ou un formulaire.", { action }),
+      say(
+        "{action} only works after a command, a button, a menu or a form.",
+        "{action} ne fonctionne qu'après une commande, un bouton, un menu ou un formulaire.",
+        { action },
+      ),
     );
   }
 }
@@ -3827,7 +3861,10 @@ function validateStatementList(
             "compatibility",
             blockId,
             triggerLabel,
-            say("Create temporary voice channel only works under \"when a member joins voice channel\".", "« Créer un salon vocal temporaire » ne fonctionne que sous « quand un membre rejoint le salon vocal »."),
+            say(
+              'Create temporary voice channel only works under "when a member joins voice channel".',
+              "« Créer un salon vocal temporaire » ne fonctionne que sous « quand un membre rejoint le salon vocal ».",
+            ),
           );
         } else if (trigger && !trigger.channel_id) {
           v.push(
@@ -3835,7 +3872,10 @@ function validateStatementList(
             "compatibility",
             blockId,
             triggerLabel,
-            say("Choose a channel in the trigger: without one, every member who connects to voice is moved out of the channel they joined.", "Choisissez un salon dans le déclencheur : sans salon, tout membre qui se connecte en vocal est déplacé hors du salon qu'il a rejoint."),
+            say(
+              "Choose a channel in the trigger: without one, every member who connects to voice is moved out of the channel they joined.",
+              "Choisissez un salon dans le déclencheur : sans salon, tout membre qui se connecte en vocal est déplacé hors du salon qu'il a rejoint.",
+            ),
           );
         }
         if (!checkIntrinsic) {
@@ -3849,7 +3889,12 @@ function validateStatementList(
           triggerLabel,
         );
         if (stmt.category_id) {
-          v.checkIdOrTemplate(stmt.category_id, say("Category ID", "ID de la catégorie"), blockId, triggerLabel);
+          v.checkIdOrTemplate(
+            stmt.category_id,
+            say("Category ID", "ID de la catégorie"),
+            blockId,
+            triggerLabel,
+          );
         }
         if (
           stmt.user_limit !== undefined &&
@@ -3860,7 +3905,11 @@ function validateStatementList(
             "discord_limit",
             blockId,
             triggerLabel,
-            say("Voice channel limit must be between 0 and {max} members.", "La limite d'un salon vocal doit être entre 0 et {max} membres.", { max: DISCORD_LIMITS.MAX_VOICE_USER_LIMIT }),
+            say(
+              "Voice channel limit must be between 0 and {max} members.",
+              "La limite d'un salon vocal doit être entre 0 et {max} membres.",
+              { max: DISCORD_LIMITS.MAX_VOICE_USER_LIMIT },
+            ),
           );
         }
         break;
@@ -6462,7 +6511,13 @@ function validateStatementList(
       case "stop":
         break;
       case "confirm": {
-        requireInteraction(v, trigger, blockId, triggerLabel, say("Asking for a confirmation", "Demander une confirmation"));
+        requireInteraction(
+          v,
+          trigger,
+          blockId,
+          triggerLabel,
+          say("Asking for a confirmation", "Demander une confirmation"),
+        );
         if (checkIntrinsic) {
           v.checkRequiredText(
             stmt.content,
@@ -6486,7 +6541,10 @@ function validateStatementList(
               "structure",
               nodes[i + 1]?.blockId ?? blockId,
               triggerLabel,
-              say("The run ends when it asks for a confirmation: put what follows under one of its buttons.", "L'exécution s'arrête quand elle demande une confirmation : mettez la suite sous l'un de ses boutons."),
+              say(
+                "The run ends when it asks for a confirmation: put what follows under one of its buttons.",
+                "L'exécution s'arrête quand elle demande une confirmation : mettez la suite sous l'un de ses boutons.",
+              ),
             );
           }
         }
@@ -6527,7 +6585,13 @@ function validateStatementList(
         break;
       }
       case "paginate":
-        requireInteraction(v, trigger, blockId, triggerLabel, say("Showing a list in pages", "Afficher une liste en pages"));
+        requireInteraction(
+          v,
+          trigger,
+          blockId,
+          triggerLabel,
+          say("Showing a list in pages", "Afficher une liste en pages"),
+        );
         state.canShowModal = false;
         if (checkIntrinsic) {
           v.checkRequiredText(
@@ -6543,7 +6607,11 @@ function validateStatementList(
               "structure",
               blockId,
               triggerLabel,
-              say("A page can hold between 1 and {max} items.", "Une page peut contenir entre 1 et {max} éléments.", { max: MAX_PAGE_ITEMS }),
+              say(
+                "A page can hold between 1 and {max} items.",
+                "Une page peut contenir entre 1 et {max} éléments.",
+                { max: MAX_PAGE_ITEMS },
+              ),
             );
           }
         }
@@ -6640,7 +6708,11 @@ function validateStatementList(
             "discord_limit",
             blockId,
             triggerLabel,
-            `A while loop can run between 1 and ${DISCORD_LIMITS.MAX_REPEAT_COUNT} turns.`,
+            say(
+              "A while loop can run between 1 and {max} turns.",
+              "Une boucle « tant que » peut faire entre 1 et {max} tours.",
+              { max: DISCORD_LIMITS.MAX_REPEAT_COUNT },
+            ),
           );
         }
         if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
@@ -6649,7 +6721,11 @@ function validateStatementList(
             "discord_limit",
             blockId,
             triggerLabel,
-            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+            say(
+              "Blocks can be nested at most {max} times.",
+              "Les blocs peuvent être imbriqués au plus {max} fois.",
+              { max: DISCORD_LIMITS.MAX_NESTING },
+            ),
           );
           break;
         }
@@ -7152,7 +7228,10 @@ function validateStatementList(
             "missing_value",
             blockId,
             triggerLabel,
-            say("Declare a new RSS item trigger for this URL first.", "Ajoutez d'abord un déclencheur de nouvel article RSS pour cette URL."),
+            say(
+              "Declare a new RSS item trigger for this URL first.",
+              "Ajoutez d'abord un déclencheur de nouvel article RSS pour cette URL.",
+            ),
           );
         break;
       case "rss_read":
@@ -7166,7 +7245,11 @@ function validateStatementList(
               "missing_value",
               blockId,
               triggerLabel,
-              err ?? say("Feed URLs cannot contain secrets or fragments.", "L'URL d'un flux ne peut contenir ni secret ni fragment."),
+              err ??
+                say(
+                  "Feed URLs cannot contain secrets or fragments.",
+                  "L'URL d'un flux ne peut contenir ni secret ni fragment.",
+                ),
             );
         }
         if (stmt.type === "rss_read" && !state.customEventNames.has(stmt.event_name))
@@ -7175,7 +7258,11 @@ function validateStatementList(
             "missing_value",
             blockId,
             triggerLabel,
-            say('No custom event named "{event_name}" is defined.', "Aucun événement personnalisé nommé « {event_name} » n'est défini.", { event_name: stmt.event_name }),
+            say(
+              'No custom event named "{event_name}" is defined.',
+              "Aucun événement personnalisé nommé « {event_name} » n'est défini.",
+              { event_name: stmt.event_name },
+            ),
           );
         break;
       }
@@ -7586,9 +7673,15 @@ function validateAutocomplete(
 ): void {
   const command = autocompleteCommand(trigger);
   if (!v.options) {
-    v.push("error", "missing_value", blockId, label, say('No slash command named "{command}".', "Aucune commande slash nommée « {command} ».", {
+    v.push(
+      "error",
+      "missing_value",
+      blockId,
+      label,
+      say('No slash command named "{command}".', "Aucune commande slash nommée « {command} ».", {
         command,
-      }));
+      }),
+    );
     return;
   }
   const option = v.options.find((candidate) => candidate.name === trigger.option);
@@ -8300,7 +8393,13 @@ function validateTrigger(
         );
       }
       if (repeat.type === "weekly" && repeat.days.length === 0) {
-        v.push("error", "missing_value", blockId, label, say("Tick at least one day of the week.", "Cochez au moins un jour de la semaine."));
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          say("Tick at least one day of the week.", "Cochez au moins un jour de la semaine."),
+        );
       }
       if (repeat.type === "monthly" && (repeat.day < 1 || repeat.day > 31)) {
         v.push(
@@ -8329,7 +8428,10 @@ function validateTrigger(
           "missing_value",
           blockId,
           label,
-          say("Use a unique, static public HTTPS feed URL without a fragment.", "Utilisez une URL de flux HTTPS publique, fixe et unique, sans fragment."),
+          say(
+            "Use a unique, static public HTTPS feed URL without a fragment.",
+            "Utilisez une URL de flux HTTPS publique, fixe et unique, sans fragment.",
+          ),
         );
       }
       state.feeds.add(trigger.url);

@@ -646,7 +646,10 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       en: "Why the run failed",
       fr: "Pourquoi l'exécution a échoué",
     },
-    example: "could not ban the member: the bot is missing a permission",
+    example: {
+      en: "could not ban the member: the bot is missing a permission",
+      fr: "impossible de bannir le membre : il manque une permission au bot",
+    },
   },
   {
     token: "{error.trigger}",

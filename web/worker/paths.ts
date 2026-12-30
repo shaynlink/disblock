@@ -66,7 +66,6 @@ export function keepsOpener(url: URL): boolean {
   );
 }
 
-
 /** Where the documentation opens: `/docs` has no page of its own. */
 export function docsIndexTarget(pathname: string): string | null {
   const prefix = localePrefix(pathname);

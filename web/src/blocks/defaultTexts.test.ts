@@ -8,8 +8,9 @@ const starts = new Set(
   ),
 );
 
-/** A text that reads as words, not as a name, an ID or a template. */
-const reads = (text: string) => /[A-Z][a-z]|[a-z],? [a-z]/.test(text.replace(/\{[^}]*\}/g, ""));
+/** A text that reads as words, not as a name, a time zone, an ID or a template. */
+const reads = (text: string) =>
+  !/^\w+\/\w+$/.test(text) && /[A-Z][a-z]|[a-z],? [a-z]/.test(text.replace(/\{[^}]*\}/g, ""));
 
 describe("the texts new blocks start with", () => {
   it("have a French version", () => {

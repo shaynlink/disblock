@@ -369,7 +369,13 @@ function moderationWorkspace(
       type: "slash_command",
       x: 40,
       y: 40,
-      fields: { NAME: "warn", DESCRIPTION: say("Warn a member, and time them out at the third", "Avertir un membre, et l'exclure temporairement au troisième") },
+      fields: {
+        NAME: "warn",
+        DESCRIPTION: say(
+          "Warn a member, and time them out at the third",
+          "Avertir un membre, et l'exclure temporairement au troisième",
+        ),
+      },
       inputs: {
         OPTIONS: { block: modOptions },
         ACTIONS: {
@@ -422,7 +428,11 @@ function moderationWorkspace(
                       fields: [
                         { name: say("Member", "Membre"), value: "{option.member}", inline: true },
                         { name: say("Moderator", "Modérateur"), value: "{user}", inline: true },
-                        { name: say("Warnings", "Avertissements"), value: "{var:warnings}", inline: true },
+                        {
+                          name: say("Warnings", "Avertissements"),
+                          value: "{var:warnings}",
+                          inline: true,
+                        },
                         { name: say("Reason", "Raison"), value: "{option.reason}", inline: false },
                       ],
                     }),
@@ -432,7 +442,10 @@ function moderationWorkspace(
               {
                 type: "reply",
                 fields: {
-                  CONTENT: say("⚠️ Warned {option.member}. Warnings so far: {var:warnings}.", "⚠️ {option.member} a reçu un avertissement. Avertissements jusqu'ici : {var:warnings}."),
+                  CONTENT: say(
+                    "⚠️ Warned {option.member}. Warnings so far: {var:warnings}.",
+                    "⚠️ {option.member} a reçu un avertissement. Avertissements jusqu'ici : {var:warnings}.",
+                  ),
                   EPHEMERAL: true,
                 },
               },
@@ -440,7 +453,10 @@ function moderationWorkspace(
                 type: "direct_message_member",
                 fields: {
                   MEMBER_ID: "{option.member}",
-                  CONTENT: say("You received a warning: {option.reason}", "Vous avez reçu un avertissement : {option.reason}"),
+                  CONTENT: say(
+                    "You received a warning: {option.reason}",
+                    "Vous avez reçu un avertissement : {option.reason}",
+                  ),
                 },
               },
             ]),
@@ -452,7 +468,10 @@ function moderationWorkspace(
       type: "slash_command",
       x: 900,
       y: 40,
-      fields: { NAME: "warnings", DESCRIPTION: say("Show the warnings of a member", "Voir les avertissements d'un membre") },
+      fields: {
+        NAME: "warnings",
+        DESCRIPTION: say("Show the warnings of a member", "Voir les avertissements d'un membre"),
+      },
       inputs: {
         OPTIONS: { block: memberOption },
         ACTIONS: {
@@ -475,7 +494,13 @@ function moderationWorkspace(
       type: "slash_command",
       x: 900,
       y: 820,
-      fields: { NAME: "unwarn", DESCRIPTION: say("Erase a warning from its number", "Effacer un avertissement par son numéro") },
+      fields: {
+        NAME: "unwarn",
+        DESCRIPTION: say(
+          "Erase a warning from its number",
+          "Effacer un avertissement par son numéro",
+        ),
+      },
       inputs: {
         OPTIONS: {
           block: chain([
@@ -501,7 +526,10 @@ function moderationWorkspace(
               {
                 type: "reply",
                 fields: {
-                  CONTENT: say("Erased warning {option.number} of {option.member}.", "Avertissement {option.number} de {option.member} effacé."),
+                  CONTENT: say(
+                    "Erased warning {option.number} of {option.member}.",
+                    "Avertissement {option.number} de {option.member} effacé.",
+                  ),
                   EPHEMERAL: true,
                 },
               },
@@ -3171,8 +3199,10 @@ const TEMPLATE_BUILDS: Record<
                   type: "send_message",
                   fields: {
                     CHANNEL_ID: "{created.channel.id}",
-                    CONTENT:
-                      say("{user}, this voice channel is yours. It is deleted when the last person leaves.", "{user}, ce salon vocal est à vous. Il est supprimé quand la dernière personne en sort."),
+                    CONTENT: say(
+                      "{user}, this voice channel is yours. It is deleted when the last person leaves.",
+                      "{user}, ce salon vocal est à vous. Il est supprimé quand la dernière personne en sort.",
+                    ),
                     REPLY_TO: "",
                   },
                 },

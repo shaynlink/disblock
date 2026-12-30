@@ -10,7 +10,7 @@ const HINTS = {
   list: { en: "a, b, c", fr: "a, b, c" },
   id: { en: "ID", fr: "ID" },
   choose: { en: "choose…", fr: "choisir…" },
-  any: { en: "any", fr: "n'importe lequel" },
+  any: { en: "any", fr: "tous" },
   link: { en: "https://…", fr: "https://…" },
   colour: { en: "colour", fr: "couleur" },
   emoji: { en: "emoji", fr: "emoji" },
