@@ -583,6 +583,9 @@ GRANT pg_read_all_data TO disblock_backup;
 `pg_dump` refuses a server newer than itself: after a major upgrade of the Neon
 project, change `POSTGRES_VERSION` in both workflows.
 
+Both workflows install the same official release of `age`, pinned by its
+checksum: the one in Ubuntu cannot read post-quantum keys (`age1pq1…`).
+
 Run **Database restore drill** monthly and approve its protected environment. It
 restores the newest daily backup, or the object given as `backup_key` (for
 example `monthly/disblock-….dump.age`): it checks the checksum, decrypts the
