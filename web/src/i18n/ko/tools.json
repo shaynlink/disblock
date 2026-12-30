@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "첫 봇 만들기 및 호스팅",
+  "common.docTitles.block-editor": "블록 편집기 둘러보기",
+  "common.docTitles.triggers": "트리거: 명령어, 컴포넌트, 이벤트",
+  "common.docTitles.logic-and-variables": "로직과 저장된 변수",
+  "common.docTitles.messages-and-placeholders": "메시지, 임베드, 자리표시자",
+  "common.docTitles.testing-and-activity": "테스트, 시뮬레이션 및 활동 로그 확인",
+  "common.docTitles.discord-setup": "인텐트, 권한 및 HTTP 상호작용",
+  "common.docTitles.plans-and-billing": "요금제, 한도 및 결제",
+  "common.docTitles.security-and-data": "보안 및 내 데이터",
+  "common.docTitles.troubleshooting": "문제 해결",
+  "tools.discord-embed-builder.name": "임베드 빌더",
+  "tools.discord-permissions-calculator.name": "권한 계산기",
+  "tools.discord-timestamp-generator.name": "타임스탬프 생성기",
+  "tools.discord-text-formatting.name": "텍스트 서식 미리 보기",
+  "tools.discord-components-builder.name": "컴포넌트 빌더",
+  "tools.discord-snowflake-decoder.name": "Snowflake ID 디코더",
+  "tools.discord-color-picker.name": "색상 선택 도구",
+  "tools.discord-slash-command-builder.name": "슬래시 명령어 빌더"
+}

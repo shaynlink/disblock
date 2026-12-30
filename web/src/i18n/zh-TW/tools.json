@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "建立並託管你的第一個機器人",
+  "common.docTitles.block-editor": "積木編輯器導覽",
+  "common.docTitles.triggers": "觸發條件：指令、元件和事件",
+  "common.docTitles.logic-and-variables": "邏輯與已儲存的變數",
+  "common.docTitles.messages-and-placeholders": "訊息、嵌入式訊息和預留位置",
+  "common.docTitles.testing-and-activity": "測試、模擬與查看活動記錄",
+  "common.docTitles.discord-setup": "意圖、權限與 HTTP 互動",
+  "common.docTitles.plans-and-billing": "方案、限制與帳務",
+  "common.docTitles.security-and-data": "安全性與個人資料",
+  "common.docTitles.troubleshooting": "疑難排解",
+  "tools.discord-embed-builder.name": "嵌入式訊息編輯器",
+  "tools.discord-permissions-calculator.name": "權限計算機",
+  "tools.discord-timestamp-generator.name": "時間戳記產生器",
+  "tools.discord-text-formatting.name": "文字格式預覽",
+  "tools.discord-components-builder.name": "元件編輯器",
+  "tools.discord-snowflake-decoder.name": "Snowflake ID 解碼器",
+  "tools.discord-color-picker.name": "色彩選擇器",
+  "tools.discord-slash-command-builder.name": "斜線指令編輯器"
+}

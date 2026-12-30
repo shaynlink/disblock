@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Δημιουργία και φιλοξενία του πρώτου σας bot",
+  "common.docTitles.block-editor": "Περιήγηση στο πρόγραμμα επεξεργασίας μπλοκ",
+  "common.docTitles.triggers": "Στοιχεία ενεργοποίησης: εντολές, στοιχεία διεπαφής και συμβάντα",
+  "common.docTitles.logic-and-variables": "Λογική και αποθηκευμένες μεταβλητές",
+  "common.docTitles.messages-and-placeholders": "Μηνύματα, ενσωματώσεις και σύμβολα κράτησης θέσης",
+  "common.docTitles.testing-and-activity": "Δοκιμή, προσομοίωση και ανάγνωση του αρχείου δραστηριότητας",
+  "common.docTitles.discord-setup": "Intents, δικαιώματα και αλληλεπιδράσεις HTTP",
+  "common.docTitles.plans-and-billing": "Πακέτα, όρια και χρεώσεις",
+  "common.docTitles.security-and-data": "Ασφάλεια και δεδομένα σας",
+  "common.docTitles.troubleshooting": "Αντιμετώπιση προβλημάτων",
+  "tools.discord-embed-builder.name": "Εργαλείο δημιουργίας ενσωματωμένων μηνυμάτων",
+  "tools.discord-permissions-calculator.name": "Υπολογιστής δικαιωμάτων",
+  "tools.discord-timestamp-generator.name": "Δημιουργία χρονικών σημάνσεων",
+  "tools.discord-text-formatting.name": "Προεπισκόπηση μορφοποίησης κειμένου",
+  "tools.discord-components-builder.name": "Εργαλείο δημιουργίας στοιχείων διεπαφής",
+  "tools.discord-snowflake-decoder.name": "Αποκωδικοποιητής αναγνωριστικών Snowflake",
+  "tools.discord-color-picker.name": "Επιλογέας χρώματος",
+  "tools.discord-slash-command-builder.name": "Εργαλείο δημιουργίας εντολών με κάθετο"
+}

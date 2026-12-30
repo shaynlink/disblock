@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "建立並託管你的第一個機器人",
+  "block-editor.title": "積木編輯器導覽",
+  "triggers.title": "觸發條件：指令、元件和事件",
+  "logic-and-variables.title": "邏輯與已儲存的變數",
+  "messages-and-placeholders.title": "訊息、嵌入式訊息和預留位置",
+  "testing-and-activity.title": "測試、模擬與查看活動記錄",
+  "discord-setup.title": "意圖、權限與 HTTP 互動",
+  "plans-and-billing.title": "方案、限制與帳務",
+  "security-and-data.title": "安全性與個人資料",
+  "troubleshooting.title": "疑難排解"
+}

@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "初めてのボット作成とホスティング",
+  "common.docTitles.block-editor": "ブロックエディターの使い方",
+  "common.docTitles.triggers": "トリガー：コマンド、コンポーネント、イベント",
+  "common.docTitles.logic-and-variables": "ロジックと保存済み変数",
+  "common.docTitles.messages-and-placeholders": "メッセージ、埋め込み、プレースホルダー",
+  "common.docTitles.testing-and-activity": "テスト、シミュレーション、アクティビティログの確認",
+  "common.docTitles.discord-setup": "インテント、権限、HTTP インタラクション",
+  "common.docTitles.plans-and-billing": "プラン、利用上限、請求",
+  "common.docTitles.security-and-data": "セキュリティとデータの管理",
+  "common.docTitles.troubleshooting": "トラブルシューティング",
+  "tools.discord-embed-builder.name": "埋め込みビルダー",
+  "tools.discord-permissions-calculator.name": "権限計算ツール",
+  "tools.discord-timestamp-generator.name": "タイムスタンプ生成ツール",
+  "tools.discord-text-formatting.name": "テキスト書式のプレビュー",
+  "tools.discord-components-builder.name": "コンポーネントビルダー",
+  "tools.discord-snowflake-decoder.name": "Snowflake ID デコーダー",
+  "tools.discord-color-picker.name": "カラーピッカー",
+  "tools.discord-slash-command-builder.name": "スラッシュコマンドビルダー"
+}

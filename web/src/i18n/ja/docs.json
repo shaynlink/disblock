@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "初めてのボット作成とホスティング",
+  "block-editor.title": "ブロックエディターの使い方",
+  "triggers.title": "トリガー：コマンド、コンポーネント、イベント",
+  "logic-and-variables.title": "ロジックと保存済み変数",
+  "messages-and-placeholders.title": "メッセージ、埋め込み、プレースホルダー",
+  "testing-and-activity.title": "テスト、シミュレーション、アクティビティログの確認",
+  "discord-setup.title": "インテント、権限、HTTP インタラクション",
+  "plans-and-billing.title": "プラン、利用上限、請求",
+  "security-and-data.title": "セキュリティとデータの管理",
+  "troubleshooting.title": "トラブルシューティング"
+}

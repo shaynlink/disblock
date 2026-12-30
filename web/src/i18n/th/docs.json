@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "สร้างและโฮสต์บอทตัวแรก",
+  "block-editor.title": "ทำความรู้จักตัวแก้ไขบล็อก",
+  "triggers.title": "ทริกเกอร์: คำสั่ง คอมโพเนนต์ และเหตุการณ์",
+  "logic-and-variables.title": "ตรรกะและตัวแปรที่บันทึกไว้",
+  "messages-and-placeholders.title": "ข้อความ เนื้อหาแบบฝัง และตัวยึดตำแหน่ง",
+  "testing-and-activity.title": "ทดสอบ จำลองการทำงาน และอ่านบันทึกกิจกรรม",
+  "discord-setup.title": "อินเทนต์ สิทธิ์ และการโต้ตอบผ่าน HTTP",
+  "plans-and-billing.title": "แพ็กเกจ ขีดจำกัด และการเรียกเก็บเงิน",
+  "security-and-data.title": "ความปลอดภัยและข้อมูลของคุณ",
+  "troubleshooting.title": "การแก้ปัญหา"
+}

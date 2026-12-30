@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Ensimmäisen botin luominen ja ylläpito",
+  "block-editor.title": "Lohkoeditorin esittely",
+  "triggers.title": "Laukaisimet: komennot, komponentit ja tapahtumat",
+  "logic-and-variables.title": "Logiikka ja tallennetut muuttujat",
+  "messages-and-placeholders.title": "Viestit, upotukset ja paikkamerkit",
+  "testing-and-activity.title": "Testaus, simulointi ja tapahtumalokin lukeminen",
+  "discord-setup.title": "Intentit, käyttöoikeudet ja HTTP-vuorovaikutukset",
+  "plans-and-billing.title": "Tilaukset, rajoitukset ja laskutus",
+  "security-and-data.title": "Tietoturva ja omat tiedot",
+  "troubleshooting.title": "Vianmääritys"
+}

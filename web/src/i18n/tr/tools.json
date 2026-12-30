@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "İlk botunuzu oluşturun ve barındırın",
+  "common.docTitles.block-editor": "Blok düzenleyiciyi tanıyın",
+  "common.docTitles.triggers": "Tetikleyiciler: komutlar, bileşenler ve etkinlikler",
+  "common.docTitles.logic-and-variables": "Mantık ve kaydedilen değişkenler",
+  "common.docTitles.messages-and-placeholders": "Mesajlar, gömülü içerikler ve yer tutucular",
+  "common.docTitles.testing-and-activity": "Test, simülasyon ve etkinlik günlüğünü okuma",
+  "common.docTitles.discord-setup": "Intent’ler, izinler ve HTTP etkileşimleri",
+  "common.docTitles.plans-and-billing": "Planlar, sınırlar ve faturalandırma",
+  "common.docTitles.security-and-data": "Güvenlik ve verileriniz",
+  "common.docTitles.troubleshooting": "Sorun giderme",
+  "tools.discord-embed-builder.name": "Gömülü mesaj oluşturucu",
+  "tools.discord-permissions-calculator.name": "İzin hesaplayıcı",
+  "tools.discord-timestamp-generator.name": "Zaman damgası oluşturucu",
+  "tools.discord-text-formatting.name": "Metin biçimlendirme önizlemesi",
+  "tools.discord-components-builder.name": "Bileşen oluşturucu",
+  "tools.discord-snowflake-decoder.name": "Snowflake kimlik çözümleyici",
+  "tools.discord-color-picker.name": "Renk seçici",
+  "tools.discord-slash-command-builder.name": "Eğik çizgi komutu oluşturucu"
+}

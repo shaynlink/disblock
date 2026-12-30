@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "İlk botunuzu oluşturun ve barındırın",
+  "block-editor.title": "Blok düzenleyiciyi tanıyın",
+  "triggers.title": "Tetikleyiciler: komutlar, bileşenler ve etkinlikler",
+  "logic-and-variables.title": "Mantık ve kaydedilen değişkenler",
+  "messages-and-placeholders.title": "Mesajlar, gömülü içerikler ve yer tutucular",
+  "testing-and-activity.title": "Test, simülasyon ve etkinlik günlüğünü okuma",
+  "discord-setup.title": "Intent’ler, izinler ve HTTP etkileşimleri",
+  "plans-and-billing.title": "Planlar, sınırlar ve faturalandırma",
+  "security-and-data.title": "Güvenlik ve verileriniz",
+  "troubleshooting.title": "Sorun giderme"
+}

@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Skapa och drifta din första bott",
+  "common.docTitles.block-editor": "Rundtur i blockredigeraren",
+  "common.docTitles.triggers": "Utlösare: kommandon, komponenter och händelser",
+  "common.docTitles.logic-and-variables": "Logik och sparade variabler",
+  "common.docTitles.messages-and-placeholders": "Meddelanden, inbäddningar och platshållare",
+  "common.docTitles.testing-and-activity": "Testa, simulera och läs aktivitetsloggen",
+  "common.docTitles.discord-setup": "Intents, behörigheter och HTTP-interaktioner",
+  "common.docTitles.plans-and-billing": "Abonnemang, gränser och fakturering",
+  "common.docTitles.security-and-data": "Säkerhet och dina uppgifter",
+  "common.docTitles.troubleshooting": "Felsökning",
+  "tools.discord-embed-builder.name": "Skapa inbäddningar",
+  "tools.discord-permissions-calculator.name": "Beräkna behörigheter",
+  "tools.discord-timestamp-generator.name": "Generera tidsstämplar",
+  "tools.discord-text-formatting.name": "Förhandsgranska textformatering",
+  "tools.discord-components-builder.name": "Skapa komponenter",
+  "tools.discord-snowflake-decoder.name": "Avkoda Snowflake-ID",
+  "tools.discord-color-picker.name": "Färgväljare",
+  "tools.discord-slash-command-builder.name": "Skapa snedstreckskommandon"
+}

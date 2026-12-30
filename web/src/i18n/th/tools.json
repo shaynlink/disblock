@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "สร้างและโฮสต์บอทตัวแรก",
+  "common.docTitles.block-editor": "ทำความรู้จักตัวแก้ไขบล็อก",
+  "common.docTitles.triggers": "ทริกเกอร์: คำสั่ง คอมโพเนนต์ และเหตุการณ์",
+  "common.docTitles.logic-and-variables": "ตรรกะและตัวแปรที่บันทึกไว้",
+  "common.docTitles.messages-and-placeholders": "ข้อความ เนื้อหาแบบฝัง และตัวยึดตำแหน่ง",
+  "common.docTitles.testing-and-activity": "ทดสอบ จำลองการทำงาน และอ่านบันทึกกิจกรรม",
+  "common.docTitles.discord-setup": "อินเทนต์ สิทธิ์ และการโต้ตอบผ่าน HTTP",
+  "common.docTitles.plans-and-billing": "แพ็กเกจ ขีดจำกัด และการเรียกเก็บเงิน",
+  "common.docTitles.security-and-data": "ความปลอดภัยและข้อมูลของคุณ",
+  "common.docTitles.troubleshooting": "การแก้ปัญหา",
+  "tools.discord-embed-builder.name": "เครื่องมือสร้างข้อความแบบฝัง",
+  "tools.discord-permissions-calculator.name": "เครื่องมือคำนวณสิทธิ์",
+  "tools.discord-timestamp-generator.name": "เครื่องมือสร้างตราประทับเวลา",
+  "tools.discord-text-formatting.name": "ตัวอย่างการจัดรูปแบบข้อความ",
+  "tools.discord-components-builder.name": "เครื่องมือสร้างคอมโพเนนต์",
+  "tools.discord-snowflake-decoder.name": "เครื่องมือถอดรหัส ID Snowflake",
+  "tools.discord-color-picker.name": "ตัวเลือกสี",
+  "tools.discord-slash-command-builder.name": "เครื่องมือสร้างคำสั่งสแลช"
+}

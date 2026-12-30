@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Создание и размещение первого бота",
+  "block-editor.title": "Знакомство с редактором блоков",
+  "triggers.title": "Триггеры: команды, компоненты и события",
+  "logic-and-variables.title": "Логика и сохранённые переменные",
+  "messages-and-placeholders.title": "Сообщения, встроенный контент и подстановки",
+  "testing-and-activity.title": "Тестирование, моделирование и просмотр журнала активности",
+  "discord-setup.title": "Интенты, права и HTTP-взаимодействия",
+  "plans-and-billing.title": "Тарифы, лимиты и оплата",
+  "security-and-data.title": "Безопасность и ваши данные",
+  "troubleshooting.title": "Устранение неполадок"
+}

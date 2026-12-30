@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Creează și găzduiește primul tău bot",
+  "block-editor.title": "Tur al editorului de blocuri",
+  "triggers.title": "Declanșatoare: comenzi, componente și evenimente",
+  "logic-and-variables.title": "Logică și variabile salvate",
+  "messages-and-placeholders.title": "Mesaje, conținut încorporat și substituenți",
+  "testing-and-activity.title": "Testarea, simularea și consultarea jurnalului de activitate",
+  "discord-setup.title": "Intenții, permisiuni și interacțiuni HTTP",
+  "plans-and-billing.title": "Abonamente, limite și facturare",
+  "security-and-data.title": "Securitate și datele tale",
+  "troubleshooting.title": "Depanare"
+}

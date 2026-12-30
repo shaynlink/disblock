@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Създаване и хостване на първия ви бот",
+  "common.docTitles.block-editor": "Запознаване с редактора на блокове",
+  "common.docTitles.triggers": "Тригери: команди, компоненти и събития",
+  "common.docTitles.logic-and-variables": "Логика и запазени променливи",
+  "common.docTitles.messages-and-placeholders": "Съобщения, вградено съдържание и заместители",
+  "common.docTitles.testing-and-activity": "Тестване, симулиране и преглед на дневника на активността",
+  "common.docTitles.discord-setup": "Интентове, разрешения и HTTP взаимодействия",
+  "common.docTitles.plans-and-billing": "Планове, ограничения и плащания",
+  "common.docTitles.security-and-data": "Сигурност и вашите данни",
+  "common.docTitles.troubleshooting": "Отстраняване на проблеми",
+  "tools.discord-embed-builder.name": "Редактор на вградени съобщения",
+  "tools.discord-permissions-calculator.name": "Калкулатор на разрешения",
+  "tools.discord-timestamp-generator.name": "Генератор на времеви маркери",
+  "tools.discord-text-formatting.name": "Преглед на форматирането на текст",
+  "tools.discord-components-builder.name": "Редактор на компоненти",
+  "tools.discord-snowflake-decoder.name": "Декодер на идентификатори Snowflake",
+  "tools.discord-color-picker.name": "Избор на цвят",
+  "tools.discord-slash-command-builder.name": "Редактор на команди с наклонена черта"
+}

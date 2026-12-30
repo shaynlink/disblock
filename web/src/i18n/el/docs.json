@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Δημιουργία και φιλοξενία του πρώτου σας bot",
+  "block-editor.title": "Περιήγηση στο πρόγραμμα επεξεργασίας μπλοκ",
+  "triggers.title": "Στοιχεία ενεργοποίησης: εντολές, στοιχεία διεπαφής και συμβάντα",
+  "logic-and-variables.title": "Λογική και αποθηκευμένες μεταβλητές",
+  "messages-and-placeholders.title": "Μηνύματα, ενσωματώσεις και σύμβολα κράτησης θέσης",
+  "testing-and-activity.title": "Δοκιμή, προσομοίωση και ανάγνωση του αρχείου δραστηριότητας",
+  "discord-setup.title": "Intents, δικαιώματα και αλληλεπιδράσεις HTTP",
+  "plans-and-billing.title": "Πακέτα, όρια και χρεώσεις",
+  "security-and-data.title": "Ασφάλεια και δεδομένα σας",
+  "troubleshooting.title": "Αντιμετώπιση προβλημάτων"
+}

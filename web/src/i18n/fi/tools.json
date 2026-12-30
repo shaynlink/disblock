@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Ensimmäisen botin luominen ja ylläpito",
+  "common.docTitles.block-editor": "Lohkoeditorin esittely",
+  "common.docTitles.triggers": "Laukaisimet: komennot, komponentit ja tapahtumat",
+  "common.docTitles.logic-and-variables": "Logiikka ja tallennetut muuttujat",
+  "common.docTitles.messages-and-placeholders": "Viestit, upotukset ja paikkamerkit",
+  "common.docTitles.testing-and-activity": "Testaus, simulointi ja tapahtumalokin lukeminen",
+  "common.docTitles.discord-setup": "Intentit, käyttöoikeudet ja HTTP-vuorovaikutukset",
+  "common.docTitles.plans-and-billing": "Tilaukset, rajoitukset ja laskutus",
+  "common.docTitles.security-and-data": "Tietoturva ja omat tiedot",
+  "common.docTitles.troubleshooting": "Vianmääritys",
+  "tools.discord-embed-builder.name": "Upotuseditori",
+  "tools.discord-permissions-calculator.name": "Käyttöoikeuslaskuri",
+  "tools.discord-timestamp-generator.name": "Aikaleimageneraattori",
+  "tools.discord-text-formatting.name": "Tekstin muotoilun esikatselu",
+  "tools.discord-components-builder.name": "Komponenttieditori",
+  "tools.discord-snowflake-decoder.name": "Snowflake-tunnuksen tulkinta",
+  "tools.discord-color-picker.name": "Värinvalitsin",
+  "tools.discord-slash-command-builder.name": "Kauttaviivakomentojen luonti"
+}

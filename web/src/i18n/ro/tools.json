@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Creează și găzduiește primul tău bot",
+  "common.docTitles.block-editor": "Tur al editorului de blocuri",
+  "common.docTitles.triggers": "Declanșatoare: comenzi, componente și evenimente",
+  "common.docTitles.logic-and-variables": "Logică și variabile salvate",
+  "common.docTitles.messages-and-placeholders": "Mesaje, conținut încorporat și substituenți",
+  "common.docTitles.testing-and-activity": "Testarea, simularea și consultarea jurnalului de activitate",
+  "common.docTitles.discord-setup": "Intenții, permisiuni și interacțiuni HTTP",
+  "common.docTitles.plans-and-billing": "Abonamente, limite și facturare",
+  "common.docTitles.security-and-data": "Securitate și datele tale",
+  "common.docTitles.troubleshooting": "Depanare",
+  "tools.discord-embed-builder.name": "Editor de mesaje cu conținut încorporat",
+  "tools.discord-permissions-calculator.name": "Calculator de permisiuni",
+  "tools.discord-timestamp-generator.name": "Generator de marcaje temporale",
+  "tools.discord-text-formatting.name": "Previzualizarea formatării textului",
+  "tools.discord-components-builder.name": "Editor de componente",
+  "tools.discord-snowflake-decoder.name": "Decodor Snowflake",
+  "tools.discord-color-picker.name": "Selector de culori",
+  "tools.discord-slash-command-builder.name": "Editor de comenzi slash"
+}

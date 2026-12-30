@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "अपना पहला बॉट बनाएँ और होस्ट करें",
+  "common.docTitles.block-editor": "ब्लॉक एडिटर का परिचय",
+  "common.docTitles.triggers": "ट्रिगर: कमांड, कॉम्पोनेंट और इवेंट",
+  "common.docTitles.logic-and-variables": "लॉजिक और सहेजे गए वेरिएबल",
+  "common.docTitles.messages-and-placeholders": "संदेश, एम्बेड और प्लेसहोल्डर",
+  "common.docTitles.testing-and-activity": "टेस्ट करें, सिमुलेशन चलाएँ और गतिविधि लॉग पढ़ें",
+  "common.docTitles.discord-setup": "इंटेंट, अनुमतियाँ और HTTP इंटरैक्शन",
+  "common.docTitles.plans-and-billing": "प्लान, सीमाएँ और बिलिंग",
+  "common.docTitles.security-and-data": "सुरक्षा और आपका डेटा",
+  "common.docTitles.troubleshooting": "समस्याओं का समाधान",
+  "tools.discord-embed-builder.name": "एम्बेड बिल्डर",
+  "tools.discord-permissions-calculator.name": "अनुमति कैलकुलेटर",
+  "tools.discord-timestamp-generator.name": "टाइमस्टैम्प जनरेटर",
+  "tools.discord-text-formatting.name": "टेक्स्ट फ़ॉर्मैटिंग का पूर्वावलोकन",
+  "tools.discord-components-builder.name": "कॉम्पोनेंट बिल्डर",
+  "tools.discord-snowflake-decoder.name": "Snowflake आईडी डिकोडर",
+  "tools.discord-color-picker.name": "रंग चयनकर्ता",
+  "tools.discord-slash-command-builder.name": "स्लैश कमांड बिल्डर"
+}

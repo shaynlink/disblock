@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Создание и размещение первого бота",
+  "common.docTitles.block-editor": "Знакомство с редактором блоков",
+  "common.docTitles.triggers": "Триггеры: команды, компоненты и события",
+  "common.docTitles.logic-and-variables": "Логика и сохранённые переменные",
+  "common.docTitles.messages-and-placeholders": "Сообщения, встроенный контент и подстановки",
+  "common.docTitles.testing-and-activity": "Тестирование, моделирование и просмотр журнала активности",
+  "common.docTitles.discord-setup": "Интенты, права и HTTP-взаимодействия",
+  "common.docTitles.plans-and-billing": "Тарифы, лимиты и оплата",
+  "common.docTitles.security-and-data": "Безопасность и ваши данные",
+  "common.docTitles.troubleshooting": "Устранение неполадок",
+  "tools.discord-embed-builder.name": "Конструктор встроенных сообщений",
+  "tools.discord-permissions-calculator.name": "Калькулятор прав",
+  "tools.discord-timestamp-generator.name": "Генератор меток времени",
+  "tools.discord-text-formatting.name": "Предпросмотр форматирования текста",
+  "tools.discord-components-builder.name": "Конструктор компонентов",
+  "tools.discord-snowflake-decoder.name": "Декодер идентификаторов Snowflake",
+  "tools.discord-color-picker.name": "Выбор цвета",
+  "tools.discord-slash-command-builder.name": "Конструктор слеш-команд"
+}

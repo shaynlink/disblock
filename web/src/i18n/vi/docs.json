@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Tạo và lưu trữ bot đầu tiên",
+  "block-editor.title": "Làm quen với trình chỉnh sửa khối",
+  "triggers.title": "Trình kích hoạt: lệnh, thành phần và sự kiện",
+  "logic-and-variables.title": "Logic và biến đã lưu",
+  "messages-and-placeholders.title": "Tin nhắn, nội dung nhúng và trình giữ chỗ",
+  "testing-and-activity.title": "Kiểm thử, mô phỏng và đọc nhật ký hoạt động",
+  "discord-setup.title": "Intent, quyền và tương tác HTTP",
+  "plans-and-billing.title": "Gói dịch vụ, giới hạn và thanh toán",
+  "security-and-data.title": "Bảo mật và dữ liệu của bạn",
+  "troubleshooting.title": "Khắc phục sự cố"
+}

@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "첫 봇 만들기 및 호스팅",
+  "block-editor.title": "블록 편집기 둘러보기",
+  "triggers.title": "트리거: 명령어, 컴포넌트, 이벤트",
+  "logic-and-variables.title": "로직과 저장된 변수",
+  "messages-and-placeholders.title": "메시지, 임베드, 자리표시자",
+  "testing-and-activity.title": "테스트, 시뮬레이션 및 활동 로그 확인",
+  "discord-setup.title": "인텐트, 권한 및 HTTP 상호작용",
+  "plans-and-billing.title": "요금제, 한도 및 결제",
+  "security-and-data.title": "보안 및 내 데이터",
+  "troubleshooting.title": "문제 해결"
+}

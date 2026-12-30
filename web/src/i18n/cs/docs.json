@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Vytvoření a hostování prvního bota",
+  "block-editor.title": "Seznámení s editorem bloků",
+  "triggers.title": "Spouštěče: příkazy, komponenty a události",
+  "logic-and-variables.title": "Logika a uložené proměnné",
+  "messages-and-placeholders.title": "Zprávy, vložený obsah a zástupné symboly",
+  "testing-and-activity.title": "Testování, simulace a prohlížení protokolu aktivit",
+  "discord-setup.title": "Intenty, oprávnění a interakce HTTP",
+  "plans-and-billing.title": "Tarify, limity a fakturace",
+  "security-and-data.title": "Zabezpečení a vaše data",
+  "troubleshooting.title": "Řešení problémů"
+}

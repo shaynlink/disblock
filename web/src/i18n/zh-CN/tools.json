@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "创建并托管你的第一个机器人",
+  "common.docTitles.block-editor": "积木编辑器导览",
+  "common.docTitles.triggers": "触发器：命令、组件和事件",
+  "common.docTitles.logic-and-variables": "逻辑与已保存的变量",
+  "common.docTitles.messages-and-placeholders": "消息、嵌入式消息和占位符",
+  "common.docTitles.testing-and-activity": "测试、模拟和查看活动日志",
+  "common.docTitles.discord-setup": "意图、权限和 HTTP 交互",
+  "common.docTitles.plans-and-billing": "套餐、限额与账单",
+  "common.docTitles.security-and-data": "安全与个人数据",
+  "common.docTitles.troubleshooting": "故障排除",
+  "tools.discord-embed-builder.name": "嵌入式消息编辑器",
+  "tools.discord-permissions-calculator.name": "权限计算器",
+  "tools.discord-timestamp-generator.name": "时间戳生成器",
+  "tools.discord-text-formatting.name": "文本格式预览",
+  "tools.discord-components-builder.name": "组件编辑器",
+  "tools.discord-snowflake-decoder.name": "Snowflake ID 解码器",
+  "tools.discord-color-picker.name": "颜色选择器",
+  "tools.discord-slash-command-builder.name": "斜杠命令编辑器"
+}

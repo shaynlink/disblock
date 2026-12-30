@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Tạo và lưu trữ bot đầu tiên",
+  "common.docTitles.block-editor": "Làm quen với trình chỉnh sửa khối",
+  "common.docTitles.triggers": "Trình kích hoạt: lệnh, thành phần và sự kiện",
+  "common.docTitles.logic-and-variables": "Logic và biến đã lưu",
+  "common.docTitles.messages-and-placeholders": "Tin nhắn, nội dung nhúng và trình giữ chỗ",
+  "common.docTitles.testing-and-activity": "Kiểm thử, mô phỏng và đọc nhật ký hoạt động",
+  "common.docTitles.discord-setup": "Intent, quyền và tương tác HTTP",
+  "common.docTitles.plans-and-billing": "Gói dịch vụ, giới hạn và thanh toán",
+  "common.docTitles.security-and-data": "Bảo mật và dữ liệu của bạn",
+  "common.docTitles.troubleshooting": "Khắc phục sự cố",
+  "tools.discord-embed-builder.name": "Trình tạo nội dung nhúng",
+  "tools.discord-permissions-calculator.name": "Công cụ tính quyền",
+  "tools.discord-timestamp-generator.name": "Trình tạo dấu thời gian",
+  "tools.discord-text-formatting.name": "Xem trước định dạng văn bản",
+  "tools.discord-components-builder.name": "Trình tạo thành phần",
+  "tools.discord-snowflake-decoder.name": "Trình giải mã ID Snowflake",
+  "tools.discord-color-picker.name": "Bộ chọn màu",
+  "tools.discord-slash-command-builder.name": "Trình tạo lệnh gạch chéo"
+}

@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Създаване и хостване на първия ви бот",
+  "block-editor.title": "Запознаване с редактора на блокове",
+  "triggers.title": "Тригери: команди, компоненти и събития",
+  "logic-and-variables.title": "Логика и запазени променливи",
+  "messages-and-placeholders.title": "Съобщения, вградено съдържание и заместители",
+  "testing-and-activity.title": "Тестване, симулиране и преглед на дневника на активността",
+  "discord-setup.title": "Интентове, разрешения и HTTP взаимодействия",
+  "plans-and-billing.title": "Планове, ограничения и плащания",
+  "security-and-data.title": "Сигурност и вашите данни",
+  "troubleshooting.title": "Отстраняване на проблеми"
+}

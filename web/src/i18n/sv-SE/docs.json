@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Skapa och drifta din första bott",
+  "block-editor.title": "Rundtur i blockredigeraren",
+  "triggers.title": "Utlösare: kommandon, komponenter och händelser",
+  "logic-and-variables.title": "Logik och sparade variabler",
+  "messages-and-placeholders.title": "Meddelanden, inbäddningar och platshållare",
+  "testing-and-activity.title": "Testa, simulera och läs aktivitetsloggen",
+  "discord-setup.title": "Intents, behörigheter och HTTP-interaktioner",
+  "plans-and-billing.title": "Abonnemang, gränser och fakturering",
+  "security-and-data.title": "Säkerhet och dina uppgifter",
+  "troubleshooting.title": "Felsökning"
+}

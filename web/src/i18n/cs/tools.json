@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Vytvoření a hostování prvního bota",
+  "common.docTitles.block-editor": "Seznámení s editorem bloků",
+  "common.docTitles.triggers": "Spouštěče: příkazy, komponenty a události",
+  "common.docTitles.logic-and-variables": "Logika a uložené proměnné",
+  "common.docTitles.messages-and-placeholders": "Zprávy, vložený obsah a zástupné symboly",
+  "common.docTitles.testing-and-activity": "Testování, simulace a prohlížení protokolu aktivit",
+  "common.docTitles.discord-setup": "Intenty, oprávnění a interakce HTTP",
+  "common.docTitles.plans-and-billing": "Tarify, limity a fakturace",
+  "common.docTitles.security-and-data": "Zabezpečení a vaše data",
+  "common.docTitles.troubleshooting": "Řešení problémů",
+  "tools.discord-embed-builder.name": "Editor vložených zpráv",
+  "tools.discord-permissions-calculator.name": "Kalkulačka oprávnění",
+  "tools.discord-timestamp-generator.name": "Generátor časových razítek",
+  "tools.discord-text-formatting.name": "Náhled formátování textu",
+  "tools.discord-components-builder.name": "Editor komponent",
+  "tools.discord-snowflake-decoder.name": "Dekodér identifikátorů Snowflake",
+  "tools.discord-color-picker.name": "Výběr barvy",
+  "tools.discord-slash-command-builder.name": "Editor příkazů s lomítkem"
+}

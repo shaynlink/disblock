@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "अपना पहला बॉट बनाएँ और होस्ट करें",
+  "block-editor.title": "ब्लॉक एडिटर का परिचय",
+  "triggers.title": "ट्रिगर: कमांड, कॉम्पोनेंट और इवेंट",
+  "logic-and-variables.title": "लॉजिक और सहेजे गए वेरिएबल",
+  "messages-and-placeholders.title": "संदेश, एम्बेड और प्लेसहोल्डर",
+  "testing-and-activity.title": "टेस्ट करें, सिमुलेशन चलाएँ और गतिविधि लॉग पढ़ें",
+  "discord-setup.title": "इंटेंट, अनुमतियाँ और HTTP इंटरैक्शन",
+  "plans-and-billing.title": "प्लान, सीमाएँ और बिलिंग",
+  "security-and-data.title": "सुरक्षा और आपका डेटा",
+  "troubleshooting.title": "समस्याओं का समाधान"
+}

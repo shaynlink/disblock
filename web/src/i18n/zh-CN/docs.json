@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "创建并托管你的第一个机器人",
+  "block-editor.title": "积木编辑器导览",
+  "triggers.title": "触发器：命令、组件和事件",
+  "logic-and-variables.title": "逻辑与已保存的变量",
+  "messages-and-placeholders.title": "消息、嵌入式消息和占位符",
+  "testing-and-activity.title": "测试、模拟和查看活动日志",
+  "discord-setup.title": "意图、权限和 HTTP 交互",
+  "plans-and-billing.title": "套餐、限额与账单",
+  "security-and-data.title": "安全与个人数据",
+  "troubleshooting.title": "故障排除"
+}

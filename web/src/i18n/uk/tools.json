@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Створення й розміщення першого бота",
+  "common.docTitles.block-editor": "Знайомство з редактором блоків",
+  "common.docTitles.triggers": "Тригери: команди, компоненти й події",
+  "common.docTitles.logic-and-variables": "Логіка та збережені змінні",
+  "common.docTitles.messages-and-placeholders": "Повідомлення, вбудований вміст і заповнювачі",
+  "common.docTitles.testing-and-activity": "Тестування, моделювання та перегляд журналу активності",
+  "common.docTitles.discord-setup": "Інтенти, дозволи й HTTP-взаємодії",
+  "common.docTitles.plans-and-billing": "Тарифи, ліміти й оплата",
+  "common.docTitles.security-and-data": "Безпека та ваші дані",
+  "common.docTitles.troubleshooting": "Усунення несправностей",
+  "tools.discord-embed-builder.name": "Конструктор вбудованих повідомлень",
+  "tools.discord-permissions-calculator.name": "Калькулятор дозволів",
+  "tools.discord-timestamp-generator.name": "Генератор часових позначок",
+  "tools.discord-text-formatting.name": "Попередній перегляд форматування тексту",
+  "tools.discord-components-builder.name": "Конструктор компонентів",
+  "tools.discord-snowflake-decoder.name": "Декодер ідентифікаторів Snowflake",
+  "tools.discord-color-picker.name": "Вибір кольору",
+  "tools.discord-slash-command-builder.name": "Конструктор команд зі скісною рискою"
+}
