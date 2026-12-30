@@ -454,6 +454,12 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- Six triggers never ran, because the bot dropped the Discord events they wait
+  for: when a channel is updated, when a role is updated, when an audit log entry
+  is created, on a stage event, when webhooks are updated, and when the server's
+  emojis or stickers are updated. Bots that already use them start running them.
+- A bot whose only triggers are about threads, channels, roles or stages now
+  connects to Discord. It showed as online, but never received anything.
 - The legal notice no longer shows a note meant for whoever deploys the site.
 - The documentation and the home page list every scope of a variable: member,
   user, channel, message, server and whole bot. They only named two, with
