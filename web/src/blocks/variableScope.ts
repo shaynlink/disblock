@@ -227,6 +227,7 @@ const SUBSCRIBER_KINDS = new Set(["user_add", "user_remove"]);
 /** The blocks that fill variables for what comes after them. */
 export const PRODUCERS: Readonly<Record<string, readonly string[]>> = {
   create_channel: ["created.channel", "created.channel.id"],
+  create_temporary_voice: ["created.channel", "created.channel.id"],
   create_role: ["created.role", "created.role.id"],
   create_invite: ["created.invite.code", "created.invite.url"],
   create_scheduled_event: ["created.event.id"],

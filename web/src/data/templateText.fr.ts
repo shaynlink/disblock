@@ -822,4 +822,56 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
     ],
     fields: {},
   },
+  temporary_voice: {
+    name: "Vocaux temporaires",
+    title: "Modèle de bot de vocaux temporaires",
+    seoTitle: "Bot de salons vocaux temporaires Discord : modèle | Disblock",
+    seoDescription:
+      "Un bot Discord où chaque membre rejoint un salon vocal pour obtenir le sien, supprimé dès qu'il est vide. À modifier en blocs, sans code.",
+    summary:
+      "Les membres rejoignent un salon vocal pour obtenir le leur. Le bot le crée, les y déplace et le supprime quand il est vide.",
+    highlights: [
+      "Un salon vocal au nom du membre qui le demande",
+      "Supprimé dès que la dernière personne en sort",
+      "Aucun salon oublié quand le bot redémarre",
+    ],
+    how: [
+      "Un membre rejoint le salon vocal que vous avez choisi.",
+      "Le bot crée un salon vocal à son nom et l'y déplace.",
+      "Il écrit un message dans le chat de ce salon. Toute personne qui le voit peut le rejoindre.",
+      "Quand la dernière personne en sort, le bot supprime le salon. S'il était hors ligne à ce moment-là, il le fait dans la minute qui suit son retour.",
+    ],
+    ideas: [
+      "Limitez le nombre de membres, par exemple à 2 pour un duo.",
+      "Ajoutez un second déclencheur avec un autre salon à rejoindre, pour une autre catégorie ou une autre limite.",
+      "Cachez le salon à tous sauf au membre avec le bloc de permissions de salon.",
+    ],
+    faq: [
+      {
+        question: "De quelles permissions le bot a-t-il besoin ?",
+        answer:
+          "Gérer les salons pour créer et supprimer les salons, Se connecter et Déplacer des membres pour déplacer le membre, et Envoyer des messages pour le message dans le chat.",
+      },
+      {
+        question: "Combien de salons temporaires un serveur peut-il avoir ?",
+        answer:
+          "50 en même temps pour chaque bot. Au-delà, le membre reste dans le salon qu'il a rejoint et l'exécution échoue avec une explication dans l'activité.",
+      },
+      {
+        question: "Que deviennent les salons si j'éteins le bot ?",
+        answer:
+          "Ils restent tant qu'il est éteint, car rien ne peut les supprimer. Quand vous le rallumez, il supprime ceux qui sont vides. Si vous supprimez le bot, retirez les salons restants à la main.",
+      },
+    ],
+    fields: {
+      lobbyChannelId: {
+        label: "Salon vocal à rejoindre",
+        hint: "Les membres qui le rejoignent obtiennent un salon vocal à eux.",
+      },
+      categoryId: {
+        label: "Catégorie des nouveaux salons (facultatif)",
+        hint: "Les salons vocaux sont créés dans cette catégorie si elle est choisie.",
+      },
+    },
+  },
 };

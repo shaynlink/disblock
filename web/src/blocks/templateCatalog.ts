@@ -22,7 +22,8 @@ export type TemplateId =
   | "stage_host_manager"
   | "smart_drop_formatter"
   | "logic_flow_toolkit"
-  | "daily_bag_quest";
+  | "daily_bag_quest"
+  | "temporary_voice";
 
 export type TemplateCategory =
   | "Community"
@@ -562,6 +563,36 @@ export const TEMPLATE_CATALOG: TemplateInfo[] = [
     ],
     intents: [],
     fields: [],
+  },
+  {
+    id: "temporary_voice",
+    name: "Temporary Voice Channels",
+    category: "Community",
+    plan: "paid",
+    summary:
+      "Members join one voice channel to get their own, deleted as soon as the last person leaves.",
+    highlights: [
+      "A voice channel named after the member who asks for it",
+      "Deleted once empty, even if the bot was offline in between",
+      "A welcome message in the channel's own chat",
+    ],
+    intents: [],
+    fields: [
+      {
+        key: "lobbyChannelId",
+        label: "Voice channel to join",
+        placeholder: "Voice channel ID (or pick from server)",
+        hint: "Members who join it get a voice channel of their own.",
+        kind: "channel",
+      },
+      {
+        key: "categoryId",
+        label: "Category of the new channels (optional)",
+        placeholder: "Leave blank or paste a category ID",
+        hint: "Voice channels are created in this category when set.",
+        kind: "channel",
+      },
+    ],
   },
 ];
 export function isTemplateId(value: string): value is TemplateId {

@@ -2994,3 +2994,29 @@ fn a_voice_trigger_takes_a_channel_or_any() {
         "{error}"
     );
 }
+
+#[test]
+fn a_temporary_voice_channel_needs_a_member_who_joins_voice() {
+    let compile = |trigger: serde_json::Value, user_limit: Option<u16>| {
+        let program: Program = serde_json::from_value(serde_json::json!({"handlers": [{
+            "trigger": trigger,
+            "actions": [{
+                "type": "create_temporary_voice", "name": "Room of {user.name}",
+                "user_limit": user_limit,
+            }],
+        }]}))
+        .expect("program");
+        program.compile().map_err(|error| error.to_string())
+    };
+    let join = || serde_json::json!({"type": "voice_join", "channel_id": "123456789012345678"});
+    compile(join(), None).expect("compiles");
+    compile(join(), Some(99)).expect("compiles");
+    for limit in [0, 100] {
+        let error = compile(join(), Some(limit)).expect_err("out of range");
+        assert!(error.contains("1 to 99 members"), "{error}");
+    }
+    for trigger in ["voice_move", "voice_leave", "member_join"] {
+        let error = compile(serde_json::json!({"type": trigger}), None).expect_err("not in voice");
+        assert!(error.contains("create temporary voice channel"), "{error}");
+    }
+}

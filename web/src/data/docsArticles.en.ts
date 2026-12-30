@@ -418,6 +418,10 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "p",
+            text: "To give each member a voice channel of their own, choose a channel to join in [[trigger:when a member joins voice channel …]] and put [[action:create temporary voice channel …]] under it. The bot creates the channel, moves the member in it and deletes it once nobody is left, bots included. A channel emptied while your bot was offline is deleted within a minute of its return.",
+          },
+          {
+            type: "p",
             text: "Disblock asks Discord only for the events your blocks use. Two families are **privileged** and must also be enabled in the Developer Portal: member events ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile change]]) and message content ([[trigger:when a message contains]], [[trigger:when a message is edited]]). See [intents](discord-setup#privileged-intents).",
           },
           {

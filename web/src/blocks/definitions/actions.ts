@@ -714,6 +714,30 @@ export const actionBlocks = [
       "Creates a new channel in the server. Leave category or topic blank if optional. Use {created.channel.id} or {created.channel} in later blocks.",
   },
   {
+    type: "create_temporary_voice",
+    args0: [
+      { type: "field_input", name: "NAME", text: "🔊 {user.name}" },
+      {
+        type: "field_discord_resource",
+        name: "CATEGORY_ID",
+        text: "",
+        resource: "channel",
+      },
+      {
+        type: "field_number",
+        name: "USER_LIMIT",
+        value: 0,
+        min: 0,
+        max: 99,
+        precision: 1,
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      'Creates a voice channel for the member who just joined voice and moves them in it. The channel is deleted as soon as it is empty. Use it under "when a member joins voice channel" with the channel members join to get their own. The limit is a number of members, 0 for none. Up to 50 at a time per server. {created.channel} is the new channel.',
+  },
+  {
     type: "delete_channel",
     args0: [
       {

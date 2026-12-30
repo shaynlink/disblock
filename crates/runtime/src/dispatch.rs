@@ -82,6 +82,7 @@ mod interactions;
 mod payloads;
 mod reply;
 mod secrets;
+pub(crate) mod temporary_voice;
 
 /// Randomness for the `random` block.
 struct ThreadRandom;
@@ -1542,6 +1543,23 @@ async fn perform(
             created_state.channel = Some(created_id);
             Ok(())
         }
+        Effect::CreateTemporaryVoice {
+            name,
+            category_id,
+            user_limit,
+        } => {
+            let category_id = category_id
+                .map(|category| resolve_channel_target(category, created_channel))
+                .transpose()?;
+            let member_id = target
+                .user_id
+                .ok_or("a temporary voice channel is created for a member")?;
+            let created_id =
+                temporary_voice::open(bot, guild_id()?, member_id, name, category_id, *user_limit)
+                    .await?;
+            created_state.channel = Some(created_id);
+            Ok(())
+        }
         Effect::DeleteChannel { channel_id, reason } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let mut request = http.delete_channel(channel_id);
@@ -2779,6 +2797,8 @@ mod clicks_tests;
 mod layout_tests;
 #[cfg(test)]
 mod on_error_tests;
+#[cfg(test)]
+mod temporary_voice_tests;
 #[cfg(test)]
 mod voice_tests;
 #[cfg(test)]

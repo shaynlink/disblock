@@ -9,6 +9,13 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- "Create temporary voice channel": a member who joins the channel you chose gets a
+  voice channel of their own, with a name, a category and a limit of members. It is
+  deleted once nobody is in it. None is left behind when the bot stops, even in the
+  middle of a creation: the bot deletes the empty ones within a minute of its return.
+  If the member cannot be moved, the channel is deleted at once. Up to 50 at a time
+  per server.
+- A "Temporary Voice Channels" template.
 - Voice triggers: when a member joins, leaves or switches voice channel, for one
   channel or any. Muting or turning a camera on does not run them, even for a
   member who was in voice before the bot restarted. With a channel, joining and

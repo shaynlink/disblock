@@ -592,6 +592,12 @@ pub enum Effect {
         topic: Option<String>,
         slowmode_seconds: Option<u16>,
     },
+    /// Create a voice channel, move the member of the event in it, and delete it once empty.
+    CreateTemporaryVoice {
+        name: String,
+        category_id: Option<ChannelTarget>,
+        user_limit: Option<u16>,
+    },
     DeleteChannel {
         channel_id: ChannelTarget,
         reason: Option<String>,
@@ -1712,6 +1718,22 @@ impl<'a, R: Random> Runner<'a, R> {
                     category_id,
                     topic,
                     slowmode_seconds: *slowmode_seconds,
+                })?;
+            }
+            Step::CreateTemporaryVoice {
+                name,
+                category_id,
+                user_limit,
+            } => {
+                let name = self.render_required(name, MAX_CHANNEL_NAME_LEN, "channel name")?;
+                let category_id = category_id
+                    .as_deref()
+                    .map(|raw| self.channel_target(raw))
+                    .transpose()?;
+                self.emit(Effect::CreateTemporaryVoice {
+                    name,
+                    category_id,
+                    user_limit: *user_limit,
                 })?;
             }
             Step::DeleteChannel { channel_id, reason } => {

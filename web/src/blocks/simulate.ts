@@ -3327,6 +3327,16 @@ export function simulateHandler(
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
+        case "create_temporary_voice": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const name = renderSimText(stmt.name, input, state);
+          state.createdChannelId = "123456789012345680";
+          state.createdChannelName = name;
+          const summary = `Created temporary voice channel #${name} (${state.createdChannelId}) and moved ${input.userName || "SampleUser"} in it. It is deleted once empty.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
         case "create_role": {
           if (!trackEffect()) return "Reached simulated effect cap.";
           const renderedName = renderSimText(stmt.name, input, state);

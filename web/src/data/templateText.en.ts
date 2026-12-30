@@ -660,4 +660,45 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       },
     ],
   }),
+  temporary_voice: fromCatalog("temporary_voice", {
+    title: "Temporary voice channels bot template",
+    seoTitle: "Discord temporary voice channels bot template | Disblock",
+    seoDescription:
+      "A join-to-create Discord bot: members join one voice channel to get their own, and it is deleted once empty. Edit it as blocks, no code.",
+    summary:
+      "Members join one voice channel to get their own. The bot creates it, moves them in it and deletes it once it is empty.",
+    highlights: [
+      "A voice channel named after the member who asks for it",
+      "Deleted as soon as the last person leaves",
+      "No channel left behind when the bot restarts",
+    ],
+    how: [
+      "A member joins the voice channel you chose.",
+      "The bot creates a voice channel with their name and moves them in it.",
+      "It writes a message in the chat of that channel. Anyone who can see it can join.",
+      "When the last person leaves, the bot deletes the channel. If it was offline at that time, it does so within a minute of coming back.",
+    ],
+    ideas: [
+      "Limit the number of members, for example to 2 for a duo.",
+      "Add a second trigger with another channel to join, for another category or another limit.",
+      "Hide the channel from everyone but the member with the channel permission block.",
+    ],
+    faq: [
+      {
+        question: "Which permissions does the bot need?",
+        answer:
+          "Manage Channels to create and delete the channels, Connect and Move Members to move the member, and Send Messages for the message in the chat.",
+      },
+      {
+        question: "How many temporary channels can a server have?",
+        answer:
+          "50 at the same time for each bot. Beyond that, the member stays in the channel they joined and the run fails with an explanation in the activity.",
+      },
+      {
+        question: "What happens to the channels if I turn the bot off?",
+        answer:
+          "They stay while it is off, since nothing can delete them. When you turn it on again, it deletes those that are empty. If you delete the bot, remove the remaining channels by hand.",
+      },
+    ],
+  }),
 };

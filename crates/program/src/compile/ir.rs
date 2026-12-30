@@ -71,6 +71,11 @@ pub(crate) enum Step {
         topic: Option<String>,
         slowmode_seconds: Option<u16>,
     },
+    CreateTemporaryVoice {
+        name: String,
+        category_id: Option<String>,
+        user_limit: Option<u16>,
+    },
     DeleteChannel {
         channel_id: String,
         reason: Option<String>,

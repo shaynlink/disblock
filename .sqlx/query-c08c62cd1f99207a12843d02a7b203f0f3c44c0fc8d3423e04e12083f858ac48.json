@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO temporary_channels (id, environment_id, guild_id, channel_id)\n         VALUES ($1, $2, $3, $4)\n         ON CONFLICT (id) DO UPDATE\n         SET channel_id = EXCLUDED.channel_id, name = NULL, check_after = EXCLUDED.check_after",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c08c62cd1f99207a12843d02a7b203f0f3c44c0fc8d3423e04e12083f858ac48"
+}

@@ -45,6 +45,7 @@ const NAMED_USES: Readonly<Record<Exclude<TextUse, "id">, Readonly<Record<string
     create_stage_instance: "TOPIC",
     update_stage_instance: "TOPIC",
     create_channel: "NAME TOPIC",
+    create_temporary_voice: "NAME",
     update_channel: "NAME TOPIC",
     create_thread: "NAME",
     create_thread_from_message: "NAME",

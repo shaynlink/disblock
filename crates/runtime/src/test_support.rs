@@ -24,8 +24,12 @@ pub(crate) fn sent(requests: &Requests) -> MutexGuard<'_, Vec<(String, serde_jso
     requests.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Answer one request: Discord refuses bans, and accepts everything else.
-async fn answer(stream: TcpStream, requests: Requests) -> std::io::Result<()> {
+/// What Discord answers to the requests that start with a text: a status and a JSON body.
+type Answers = Arc<Mutex<Vec<(String, u16, serde_json::Value)>>>;
+
+/// Answer one request: as the test asked, or else Discord refuses bans and accepts
+/// everything else.
+async fn answer(stream: TcpStream, requests: Requests, answers: Answers) -> std::io::Result<()> {
     let mut stream = BufReader::new(stream);
     let mut first = String::new();
     stream.read_line(&mut first).await?;
@@ -47,19 +51,26 @@ async fn answer(stream: TcpStream, requests: Requests) -> std::io::Result<()> {
         .trim_end()
         .trim_end_matches(" HTTP/1.1")
         .replace("/api/v10", "");
-    let (status, answer) = if request.contains("/bans/") {
-        (
-            "403 Forbidden",
-            r#"{"code":50013,"message":"Missing Permissions"}"#,
-        )
-    } else {
-        ("200 OK", "{}")
-    };
+    let asked = answers
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .iter()
+        .rev()
+        .find(|(start, ..)| request.starts_with(start))
+        .map(|(_, status, body)| (*status, body.to_string()));
+    let (status, answer) = asked.unwrap_or_else(|| {
+        if request.contains("/bans/") {
+            let refusal = serde_json::json!({"code": 50013, "message": "Missing Permissions"});
+            (403, refusal.to_string())
+        } else {
+            (200, "{}".to_owned())
+        }
+    });
     sent(&requests).push((request, serde_json::from_slice(&body).unwrap_or_default()));
     stream
         .write_all(
             format!(
-                "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{answer}",
+                "HTTP/1.1 {status} \r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{answer}",
                 answer.len()
             )
             .as_bytes(),
@@ -72,6 +83,7 @@ pub(crate) struct Harness {
     pub(crate) bot: BotContext,
     log: JoinHandle<()>,
     pub(crate) requests: Requests,
+    answers: Answers,
     address: SocketAddr,
 }
 
@@ -82,9 +94,11 @@ impl Harness {
         let address = listener.local_addr().expect("address");
         let requests = Requests::default();
         let received = Arc::clone(&requests);
+        let answers = Answers::default();
+        let given = Arc::clone(&answers);
         tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
-                tokio::spawn(answer(stream, Arc::clone(&received)));
+                tokio::spawn(answer(stream, Arc::clone(&received), Arc::clone(&given)));
             }
         });
 
@@ -95,8 +109,17 @@ impl Harness {
             bot,
             log,
             requests,
+            answers,
             address,
         }
+    }
+
+    /// Make Discord answer this to the requests that start with `METHOD /path`.
+    pub(crate) fn discord_answers(&self, start: &str, status: u16, body: serde_json::Value) {
+        self.answers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((start.to_owned(), status, body));
     }
 
     /// The same bot in a new process: only the database remains.

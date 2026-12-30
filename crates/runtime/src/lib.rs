@@ -39,7 +39,7 @@ use tokio_util::sync::CancellationToken;
 
 use twilight_gateway::queue::InMemoryQueue;
 use twilight_gateway::{
-    CloseFrame, ConfigBuilder, EventTypeFlags, Intents, Session, Shard, StreamExt as _,
+    CloseFrame, ConfigBuilder, EventTypeFlags, Intents, Session, Shard, ShardState, StreamExt as _,
 };
 use twilight_http::error::ErrorType;
 use twilight_http::request::Request;
@@ -56,7 +56,7 @@ use twilight_model::gateway::payload::outgoing::update_presence::UpdatePresenceP
 use twilight_model::gateway::presence::{Activity, ActivityType, MinimalActivity, Status};
 use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::id::Id;
-use twilight_model::id::marker::{ApplicationMarker, GuildMarker, UserMarker};
+use twilight_model::id::marker::{ApplicationMarker, ChannelMarker, GuildMarker, UserMarker};
 use twilight_model::oauth::{Application, ApplicationFlags};
 use uuid::Uuid;
 
@@ -66,9 +66,11 @@ use disblock_core::events;
 use disblock_core::guards::{self, Admission, RateDecision, RateWindow, RunBlock, Settings};
 use disblock_core::plans::{BotPlan, Plan};
 use disblock_core::suspension::SuspensionReason;
+use dispatch::temporary_voice;
 use interaction_ack::AckReceiver;
 use log::ExecutionLog;
 use schedules::Timer;
+use voice::VoiceChange;
 
 /// Events the runtime reacts to. Everything else is skipped before parsing.
 const EVENTS: EventTypeFlags = EventTypeFlags::READY
@@ -106,6 +108,8 @@ fn events_of(session: &sessions::ShardSession) -> EventTypeFlags {
     }
 }
 
+/// How often the temporary voice channels left without anyone are looked for.
+const TEMPORARY_VOICE_SWEEP_INTERVAL: Duration = Duration::from_secs(60);
 const MAX_RESOURCE_GUILDS: usize = 10;
 
 #[derive(Debug, Error)]
@@ -403,15 +407,6 @@ fn uses_gateway_features(program: &CompiledProgram) -> bool {
     program.gateway_needs() != GatewayNeeds::default() || !Timer::of(program).is_empty()
 }
 
-/// Whether the program needs the gateway worker: a gateway event to receive,
-/// or a scheduled task for the worker's scheduler to run.
-fn needs_gateway_worker(program: &CompiledProgram) -> bool {
-    program.gateway_needs() != GatewayNeeds::default()
-        || !Timer::of(program).is_empty()
-        || !program.at_times().is_empty()
-        || program.uses_dynamic_tasks()
-}
-
 struct Inner {
     db: PgPool,
     cipher: TokenCipher,
@@ -514,6 +509,28 @@ struct Loaded {
     watermark: bool,
     /// Why the bot may not run, if it may not (`guards::run_block`).
     held: Option<RunBlock>,
+    /// Temporary voice channels are left: the bot follows voice until they are deleted,
+    /// even if its program does not anymore.
+    has_temporary_channels: bool,
+}
+
+impl Loaded {
+    fn gateway_needs(&self) -> GatewayNeeds {
+        let needs = self.program.gateway_needs();
+        GatewayNeeds {
+            voice_states: needs.voice_states || self.has_temporary_channels,
+            ..needs
+        }
+    }
+
+    /// Whether the bot needs the gateway worker: a gateway event to receive, or a scheduled
+    /// task for the worker's scheduler to run.
+    fn needs_gateway_worker(&self) -> bool {
+        self.gateway_needs() != GatewayNeeds::default()
+            || !Timer::of(&self.program).is_empty()
+            || !self.program.at_times().is_empty()
+            || self.program.uses_dynamic_tasks()
+    }
 }
 
 /// Live gateway/runtime summary for the private monitoring panel.
@@ -751,7 +768,7 @@ impl Runtime {
             log: self.inner.log.clone(),
             task_wakeups: Arc::clone(&self.inner.task_wakeups),
         });
-        if !needs_gateway_worker(&loaded.program) {
+        if !loaded.needs_gateway_worker() {
             let (program, _) = watch::channel(Arc::new(loaded.program));
             bots.insert(
                 id,
@@ -765,7 +782,7 @@ impl Runtime {
             self.set_environment_status(id, "online", None).await;
             return Ok(());
         }
-        let needs = loaded.program.gateway_needs();
+        let needs = loaded.gateway_needs();
         let (program_tx, program_rx) = watch::channel(Arc::new(loaded.program));
         let (presence_tx, presence_rx) = watch::channel(loaded.presence);
         let cancel = CancellationToken::new();
@@ -943,11 +960,11 @@ impl Runtime {
         let bots = self.inner.bots.lock().await;
         let swappable = bots.get(&id).is_some_and(|running| match &running.gateway {
             Some(gateway) => {
-                needs_gateway_worker(&loaded.program)
-                    && gateway.needs == loaded.program.gateway_needs()
+                loaded.needs_gateway_worker()
+                    && gateway.needs == loaded.gateway_needs()
                     && !gateway.task.is_finished()
             }
-            None => !needs_gateway_worker(&loaded.program),
+            None => !loaded.needs_gateway_worker(),
         });
         if swappable {
             self.sync_commands(&bot_client(&loaded.token), &loaded)
@@ -1323,7 +1340,9 @@ impl Runtime {
         let row = sqlx::query!(
             "SELECT e.id AS environment_id, e.bot_id, e.application_id, e.token_nonce,
                     e.token_ciphertext, b.presence_status, b.presence_activity_type,
-                    b.presence_activity_text, b.approximate_guild_count, v.program
+                    b.presence_activity_text, b.approximate_guild_count, v.program,
+                    EXISTS (SELECT 1 FROM temporary_channels t WHERE t.environment_id = e.id)
+                        AS \"has_temporary_channels!\"
              FROM bot_environments e
              JOIN bots b ON b.id = e.bot_id
              JOIN bot_versions v
@@ -1373,6 +1392,7 @@ impl Runtime {
             paid: bot_plan.plan != Plan::Free,
             watermark: limits.watermark,
             held,
+            has_temporary_channels: row.has_temporary_channels,
         })
     }
 
@@ -2351,6 +2371,8 @@ async fn run_shard(
     let _ = presence.borrow_and_update();
     let mut flush = tokio::time::interval(sessions::FLUSH_INTERVAL);
     flush.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut sweep = tokio::time::interval(TEMPORARY_VOICE_SWEEP_INTERVAL);
+    sweep.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         let item = tokio::select! {
             () = cancel.cancelled() => {
@@ -2360,6 +2382,11 @@ async fn run_shard(
             }
             _ = flush.tick() => {
                 flush_session(&bot, &shard, &mut stored).await;
+                continue;
+            }
+            // While a session resumes, the members in voice are those of an earlier time.
+            _ = sweep.tick(), if stored.follows_voice() && shard.state() == ShardState::Active => {
+                sweep_temporary_voice(&bot, &stored).await;
                 continue;
             }
             changed = presence.changed() => {
@@ -2380,6 +2407,12 @@ async fn run_shard(
             Some(Ok(event)) => {
                 // Before anything else reads the shard: what is stored matches its sequence.
                 let voice_change = stored.follow(&event);
+                if shard.state() == ShardState::Active
+                    && let Some(channel_id) = emptied_channel(&stored, &event, voice_change)
+                {
+                    let bot = Arc::clone(&bot);
+                    tokio::spawn(async move { temporary_voice::emptied(&bot, channel_id).await });
+                }
                 match event {
                     Event::GatewayInvalidateSession(false) => {
                         if let Err(error) = stored.invalidate(&bot.db).await {
@@ -2398,6 +2431,12 @@ async fn run_shard(
                         runtime.set_status(bot.environment_id, "online", None).await;
                     }
                     Event::GatewayClose(frame) => last_close = frame.map(|frame| frame.code),
+                    Event::GuildDelete(guild) if guild.unavailable != Some(true) => {
+                        let bot = Arc::clone(&bot);
+                        tokio::spawn(
+                            async move { temporary_voice::left_guild(&bot, guild.id).await },
+                        );
+                    }
                     Event::GuildCreate(_) | Event::GuildDelete(_) => {}
                     event => {
                         let program = program.borrow().clone();
@@ -2412,6 +2451,44 @@ async fn run_shard(
             }
             Some(Err(error)) => tracing::warn!(bot = %bot.id, %error, "gateway error"),
         }
+    }
+}
+
+/// The channel that this event left without anyone.
+fn emptied_channel(
+    stored: &sessions::ShardSession,
+    event: &Event,
+    change: Option<VoiceChange>,
+) -> Option<Id<ChannelMarker>> {
+    let Event::VoiceStateUpdate(state) = event else {
+        return None;
+    };
+    stored.voice()?.emptied(state.guild_id?.get(), change?)
+}
+
+/// Delete the temporary voice channels left without anyone: after a stop, a lost event or a
+/// deletion that failed. Those of the servers of other shards are theirs to check.
+async fn sweep_temporary_voice(bot: &Arc<BotContext>, stored: &sessions::ShardSession) {
+    let Some(voice) = stored.voice() else {
+        return;
+    };
+    let due = match temporary_voice::due(&bot.db, bot.environment_id).await {
+        Ok(due) => due,
+        Err(error) => {
+            tracing::warn!(bot = %bot.id, %error, "could not list the temporary voice channels");
+            return;
+        }
+    };
+    let unused: Vec<_> = due
+        .into_iter()
+        .filter_map(|channel| {
+            let occupied = voice.occupied(channel.guild_id)?;
+            channel.is_unused(&occupied).then_some((channel, occupied))
+        })
+        .collect();
+    if !unused.is_empty() {
+        let bot = Arc::clone(bot);
+        tokio::spawn(async move { temporary_voice::sweep(&bot, unused).await });
     }
 }
 
@@ -2461,6 +2538,33 @@ mod tests {
             .await
             .expect("something still holds the execution log")
             .expect("writer");
+    }
+
+    #[test]
+    fn follows_voice_until_the_temporary_channels_are_deleted() {
+        let program: Program = serde_json::from_value(serde_json::json!({"handlers": [{
+            "trigger": {"type": "slash_command", "name": "ping", "description": "Ping"},
+            "actions": [{"type": "reply", "content": "pong"}],
+        }]}))
+        .expect("program");
+        let mut loaded = Loaded {
+            environment_id: Uuid::nil(),
+            bot_id: Uuid::nil(),
+            application_id: Id::new(1),
+            token: String::new(),
+            program: program.compile().expect("compiles"),
+            guild_targets: GuildTargets::default(),
+            presence: BotPresence::default(),
+            over_server_limit: false,
+            paid: true,
+            watermark: false,
+            held: None,
+            has_temporary_channels: false,
+        };
+        assert!(!loaded.needs_gateway_worker());
+        loaded.has_temporary_channels = true;
+        assert!(loaded.needs_gateway_worker());
+        assert!(loaded.gateway_needs().voice_states);
     }
 
     #[sqlx::test(migrations = "../../migrations")]

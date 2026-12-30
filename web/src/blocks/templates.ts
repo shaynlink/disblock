@@ -2794,6 +2794,42 @@ const TEMPLATE_BUILDS: Record<TemplateId, BotTemplate["build"]> = {
       },
     };
   },
+  temporary_voice: (values) => ({
+    blocks: {
+      languageVersion: 0,
+      blocks: [
+        {
+          type: "voice_join",
+          x: 40,
+          y: 40,
+          fields: { CHANNEL_ID: fieldValue(values, "lobbyChannelId") },
+          inputs: {
+            ACTIONS: {
+              block: chain([
+                {
+                  type: "create_temporary_voice",
+                  fields: {
+                    NAME: "🔊 {user.name}",
+                    CATEGORY_ID: fieldValue(values, "categoryId"),
+                    USER_LIMIT: 0,
+                  },
+                },
+                {
+                  type: "send_message",
+                  fields: {
+                    CHANNEL_ID: "{created.channel.id}",
+                    CONTENT:
+                      "{user}, this voice channel is yours. It is deleted when the last person leaves.",
+                    REPLY_TO: "",
+                  },
+                },
+              ]),
+            },
+          },
+        },
+      ],
+    },
+  }),
 };
 
 export const BOT_TEMPLATES: BotTemplate[] = TEMPLATE_CATALOG.map((info) => ({
