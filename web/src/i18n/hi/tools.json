@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "क्या पहले से मौजूद एम्बेड इम्पोर्ट किया जा सकता है?",
   "tools.discord-embed-builder.faq.2.answer": "हाँ: इम्पोर्ट बॉक्स में किसी मैसेज का JSON, या एक एम्बेड ऑब्जेक्ट चिपकाएँ। बिल्डर पहला एम्बेड और मैसेज के एक्शन बटन रखता है।",
   "tools.discord-embed-builder.faq.3.question": "क्या Disblock बॉट मेरे एम्बेड में कुछ जोड़ता है?",
-  "tools.discord-embed-builder.faq.3.answer": "Free प्लान पर, जब किसी मैसेज के आखिरी एम्बेड में फ़ुटर न हो, तो Disblock उसके फ़ुटर में एक छोटा “Made with Disblock” उल्लेख जोड़ता है। Pro, Ultra और Max इसे हटाते हैं।",
+  "tools.discord-embed-builder.faq.3.answer": "Free प्लान पर, जब किसी मैसेज के आखिरी एम्बेड में फ़ुटर न हो, तो Disblock उसके फ़ुटर में एक छोटा “Made with Disblock” उल्लेख जोड़ता है। Nano, Starter, Pro, Ultra और Max इसे हटाते हैं।",
   "tools.discord-permissions-calculator.name": "अनुमति कैलकुलेटर",
   "tools.discord-permissions-calculator.summary": "Discord की अनुमतियाँ चुनें और उनका पूर्णांक पाएँ, कोई पूर्णांक डिकोड करें, और बॉट के लिए आमंत्रण लिंक बनाएँ।",
   "tools.discord-permissions-calculator.seoTitle": "Discord अनुमति कैलकुलेटर और बॉट इनवाइट | Disblock",

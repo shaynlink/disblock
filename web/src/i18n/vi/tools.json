@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Tôi có thể nhập một embed đã có không?",
   "tools.discord-embed-builder.faq.2.answer": "Có: dán JSON của một tin nhắn, hoặc một đối tượng embed đơn lẻ, vào ô nhập. Trình tạo giữ embed đầu tiên và các nút hành động của tin nhắn.",
   "tools.discord-embed-builder.faq.3.question": "Bot Disblock có thêm gì vào embed của tôi không?",
-  "tools.discord-embed-builder.faq.3.answer": "Ở gói Free, Disblock thêm một dòng nhỏ “Made with Disblock” làm chân trang của embed cuối cùng trong tin nhắn khi embed đó không có chân trang. Pro, Ultra và Max sẽ gỡ nó.",
+  "tools.discord-embed-builder.faq.3.answer": "Ở gói Free, Disblock thêm một dòng nhỏ “Made with Disblock” làm chân trang của embed cuối cùng trong tin nhắn khi embed đó không có chân trang. Nano, Starter, Pro, Ultra và Max sẽ gỡ nó.",
   "tools.discord-permissions-calculator.name": "Công cụ tính quyền",
   "tools.discord-permissions-calculator.summary": "Chọn các quyền Discord để lấy số nguyên của chúng, giải mã một số nguyên và tạo liên kết mời bot.",
   "tools.discord-permissions-calculator.seoTitle": "Máy tính quyền Discord và mời bot | Disblock",

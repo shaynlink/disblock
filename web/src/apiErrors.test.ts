@@ -4,15 +4,15 @@ import { ApiError, parseErrorBody } from "./api.ts";
 describe("API error bodies", () => {
   it("reads a plan_required refusal with its handler location", () => {
     const details = parseErrorBody({
-      error: "Gateway events need Pro, Ultra or Max",
+      error: "Gateway events need Starter, Pro, Ultra or Max",
       code: "plan_required",
-      plan: "pro",
+      plan: "starter",
       location: { handler: 2 },
     });
     expect(details).toEqual({
-      message: "Gateway events need Pro, Ultra or Max",
+      message: "Gateway events need Starter, Pro, Ultra or Max",
       code: "plan_required",
-      plan: "pro",
+      plan: "starter",
       location: { handler: 2 },
     });
     const { message, ...rest } = details;

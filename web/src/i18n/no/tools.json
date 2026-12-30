@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Kan jeg importere en embed jeg allerede har?",
   "tools.discord-embed-builder.faq.2.answer": "Ja: lim inn JSON-en til en melding, eller et enkelt embed-objekt, i importfeltet. Bygget beholder den første embeden og meldingens handlingsknapper.",
   "tools.discord-embed-builder.faq.3.question": "Legger en Disblock-bot til noe i embeden min?",
-  "tools.discord-embed-builder.faq.3.answer": "På Free-abonnementet legger Disblock til en liten «Made with Disblock»-omtale som bunntekst i siste embed i en melding når den ikke har noen. Pro, Ultra og Max fjerner den.",
+  "tools.discord-embed-builder.faq.3.answer": "På Free-abonnementet legger Disblock til en liten «Made with Disblock»-omtale som bunntekst i siste embed i en melding når den ikke har noen. Nano, Starter, Pro, Ultra og Max fjerner den.",
   "tools.discord-permissions-calculator.name": "Beregn tillatelser",
   "tools.discord-permissions-calculator.summary": "Kryss av Discord-tillatelser for å få heltallet, dekod et heltall, og lag en lenke for å invitere boten.",
   "tools.discord-permissions-calculator.seoTitle": "Discord-tillatelseskalkulator og botinvitasjon | Disblock",

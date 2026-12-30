@@ -400,8 +400,8 @@
     "fr": "Rôles par réaction ou menu de rôles ?"
   },
   "reaction_roles.faq.0.answer": {
-    "en": "A menu confirms each choice privately, holds up to 25 options and works on a Free bot. Reactions are quicker to spot, but need Pro. The [comparison guide](blog/reaction-roles-vs-select-menu-roles) covers both.",
-    "fr": "Un menu confirme chaque choix en privé, contient jusqu'à 25 options et fonctionne avec un bot Free. Les réactions se voient mieux, mais demandent Pro. Le [comparatif](blog/reaction-roles-vs-select-menu-roles) détaille les deux."
+    "en": "A menu confirms each choice privately, holds up to 25 options and works on a Free bot. Reactions are quicker to spot, but need Starter. The [comparison guide](blog/reaction-roles-vs-select-menu-roles) covers both.",
+    "fr": "Un menu confirme chaque choix en privé, contient jusqu'à 25 options et fonctionne avec un bot Free. Les réactions se voient mieux, mais demandent Starter. Le [comparatif](blog/reaction-roles-vs-select-menu-roles) détaille les deux."
   },
   "reaction_roles.faq.1.question": {
     "en": "Can I use a custom emoji?",
@@ -500,8 +500,8 @@
     "fr": "Faut-il un bot payant pour les rôles en libre-service ?"
   },
   "role_menu.faq.0.answer": {
-    "en": "No. A menu is an interaction, like a slash command, so it works on the Free plan without a privileged intent. Only [reaction roles](templates/reaction-roles) need Pro.",
-    "fr": "Non. Un menu est une interaction, comme une commande slash : il fonctionne avec l'offre Free, sans intent privilégié. Seuls les [rôles par réaction](templates/reaction-roles) demandent Pro."
+    "en": "No. A menu is an interaction, like a slash command, so it works on the Free plan without a privileged intent. Only [reaction roles](templates/reaction-roles) need Starter.",
+    "fr": "Non. Un menu est une interaction, comme une commande slash : il fonctionne avec l'offre Free, sans intent privilégié. Seuls les [rôles par réaction](templates/reaction-roles) demandent Starter."
   },
   "role_menu.faq.1.question": {
     "en": "Which permission does the bot need?",
@@ -740,8 +740,8 @@
     "fr": "Peut-il supprimer des messages tout seul ?"
   },
   "moderation_commands.faq.1.answer": {
-    "en": "Not this one: reading messages needs an event, which is part of Pro. See the full [Moderation](templates/moderation) template, or Discord's own AutoMod.",
-    "fr": "Pas celui-ci : lire les messages demande un événement, inclus dans Pro. Voyez le modèle [Modération](templates/moderation) complet, ou l'AutoMod de Discord."
+    "en": "Not this one: reading messages needs an event, which is part of Starter. See the full [Moderation](templates/moderation) template, or Discord's own AutoMod.",
+    "fr": "Pas celui-ci : lire les messages demande un événement, inclus dans Starter. Voyez le modèle [Modération](templates/moderation) complet, ou l'AutoMod de Discord."
   },
   "moderation_commands.name": {
     "en": "Moderation Commands",

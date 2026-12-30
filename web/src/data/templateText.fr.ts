@@ -213,7 +213,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Rôles par réaction ou menu de rôles ?",
         answer:
-          "Un menu confirme chaque choix en privé, contient jusqu'à 25 options et fonctionne avec un bot Free. Les réactions se voient mieux, mais demandent Pro. Le [comparatif](blog/reaction-roles-vs-select-menu-roles) détaille les deux.",
+          "Un menu confirme chaque choix en privé, contient jusqu'à 25 options et fonctionne avec un bot Free. Les réactions se voient mieux, mais demandent Starter. Le [comparatif](blog/reaction-roles-vs-select-menu-roles) détaille les deux.",
       },
       {
         question: "Peut-on utiliser un emoji personnalisé ?",
@@ -261,7 +261,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Faut-il un bot payant pour les rôles en libre-service ?",
         answer:
-          "Non. Un menu est une interaction, comme une commande slash : il fonctionne avec l'offre Free, sans intent privilégié. Seuls les [rôles par réaction](templates/reaction-roles) demandent Pro.",
+          "Non. Un menu est une interaction, comme une commande slash : il fonctionne avec l'offre Free, sans intent privilégié. Seuls les [rôles par réaction](templates/reaction-roles) demandent Starter.",
       },
       {
         question: "De quelle permission le bot a-t-il besoin ?",
@@ -358,7 +358,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Peut-il supprimer des messages tout seul ?",
         answer:
-          "Pas celui-ci : lire les messages demande un événement, inclus dans Pro. Voyez le modèle [Modération](templates/moderation) complet, ou l'AutoMod de Discord.",
+          "Pas celui-ci : lire les messages demande un événement, inclus dans Starter. Voyez le modèle [Modération](templates/moderation) complet, ou l'AutoMod de Discord.",
       },
     ],
     fields: MODERATOR_FIELDS,

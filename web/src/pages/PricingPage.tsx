@@ -98,7 +98,7 @@ export function PricingPage({ locale, signedIn = false }: { locale: Locale; sign
                         plan === "pro" ? "bg-[#eeedfb] font-medium text-ink" : "text-ink-muted",
                       )}
                     >
-                      {pricingValue(row.value, limits, plan, copy.table.words, locale)}
+                      {pricingValue(row.value, limits, copy.table.words, locale)}
                     </td>
                   ))}
                 </tr>

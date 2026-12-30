@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock の料金 — 無料の Discord ボット、Pro は月 €6 から",
-  "seo.description": "Disblock の Free、Pro、Ultra、Max のプランを比較できます。ボットごとの料金、月間の実行回数、サーバー、保存済み変数、イベントトリガー、履歴、プリペイドクレジットを確認できます。",
+  "seo.title": "Disblock の料金 — 無料の Discord ボット、Nano は月 €1.99 から",
+  "seo.description": "Disblock の Free、Nano、Starter、Pro、Ultra、Max のプランを比較できます。ボットごとの料金、月間の実行回数、サーバー、保存済み変数、イベントトリガー、履歴、プリペイドクレジットを確認できます。",
   "breadcrumb": "料金",
   "hero.eyebrow": "料金",
   "hero.title": "無料で始められ、成長に合わせてボット単位で課金されます。",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "“Made with Disblock” のフッター",
   "table.rows.13.label": "サポート",
   "table.words.included": "含まれる",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (公正利用)} other {}}",
   "table.words.unlimitedServers": "無制限",
   "table.words.unlimitedVariables": "無制限",
   "table.words.days(days)": "{days} 日",

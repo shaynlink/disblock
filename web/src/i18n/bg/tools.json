@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Мога ли да импортирам embed, който вече имам?",
   "tools.discord-embed-builder.faq.2.answer": "Да: поставете JSON на съобщение или един обект embed в полето за импорт. Конструкторът запазва първия embed и бутоните за действие на съобщението.",
   "tools.discord-embed-builder.faq.3.question": "Добавя ли бот в Disblock нещо към embed-а ми?",
-  "tools.discord-embed-builder.faq.3.answer": "В плана Free Disblock добавя малко упоминание „Made with Disblock“ като долен колонтитул на последния embed на съобщение, ако няма такъв. Pro, Ultra и Max го премахват.",
+  "tools.discord-embed-builder.faq.3.answer": "В плана Free Disblock добавя малко упоминание „Made with Disblock“ като долен колонтитул на последния embed на съобщение, ако няма такъв. Nano, Starter, Pro, Ultra и Max го премахват.",
   "tools.discord-permissions-calculator.name": "Калкулатор на разрешения",
   "tools.discord-permissions-calculator.summary": "Отбележете правата на Discord, за да получите тяхното число, декодирайте число и създайте линк за покана на бот.",
   "tools.discord-permissions-calculator.seoTitle": "Калкулатор на разрешения за Discord и покана | Disblock",

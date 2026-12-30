@@ -1,6 +1,6 @@
 {
-  "seo.title": "Harga Disblock — Bot Discord gratis, Pro mulai €6",
-  "seo.description": "Bandingkan paket Free, Pro, Ultra, dan Max Disblock: harga per bot, eksekusi per bulan, server, variabel tersimpan, pemicu event, riwayat, dan kredit prabayar.",
+  "seo.title": "Harga Disblock — Bot Discord gratis, Nano mulai €1,99",
+  "seo.description": "Bandingkan paket Free hingga Max Disblock: harga per bot, eksekusi per bulan, server, variabel tersimpan, pemicu event, riwayat, dan kredit prabayar.",
   "breadcrumb": "Harga",
   "hero.eyebrow": "Harga",
   "hero.title": "Gratis untuk memulai. Harga dihitung per bot seiring pertumbuhanmu.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Bagian bawah “Made with Disblock”",
   "table.rows.13.label": "Dukungan",
   "table.words.included": "Termasuk",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (penggunaan wajar)} other {}}",
   "table.words.unlimitedServers": "Tanpa batas",
   "table.words.unlimitedVariables": "Tanpa batas",
   "table.words.days(days)": "{days} hari",

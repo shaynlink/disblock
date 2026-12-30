@@ -1,6 +1,6 @@
 {
-  "seo.title": "Priser for Disblock — gratis Discord-bots, Pro fra 6 €",
-  "seo.description": "Sammenlign Disblocks abonnementer Free, Pro, Ultra og Max: pris pr. bot, kørsler om måneden, servere, variabler, hændelsesudløsere og forudbetalte kreditter.",
+  "seo.title": "Priser for Disblock — gratis Discord-bots, Nano fra 1,99 €",
+  "seo.description": "Sammenlign Disblocks abonnementer fra Free til Max: pris pr. bot, kørsler om måneden, servere, variabler, hændelsesudløsere og forudbetalte kreditter.",
   "breadcrumb": "Priser",
   "hero.eyebrow": "Priser",
   "hero.title": "Gratis at starte. Prissat pr. bot, efterhånden som du vokser.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "“Made with Disblock”-sidefod",
   "table.rows.13.label": "Support",
   "table.words.included": "Inkluderet",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (rimelig brug)} other {}}",
   "table.words.unlimitedServers": "Ubegrænset",
   "table.words.unlimitedVariables": "Ubegrænsede",
   "table.words.days(days)": "{days} dage",

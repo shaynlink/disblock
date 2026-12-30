@@ -34,7 +34,7 @@ export function BlockSearchDialog({
   open: boolean;
   initialMode: BlockSearchMode;
   workspaceBlocks: WorkspaceBlockSummary[];
-  /** Tag gateway and schedule blocks "Pro", for a bot on Free. */
+  /** Tag gateway and schedule blocks, for a bot whose plan leaves them out. */
   markPaidBlocks?: boolean;
   favoriteBlockTypes?: readonly string[];
   blockAliases?: Readonly<Record<string, string>>;

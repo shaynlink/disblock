@@ -172,7 +172,7 @@ describe("public pages", () => {
     expect(html).toContain('href="/fr/templates/reaction-roles/"');
   });
 
-  it("links a Pro template to its Free version", async () => {
+  it("links a Starter+ template to its Free version", async () => {
     const html = await renderPublicPageHtml(templatePageKind("reaction-roles"), "en");
     expect(html).toContain("On a Free bot, use its Free version: Role Menu");
     expect(html).toContain('href="/templates/role-menu/"');
@@ -569,7 +569,9 @@ describe("llms.txt", () => {
 
   it("holds the plans and every article in full", () => {
     const text = llmsFullTxt(SITE);
-    expect(text).toContain("| Runs per month | 1,000 | 25,000 | 100,000 | 1,000,000 (fair use) |");
+    expect(text).toContain(
+      "| Runs per month | 1,000 | 5,000 | 10,000 | 25,000 | 60,000 | 150,000 |",
+    );
     for (const slug of DOC_SLUGS) {
       const article = docsIn("en")[slug];
       expect(text).toContain(`## ${article.title}`);

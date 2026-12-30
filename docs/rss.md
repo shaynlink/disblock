@@ -10,7 +10,7 @@
 
 **Set RSS subscription** takes the same URL as the trigger. Add it to an admin-only command to pause or resume the feed. A paused subscription survives restarts. Resuming starts from the current contents and skips posts made during the pause. Test and production keep separate cursors.
 
-The trigger uses the existing scheduled trigger allowance and requires Pro. While the bot runs, it checks each feed every minute. A WebSub notification wakes the reader earlier. The runtime verifies the signature and fetches the original feed again before dispatch. It discovers hubs in HTTP Link headers or XML links and renews the lease automatically. Set the public HTTPS webhook origin in `WEBHOOK_URL` to receive callbacks. Polling still works if no hub is advertised or the callback is unreachable.
+The trigger uses the existing scheduled trigger allowance and requires Starter, Pro, Ultra or Max. While the bot runs, it checks each feed every minute. A WebSub notification wakes the reader earlier. The runtime verifies the signature and fetches the original feed again before dispatch. It discovers hubs in HTTP Link headers or XML links and renews the lease automatically. Set the public HTTPS webhook origin in `WEBHOOK_URL` to receive callbacks. Polling still works if no hub is advertised or the callback is unreachable.
 
 ## Read or publish on demand
 

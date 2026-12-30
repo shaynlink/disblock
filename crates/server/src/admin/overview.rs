@@ -213,6 +213,17 @@ async fn overview(
     }))
 }
 
+/// The paid plans and their monthly prices, as two columns to join in SQL.
+pub(crate) fn paid_plan_prices() -> (Vec<String>, Vec<i64>) {
+    Plan::PAID
+        .into_iter()
+        .filter_map(|plan| {
+            let price = i64::from(plan.limits().price_month_cents);
+            Some((plan.subscription_value()?.to_owned(), price))
+        })
+        .unzip()
+}
+
 pub(crate) fn estimate_mrr_cents(plans: &[PlanBots]) -> i64 {
     plans
         .iter()
@@ -551,6 +562,16 @@ mod tests {
                     plan: Plan::Free,
                     bots: 2,
                     enabled: 1
+                },
+                PlanBots {
+                    plan: Plan::Nano,
+                    bots: 0,
+                    enabled: 0
+                },
+                PlanBots {
+                    plan: Plan::Starter,
+                    bots: 0,
+                    enabled: 0
                 },
                 PlanBots {
                     plan: Plan::Pro,

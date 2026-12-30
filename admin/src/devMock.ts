@@ -544,6 +544,8 @@ export function createAdminMockHandler(): AdminMockHandler {
       paidBots.find((b) => b.plan === "max")?.plan ??
       paidBots.find((b) => b.plan === "ultra")?.plan ??
       paidBots.find((b) => b.plan === "pro")?.plan ??
+      paidBots.find((b) => b.plan === "starter")?.plan ??
+      paidBots.find((b) => b.plan === "nano")?.plan ??
       "free";
     return {
       id: u.id,
@@ -599,6 +601,8 @@ export function createAdminMockHandler(): AdminMockHandler {
           active_free_bots: 312,
           plans: [
             { plan: "free", bots: 401, enabled: 312 },
+            { plan: "nano", bots: 31, enabled: 28 },
+            { plan: "starter", bots: 22, enabled: 20 },
             { plan: "pro", bots: 48, enabled: 45 },
             { plan: "ultra", bots: 9, enabled: 9 },
             { plan: "max", bots: 2, enabled: 2 },
@@ -783,6 +787,8 @@ export function createAdminMockHandler(): AdminMockHandler {
             outstanding_wallet_cents: 29_400,
             plans: [
               { plan: "free", bots: 401, enabled: 312 },
+              { plan: "nano", bots: 31, enabled: 28 },
+              { plan: "starter", bots: 22, enabled: 20 },
               { plan: "pro", bots: 48, enabled: 45 },
               { plan: "ultra", bots: 9, enabled: 9 },
               { plan: "max", bots: 2, enabled: 2 },

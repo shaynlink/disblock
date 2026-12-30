@@ -62,6 +62,8 @@ pub struct WebhookOrigin {
 pub struct StripeConfig {
     pub secret_key: String,
     pub webhook_secret: String,
+    pub nano: PlanPrices,
+    pub starter: PlanPrices,
     pub pro: PlanPrices,
     pub ultra: PlanPrices,
     pub max: PlanPrices,
@@ -354,9 +356,13 @@ fn sentry_from_env() -> Result<Option<SentryConfig>, ConfigError> {
 }
 
 /// The Stripe variables, all set or all unset.
-const STRIPE_VARIABLES: [&str; 11] = [
+const STRIPE_VARIABLES: [&str; 15] = [
     "STRIPE_SECRET_KEY",
     "STRIPE_WEBHOOK_SECRET",
+    "STRIPE_PRICE_NANO_MONTH",
+    "STRIPE_PRICE_NANO_YEAR",
+    "STRIPE_PRICE_STARTER_MONTH",
+    "STRIPE_PRICE_STARTER_YEAR",
     "STRIPE_PRICE_PRO_MONTH",
     "STRIPE_PRICE_PRO_YEAR",
     "STRIPE_PRICE_ULTRA_MONTH",
@@ -381,7 +387,7 @@ fn stripe_from(
     }
     let incomplete = || ConfigError::Invalid {
         name: "STRIPE_*",
-        reason: "the secret key, webhook secret and the nine STRIPE_PRICE_* values must be set together",
+        reason: "the secret key, webhook secret and the thirteen STRIPE_PRICE_* values must be set together",
     };
     let values: Vec<String> = values
         .into_iter()
@@ -397,6 +403,10 @@ fn stripe_from(
     let [
         secret_key,
         webhook_secret,
+        nano_month,
+        nano_year,
+        starter_month,
+        starter_year,
         pro_month,
         pro_year,
         ultra_month,
@@ -406,10 +416,18 @@ fn stripe_from(
         credits_5,
         credits_10,
         credits_20,
-    ]: [String; 11] = values.try_into().map_err(|_| incomplete())?;
+    ]: [String; 15] = values.try_into().map_err(|_| incomplete())?;
     Ok(Some(StripeConfig {
         secret_key,
         webhook_secret,
+        nano: PlanPrices {
+            month: nano_month,
+            year: nano_year,
+        },
+        starter: PlanPrices {
+            month: starter_month,
+            year: starter_year,
+        },
         pro: PlanPrices {
             month: pro_month,
             year: pro_year,
@@ -737,6 +755,8 @@ mod tests {
 
         let stripe = stripe_from(valid).expect("complete").expect("configured");
         assert_eq!(stripe.secret_key, "sk_stripe_secret_key");
+        assert_eq!(stripe.nano.month, "price_stripe_price_nano_month");
+        assert_eq!(stripe.starter.year, "price_stripe_price_starter_year");
         assert_eq!(stripe.ultra.year, "price_stripe_price_ultra_year");
         assert_eq!(stripe.credits[2], "price_stripe_price_credits_20");
 

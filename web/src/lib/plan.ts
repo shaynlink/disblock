@@ -1,6 +1,6 @@
 import { LOCALE_META, type Locale } from "../i18n/locales.ts";
-import { PLAN_GRID } from "../data/planGrid.ts";
-import type { BillingStatus, PlanLimits } from "../api.ts";
+import { PLAN_GRID, gridLimits } from "../data/planGrid.ts";
+import type { BillingStatus, Plan, PlanLimits } from "../api.ts";
 import type { AppCopy } from "./i18nCopy.ts";
 
 /** Whether the bot is on Free; `false` until its plan is known. */
@@ -8,12 +8,18 @@ export function isFreePlan(billing: BillingStatus | null): boolean {
   return billing?.plan === "free";
 }
 
+/** Whether `plan` leaves out events and schedules; `false` until it is known. */
+export function lacksGateway(plan: Plan | null): boolean {
+  return plan !== null && !gridLimits(plan).gateway;
+}
+
 /**
- * The end of the bot's gateway grace: a Free bot created before plans keeps
- * its gateway events until then. `null` once it has passed, or for a paid bot.
+ * The end of the bot's gateway grace: a bot created before plans keeps its
+ * gateway events until then. `null` once it has passed, or when the plan
+ * includes them.
  */
 export function gatewayGraceEnd(billing: BillingStatus | null, now: Date): Date | null {
-  if (!isFreePlan(billing) || !billing?.gateway_grace_until) {
+  if (!billing?.gateway_grace_until || billing.limits.gateway) {
     return null;
   }
   const end = new Date(billing.gateway_grace_until);
@@ -21,11 +27,11 @@ export function gatewayGraceEnd(billing: BillingStatus | null, now: Date): Date 
 }
 
 /**
- * Whether the bot can save gateway triggers now: a paid plan, or Free within
- * its grace. `true` until the plan is known, since the server decides anyway.
+ * Whether the bot can save gateway triggers now: its plan includes them, or it
+ * is within its grace. `true` until the plan is known, since the server decides anyway.
  */
 export function allowsGateway(billing: BillingStatus | null, now: Date): boolean {
-  return !isFreePlan(billing) || gatewayGraceEnd(billing, now) !== null;
+  return billing === null || billing.limits.gateway || gatewayGraceEnd(billing, now) !== null;
 }
 
 /**

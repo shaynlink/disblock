@@ -116,7 +116,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(errorHtml).toContain("Missing message text");
   });
 
-  it("tags templates Free or Pro and opens a Free bot on a template it can save", () => {
+  it("tags templates Free or Starter+ and opens a Free bot on a template it can save", () => {
     const dialog = (paidTemplatesAllowed: boolean) => (
       <TemplateDialog
         open
@@ -133,8 +133,8 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(paidHtml).toContain("Ready-made templates");
     expect(paidHtml).toMatch(/<h2[^>]*>Welcome &amp; Goodbye<\/h2>/);
     expect(paidHtml).toContain(">Free<");
-    expect(paidHtml).toContain(">Pro<");
-    expect(paidHtml).not.toContain("This template needs Pro, Ultra or Max");
+    expect(paidHtml).toContain(">Starter+<");
+    expect(paidHtml).not.toContain("This template needs Starter, Pro, Ultra or Max");
 
     const freeHtml = renderToStaticMarkup(dialog(false));
     expect(freeHtml).toMatch(/<h2[^>]*>Verification Gate<\/h2>/);
@@ -231,7 +231,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     expect(searchHtml).toContain("Search blocks, snippets, templates, placeholders and docs");
     expect(searchHtml).toContain("Invites &amp; scheduled events");
 
-    expect(searchHtml).not.toContain("Needs Pro, Ultra or Max");
+    expect(searchHtml).not.toContain("Needs Starter, Pro, Ultra or Max");
 
     const freeSearchHtml = renderToStaticMarkup(
       <BlockSearchDialog
@@ -244,7 +244,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         onFocusBlock={() => {}}
       />,
     );
-    expect(freeSearchHtml).toContain("Needs Pro, Ultra or Max");
+    expect(freeSearchHtml).toContain("Needs Starter, Pro, Ultra or Max");
 
     const shortcutsHtml = renderToStaticMarkup(<ShortcutsDialog open onClose={() => {}} />);
     expect(shortcutsHtml).toContain("Navigation &amp; palette");
@@ -380,7 +380,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
         }}
       />,
     );
-    expect(lockedInspectorHtml).toContain("Pro, Ultra or Max");
+    expect(lockedInspectorHtml).toContain("Starter, Pro, Ultra or Max");
     expect(lockedInspectorHtml).toContain("Upgrade this bot");
 
     const simHtml = renderToStaticMarkup(

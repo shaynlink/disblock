@@ -66,7 +66,7 @@ export const BLOCK_REFERENCE_COPY: SourceCopy<BlockReferenceCopy> = {
       "gateway-events": {
         name: "Events",
         intro:
-          "What starts a run when something happens on the server: a message, a reaction, a member joining, a date, a webhook. They need the bot connected to Discord, so Pro, Ultra or Max.",
+          "What starts a run when something happens on the server: a message, a reaction, a member joining, a date, a webhook. They need the bot connected to Discord, so Starter, Pro, Ultra or Max.",
       },
       "logic-and-state": {
         name: "Logic",
@@ -154,8 +154,8 @@ export const BLOCK_REFERENCE_COPY: SourceCopy<BlockReferenceCopy> = {
     block: {
       free: "Every plan",
       freeHint: "Free bots can use this block.",
-      pro: "Pro",
-      proHint: "This block needs Pro, Ultra or Max.",
+      pro: "Starter+",
+      proHint: "This block needs Starter, Pro, Ultra or Max.",
       discord: "Discord",
       transport: {
         gateway: "Gateway event",
@@ -202,7 +202,7 @@ export const BLOCK_REFERENCE_COPY: SourceCopy<BlockReferenceCopy> = {
       "gateway-events": {
         name: "Événements",
         intro:
-          "Ce qui démarre une exécution quand il se passe quelque chose sur le serveur : un message, une réaction, l'arrivée d'un membre, une date, un webhook. Le bot doit être connecté à Discord : ils nécessitent Pro, Ultra ou Max.",
+          "Ce qui démarre une exécution quand il se passe quelque chose sur le serveur : un message, une réaction, l'arrivée d'un membre, une date, un webhook. Le bot doit être connecté à Discord : ils nécessitent Starter, Pro, Ultra ou Max.",
       },
       "logic-and-state": {
         name: "Logique",
@@ -298,8 +298,8 @@ export const BLOCK_REFERENCE_COPY: SourceCopy<BlockReferenceCopy> = {
     block: {
       free: "Tous les plans",
       freeHint: "Les bots Free peuvent utiliser ce bloc.",
-      pro: "Pro",
-      proHint: "Ce bloc nécessite Pro, Ultra ou Max.",
+      pro: "Starter+",
+      proHint: "Ce bloc nécessite Starter, Pro, Ultra ou Max.",
       discord: "Discord",
       transport: {
         gateway: "Événement gateway",

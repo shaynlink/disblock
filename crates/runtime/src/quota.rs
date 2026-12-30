@@ -118,24 +118,28 @@ async fn try_reserve<'e>(
                  SELECT s.plan FROM bot_subscriptions s
                  WHERE s.bot_id = $1 AND s.status IN ('active', 'trialing')
              )
-               WHEN 'pro' THEN $3::int4
-               WHEN 'ultra' THEN $4::int4
-               WHEN 'max' THEN $5::int4
+               WHEN 'nano' THEN $3::int4
+               WHEN 'starter' THEN $4::int4
+               WHEN 'pro' THEN $5::int4
+               WHEN 'ultra' THEN $6::int4
+               WHEN 'max' THEN $7::int4
                ELSE $2::int4
              END AS monthly
            ), reserved AS (
              INSERT INTO bot_execution_usage (bot_id, period_start, executions)
-             SELECT $1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, $6
-             FROM plan WHERE $6 <= plan.monthly
+             SELECT $1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, $8
+             FROM plan WHERE $8 <= plan.monthly
              ON CONFLICT (bot_id, period_start) DO UPDATE
-             SET executions = bot_execution_usage.executions + $6, updated_at = now()
-             WHERE bot_execution_usage.executions + $6
+             SET executions = bot_execution_usage.executions + $8, updated_at = now()
+             WHERE bot_execution_usage.executions + $8
                    <= (SELECT monthly FROM plan) + bot_execution_usage.extra_executions
              RETURNING executions
            )
            SELECT EXISTS(SELECT 1 FROM reserved) AS "reserved!""#,
         bot_id,
         Plan::Free.limits().monthly_executions,
+        Plan::Nano.limits().monthly_executions,
+        Plan::Starter.limits().monthly_executions,
         Plan::Pro.limits().monthly_executions,
         Plan::Ultra.limits().monthly_executions,
         Plan::Max.limits().monthly_executions,
@@ -247,13 +251,23 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
-    async fn ultra_bots_run_100000_times_a_month(db: PgPool) {
-        assert_limit(&db, Some("ultra"), 100_000).await;
+    async fn nano_bots_run_5000_times_a_month(db: PgPool) {
+        assert_limit(&db, Some("nano"), 5_000).await;
     }
 
     #[sqlx::test(migrations = "../../migrations")]
-    async fn max_bots_run_1000000_times_a_month(db: PgPool) {
-        assert_limit(&db, Some("max"), 1_000_000).await;
+    async fn starter_bots_run_10000_times_a_month(db: PgPool) {
+        assert_limit(&db, Some("starter"), 10_000).await;
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn ultra_bots_run_60000_times_a_month(db: PgPool) {
+        assert_limit(&db, Some("ultra"), 60_000).await;
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn max_bots_run_150000_times_a_month(db: PgPool) {
+        assert_limit(&db, Some("max"), 150_000).await;
     }
 
     #[sqlx::test(migrations = "../../migrations")]

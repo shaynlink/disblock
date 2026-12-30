@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Kan ik een embed importeren die ik al heb?",
   "tools.discord-embed-builder.faq.2.answer": "Ja: plak de JSON van een bericht of één embed-object in het importvak. De builder bewaart de eerste embed en de actieknoppen van het bericht.",
   "tools.discord-embed-builder.faq.3.question": "Voegt een Disblock-bot iets toe aan mijn embed?",
-  "tools.discord-embed-builder.faq.3.answer": "Op het Free-abonnement voegt Disblock een kleine vermelding “Made with Disblock” toe als voettekst van het laatste embed van een bericht, als er geen is. Pro, Ultra en Max verwijderen die.",
+  "tools.discord-embed-builder.faq.3.answer": "Op het Free-abonnement voegt Disblock een kleine vermelding “Made with Disblock” toe als voettekst van het laatste embed van een bericht, als er geen is. Nano, Starter, Pro, Ultra en Max verwijderen die.",
   "tools.discord-permissions-calculator.name": "Machtigingen berekenen",
   "tools.discord-permissions-calculator.summary": "Vink Discord-machtigingen aan voor hun gehele getal, decodeer een geheel getal en maak een uitnodigingslink voor een bot.",
   "tools.discord-permissions-calculator.seoTitle": "Discord-machtigingscalculator & bot-uitnodiging | Disblock",

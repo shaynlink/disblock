@@ -1,6 +1,6 @@
 export type AdminLocale = "en" | "fr";
 export type AdminTheme = "night" | "day";
-export type Plan = "free" | "pro" | "ultra" | "max";
+export type Plan = "free" | "nano" | "starter" | "pro" | "ultra" | "max";
 export type SuspensionReason = "rate_limit" | "admin";
 export type ProviderStatus = "healthy" | "degraded" | "down" | "unconfigured";
 

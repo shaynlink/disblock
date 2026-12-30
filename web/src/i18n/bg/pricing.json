@@ -1,6 +1,6 @@
 {
-  "seo.title": "Цени на Disblock — безплатни Discord ботове, Pro от 6 €",
-  "seo.description": "Сравнете плановете Free, Pro, Ultra и Max на Disblock: цена на бот, изпълнения на месец, сървъри, променливи, тригери за събития, история и кредити.",
+  "seo.title": "Цени на Disblock — безплатни Discord ботове, Nano от 1,99 €",
+  "seo.description": "Сравнете плановете от Free до Max на Disblock: цена на бот, изпълнения на месец, сървъри, променливи, тригери за събития, история и кредити.",
   "breadcrumb": "Цени",
   "hero.eyebrow": "Цени",
   "hero.title": "Безплатно за начало. Цена на бот, според растежа ви.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Долен колонтитул „Made with Disblock“",
   "table.rows.13.label": "Поддръжка",
   "table.words.included": "Включено",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (честна употреба)} other {}}",
   "table.words.unlimitedServers": "Неограничени",
   "table.words.unlimitedVariables": "Неограничени",
   "table.words.days(days)": "{days} дни",

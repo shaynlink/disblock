@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Μπορώ να εισάγω ένα embed που ήδη έχω;",
   "tools.discord-embed-builder.faq.2.answer": "Ναι: επικολλήστε το JSON ενός μηνύματος, ή ένα μεμονωμένο αντικείμενο embed, στο πεδίο εισαγωγής. Ο κατασκευαστής κρατά το πρώτο embed και τα κουμπιά ενέργειας του μηνύματος.",
   "tools.discord-embed-builder.faq.3.question": "Προσθέτει ένα bot Disblock κάτι στο embed μου;",
-  "tools.discord-embed-builder.faq.3.answer": "Στο πρόγραμμα Free, το Disblock προσθέτει μια μικρή αναφορά «Made with Disblock» ως υποσέλιδο στο τελευταίο embed ενός μηνύματος, όταν δεν έχει. Τα Pro, Ultra και Max την αφαιρούν.",
+  "tools.discord-embed-builder.faq.3.answer": "Στο πρόγραμμα Free, το Disblock προσθέτει μια μικρή αναφορά «Made with Disblock» ως υποσέλιδο στο τελευταίο embed ενός μηνύματος, όταν δεν έχει. Τα Nano, Starter, Pro, Ultra και Max την αφαιρούν.",
   "tools.discord-permissions-calculator.name": "Υπολογιστής δικαιωμάτων",
   "tools.discord-permissions-calculator.summary": "Επιλέξτε δικαιώματα Discord για να πάρετε τον ακέραιο αριθμό τους, αποκωδικοποιήστε έναν ακέραιο και δημιουργήστε έναν σύνδεσμο πρόσκλησης bot.",
   "tools.discord-permissions-calculator.seoTitle": "Υπολογιστής δικαιωμάτων Discord και πρόσκληση bot | Disblock",

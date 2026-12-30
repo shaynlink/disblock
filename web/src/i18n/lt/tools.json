@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Ar galiu importuoti jau turimą embedą?",
   "tools.discord-embed-builder.faq.2.answer": "Taip: įklijuokite žinutės JSON arba vieną embedo objektą į importavimo langelį. Kūrėjas išlaiko pirmąjį embedą ir žinutės veiksmų mygtukus.",
   "tools.discord-embed-builder.faq.3.question": "Ar Disblock botas prideda ką nors prie mano embedo?",
-  "tools.discord-embed-builder.faq.3.answer": "Free plane Disblock prideda nedidelį užrašą „Made with Disblock“ kaip paskutinio žinutės embedo poraštę, jei jos nėra. Pro, Ultra ir Max jį pašalina.",
+  "tools.discord-embed-builder.faq.3.answer": "Free plane Disblock prideda nedidelį užrašą „Made with Disblock“ kaip paskutinio žinutės embedo poraštę, jei jos nėra. Nano, Starter, Pro, Ultra ir Max jį pašalina.",
   "tools.discord-permissions-calculator.name": "Leidimų skaičiuoklė",
   "tools.discord-permissions-calculator.summary": "Pažymėkite Discord leidimus, kad gautumėte jų sveikąjį skaičių, iššifruokite sveikąjį skaičių ir sukurkite boto kvietimo nuorodą.",
   "tools.discord-permissions-calculator.seoTitle": "Discord leidimų skaičiuoklė ir boto kvietimas | Disblock",

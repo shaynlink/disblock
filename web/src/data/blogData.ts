@@ -85,7 +85,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
         eyebrow: "Blog",
         title: "Guides for building and hosting Discord bots",
         subtitle:
-          "Step-by-step tutorials, architecture trade-offs and honest comparisons of Free vs Pro workflows—written by the Disblock team.",
+          "Step-by-step tutorials, architecture trade-offs and honest comparisons of Free vs Starter workflows—written by the Disblock team.",
       },
       allTags: "All topics",
       filterLabel: "Filter by topic",
@@ -120,7 +120,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
       relatedDocs: "Documentation",
       relatedPages: "More from Disblock",
       freeTag: "Free",
-      proTag: "Pro",
+      proTag: "Starter+",
       pagerLabel: "Blog articles",
       previous: "Previous article",
       next: "Next article",
@@ -129,7 +129,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
     cta: {
       title: "Build your bot without managing servers",
       subtitle:
-        "Start on the Free plan with 3 bots that never sleep on HTTP interactions, or upgrade a bot to Pro for €6/month when you need events and schedules.",
+        "Start on the Free plan with 3 bots that never sleep on HTTP interactions, or upgrade a bot to Starter for €3.99/month when you need events and schedules.",
       button: "Start free with Discord",
       templates: "Browse templates",
     },
@@ -196,7 +196,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
         eyebrow: "Blog",
         title: "Guides pour créer et héberger des bots Discord",
         subtitle:
-          "Tutoriels étape par étape, choix d'architecture et comparaison honnête entre Free et Pro, rédigés par l'équipe Disblock.",
+          "Tutoriels étape par étape, choix d'architecture et comparaison honnête entre Free et Starter, rédigés par l'équipe Disblock.",
       },
       allTags: "Tous les sujets",
       filterLabel: "Filtrer par sujet",
@@ -231,7 +231,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
       relatedDocs: "Documentation",
       relatedPages: "Aller plus loin",
       freeTag: "Free",
-      proTag: "Pro",
+      proTag: "Starter+",
       pagerLabel: "Articles du blog",
       previous: "Article précédent",
       next: "Article suivant",
@@ -240,7 +240,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
     cta: {
       title: "Créez votre bot sans gérer de serveur",
       subtitle:
-        "Démarrez en Free avec 3 bots qui ne s'endorment jamais grâce aux interactions HTTP, ou passez un bot en Pro à 6 €/mois pour les événements et planifications.",
+        "Démarrez en Free avec 3 bots qui ne s'endorment jamais grâce aux interactions HTTP, ou passez un bot en Starter à 3,99 €/mois pour les événements et planifications.",
       button: "Commencer gratuitement avec Discord",
       templates: "Parcourir les modèles",
     },

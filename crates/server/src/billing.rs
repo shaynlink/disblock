@@ -125,6 +125,8 @@ impl BillingInterval {
 fn plan_prices(stripe: &StripeConfig, plan: Plan) -> Option<&PlanPrices> {
     match plan {
         Plan::Free => None,
+        Plan::Nano => Some(&stripe.nano),
+        Plan::Starter => Some(&stripe.starter),
         Plan::Pro => Some(&stripe.pro),
         Plan::Ultra => Some(&stripe.ultra),
         Plan::Max => Some(&stripe.max),
@@ -133,12 +135,10 @@ fn plan_prices(stripe: &StripeConfig, plan: Plan) -> Option<&PlanPrices> {
 
 /// The paid plan a subscription Price sells.
 fn plan_of_price(stripe: &StripeConfig, price_id: &str) -> Option<Plan> {
-    [Plan::Pro, Plan::Ultra, Plan::Max]
-        .into_iter()
-        .find(|plan| {
-            plan_prices(stripe, *plan)
-                .is_some_and(|prices| prices.month == price_id || prices.year == price_id)
-        })
+    Plan::PAID.into_iter().find(|plan| {
+        plan_prices(stripe, *plan)
+            .is_some_and(|prices| prices.month == price_id || prices.year == price_id)
+    })
 }
 
 /// The Price of a credit top-up of `cents`, when that amount is on sale.
@@ -308,8 +308,8 @@ async fn checkout(
         body.plan.subscription_value(),
     ) else {
         return Err(ApiError::BadRequest(Bilingual::new(
-            "choose Pro, Ultra or Max: Free needs no checkout",
-            "choisissez Pro, Ultra ou Max : Free ne demande aucun paiement",
+            "choose a paid plan: Free needs no checkout",
+            "choisissez une offre payante : Free ne demande aucun paiement",
         )));
     };
     let bot_plan = BotPlan::load(&state.db, body.bot_id, Some(user.id))
@@ -648,7 +648,7 @@ struct Applied {
     bot_to_refresh: Option<Uuid>,
     /// An account let in from the waiting list by paying.
     admitted_owner: Option<Uuid>,
-    /// `(reward_id, referrer_id, reward_cents)` settled on first payment.
+    /// `(reward_id, referrer_id, reward_cents)` settled by this subscription.
     referral_rewarded: Option<(Uuid, Uuid, i64)>,
 }
 
@@ -669,13 +669,17 @@ async fn apply_event(
             let referral_rewarded = if grants_plan(&subscription_outcome.status) {
                 referrals::mark_discount_applied(transaction, subscription_outcome.owner_id)
                     .await?;
-                referrals::settle_first_payment(
-                    transaction,
-                    subscription_outcome.owner_id,
-                    Some(&subscription_outcome.customer_id),
-                    &event.id,
-                )
-                .await?
+                if subscription_outcome.plan >= referrals::FIRST_REWARDED_PLAN {
+                    referrals::settle_subscription(
+                        transaction,
+                        subscription_outcome.owner_id,
+                        &subscription_outcome.customer_id,
+                        &event.id,
+                    )
+                    .await?
+                } else {
+                    None
+                }
             } else {
                 None
             };
@@ -690,23 +694,8 @@ async fn apply_event(
             })
         }
         "checkout.session.completed" | "checkout.session.async_payment_succeeded" => {
-            let outcome = complete_checkout(transaction, event).await?;
-            let referral_rewarded = if let Some((paid_user_id, customer_id)) = outcome.paid_top_up {
-                referrals::settle_first_payment(
-                    transaction,
-                    paid_user_id,
-                    customer_id.as_deref(),
-                    &event.id,
-                )
-                .await?
-            } else {
-                None
-            };
-            Ok(Applied {
-                bot_to_refresh: outcome.bot_id,
-                admitted_owner: None,
-                referral_rewarded,
-            })
+            complete_checkout(transaction, event).await?;
+            Ok(Applied::default())
         }
         _ => Ok(Applied::default()),
     }
@@ -1029,6 +1018,7 @@ struct UpsertedSubscription {
     owner_id: Uuid,
     customer_id: String,
     status: String,
+    plan: Plan,
 }
 
 async fn upsert_subscription(
@@ -1071,7 +1061,7 @@ async fn upsert_subscription(
         .max();
     let plan = subscription_plan(stripe, &subscription).unwrap_or_else(|| {
         // A Price missing from the configuration: the customer paid, so the
-        // bot keeps the lowest paid plan until the configuration is fixed.
+        // bot gets a plan with every feature until the configuration is fixed.
         tracing::warn!(
             subscription = %subscription.id,
             "subscription sells no configured Price; recording it as Pro"
@@ -1112,13 +1102,8 @@ async fn upsert_subscription(
         owner_id,
         customer_id: subscription.customer,
         status: subscription.status,
+        plan,
     }))
-}
-
-#[derive(Default)]
-struct CheckoutOutcome {
-    bot_id: Option<Uuid>,
-    paid_top_up: Option<(Uuid, Option<String>)>,
 }
 
 /// A completed Checkout Session: credit a paid top-up, or remember the
@@ -1126,7 +1111,7 @@ struct CheckoutOutcome {
 async fn complete_checkout(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     event: &StripeEvent,
-) -> Result<CheckoutOutcome, ApiError> {
+) -> Result<(), ApiError> {
     let checkout: StripeCheckoutCompleted = serde_json::from_value(event.data.object.clone())
         .map_err(|_| {
             ApiError::BadRequest(Bilingual::new(
@@ -1135,39 +1120,35 @@ async fn complete_checkout(
             ))
         })?;
     if checkout.metadata.get("kind").map(String::as_str) == Some(CREDITS_KIND) {
-        let paid_user = credit_top_up(transaction, &checkout).await?;
-        return Ok(CheckoutOutcome {
-            bot_id: None,
-            paid_top_up: paid_user.map(|user_id| (user_id, checkout.customer)),
-        });
+        return credit_top_up(transaction, &checkout).await;
     }
     let Some(bot_id) = checkout
         .metadata
         .get("bot_id")
         .and_then(|id| Uuid::parse_str(id).ok())
     else {
-        return Ok(CheckoutOutcome::default());
+        return Ok(());
     };
     let Some(customer) = checkout.customer else {
-        return Ok(CheckoutOutcome::default());
+        return Ok(());
     };
     let owner_id = sqlx::query_scalar!("SELECT owner_id FROM bots WHERE id = $1", bot_id)
         .fetch_optional(&mut **transaction)
         .await?;
     let Some(owner_id) = owner_id else {
-        return Ok(CheckoutOutcome::default());
+        return Ok(());
     };
     store_customer(&mut **transaction, owner_id, &customer).await?;
-    Ok(CheckoutOutcome::default())
+    Ok(())
 }
 
 /// Credit a paid top-up to the wallet of the account that bought it.
 async fn credit_top_up(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     checkout: &StripeCheckoutCompleted,
-) -> Result<Option<Uuid>, ApiError> {
+) -> Result<(), ApiError> {
     if checkout.payment_status.as_deref() != Some("paid") {
-        return Ok(None);
+        return Ok(());
     }
     let user_id = checkout
         .metadata
@@ -1180,7 +1161,7 @@ async fn credit_top_up(
         .filter(|cents| CREDIT_TOP_UPS_CENTS.contains(cents));
     let (Some(user_id), Some(cents)) = (user_id, cents) else {
         tracing::warn!(session = %checkout.id, "credit top-up without a valid account or amount");
-        return Ok(None);
+        return Ok(());
     };
     let exists = sqlx::query_scalar!(
         r#"SELECT EXISTS(SELECT 1 FROM users WHERE id = $1) AS "exists!""#,
@@ -1188,10 +1169,10 @@ async fn credit_top_up(
     )
     .fetch_one(&mut **transaction)
     .await?;
-    if exists && credits::top_up(transaction, user_id, cents, &checkout.id).await? {
-        return Ok(Some(user_id));
+    if exists {
+        credits::top_up(transaction, user_id, cents, &checkout.id).await?;
     }
-    Ok(None)
+    Ok(())
 }
 
 fn verify_webhook_signature(secret: &str, signature: &str, body: &[u8]) -> Result<(), ()> {
@@ -1301,6 +1282,8 @@ mod pricing_tests {
         StripeConfig {
             secret_key: "sk".to_owned(),
             webhook_secret: "whsec".to_owned(),
+            nano: prices("nano"),
+            starter: prices("starter"),
             pro: prices("pro"),
             ultra: prices("ultra"),
             max: prices("max"),
@@ -1342,8 +1325,11 @@ mod pricing_tests {
     #[test]
     fn maps_prices_back_to_plans_and_top_ups() {
         let stripe = stripe();
-        assert_eq!(plan_of_price(&stripe, "price_pro_year"), Some(Plan::Pro));
-        assert_eq!(plan_of_price(&stripe, "price_max_month"), Some(Plan::Max));
+        for plan in Plan::PAID {
+            let prices = plan_prices(&stripe, plan).expect("paid");
+            assert_eq!(plan_of_price(&stripe, &prices.month), Some(plan));
+            assert_eq!(plan_of_price(&stripe, &prices.year), Some(plan));
+        }
         assert_eq!(plan_of_price(&stripe, "price_credits_5"), None);
 
         assert_eq!(credit_price(&stripe, 500), Some("price_credits_5"));
@@ -1519,6 +1505,8 @@ mod status_tests {
             })
         };
         for (price, plan) in [
+            ("price_nano_month", Plan::Nano),
+            ("price_starter_year", Plan::Starter),
             ("price_pro_month", Plan::Pro),
             ("price_max_year", Plan::Max),
         ] {
@@ -1537,6 +1525,58 @@ mod status_tests {
                 .expect("query")
                 .expect("owned");
             assert_eq!(status.plan, plan);
+        }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_referral_is_rewarded_from_pro(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        let referrer = Uuid::new_v4();
+        sqlx::query!(
+            "INSERT INTO users (id, discord_id, username) VALUES ($1, '3', 'referrer')",
+            referrer
+        )
+        .execute(&db)
+        .await
+        .expect("referrer");
+        sqlx::query!(
+            "INSERT INTO referral_rewards (id, referrer_id, referred_id, status, reward_cents)
+             VALUES ($1, $2, $3, 'pending', 500)",
+            Uuid::new_v4(),
+            referrer,
+            owner,
+        )
+        .execute(&db)
+        .await
+        .expect("referral");
+        let stripe = super::pricing_tests::stripe();
+        for (price, rewarded) in [
+            ("price_nano_year", None),
+            ("price_starter_month", None),
+            // The portal upgrades the same subscription later.
+            ("price_pro_month", Some((referrer, 500))),
+        ] {
+            let subscription = serde_json::json!({
+                "id": "sub_1", "customer": "cus_1", "status": "active",
+                "metadata": { "bot_id": bot.to_string() },
+                "items": { "data": [{ "current_period_end": 1_900_000_000, "price": { "id": price } }] },
+            });
+            let mut transaction = db.begin().await.expect("transaction");
+            let applied = super::apply_event(
+                &mut transaction,
+                &stripe,
+                &event("customer.subscription.updated", subscription),
+            )
+            .await
+            .expect("apply");
+            transaction.commit().await.expect("commit");
+            assert_eq!(
+                applied
+                    .referral_rewarded
+                    .map(|(_, referrer, cents)| (referrer, cents)),
+                rewarded,
+                "{price}"
+            );
         }
     }
 

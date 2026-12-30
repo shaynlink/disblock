@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Kan jag importera en embed jag redan har?",
   "tools.discord-embed-builder.faq.2.answer": "Ja: klistra in ett meddelandes JSON, eller ett enskilt embed-objekt, i importrutan. Byggaren behåller den första embeden och meddelandets åtgärdsknappar.",
   "tools.discord-embed-builder.faq.3.question": "Lägger en Disblock-bot till något i min embed?",
-  "tools.discord-embed-builder.faq.3.answer": "I Free-abonnemanget lägger Disblock till en liten notering ”Made with Disblock” som sidfot på meddelandets sista embed när den saknas. Pro, Ultra och Max tar bort den.",
+  "tools.discord-embed-builder.faq.3.answer": "I Free-abonnemanget lägger Disblock till en liten notering ”Made with Disblock” som sidfot på meddelandets sista embed när den saknas. Nano, Starter, Pro, Ultra och Max tar bort den.",
   "tools.discord-permissions-calculator.name": "Beräkna behörigheter",
   "tools.discord-permissions-calculator.summary": "Bocka för Discord-behörigheter för att få fram deras heltal, avkoda ett heltal och skapa en inbjudningslänk för en bot.",
   "tools.discord-permissions-calculator.seoTitle": "Beräkna Discord-behörigheter och bjud in bot | Disblock",

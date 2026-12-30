@@ -142,6 +142,8 @@ async fn query_users(
                       WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'max') THEN 'max'
                       WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'ultra') THEN 'ultra'
                       WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'pro') THEN 'pro'
+                      WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'starter') THEN 'starter'
+                      WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'nano') THEN 'nano'
                       ELSE 'free'
                     END AS highest_plan
              FROM bots b
@@ -236,7 +238,7 @@ fn push_user_filters(
     }
 
     match plan {
-        "pro" | "ultra" | "max" => {
+        "nano" | "starter" | "pro" | "ultra" | "max" => {
             qb.push(
                 " AND EXISTS (SELECT 1 FROM bots pb2 JOIN bot_subscriptions ps2 ON ps2.bot_id = pb2.id WHERE pb2.owner_id = u.id AND ps2.status IN ('active', 'trialing') AND ps2.plan = ",
             );

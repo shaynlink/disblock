@@ -313,7 +313,7 @@ function levelsWorkspace(say: Say, channelId: string): WorkspaceState {
 
 /**
  * Role-gated `/warn`, `/warnings`, `/unwarn`, `/mute` and `/kick` with a mod log, and with `autoMod`
- * the keyword filter, which needs message events (a paid plan).
+ * the keyword filter, which needs message events (Starter or above).
  */
 function moderationWorkspace(
   say: Say,

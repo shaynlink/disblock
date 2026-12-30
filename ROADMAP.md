@@ -5,8 +5,8 @@ session sized to each program's intents, a block editor covering the Discord
 platform (program v2: 348 blocks with logic, scoped variables, scores, member
 warnings, storage transactions, custom events, durable tasks, loops, retries,
 external HTTPS calls, incoming webhooks and encrypted secrets), an in-editor
-simulator with saved test scenarios, version history, usage stats, Free, Pro,
-Ultra and Max plans with prepaid credits on Stripe, a public site with free
+simulator with saved test scenarios, version history, usage stats, Free,
+Nano, Starter, Pro, Ultra and Max plans with prepaid credits on Stripe, a public site with free
 Discord tools, and an English and French interface. P0 is done and P1 is done except the
 support channels (18).
 
@@ -15,7 +15,8 @@ support channels (18).
 - **Market**: international, English first; the interface is also in French.
 - **Pricing** (decided by the owner on 3 December 2026, single source in
   [docs/v1-blueprint.md](docs/v1-blueprint.md) section 3): Free on HTTP
-  interactions, then Pro (€6/month), Ultra (€20/month) and Max (€50/month)
+  interactions, then Nano (€1.99/month), Starter (€3.99/month),
+  Pro (€7.99/month), Ultra (€15.99/month) and Max (€31.99/month)
   per bot, and prepaid credits. During the beta, hosting is free.
 - **Hosting region**: US East (Fly `iad`, Neon `us-east-2`), next to Discord,
   for a worldwide audience; EU users' data is transferred under the Data
@@ -40,9 +41,11 @@ premium hosting by the week. Disblock stays at about 55–60% of BotGhost.
 | Plan | Price | Contents |
 | --- | --- | --- |
 | Free (interactions) | €0 | HTTP interactions only: slash commands, buttons, select menus, modals, context menus, every REST action, logic; 3 Free bots per account, 1,000 executions a month, 50 servers, 5 saved variables. No gateway, so no connection to keep open and no sleep. |
-| Pro | €6/month, €60/year per bot | Gateway events (member joins and leaves, message triggers, reactions, edits, bans), scheduled tasks, bot presence, unlimited saved variables, 25,000 executions, 2,500 servers. |
-| Ultra | €20/month, €200/year per bot | Pro with 100,000 executions, unlimited servers, longer history, priority support. |
-| Max | €50/month, €500/year per bot | Pro with 1,000,000 executions (fair use), unlimited servers, the longest history, priority support. |
+| Nano | €1.99/month, €20/year per bot | Interactions only, without the “Made with Disblock” mentions: 25 saved variables, 5,000 executions, 100 servers. |
+| Starter | €3.99/month, €40/year per bot | Gateway events (member joins and leaves, message triggers, reactions, edits, bans), scheduled tasks, bot presence, 100 saved variables, 10,000 executions, 250 servers. |
+| Pro | €7.99/month, €80/year per bot | Starter with unlimited saved variables, 25,000 executions, 1,000 servers, 30 days of history. |
+| Ultra | €15.99/month, €160/year per bot | Pro with 60,000 executions, 5,000 servers, longer history, priority support. |
+| Max | €31.99/month, €320/year per bot | Pro with 150,000 executions, 25,000 servers, the longest history, priority support. |
 | Credits | prepaid top-ups of €5, €10, €20 | Usage beyond the quotas: extra executions in V1 (1,000 for €0.50); blob and SQL storage, media rendering and other platforms later. Never billed after the fact. |
 
 Free on HTTP interactions: Discord can deliver interactions to an

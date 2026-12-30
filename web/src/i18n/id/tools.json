@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Bisakah saya mengimpor embed yang sudah saya punya?",
   "tools.discord-embed-builder.faq.2.answer": "Bisa: tempelkan JSON sebuah pesan, atau satu objek embed, di kotak impor. Pembuat mempertahankan embed pertama dan tombol aksi pesan tersebut.",
   "tools.discord-embed-builder.faq.3.question": "Apakah bot Disblock menambahkan sesuatu ke embed saya?",
-  "tools.discord-embed-builder.faq.3.answer": "Di paket Free, Disblock menambahkan catatan kecil “Made with Disblock” sebagai footer pada embed terakhir sebuah pesan bila embed itu belum punya. Pro, Ultra, dan Max menghilangkannya.",
+  "tools.discord-embed-builder.faq.3.answer": "Di paket Free, Disblock menambahkan catatan kecil “Made with Disblock” sebagai footer pada embed terakhir sebuah pesan bila embed itu belum punya. Nano, Starter, Pro, Ultra, dan Max menghilangkannya.",
   "tools.discord-permissions-calculator.name": "Kalkulator izin",
   "tools.discord-permissions-calculator.summary": "Centang izin Discord untuk mendapatkan bilangan bulatnya, uraikan sebuah bilangan bulat, dan buat tautan undangan bot.",
   "tools.discord-permissions-calculator.seoTitle": "Kalkulator Izin Discord & Undangan Bot | Disblock",

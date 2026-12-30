@@ -363,7 +363,7 @@ async fn validation_says_what_to_fix_and_saves_nothing(db: PgPool) {
     }] });
     let error = first_error(hourly).await;
     assert_eq!(error["code"], "plan_required");
-    assert_eq!(error["plan"], "pro");
+    assert_eq!(error["plan"], "starter");
 
     let (_, result) = api
         .validate(
@@ -450,7 +450,7 @@ async fn saves_a_version_without_putting_it_online(db: PgPool) {
     })
     .await;
     assert_eq!(status, StatusCode::PAYMENT_REQUIRED, "{error}");
-    assert_eq!(error["plan"], "pro");
+    assert_eq!(error["plan"], "starter");
     let (_, error) = refused(|body| {
         body["program"]["handlers"][0]["actions"] = json!([{
             "type": "return", "value": { "type": "number", "value": 9_007_199_254_740_993_i64 },

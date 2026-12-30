@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Importálhatok már meglévő embedet?",
   "tools.discord-embed-builder.faq.2.answer": "Igen: illessz be egy üzenet JSON-ját vagy egyetlen embed-objektumot az importáló mezőbe. A szerkesztő megtartja az első embedet és az üzenet műveletgombjait.",
   "tools.discord-embed-builder.faq.3.question": "Ad hozzá valamit az embedemhez a Disblock-bot?",
-  "tools.discord-embed-builder.faq.3.answer": "A Free csomagban a Disblock egy kis „Made with Disblock” megjegyzést tesz az üzenet utolsó embedjének láblécébe, ha nincs ilyen. A Pro, Ultra és Max csomagban ez eltűnik.",
+  "tools.discord-embed-builder.faq.3.answer": "A Free csomagban a Disblock egy kis „Made with Disblock” megjegyzést tesz az üzenet utolsó embedjének láblécébe, ha nincs ilyen. A Nano, Starter, Pro, Ultra és Max csomagban ez eltűnik.",
   "tools.discord-permissions-calculator.name": "Jogosultságkalkulátor",
   "tools.discord-permissions-calculator.summary": "Jelöld be a Discord-jogosultságokat, hogy megkapd a hozzájuk tartozó egész számot, dekódolj egy egész számot, és készíts bot-meghívó linket.",
   "tools.discord-permissions-calculator.seoTitle": "Discord-jogosultság-számológép és bot-meghívó | Disblock",

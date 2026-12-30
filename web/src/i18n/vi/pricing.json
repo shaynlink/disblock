@@ -1,6 +1,6 @@
 {
-  "seo.title": "Bảng giá Disblock: bot Discord miễn phí, Pro từ 6 €",
-  "seo.description": "So sánh gói Free, Pro, Ultra và Max của Disblock: giá mỗi bot, số lần chạy mỗi tháng, máy chủ, biến đã lưu, sự kiện kích hoạt, lịch sử và tín dụng trả trước.",
+  "seo.title": "Bảng giá Disblock: bot Discord miễn phí, Nano từ 1,99 €",
+  "seo.description": "So sánh gói từ Free đến Max của Disblock: giá mỗi bot, số lần chạy mỗi tháng, máy chủ, biến đã lưu, sự kiện kích hoạt, lịch sử và tín dụng trả trước.",
   "breadcrumb": "Bảng giá",
   "hero.eyebrow": "Bảng giá",
   "hero.title": "Bắt đầu miễn phí. Giá tính theo từng bot khi bạn phát triển.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Chân trang “Made with Disblock”",
   "table.rows.13.label": "Hỗ trợ",
   "table.words.included": "Đã bao gồm",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (sử dụng hợp lý)} other {}}",
   "table.words.unlimitedServers": "Không giới hạn",
   "table.words.unlimitedVariables": "Không giới hạn",
   "table.words.days(days)": "{days} ngày",

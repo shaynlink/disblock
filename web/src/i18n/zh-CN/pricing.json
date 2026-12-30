@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock 价格 — 免费 Discord 机器人，Pro 每月 €6 起",
-  "seo.description": "对比 Disblock 的 Free、Pro、Ultra 和 Max 方案：每个机器人的价格、每月运行次数、服务器、已保存变量、事件触发器、历史记录和预付额度。",
+  "seo.title": "Disblock 价格 — 免费 Discord 机器人，Nano 每月 €1.99 起",
+  "seo.description": "对比 Disblock 的 Free、Nano、Starter、Pro、Ultra 和 Max 方案：每个机器人的价格、每月运行次数、服务器、已保存变量、事件触发器、历史记录和预付额度。",
   "breadcrumb": "价格",
   "hero.eyebrow": "价格",
   "hero.title": "免费开始，随你的机器人增长按个计费。",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "“Made with Disblock”页脚",
   "table.rows.13.label": "支持",
   "table.words.included": "包含",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (合理使用)} other {}}",
   "table.words.unlimitedServers": "无限量",
   "table.words.unlimitedVariables": "无限量",
   "table.words.days(days)": "{days} 天",

@@ -308,8 +308,8 @@
     "fr": "Un bot Disblock ajoute-t-il quelque chose à mon embed ?"
   },
   "tools.discord-embed-builder.faq.3.answer": {
-    "en": "On the Free plan, Disblock adds a small \"Made with Disblock\" mention as the footer of a message's last embed when it has none. Pro, Ultra and Max remove it.",
-    "fr": "Sur le plan Free, Disblock ajoute une petite mention « Made with Disblock » en pied de page du dernier embed d'un message quand il n'en a pas. Pro, Ultra et Max la retirent."
+    "en": "On the Free plan, Disblock adds a small \"Made with Disblock\" mention as the footer of a message's last embed when it has none. Nano, Starter, Pro, Ultra and Max remove it.",
+    "fr": "Sur le plan Free, Disblock ajoute une petite mention « Made with Disblock » en pied de page du dernier embed d'un message quand il n'en a pas. Nano, Starter, Pro, Ultra et Max la retirent."
   },
   "tools.discord-permissions-calculator.name": {
     "en": "Permissions calculator",

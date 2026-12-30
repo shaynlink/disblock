@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Posso importar um embed que já tenho?",
   "tools.discord-embed-builder.faq.2.answer": "Sim: cole o JSON de uma mensagem ou um único objeto de embed na caixa de importação. O criador mantém o primeiro embed e os botões de ação da mensagem.",
   "tools.discord-embed-builder.faq.3.question": "Um bot do Disblock adiciona algo ao meu embed?",
-  "tools.discord-embed-builder.faq.3.answer": "No plano Free, o Disblock adiciona uma pequena menção “Made with Disblock” como rodapé do último embed de uma mensagem quando ele não tem um. Pro, Ultra e Max a removem.",
+  "tools.discord-embed-builder.faq.3.answer": "No plano Free, o Disblock adiciona uma pequena menção “Made with Disblock” como rodapé do último embed de uma mensagem quando ele não tem um. Nano, Starter, Pro, Ultra e Max a removem.",
   "tools.discord-permissions-calculator.name": "Calculadora de permissões",
   "tools.discord-permissions-calculator.summary": "Marque as permissões do Discord para obter o número inteiro, decodifique um número inteiro e crie um link de convite para o bot.",
   "tools.discord-permissions-calculator.seoTitle": "Calculadora de permissões Discord e convite | Disblock",

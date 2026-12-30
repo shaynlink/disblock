@@ -44,7 +44,7 @@ describe("pages as Markdown", () => {
     expect(markdown).toContain(
       '  endpoint: "https://disblock.org/.well-known/search?q={query}&lang=fr"\n',
     );
-    expect(markdown).toContain("| Free | Pro | Ultra | Max |");
+    expect(markdown).toContain("| Free | Nano | Starter | Pro | Ultra | Max |");
     expect(markdownFilePath("fr", "pricing")).toBe("fr/pricing/index.md");
     expect(markdownFilePath("en", "landing")).toBe("index.md");
   });

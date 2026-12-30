@@ -21,12 +21,48 @@
       }
     },
     {
+      "plan": "nano",
+      "limits": {
+        "price_month_cents": 199,
+        "price_year_cents": 2000,
+        "monthly_executions": 5000,
+        "max_guilds": 100,
+        "saved_variables": 25,
+        "history_days": 7,
+        "versions": 20,
+        "gateway": false,
+        "presence": false,
+        "watermark": false,
+        "priority_support": false,
+        "api_requests_per_minute": 60,
+        "outgoing_webhooks": 1
+      }
+    },
+    {
+      "plan": "starter",
+      "limits": {
+        "price_month_cents": 399,
+        "price_year_cents": 4000,
+        "monthly_executions": 10000,
+        "max_guilds": 250,
+        "saved_variables": 100,
+        "history_days": 14,
+        "versions": 30,
+        "gateway": true,
+        "presence": true,
+        "watermark": false,
+        "priority_support": false,
+        "api_requests_per_minute": 90,
+        "outgoing_webhooks": 2
+      }
+    },
+    {
       "plan": "pro",
       "limits": {
-        "price_month_cents": 600,
-        "price_year_cents": 6000,
+        "price_month_cents": 799,
+        "price_year_cents": 8000,
         "monthly_executions": 25000,
-        "max_guilds": 2500,
+        "max_guilds": 1000,
         "saved_variables": null,
         "history_days": 30,
         "versions": 50,
@@ -41,10 +77,10 @@
     {
       "plan": "ultra",
       "limits": {
-        "price_month_cents": 2000,
-        "price_year_cents": 20000,
-        "monthly_executions": 100000,
-        "max_guilds": null,
+        "price_month_cents": 1599,
+        "price_year_cents": 16000,
+        "monthly_executions": 60000,
+        "max_guilds": 5000,
         "saved_variables": null,
         "history_days": 90,
         "versions": null,
@@ -59,10 +95,10 @@
     {
       "plan": "max",
       "limits": {
-        "price_month_cents": 5000,
-        "price_year_cents": 50000,
-        "monthly_executions": 1000000,
-        "max_guilds": null,
+        "price_month_cents": 3199,
+        "price_year_cents": 32000,
+        "monthly_executions": 150000,
+        "max_guilds": 25000,
         "saved_variables": null,
         "history_days": 180,
         "versions": null,

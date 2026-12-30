@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock 요금 — 무료 Discord 봇, Pro는 월 €6부터",
-  "seo.description": "Disblock의 Free, Pro, Ultra, Max 요금제를 비교하세요. 봇당 가격, 월간 실행 횟수, 서버, 저장된 변수, 이벤트 트리거, 기록, 선불 크레딧을 확인할 수 있습니다.",
+  "seo.title": "Disblock 요금 — 무료 Discord 봇, Nano는 월 €1.99부터",
+  "seo.description": "Disblock의 Free, Nano, Starter, Pro, Ultra, Max 요금제를 비교하세요. 봇당 가격, 월간 실행 횟수, 서버, 저장된 변수, 이벤트 트리거, 기록, 선불 크레딧을 확인할 수 있습니다.",
   "breadcrumb": "요금",
   "hero.eyebrow": "요금",
   "hero.title": "무료로 시작하고, 성장에 따라 봇 단위로 요금을 냅니다.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "“Made with Disblock” 푸터",
   "table.rows.13.label": "지원",
   "table.words.included": "포함",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (공정 이용)} other {}}",
   "table.words.unlimitedServers": "무제한",
   "table.words.unlimitedVariables": "무제한",
   "table.words.days(days)": "{days}일",

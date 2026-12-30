@@ -210,11 +210,11 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "p",
-            text: "Chaque modèle porte l'étiquette **Free** ou **Pro**. Les modèles Free ne répondent qu'aux commandes, boutons et menus : tout bot peut les enregistrer. Les modèles Pro utilisent des événements gateway, qui nécessitent [Pro, Ultra ou Max](plans-and-billing#plans) ; sur un bot Free, leurs boutons sont désactivés et la fenêtre propose la version Free :",
+            text: "Chaque modèle porte l'étiquette **Free** ou **Starter+**. Les modèles Free ne répondent qu'aux commandes, boutons et menus : tout bot peut les enregistrer. Les modèles Starter+ utilisent des événements gateway, qui nécessitent [Starter, Pro, Ultra ou Max](plans-and-billing#plans) ; sur un bot Free ou Nano, leurs boutons sont désactivés et la fenêtre propose la version Free :",
           },
           {
             type: "table",
-            head: ["Modèle Pro", "Version Free"],
+            head: ["Modèle Starter+", "Version Free"],
             rows: [
               [
                 "Bienvenue et au revoir",
@@ -326,12 +326,12 @@ export const DOCS_FR: DocArticles = {
               [
                 "Événements gateway",
                 "arrivée ou départ d'un membre, message contenant, réactions, bannissements, salons, rôles, vocal, sondages, AutoMod",
-                "Certains exigent un [intent privilégié](discord-setup#privileged-intents)",
+                "Starter, Pro, Ultra ou Max ; certains exigent un [intent privilégié](discord-setup#privileged-intents)",
               ],
               [
                 "Planifications",
                 "[[trigger:à intervalle de … minutes / heures / jours]]",
-                "Une offre payante",
+                "Starter, Pro, Ultra ou Max",
               ],
               [
                 "Sous-flux",
@@ -436,7 +436,7 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "p",
-            text: "Les déclencheurs d'événements demandent une connexion à Discord qui reste ouverte : ils font partie des [offres payantes](plans-and-billing#plans), Pro, Ultra et Max. Un bot Free répond aux commandes, boutons, menus et modales, et ne peut pas enregistrer de déclencheur d'événement.",
+            text: "Les déclencheurs d'événements demandent une connexion à Discord qui reste ouverte : ils font partie de ces [offres](plans-and-billing#plans) : Starter, Pro, Ultra et Max. Un bot Free ou Nano répond aux commandes, boutons, menus et modales, et ne peut pas enregistrer de déclencheur d'événement.",
           },
         ],
       },
@@ -446,7 +446,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[trigger:à intervalle de … minutes / heures / jours]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. [[trigger:tous les jours à …]] part plutôt à une heure locale : tous les jours, certains jours de la semaine ou un jour du mois, dans le fuseau de votre choix. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
+            text: "[[trigger:à intervalle de … minutes / heures / jours]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. [[trigger:tous les jours à …]] part plutôt à une heure locale : tous les jours, certains jours de la semaine ou un jour du mois, dans le fuseau de votre choix. Les déclencheurs planifiés font partie de ces [offres](plans-and-billing#plans) : Starter, Pro, Ultra et Max. Un bot Free ou Nano ne peut pas enregistrer un programme qui en contient.",
           },
         ],
       },
@@ -522,7 +522,7 @@ export const DOCS_FR: DocArticles = {
             type: "callout",
             tone: "note",
             title: "Limite de l'offre Free",
-            text: "Un bot Free garde jusqu'à 5 variables sauvegardées, comptées par portée et par nom, quel que soit le nombre de membres ou de salons qui s'en servent. Les variables d'exécution ne comptent pas. Pro, Ultra et Max suppriment la limite. Voir [les offres](plans-and-billing#plans).",
+            text: "Un bot Free garde jusqu'à 5 variables sauvegardées, comptées par portée et par nom, quel que soit le nombre de membres ou de salons qui s'en servent. Les variables d'exécution ne comptent pas. Nano en garde 25, Starter 100 ; Pro, Ultra et Max suppriment la limite. Voir [les offres](plans-and-billing#plans).",
           },
         ],
       },
@@ -895,7 +895,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages. La choisir demande une offre payante.",
+              "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages. La choisir demande Starter, Pro, Ultra ou Max.",
               "**Hébergement** : démarrez ou arrêtez le bot depuis son en-tête. Un bot arrêté se déconnecte et ne répond plus.",
               "**Token du bot** : après l'avoir réinitialisé dans le Developer Portal, collez le nouveau ici. Blocs et variables sont conservés.",
             ],
@@ -907,14 +907,14 @@ export const DOCS_FR: DocArticles = {
   "plans-and-billing": {
     title: "Offres, limites et facturation",
     summary:
-      "Ce que comprennent Free, Pro, Ultra et Max, ce qui compte comme une exécution, comment fonctionnent les crédits, et comment gérer un abonnement.",
+      "Ce que comprennent Free, Nano, Starter, Pro, Ultra et Max, ce qui compte comme une exécution, comment fonctionnent les crédits, et comment gérer un abonnement.",
     seoTitle: "Offres, limites et facturation de Disblock — Documentation",
     seoDescription:
-      "Offres Free, Pro, Ultra et Max de Disblock : exécutions, serveurs, variables, événements et tâches planifiées, crédits, changement et résiliation.",
+      "Offres de Disblock, de Free à Max : exécutions, serveurs, variables, événements et tâches planifiées, crédits, changement et résiliation.",
     sections: [
       {
         id: "plans",
-        heading: "Free, Pro, Ultra et Max",
+        heading: "Free, Nano, Starter, Pro, Ultra et Max",
         blocks: [
           {
             type: "p",
@@ -922,26 +922,44 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "table",
-            head: ["", "Free", "Pro", "Ultra", "Max"],
+            head: ["", "Free", "Nano", "Starter", "Pro", "Ultra", "Max"],
             rows: [
-              ["Prix par mois", "0 €", "6 €", "20 €", "50 €"],
-              ["Prix par an", "0 €", "60 €", "200 €", "500 €"],
-              ["Déclencheurs", "Interactions", "Tous", "Tous", "Tous"],
+              ["Prix par mois", "0 €", "1,99 €", "3,99 €", "7,99 €", "15,99 €", "31,99 €"],
+              ["Prix par an", "0 €", "20 €", "40 €", "80 €", "160 €", "320 €"],
+              ["Déclencheurs", "Interactions", "Interactions", "Tous", "Tous", "Tous", "Tous"],
+              ["Exécutions par mois", "1 000", "5 000", "10 000", "25 000", "60 000", "150 000"],
+              ["Serveurs", "50", "100", "250", "1 000", "5 000", "25 000"],
               [
-                "Exécutions par mois",
-                "1 000",
-                "25 000",
-                "100 000",
-                "1 000 000 (usage raisonnable)",
+                "Variables sauvegardées",
+                "5",
+                "25",
+                "100",
+                "Illimitées",
+                "Illimitées",
+                "Illimitées",
               ],
-              ["Serveurs", "50", "2 500", "Illimités", "Illimités"],
-              ["Variables sauvegardées", "5", "Illimitées", "Illimitées", "Illimitées"],
-              ["Historique d'exécution", "7 jours", "30 jours", "90 jours", "180 jours"],
-              ["Versions du programme", "10 dernières", "50 dernières", "Toutes", "Toutes"],
-              ["Statut personnalisé", "—", "Inclus", "Inclus", "Inclus"],
-              ["Pied « Made with Disblock »", "Oui", "—", "—", "—"],
-              ["Webhooks sortants", "1", "3", "10", "25"],
-              ["Support prioritaire", "—", "—", "Inclus", "Inclus"],
+              [
+                "Historique d'exécution",
+                "7 jours",
+                "7 jours",
+                "14 jours",
+                "30 jours",
+                "90 jours",
+                "180 jours",
+              ],
+              [
+                "Versions du programme",
+                "10 dernières",
+                "20 dernières",
+                "30 dernières",
+                "50 dernières",
+                "Toutes",
+                "Toutes",
+              ],
+              ["Statut personnalisé", "—", "—", "Inclus", "Inclus", "Inclus", "Inclus"],
+              ["Pied « Made with Disblock »", "Oui", "—", "—", "—", "—", "—"],
+              ["Webhooks sortants", "1", "1", "2", "3", "10", "25"],
+              ["Support prioritaire", "—", "—", "—", "—", "Inclus", "Inclus"],
             ],
           },
           {
@@ -959,7 +977,7 @@ export const DOCS_FR: DocArticles = {
             items: [
               "Chaque exécution d'un déclencheur compte pour **une exécution**, quoi qu'il fasse.",
               "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, ou au-delà du plafond mensuel de crédits fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
-              "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
+              "Enregistrer un programme qui exige une offre supérieure (un déclencheur d'événement ou une planification en dessous de Starter, ou plus de variables sauvegardées que l'offre n'en garde) est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
               "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
               "Un bot Free ajoute **Made with Disblock** en pied du dernier embed de chaque message, sauf si vous donnez un pied à cet embed, et en petite dernière ligne d'un message fait avec des blocs de mise en page ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent.",
@@ -1005,7 +1023,7 @@ export const DOCS_FR: DocArticles = {
                 text: "Mensuelle, ou annuelle pour deux mois offerts.",
               },
               {
-                title: "Choisissez Pro, Ultra ou Max",
+                title: "Choisissez Nano, Starter, Pro, Ultra ou Max",
                 text: "Payez sur la page sécurisée de Stripe. L'offre s'applique dès que Stripe confirme le paiement.",
               },
             ],
@@ -1173,7 +1191,7 @@ export const DOCS_FR: DocArticles = {
                 id: "save-refused",
                 question: "L'enregistrement est refusé à cause de l'offre Free",
                 answer: [
-                  "Les programmes avec un déclencheur d'événement, un déclencheur planifié, ou plus de 5 variables sauvegardées exigent une [offre payante](plans-and-billing#upgrade). L'éditeur sélectionne le bloc concerné : retirez-le ou regroupez des variables, ou passez le bot à une offre payante.",
+                  "Les programmes avec un déclencheur d'événement, un déclencheur planifié, ou plus de variables sauvegardées que l'offre n'en garde exigent une [offre supérieure](plans-and-billing#upgrade). L'éditeur sélectionne le bloc concerné : retirez-le ou regroupez des variables, ou passez le bot à une offre supérieure.",
                 ],
               },
               {

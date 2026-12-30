@@ -51,7 +51,7 @@ changes only when test is promoted.
   presence, with only the intents its event triggers need. Each bot's activity page shows its runs, errors and
   top triggers; blocks can also count custom metrics and DM the owner on
   failure.
-- **Plans**: Free, Pro, Ultra and Max per bot, with prepaid credits once a
+- **Plans**: Free, Nano, Starter, Pro, Ultra and Max per bot, with prepaid credits once a
   bot passes its monthly runs (see [docs/v1-blueprint.md](docs/v1-blueprint.md#3-decisions-single-source-of-truth)).
 - **API access**: other applications connect to an account through OAuth 2.1,
   and scripts use personal tokens. Both are limited to the permissions and bots
@@ -131,7 +131,7 @@ deploy.
 
 The editor's **Templates** button inserts ready-made versions of these bots
 (welcome, moderation, reaction roles, tickets, levels, verification), each
-marked Free or Pro.
+marked Free or Starter+.
 
 ## Screenshots
 
@@ -446,6 +446,8 @@ fly secrets set \
   ORIGIN_SECRET="$(openssl rand -hex 32)" \
   STRIPE_SECRET_KEY='sk_live_…' \
   STRIPE_WEBHOOK_SECRET='whsec_…' \
+  STRIPE_PRICE_NANO_MONTH='price_…' STRIPE_PRICE_NANO_YEAR='price_…' \
+  STRIPE_PRICE_STARTER_MONTH='price_…' STRIPE_PRICE_STARTER_YEAR='price_…' \
   STRIPE_PRICE_PRO_MONTH='price_…' STRIPE_PRICE_PRO_YEAR='price_…' \
   STRIPE_PRICE_ULTRA_MONTH='price_…' STRIPE_PRICE_ULTRA_YEAR='price_…' \
   STRIPE_PRICE_MAX_MONTH='price_…' STRIPE_PRICE_MAX_YEAR='price_…' \
@@ -468,22 +470,25 @@ unreadable.
 The plans and their prices are set in `crates/core/src/plans.rs` (section 3
 of [docs/v1-blueprint.md](docs/v1-blueprint.md)). In Stripe, tax included:
 
-- three products, Pro, Ultra and Max, each with a monthly and a yearly
-  recurring price: €6 and €60 (`STRIPE_PRICE_PRO_MONTH`, `STRIPE_PRICE_PRO_YEAR`),
-  €20 and €200 (`STRIPE_PRICE_ULTRA_…`), €50 and €500 (`STRIPE_PRICE_MAX_…`);
+- five products, Nano, Starter, Pro, Ultra and Max, each with a monthly and a
+  yearly recurring price: €1.99 and €20 (`STRIPE_PRICE_NANO_MONTH`,
+  `STRIPE_PRICE_NANO_YEAR`), €3.99 and €40 (`STRIPE_PRICE_STARTER_…`), €7.99
+  and €80 (`STRIPE_PRICE_PRO_…`), €15.99 and €160 (`STRIPE_PRICE_ULTRA_…`),
+  €31.99 and €320 (`STRIPE_PRICE_MAX_…`);
 - one "Disblock credits" product with three one-time prices, €5, €10 and €20
   (`STRIPE_PRICE_CREDITS_5`, `_10`, `_20`).
 
 In test mode, `scripts/stripe-test-setup.sh` creates all of them (it reuses
 what already exists), lets the Customer Portal switch tiers, and prints the
-nine `STRIPE_PRICE_*` lines for `.env`.
+thirteen `STRIPE_PRICE_*` lines for `.env`. The server refuses to start with
+only some of them: set the new ones before deploying a version that adds a plan.
 
 Configure a Stripe webhook endpoint at `https://your-domain/api/stripe/webhook`
 with the `checkout.session.completed`,
 `checkout.session.async_payment_succeeded`, `customer.subscription.created`,
 `customer.subscription.updated`, and `customer.subscription.deleted` events.
 Store its signing secret as `STRIPE_WEBHOOK_SECRET`. In the Customer Portal
-settings, allow customers to switch plans between the six subscription prices,
+settings, allow customers to switch plans between the ten subscription prices,
 so a paid bot changes tier there (see [docs/operations.md](docs/operations.md)).
 
 The API creates hosted Checkout sessions and Customer Portal sessions; it never

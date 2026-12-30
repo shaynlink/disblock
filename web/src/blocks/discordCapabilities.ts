@@ -56,7 +56,7 @@ export function capabilityTransportLabel(transport: CapabilityTransport, locale:
 }
 
 /**
- * Whether a block needs a paid plan: gateway events and scheduled tasks. The
+ * Whether a block needs Starter or above: gateway events and scheduled tasks. The
  * server applies the same rule to the triggers it saves.
  */
 export function requiresPaidPlan(blockType: string): boolean {

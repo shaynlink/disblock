@@ -1,3 +1,5 @@
+import type { Plan } from "../api.ts";
+import { PLAN_NAMES } from "../data/planGrid.ts";
 import { message, type SourceCopy } from "../i18n/catalog.ts";
 import type { TextRole } from "../blocks/translations.ts";
 import type { ValueType } from "../blocks/valueTypes.ts";
@@ -868,13 +870,13 @@ export interface AppCopy {
     helpCenterText: string;
   };
   plans: {
-    names: Record<"free" | "pro" | "ultra" | "max", string>;
+    names: Record<Plan, string>;
     paidBadge: string;
     paidBlockHint: string;
     inspectorTitle: string;
     inspectorPaid: string;
     inspectorEveryPlan: string;
-    inspectorLocked: string;
+    inspectorLocked: (plan: string) => string;
     upgradeBot: string;
     /** The inspector's link to the selected block's page in the block reference. */
     blockDocs: string;
@@ -1241,7 +1243,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       deletePermanently: "Delete permanently",
       referralTitle: "Referrals",
       referralDescription:
-        "Share your personal link. Each eligible friend gets a first-month discount, and you receive prepaid credits after their first payment.",
+        "Share your personal link. Each eligible friend gets a first-month discount, and you receive prepaid credits after they first subscribe to Pro, Ultra or Max.",
       referralLinkLabel: "Your referral link",
       copyReferral: "Copy link",
       copiedReferral: "Copied",
@@ -1312,8 +1314,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       active: "Active",
       freeDescription:
         "Free answers slash commands, buttons, menus and modals. Upgrade this bot for gateway events, scheduled tasks, a custom status and higher limits.",
-      paidDescription:
-        "This bot runs gateway events, scheduled tasks and its custom status. Change or cancel its plan in the billing portal.",
+      paidDescription: "Change or cancel its plan in the billing portal.",
       cancelNotice:
         "This plan is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
       pastDue: "A payment is required: until it goes through, this bot runs on Free.",
@@ -2247,13 +2248,17 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       helpCenterText: "Search every guide: setup, triggers, variables, plans and limits.",
     },
     plans: {
-      names: { free: "Free", pro: "Pro", ultra: "Ultra", max: "Max" },
-      paidBadge: "Pro",
-      paidBlockHint: "Needs Pro, Ultra or Max: Free bots answer interactions only.",
+      names: PLAN_NAMES,
+      paidBadge: "Starter+",
+      paidBlockHint:
+        "Needs Starter, Pro, Ultra or Max: Free and Nano bots answer interactions only.",
       inspectorTitle: "Plan",
-      inspectorPaid: "Pro, Ultra or Max",
+      inspectorPaid: "Starter, Pro, Ultra or Max",
       inspectorEveryPlan: "Every plan",
-      inspectorLocked: "This bot is on Free: it can't save this block until it is upgraded.",
+      inspectorLocked: message.en(
+        "This bot is on {plan}: it can't save this block until it is upgraded.",
+        "plan",
+      ),
       upgradeBot: "Upgrade this bot",
       blockDocs: "Block docs",
       graceNotice: message.en(
@@ -2266,7 +2271,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         "limit",
       ),
       presenceLocked:
-        "Free bots show “Made by Disblock” in their bio, and as their status when they have one. A custom status and activity need Pro, Ultra or Max.",
+        "Free bots show “Made by Disblock” in their bio, and as their status when they have one. A custom status and activity need Starter, Pro, Ultra or Max.",
       watermarkNote: "Free bots add “Made with Disblock” at the end of their embeds and layouts.",
       removeWatermark: "Remove it",
     },
@@ -2281,9 +2286,9 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         "intents",
       ),
       intentsRequired: message.en("Requires {intents} in Discord.", "intents"),
-      paidTitle: "This template needs Pro, Ultra or Max",
+      paidTitle: "This template needs Starter, Pro, Ultra or Max",
       paidBody:
-        "It listens to server events, and Free bots answer interactions only: slash commands, buttons and menus.",
+        "It listens to server events, and Free and Nano bots answer interactions only: slash commands, buttons and menus.",
       useFreeVersion: message.en("Use the Free version: {name}", "name"),
       quickSetup: "Quick setup (optional)",
       quickSetupHint:
@@ -2674,7 +2679,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       deletePermanently: "Supprimer définitivement",
       referralTitle: "Parrainage",
       referralDescription:
-        "Partagez votre lien personnel. Chaque filleul éligible obtient une remise sur son premier mois et vous recevez des crédits prépayés après son premier paiement.",
+        "Partagez votre lien personnel. Chaque filleul éligible obtient une remise sur son premier mois et vous recevez des crédits prépayés après son premier abonnement Pro, Ultra ou Max.",
       referralLinkLabel: "Votre lien de parrainage",
       copyReferral: "Copier le lien",
       copiedReferral: "Copié",
@@ -2745,8 +2750,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       active: "Active",
       freeDescription:
         "Free répond aux commandes slash, boutons, menus et modales. Passez ce bot à une offre payante pour les événements gateway, les tâches planifiées, un statut personnalisé et des limites plus hautes.",
-      paidDescription:
-        "Ce bot exécute les événements gateway, les tâches planifiées et son statut personnalisé. Changez ou résiliez son offre depuis le portail de facturation.",
+      paidDescription: "Changez ou résiliez son offre depuis le portail de facturation.",
       cancelNotice:
         "Cette offre sera résiliée à la fin de la période en cours. Vous pouvez la reprendre depuis le portail de facturation.",
       pastDue: "Un paiement est requis : en attendant, ce bot fonctionne en Free.",
@@ -3718,15 +3722,17 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         "Cherchez dans tous les guides : configuration, déclencheurs, variables, offres et limites.",
     },
     plans: {
-      names: { free: "Free", pro: "Pro", ultra: "Ultra", max: "Max" },
-      paidBadge: "Pro",
+      names: PLAN_NAMES,
+      paidBadge: "Starter+",
       paidBlockHint:
-        "Nécessite Pro, Ultra ou Max : les bots Free répondent uniquement aux interactions.",
+        "Nécessite Starter, Pro, Ultra ou Max : les bots Free et Nano répondent uniquement aux interactions.",
       inspectorTitle: "Offre",
-      inspectorPaid: "Pro, Ultra ou Max",
+      inspectorPaid: "Starter, Pro, Ultra ou Max",
       inspectorEveryPlan: "Toutes les offres",
-      inspectorLocked:
-        "Ce bot est en Free : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre payante.",
+      inspectorLocked: message.fr(
+        "Ce bot est en {plan} : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre supérieure.",
+        "plan",
+      ),
       upgradeBot: "Passer ce bot à une offre payante",
       blockDocs: "Doc du bloc",
       graceNotice: message.fr(
@@ -3739,7 +3745,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         "limit",
       ),
       presenceLocked:
-        "Les bots Free affichent « Made by Disblock » dans leur bio, et comme statut quand ils en ont un. Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
+        "Les bots Free affichent « Made by Disblock » dans leur bio, et comme statut quand ils en ont un. Un statut et une activité personnalisés nécessitent Starter, Pro, Ultra ou Max.",
       watermarkNote:
         "Les bots Free ajoutent « Made with Disblock » à la fin de leurs embeds et de leurs mises en page.",
       removeWatermark: "Le retirer",
@@ -3755,9 +3761,9 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         "intents",
       ),
       intentsRequired: message.fr("Nécessite {intents} sur Discord.", "intents"),
-      paidTitle: "Ce modèle nécessite Pro, Ultra ou Max",
+      paidTitle: "Ce modèle nécessite Starter, Pro, Ultra ou Max",
       paidBody:
-        "Il écoute les événements du serveur, et les bots Free ne répondent qu'aux interactions : commandes slash, boutons et menus.",
+        "Il écoute les événements du serveur, et les bots Free et Nano ne répondent qu'aux interactions : commandes slash, boutons et menus.",
       useFreeVersion: message.fr("Utiliser la version Free : {name}", "name"),
       quickSetup: "Configuration rapide (facultative)",
       quickSetupHint:

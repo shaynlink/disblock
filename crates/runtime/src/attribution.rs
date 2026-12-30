@@ -2,6 +2,7 @@
 //! application's description, which Discord shows as the bot's bio, and the
 //! status of the bots that hold a gateway session. A paid plan removes both.
 
+use disblock_core::plans::Limits;
 use twilight_http::Client;
 
 use super::{BotPresence, RuntimeError};
@@ -23,8 +24,20 @@ const STATUS_TEXT: &str = "Made by Disblock · disblock.org";
 /// The longest application description Discord accepts.
 const MAX_DESCRIPTION_LEN: usize = 400;
 
-/// The presence of every bot whose plan does not let its owner choose one.
-pub(super) fn locked_presence() -> BotPresence {
+/// The presence a bot shows: the one its owner chose when the plan allows it,
+/// else the Disblock credit, which a paid plan replaces with a plain status.
+pub(super) fn presence(limits: &Limits, chosen: BotPresence) -> BotPresence {
+    if limits.presence {
+        chosen
+    } else if limits.watermark {
+        locked_presence()
+    } else {
+        BotPresence::default()
+    }
+}
+
+/// The presence of a Free bot.
+fn locked_presence() -> BotPresence {
     BotPresence {
         status: "online".to_owned(),
         activity_type: "custom".to_owned(),
@@ -93,6 +106,8 @@ pub(super) async fn sync_bio(
 
 #[cfg(test)]
 mod tests {
+    use disblock_core::plans::Plan;
+
     use super::*;
 
     #[test]
@@ -145,6 +160,22 @@ mod tests {
             assert_eq!(replaced, format!("Above\n\n{BIO_LINE}\nBelow"));
             assert_eq!(revised(&replaced, true), None);
             assert_eq!(revised(&bio, false).as_deref(), Some("Above\n\nBelow"));
+        }
+    }
+
+    #[test]
+    fn only_free_bots_credit_disblock_in_their_status() {
+        let shown = |plan: Plan| presence(&plan.limits(), chosen());
+        assert_eq!(shown(Plan::Free), locked_presence());
+        assert_eq!(shown(Plan::Nano), BotPresence::default());
+        assert_eq!(shown(Plan::Starter), chosen());
+    }
+
+    fn chosen() -> BotPresence {
+        BotPresence {
+            activity_type: "playing".to_owned(),
+            activity_text: "chess".to_owned(),
+            ..BotPresence::default()
         }
     }
 

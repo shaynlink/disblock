@@ -368,8 +368,8 @@
     "fr": "Parrainage"
   },
   "accountPage.referralDescription": {
-    "en": "Share your personal link. Each eligible friend gets a first-month discount, and you receive prepaid credits after their first payment.",
-    "fr": "Partagez votre lien personnel. Chaque filleul éligible obtient une remise sur son premier mois et vous recevez des crédits prépayés après son premier paiement."
+    "en": "Share your personal link. Each eligible friend gets a first-month discount, and you receive prepaid credits after they first subscribe to Pro, Ultra or Max.",
+    "fr": "Partagez votre lien personnel. Chaque filleul éligible obtient une remise sur son premier mois et vous recevez des crédits prépayés après son premier abonnement Pro, Ultra ou Max."
   },
   "accountPage.referralLinkLabel": {
     "en": "Your referral link",
@@ -564,8 +564,8 @@
     "fr": "Free répond aux commandes slash, boutons, menus et modales. Passez ce bot à une offre payante pour les événements gateway, les tâches planifiées, un statut personnalisé et des limites plus hautes."
   },
   "billing.paidDescription": {
-    "en": "This bot runs gateway events, scheduled tasks and its custom status. Change or cancel its plan in the billing portal.",
-    "fr": "Ce bot exécute les événements gateway, les tâches planifiées et son statut personnalisé. Changez ou résiliez son offre depuis le portail de facturation."
+    "en": "Change or cancel its plan in the billing portal.",
+    "fr": "Changez ou résiliez son offre depuis le portail de facturation."
   },
   "billing.cancelNotice": {
     "en": "This plan is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
@@ -3111,6 +3111,14 @@
     "en": "Free",
     "fr": "Free"
   },
+  "plans.names.nano": {
+    "en": "Nano",
+    "fr": "Nano"
+  },
+  "plans.names.starter": {
+    "en": "Starter",
+    "fr": "Starter"
+  },
   "plans.names.pro": {
     "en": "Pro",
     "fr": "Pro"
@@ -3124,28 +3132,28 @@
     "fr": "Max"
   },
   "plans.paidBadge": {
-    "en": "Pro",
-    "fr": "Pro"
+    "en": "Starter+",
+    "fr": "Starter+"
   },
   "plans.paidBlockHint": {
-    "en": "Needs Pro, Ultra or Max: Free bots answer interactions only.",
-    "fr": "Nécessite Pro, Ultra ou Max : les bots Free répondent uniquement aux interactions."
+    "en": "Needs Starter, Pro, Ultra or Max: Free and Nano bots answer interactions only.",
+    "fr": "Nécessite Starter, Pro, Ultra ou Max : les bots Free et Nano répondent uniquement aux interactions."
   },
   "plans.inspectorTitle": {
     "en": "Plan",
     "fr": "Offre"
   },
   "plans.inspectorPaid": {
-    "en": "Pro, Ultra or Max",
-    "fr": "Pro, Ultra ou Max"
+    "en": "Starter, Pro, Ultra or Max",
+    "fr": "Starter, Pro, Ultra ou Max"
   },
   "plans.inspectorEveryPlan": {
     "en": "Every plan",
     "fr": "Toutes les offres"
   },
-  "plans.inspectorLocked": {
-    "en": "This bot is on Free: it can't save this block until it is upgraded.",
-    "fr": "Ce bot est en Free : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre payante."
+  "plans.inspectorLocked(plan)": {
+    "en": "This bot is on {plan}: it can't save this block until it is upgraded.",
+    "fr": "Ce bot est en {plan} : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre supérieure."
   },
   "plans.upgradeBot": {
     "en": "Upgrade this bot",
@@ -3164,8 +3172,8 @@
     "fr": "Ce bot est sur {servers, number} serveurs et son offre en autorise {limit, number}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs."
   },
   "plans.presenceLocked": {
-    "en": "Free bots show “Made by Disblock” in their bio, and as their status when they have one. A custom status and activity need Pro, Ultra or Max.",
-    "fr": "Les bots Free affichent « Made by Disblock » dans leur bio, et comme statut quand ils en ont un. Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max."
+    "en": "Free bots show “Made by Disblock” in their bio, and as their status when they have one. A custom status and activity need Starter, Pro, Ultra or Max.",
+    "fr": "Les bots Free affichent « Made by Disblock » dans leur bio, et comme statut quand ils en ont un. Un statut et une activité personnalisés nécessitent Starter, Pro, Ultra ou Max."
   },
   "plans.watermarkNote": {
     "en": "Free bots add “Made with Disblock” at the end of their embeds and layouts.",
@@ -3204,12 +3212,12 @@
     "fr": "Nécessite {intents} sur Discord."
   },
   "templates.paidTitle": {
-    "en": "This template needs Pro, Ultra or Max",
-    "fr": "Ce modèle nécessite Pro, Ultra ou Max"
+    "en": "This template needs Starter, Pro, Ultra or Max",
+    "fr": "Ce modèle nécessite Starter, Pro, Ultra ou Max"
   },
   "templates.paidBody": {
-    "en": "It listens to server events, and Free bots answer interactions only: slash commands, buttons and menus.",
-    "fr": "Il écoute les événements du serveur, et les bots Free ne répondent qu'aux interactions : commandes slash, boutons et menus."
+    "en": "It listens to server events, and Free and Nano bots answer interactions only: slash commands, buttons and menus.",
+    "fr": "Il écoute les événements du serveur, et les bots Free et Nano ne répondent qu'aux interactions : commandes slash, boutons et menus."
   },
   "templates.useFreeVersion(name)": {
     "en": "Use the Free version: {name}",

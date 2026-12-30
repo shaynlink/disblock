@@ -107,9 +107,7 @@ function plansTable(): string {
     ["", ...PLAN_GRID.plans.map(({ plan }) => PLAN_NAMES[plan])],
     copy.rows.map((row) => [
       row.label,
-      ...PLAN_GRID.plans.map(({ plan, limits }) =>
-        pricingValue(row.value, limits, plan, copy.words, LOCALE),
-      ),
+      ...PLAN_GRID.plans.map(({ limits }) => pricingValue(row.value, limits, copy.words, LOCALE)),
     ]),
   );
 }
@@ -121,7 +119,7 @@ function intro(): string[] {
     ``,
     `> ${landing.seo.description}`,
     ``,
-    `Disblock is a visual Discord bot builder: you assemble triggers, conditions and actions as blocks in the browser, test them in a simulator, and Disblock hosts the bot 24/7. Free bots answer slash commands, buttons, select menus and modals over Discord's HTTP interactions, so they never sleep; Pro, Ultra and Max are sold per bot and add gateway events (members joining, messages, reactions…), scheduled tasks (at an interval or at a local time) and higher limits. Prices are in euros, tax included.`,
+    `Disblock is a visual Discord bot builder: you assemble triggers, conditions and actions as blocks in the browser, test them in a simulator, and Disblock hosts the bot 24/7. Free bots answer slash commands, buttons, select menus and modals over Discord's HTTP interactions, so they never sleep; Nano, Starter, Pro, Ultra and Max are sold per bot and raise the limits; Starter and above add gateway events (members joining, messages, reactions…) and scheduled tasks (at an interval or at a local time). Prices are in euros, tax included.`,
     ``,
     landing.identity,
   ];
@@ -213,7 +211,7 @@ export function llmsTxt(siteUrl: string): string {
     `- [${templates.seo.indexTitle}](${pageUrl(siteUrl, "templates")}): ${templates.seo.indexDescription}`,
     ...templateCatalog("en").map(
       (template) =>
-        `- [${template.name}](${pageUrl(siteUrl, templatePageKind(templateSlug(template.id)))}): ${template.plan === "free" ? "Free" : "Pro"}. ${stripInline(templateTexts[template.id].summary)}`,
+        `- [${template.name}](${pageUrl(siteUrl, templatePageKind(templateSlug(template.id)))}): ${template.plan === "free" ? "Free" : "Starter+"}. ${stripInline(templateTexts[template.id].summary)}`,
     ),
     ``,
     `## Free tools`,
@@ -331,7 +329,7 @@ export function llmsFullTxt(siteUrl: string): string {
       const url = pageUrl(siteUrl, templatePageKind(templateSlug(template.id)));
       const markdown = (value: string) => inline(siteUrl, url, value);
       return [
-        `### ${text.name} (${template.plan === "free" ? "Free" : "Pro"})`,
+        `### ${text.name} (${template.plan === "free" ? "Free" : "Starter+"})`,
         ``,
         `Source: ${url}`,
         ``,
@@ -404,7 +402,7 @@ export function llmsFullTxt(siteUrl: string): string {
     }),
     `## Block reference`,
     ``,
-    `Every block of the editor (${BLOCK_REFERENCE.length}), by palette category. "Pro" blocks need Pro, Ultra or Max; the others work on every plan.`,
+    `Every block of the editor (${BLOCK_REFERENCE.length}), by palette category. "Starter+" blocks need Starter, Pro, Ultra or Max; the others work on every plan.`,
     ``,
     ...BLOCK_CATEGORY_SLUG_LIST.flatMap((slug) => [
       `### ${translated(BLOCK_REFERENCE_COPY, "blockReference", LOCALE).categories[slug].name}`,
@@ -413,7 +411,7 @@ export function llmsFullTxt(siteUrl: string): string {
       ``,
       ...blocksOfCategory(slug).map(
         (block) =>
-          `- \`${block.type}\` (${block.label.en})${requiresPaidPlan(block.type) ? ", Pro" : ""}: ${block.description}`,
+          `- \`${block.type}\` (${block.label.en})${requiresPaidPlan(block.type) ? ", Starter+" : ""}: ${block.description}`,
       ),
       ``,
     ]),

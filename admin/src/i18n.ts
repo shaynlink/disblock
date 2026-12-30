@@ -397,6 +397,8 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
     },
     plans: {
       free: "Free",
+      nano: "Nano",
+      starter: "Starter",
       pro: "Pro",
       ultra: "Ultra",
       max: "Max",
@@ -577,7 +579,7 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
       campaignBudgetCol: "Budget / Est. MRR",
       referralsTitle: "Referral program (#33)",
       referralsDescription:
-        "€5 credit reward per converted friend after first payment, capped at 20 per UTC year.",
+        "€5 credit reward per friend who first subscribes to Pro, Ultra or Max, capped at 20 per UTC year.",
       referralsSummary: (rewarded, pending, totalCents) =>
         `${rewarded} rewarded · ${pending} pending · ${totalCents} distributed`,
       refReferrerCol: "Referrer",
@@ -616,6 +618,8 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
       planOptions: {
         all: "All plans",
         free: "Free only",
+        nano: "Nano",
+        starter: "Starter",
         pro: "Pro",
         ultra: "Ultra",
         max: "Max",
@@ -751,6 +755,8 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
     },
     plans: {
       free: "Free",
+      nano: "Nano",
+      starter: "Starter",
       pro: "Pro",
       ultra: "Ultra",
       max: "Max",
@@ -934,7 +940,7 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
       campaignBudgetCol: "Budget / MRR est.",
       referralsTitle: "Programme de parrainage (#33)",
       referralsDescription:
-        "5 € de crédits offerts par filleul converti après premier paiement, plafonné à 20 par an (UTC).",
+        "5 € de crédits offerts par filleul qui s'abonne à Pro, Ultra ou Max, plafonné à 20 par an (UTC).",
       referralsSummary: (rewarded, pending, totalCents) =>
         `${rewarded} récompensés · ${pending} en attente · ${totalCents} distribués`,
       refReferrerCol: "Parrain",
@@ -973,6 +979,8 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
       planOptions: {
         all: "Toutes les offres",
         free: "Free uniquement",
+        nano: "Nano",
+        starter: "Starter",
         pro: "Pro",
         ultra: "Ultra",
         max: "Max",

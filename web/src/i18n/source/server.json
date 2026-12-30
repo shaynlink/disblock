@@ -80,21 +80,21 @@
     "en": "suspension must come after 1 to {MAX_SUSPEND_AFTER_MINUTES} minutes",
     "fr": "la suspension doit intervenir après 1 à {MAX_SUSPEND_AFTER_MINUTES} minutes"
   },
-  "a custom status needs Pro: upgrade this bot to set its presence": {
-    "en": "a custom status needs Pro: upgrade this bot to set its presence",
-    "fr": "un statut personnalisé demande Pro : passez ce bot à Pro pour régler sa présence"
+  "a custom status needs Starter: upgrade this bot to set its presence": {
+    "en": "a custom status needs Starter: upgrade this bot to set its presence",
+    "fr": "un statut personnalisé demande Starter : passez ce bot à Starter pour régler sa présence"
   },
-  "scheduled tasks need Pro: upgrade this bot to save this trigger": {
-    "en": "scheduled tasks need Pro: upgrade this bot to save this trigger",
-    "fr": "les tâches programmées demandent Pro : passez ce bot à Pro pour enregistrer ce déclencheur"
+  "scheduled tasks need Starter: upgrade this bot to save this trigger": {
+    "en": "scheduled tasks need Starter: upgrade this bot to save this trigger",
+    "fr": "les tâches programmées demandent Starter : passez ce bot à Starter pour enregistrer ce déclencheur"
   },
-  "Free bots answer interactions only: upgrade this bot to Pro to use gateway events": {
-    "en": "Free bots answer interactions only: upgrade this bot to Pro to use gateway events",
-    "fr": "les bots Free ne répondent qu'aux interactions : passez ce bot à Pro pour utiliser les événements de la passerelle"
+  "{0} bots answer interactions only: upgrade this bot to Starter to use gateway events": {
+    "en": "{0} bots answer interactions only: upgrade this bot to Starter to use gateway events",
+    "fr": "les bots {0} ne répondent qu'aux interactions : passez ce bot à Starter pour utiliser les événements de la passerelle"
   },
-  "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro": {
-    "en": "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro",
-    "fr": "l'offre {0} garde jusqu'à {limit} variables enregistrées et ce programme en utilise {variables} : passez ce bot à Pro"
+  "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to {needed_name}": {
+    "en": "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to {needed_name}",
+    "fr": "l'offre {0} garde jusqu'à {limit} variables enregistrées et ce programme en utilise {variables} : passez ce bot à {needed_name}"
   },
   "a bot can have at most {MAX_HANDLERS} triggers": {
     "en": "a bot can have at most {MAX_HANDLERS} triggers"
@@ -1930,9 +1930,9 @@
     "en": "the monthly credit cap goes from €0 to €1,000, in steps of €0.50",
     "fr": "le plafond mensuel de crédits va de 0 € à 1 000 €, par pas de 0,50 €"
   },
-  "choose Pro, Ultra or Max: Free needs no checkout": {
-    "en": "choose Pro, Ultra or Max: Free needs no checkout",
-    "fr": "choisissez Pro, Ultra ou Max : Free ne demande aucun paiement"
+  "choose a paid plan: Free needs no checkout": {
+    "en": "choose a paid plan: Free needs no checkout",
+    "fr": "choisissez une offre payante : Free ne demande aucun paiement"
   },
   "this bot already has {0}; change or cancel it from the billing portal": {
     "en": "this bot already has {0}; change or cancel it from the billing portal",

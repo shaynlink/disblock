@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "我已经有一个嵌入，能导入吗？",
   "tools.discord-embed-builder.faq.2.answer": "可以：在导入框中粘贴一条消息的 JSON，或单个嵌入对象。构建器会保留第一个嵌入以及消息中的操作按钮。",
   "tools.discord-embed-builder.faq.3.question": "Disblock 机器人会在我的嵌入中添加内容吗？",
-  "tools.discord-embed-builder.faq.3.answer": "在免费方案中，如果消息的最后一个嵌入没有页脚，Disblock 会在其页脚添加一行小字“Made with Disblock”。Pro、Ultra 和 Max 可将其移除。",
+  "tools.discord-embed-builder.faq.3.answer": "在免费方案中，如果消息的最后一个嵌入没有页脚，Disblock 会在其页脚添加一行小字“Made with Disblock”。Nano、Starter、Pro、Ultra 和 Max 可将其移除。",
   "tools.discord-permissions-calculator.name": "权限计算器",
   "tools.discord-permissions-calculator.summary": "勾选 Discord 权限即可得到对应的整数，也能将整数解码，并生成机器人邀请链接。",
   "tools.discord-permissions-calculator.seoTitle": "Discord 权限计算器与机器人邀请 | Disblock",

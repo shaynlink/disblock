@@ -81,7 +81,7 @@ function TemplateCard({
   );
 }
 
-/** `/templates`: every template, by category, tagged Free or Pro. */
+/** `/templates`: every template, by category, tagged Free or Starter+. */
 export function TemplatesPage({
   locale,
   signedIn = false,

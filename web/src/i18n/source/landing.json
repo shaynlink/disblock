@@ -28,8 +28,8 @@
     "fr": "Commandes slash, boutons, menus et modales avec toutes les offres"
   },
   "features.3": {
-    "en": "Gateway events and scheduled tasks on Pro, Ultra and Max",
-    "fr": "Événements gateway et tâches planifiées avec Pro, Ultra et Max"
+    "en": "Gateway events and scheduled tasks on Starter, Pro, Ultra and Max",
+    "fr": "Événements gateway et tâches planifiées avec Starter, Pro, Ultra et Max"
   },
   "features.4": {
     "en": "Saved variables per member and per server",
@@ -604,8 +604,8 @@
     "fr": "Disblock et BotGhost côte à côte : ce que vous avez gratuitement, puis le prix d'un bot payant."
   },
   "compare.tradeoff": {
-    "en": "BotGhost's free plan also has things ours does not: 3 event triggers and ready-made modules. On Disblock, events such as a member joining start with Pro.",
-    "fr": "L'offre gratuite de BotGhost contient aussi ce que la nôtre n'a pas : 3 déclencheurs d'événements et des modules prêts à l'emploi. Sur Disblock, les événements comme l'arrivée d'un membre commencent avec Pro."
+    "en": "BotGhost's free plan also has things ours does not: 3 event triggers and ready-made modules. On Disblock, events such as a member joining start with Starter.",
+    "fr": "L'offre gratuite de BotGhost contient aussi ce que la nôtre n'a pas : 3 déclencheurs d'événements et des modules prêts à l'emploi. Sur Disblock, les événements comme l'arrivée d'un membre commencent avec Starter."
   },
   "compare.link": {
     "en": "Read the full comparison and its sources",
@@ -697,122 +697,186 @@
     "fr": "Démarrer gratuitement avec Discord"
   },
   "pricing.plans.1.name": {
-    "en": "Pro",
-    "fr": "Pro"
-  },
-  "pricing.plans.1.badge": {
-    "en": "Recommended",
-    "fr": "Recommandé"
+    "en": "Nano",
+    "fr": "Nano"
   },
   "pricing.plans.1.price": {
-    "en": "€6",
-    "fr": "6 €"
+    "en": "€1.99",
+    "fr": "1,99 €"
   },
   "pricing.plans.1.period": {
-    "en": "/ bot / month, or €60 / year",
-    "fr": "/ bot / mois, ou 60 € / an"
+    "en": "/ bot / month, or €20 / year",
+    "fr": "/ bot / mois, ou 20 € / an"
   },
   "pricing.plans.1.description": {
-    "en": "Everything a community bot needs, events and schedules included.",
-    "fr": "Tout ce qu'il faut à un bot communautaire, événements et planifications compris."
+    "en": "More room for a bot that answers commands, buttons and menus.",
+    "fr": "Plus de marge pour un bot qui répond aux commandes, boutons et menus."
   },
   "pricing.plans.1.features.0": {
-    "en": "Gateway events: joins, messages, reactions, bans",
-    "fr": "Événements gateway : arrivées, messages, réactions, bannissements"
+    "en": "5,000 runs a month",
+    "fr": "5 000 exécutions par mois"
   },
   "pricing.plans.1.features.1": {
-    "en": "Scheduled tasks and a custom status",
-    "fr": "Tâches planifiées et statut personnalisé"
+    "en": "Up to 100 servers per bot",
+    "fr": "Jusqu'à 100 serveurs par bot"
   },
   "pricing.plans.1.features.2": {
-    "en": "25,000 runs a month, up to 2,500 servers",
-    "fr": "25 000 exécutions par mois, jusqu'à 2 500 serveurs"
+    "en": "25 saved variables, 7 days of history",
+    "fr": "25 variables sauvegardées, 7 jours d'historique"
   },
   "pricing.plans.1.features.3": {
-    "en": "Unlimited saved variables, 30 days of history",
-    "fr": "Variables sauvegardées illimitées, 30 jours d'historique"
-  },
-  "pricing.plans.1.features.4": {
     "en": "No “Made with Disblock” footer",
-    "fr": "Sans pied « Made with Disblock »"
+    "fr": "Sans pied « Made with Disblock »"
   },
   "pricing.plans.1.cta": {
     "en": "Start free, upgrade any bot",
     "fr": "Démarrer gratuitement"
   },
   "pricing.plans.2.name": {
-    "en": "Ultra",
-    "fr": "Ultra"
+    "en": "Starter",
+    "fr": "Starter"
   },
   "pricing.plans.2.price": {
-    "en": "€20",
-    "fr": "20 €"
+    "en": "€3.99",
+    "fr": "3,99 €"
   },
   "pricing.plans.2.period": {
-    "en": "/ bot / month, or €200 / year",
-    "fr": "/ bot / mois, ou 200 € / an"
+    "en": "/ bot / month, or €40 / year",
+    "fr": "/ bot / mois, ou 40 € / an"
   },
   "pricing.plans.2.description": {
-    "en": "For busy servers and bots in many communities.",
-    "fr": "Pour les serveurs très actifs et les bots présents dans de nombreuses communautés."
+    "en": "Events and scheduled tasks for your first community bot.",
+    "fr": "Événements et tâches planifiées pour votre premier bot communautaire."
   },
   "pricing.plans.2.features.0": {
-    "en": "Everything in Pro",
-    "fr": "Tout Pro"
+    "en": "Gateway events: joins, messages, reactions, bans",
+    "fr": "Événements gateway : arrivées, messages, réactions, bannissements"
   },
   "pricing.plans.2.features.1": {
-    "en": "100,000 runs a month",
-    "fr": "100 000 exécutions par mois"
+    "en": "Scheduled tasks and a custom status",
+    "fr": "Tâches planifiées et statut personnalisé"
   },
   "pricing.plans.2.features.2": {
-    "en": "Unlimited servers",
-    "fr": "Serveurs illimités"
+    "en": "10,000 runs a month, up to 250 servers",
+    "fr": "10 000 exécutions par mois, jusqu'à 250 serveurs"
   },
   "pricing.plans.2.features.3": {
-    "en": "90 days of history, every version kept",
-    "fr": "90 jours d'historique, toutes les versions conservées"
+    "en": "100 saved variables, 14 days of history",
+    "fr": "100 variables sauvegardées, 14 jours d'historique"
   },
   "pricing.plans.2.features.4": {
-    "en": "Priority support",
-    "fr": "Support prioritaire"
+    "en": "No “Made with Disblock” footer",
+    "fr": "Sans pied « Made with Disblock »"
   },
   "pricing.plans.2.cta": {
     "en": "Start free, upgrade any bot",
     "fr": "Démarrer gratuitement"
   },
   "pricing.plans.3.name": {
-    "en": "Max",
-    "fr": "Max"
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "pricing.plans.3.badge": {
+    "en": "Recommended",
+    "fr": "Recommandé"
   },
   "pricing.plans.3.price": {
-    "en": "€50",
-    "fr": "50 €"
+    "en": "€7.99",
+    "fr": "7,99 €"
   },
   "pricing.plans.3.period": {
-    "en": "/ bot / month, or €500 / year",
-    "fr": "/ bot / mois, ou 500 € / an"
+    "en": "/ bot / month, or €80 / year",
+    "fr": "/ bot / mois, ou 80 € / an"
   },
   "pricing.plans.3.description": {
-    "en": "For the largest public bots.",
-    "fr": "Pour les plus grands bots publics."
+    "en": "Everything a community bot needs, events and schedules included.",
+    "fr": "Tout ce qu'il faut à un bot communautaire, événements et planifications compris."
   },
   "pricing.plans.3.features.0": {
-    "en": "Everything in Ultra",
-    "fr": "Tout Ultra"
+    "en": "Everything in Starter",
+    "fr": "Tout Starter"
   },
   "pricing.plans.3.features.1": {
-    "en": "1,000,000 runs a month (fair use)",
-    "fr": "1 000 000 d'exécutions par mois (usage raisonnable)"
+    "en": "25,000 runs a month, up to 1,000 servers",
+    "fr": "25 000 exécutions par mois, jusqu'à 1 000 serveurs"
   },
   "pricing.plans.3.features.2": {
-    "en": "180 days of history",
-    "fr": "180 jours d'historique"
+    "en": "Unlimited saved variables, 30 days of history",
+    "fr": "Variables sauvegardées illimitées, 30 jours d'historique"
   },
-  "pricing.plans.3.features.3": {
+  "pricing.plans.3.cta": {
+    "en": "Start free, upgrade any bot",
+    "fr": "Démarrer gratuitement"
+  },
+  "pricing.plans.4.name": {
+    "en": "Ultra",
+    "fr": "Ultra"
+  },
+  "pricing.plans.4.price": {
+    "en": "€15.99",
+    "fr": "15,99 €"
+  },
+  "pricing.plans.4.period": {
+    "en": "/ bot / month, or €160 / year",
+    "fr": "/ bot / mois, ou 160 € / an"
+  },
+  "pricing.plans.4.description": {
+    "en": "For busy servers and bots in many communities.",
+    "fr": "Pour les serveurs très actifs et les bots présents dans de nombreuses communautés."
+  },
+  "pricing.plans.4.features.0": {
+    "en": "Everything in Pro",
+    "fr": "Tout Pro"
+  },
+  "pricing.plans.4.features.1": {
+    "en": "60,000 runs a month, up to 5,000 servers",
+    "fr": "60 000 exécutions par mois, jusqu'à 5 000 serveurs"
+  },
+  "pricing.plans.4.features.2": {
+    "en": "90 days of history, every version kept",
+    "fr": "90 jours d'historique, toutes les versions conservées"
+  },
+  "pricing.plans.4.features.3": {
     "en": "Priority support",
     "fr": "Support prioritaire"
   },
-  "pricing.plans.3.cta": {
+  "pricing.plans.4.cta": {
+    "en": "Start free, upgrade any bot",
+    "fr": "Démarrer gratuitement"
+  },
+  "pricing.plans.5.name": {
+    "en": "Max",
+    "fr": "Max"
+  },
+  "pricing.plans.5.price": {
+    "en": "€31.99",
+    "fr": "31,99 €"
+  },
+  "pricing.plans.5.period": {
+    "en": "/ bot / month, or €320 / year",
+    "fr": "/ bot / mois, ou 320 € / an"
+  },
+  "pricing.plans.5.description": {
+    "en": "For the largest public bots.",
+    "fr": "Pour les plus grands bots publics."
+  },
+  "pricing.plans.5.features.0": {
+    "en": "Everything in Ultra",
+    "fr": "Tout Ultra"
+  },
+  "pricing.plans.5.features.1": {
+    "en": "150,000 runs a month, up to 25,000 servers",
+    "fr": "150 000 exécutions par mois, jusqu'à 25 000 serveurs"
+  },
+  "pricing.plans.5.features.2": {
+    "en": "180 days of history",
+    "fr": "180 jours d'historique"
+  },
+  "pricing.plans.5.features.3": {
+    "en": "Priority support",
+    "fr": "Support prioritaire"
+  },
+  "pricing.plans.5.cta": {
     "en": "Start free, upgrade any bot",
     "fr": "Démarrer gratuitement"
   },
@@ -885,8 +949,8 @@
     "fr": "Combien coûte Disblock ?"
   },
   "faq.items.6.answer": {
-    "en": "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Pro (€6 a month), Ultra (€20) or Max (€50), chosen per bot. Prepaid credits cover extra runs.",
-    "fr": "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires."
+    "en": "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Starter (€3.99 a month), Pro (€7.99), Ultra (€15.99) or Max (€31.99), chosen per bot. Prepaid credits cover extra runs.",
+    "fr": "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Starter (3,99 € par mois), Pro (7,99 €), Ultra (15,99 €) ou Max (31,99 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires."
   },
   "faq.items.7.question": {
     "en": "Is this the same Disblock as the old Discord bot?",

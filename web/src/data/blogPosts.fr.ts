@@ -5,10 +5,10 @@ export const BLOG_POSTS_FR: BlogArticles = {
   "welcome-bot-without-code": {
     title: "Créer un bot de bienvenue Discord sans code",
     summary:
-      "Créez un bot de bienvenue Discord visuellement avec Disblock : accueil automatique à l'arrivée en Pro ou sas de vérification gratuit via interactions HTTP.",
+      "Créez un bot de bienvenue Discord visuellement avec Disblock : accueil automatique à l'arrivée en Starter ou sas de vérification gratuit via interactions HTTP.",
     seoTitle: "Bot de bienvenue Discord sans code | Disblock",
     seoDescription:
-      "Créez un bot de bienvenue Discord sans coder : messages d'arrivée automatiques et rôle de départ en Pro, ou sas de vérification Free toujours en ligne.",
+      "Créez un bot de bienvenue Discord sans coder : messages d'arrivée automatiques et rôle de départ en Starter, ou sas de vérification Free toujours en ligne.",
     sections: [
       {
         id: "quick-answer",
@@ -16,13 +16,13 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Vous pouvez créer un bot de bienvenue Discord sans écrire de code en assemblant un déclencheur, un message et un bloc de rôle dans Disblock. Pour envoyer un message automatique dès qu'un membre rejoint le serveur, il faut le déclencheur gateway [[trigger:quand un membre arrive]] inclus dans l'offre Pro (6 €/mois par bot). Pour rester en Free (0 €), utilisez une commande `/verify-panel` avec un bouton d'acceptation qui fonctionne via les interactions HTTP.",
+            text: "Vous pouvez créer un bot de bienvenue Discord sans écrire de code en assemblant un déclencheur, un message et un bloc de rôle dans Disblock. Pour envoyer un message automatique dès qu'un membre rejoint le serveur, il faut le déclencheur gateway [[trigger:quand un membre arrive]] inclus dans l'offre Starter (3,99 €/mois par bot). Pour rester en Free (0 €), utilisez une commande `/verify-panel` avec un bouton d'acceptation qui fonctionne via les interactions HTTP.",
           },
         ],
       },
       {
         id: "free-vs-pro",
-        heading: "Solution Free vs accueil automatique en Pro",
+        heading: "Solution Free vs accueil automatique en Starter",
         blocks: [
           {
             type: "p",
@@ -39,7 +39,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
               ],
               [
                 "[Bienvenue et au revoir](templates/welcome)",
-                "Pro (6 €/mois)",
+                "Starter (3,99 €/mois)",
                 "Se lance automatiquement sur [[trigger:quand un membre arrive]] et [[trigger:quand un membre part]], attribue un rôle de départ et compte `{server:member_joins}`.",
               ],
             ],
@@ -65,7 +65,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
               },
               {
                 title: "Choisir le bon modèle",
-                text: "Partez de [Vérification à l'entrée](templates/verification-gate) sur un bot Free, ou de [Bienvenue et au revoir](templates/welcome) sur un bot Pro.",
+                text: "Partez de [Vérification à l'entrée](templates/verification-gate) sur un bot Free, ou de [Bienvenue et au revoir](templates/welcome) sur un bot Starter.",
               },
               {
                 title: "Renseigner salons, rôles et dates",
@@ -79,7 +79,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
           },
           {
             type: "blocks",
-            caption: "Une pile de bienvenue Pro déclenchée à l'arrivée d'un membre.",
+            caption: "Une pile de bienvenue Starter déclenchée à l'arrivée d'un membre.",
             blocks: [
               { kind: "trigger", label: "quand un membre arrive", detail: "Intent Server Members" },
               {
@@ -108,7 +108,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 id: "free-watermark",
                 question: "Un bot de bienvenue Free affiche-t-il une mention Disblock ?",
                 answer: [
-                  "Les bots Free ajoutent une discrète mention « Made with Disblock » sous le dernier embed des messages enrichis. Les messages en texte brut restent inchangés, et passer le bot en Pro (6 €/mois) retire automatiquement ce pied.",
+                  "Les bots Free ajoutent une discrète mention « Made with Disblock » sous le dernier embed des messages enrichis. Les messages en texte brut restent inchangés, et passer le bot en Nano (1,99 €/mois) retire automatiquement ce pied.",
                 ],
               },
               {
@@ -128,10 +128,10 @@ export const BLOG_POSTS_FR: BlogArticles = {
   "reaction-roles-vs-select-menu-roles": {
     title: "Rôles par réaction ou par menu déroulant sur Discord",
     summary:
-      "Comparez les rôles par réaction et les menus de sélection sur Discord : expérience membre, limites, Free vs Pro et modèle Disblock adapté.",
+      "Comparez les rôles par réaction et les menus de sélection sur Discord : expérience membre, limites, Free vs Starter et modèle Disblock adapté.",
     seoTitle: "Rôles par réaction vs menu de sélection | Disblock",
     seoDescription:
-      "Faut-il choisir les réactions emoji ou les menus déroulants pour attribuer des rôles sur Discord ? Limites, UX et offre Free vs Pro.",
+      "Faut-il choisir les réactions emoji ou les menus déroulants pour attribuer des rôles sur Discord ? Limites, UX et offre Free vs Starter.",
     sections: [
       {
         id: "quick-answer",
@@ -139,7 +139,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Les menus de sélection offrent une meilleure expérience sur la plupart des serveurs : les membres choisissent un rôle nommé dans une liste déroulante, reçoivent une confirmation privée et ne butent jamais sur la limite de 20 réactions par message. Dans Disblock, un menu de rôles tourne en plus sur l'offre Free (0 €) grâce à [[trigger:quand un choix est fait dans le menu …]], alors que les réactions exigent Pro (6 €/mois) car [[trigger:quand la réaction … est ajoutée]] est un événement gateway.",
+            text: "Les menus de sélection offrent une meilleure expérience sur la plupart des serveurs : les membres choisissent un rôle nommé dans une liste déroulante, reçoivent une confirmation privée et ne butent jamais sur la limite de 20 réactions par message. Dans Disblock, un menu de rôles tourne en plus sur l'offre Free (0 €) grâce à [[trigger:quand un choix est fait dans le menu …]], alors que les réactions exigent Starter (3,99 €/mois) car [[trigger:quand la réaction … est ajoutée]] est un événement gateway.",
           },
         ],
       },
@@ -169,7 +169,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
               [
                 "Offre Disblock",
                 "Free (0 €) via [Menu de rôles](templates/role-menu)",
-                "Pro (6 €/mois) via [Rôles par réaction](templates/reaction-roles)",
+                "Starter (3,99 €/mois) via [Rôles par réaction](templates/reaction-roles)",
               ],
               [
                 "Comportement au repos",
@@ -204,7 +204,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
           },
           {
             type: "p",
-            text: "Avec le modèle Pro [Rôles par réaction](templates/reaction-roles), deux déclencheurs gateway — [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand la réaction … est retirée]] — surveillent un message et mettent le rôle à jour automatiquement. Lisez [Déclencheurs](triggers) pour distinguer interactions et événements.",
+            text: "Avec le modèle Starter [Rôles par réaction](templates/reaction-roles), deux déclencheurs gateway — [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand la réaction … est retirée]] — surveillent un message et mettent le rôle à jour automatiquement. Lisez [Déclencheurs](triggers) pour distinguer interactions et événements.",
           },
         ],
       },
@@ -219,7 +219,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 id: "when-reaction-roles",
                 question: "Dans quel cas garder les rôles par réaction ?",
                 answer: [
-                  "Les réactions restent pratiques pour un emoji unique sous une annonce ou un règlement, si votre bot est déjà sur Pro (6 €/mois) pour d'autres événements gateway.",
+                  "Les réactions restent pratiques pour un emoji unique sous une annonce ou un règlement, si votre bot est déjà sur Starter (3,99 €/mois) pour d'autres événements gateway.",
                 ],
               },
               {
@@ -239,10 +239,10 @@ export const BLOG_POSTS_FR: BlogArticles = {
   "discord-levels-system": {
     title: "Créer un système de niveaux et d'XP sur Discord",
     summary:
-      "Mettez en place XP persistante, cooldowns et cartes /rank dans Disblock : par commandes en Free ou par réactions en Pro.",
+      "Mettez en place XP persistante, cooldowns et cartes /rank dans Disblock : par commandes en Free ou par réactions en Starter.",
     seoTitle: "Système de niveaux et XP Discord | Disblock",
     seoDescription:
-      "Créez un bot de niveaux et d'XP Discord sans code : XP par commandes sur l'offre Free de Disblock ou XP automatique par réactions en Pro.",
+      "Créez un bot de niveaux et d'XP Discord sans code : XP par commandes sur l'offre Free de Disblock ou XP automatique par réactions en Starter.",
     sections: [
       {
         id: "quick-answer",
@@ -250,17 +250,17 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Un système de niveaux Discord enregistre un compteur d'XP et un niveau par membre, protégés par un cooldown pour éviter le spam. Sur Disblock Free (0 €), les membres utilisent `/claim-xp` et `/rank` dans la limite des 5 variables sauvegardées grâce à [Niveaux par commandes](templates/command-levels). En Pro (6 €/mois), [Niveaux et XP](templates/levels) ajoute le gain d'XP automatique sur les réactions.",
+            text: "Un système de niveaux Discord enregistre un compteur d'XP et un niveau par membre, protégés par un cooldown pour éviter le spam. Sur Disblock Free (0 €), les membres utilisent `/claim-xp` et `/rank` dans la limite des 5 variables sauvegardées grâce à [Niveaux par commandes](templates/command-levels). En Starter (3,99 €/mois), [Niveaux et XP](templates/levels) ajoute le gain d'XP automatique sur les réactions.",
           },
         ],
       },
       {
         id: "variables-and-cooldowns",
-        heading: "Variables, cooldowns et limites Free vs Pro",
+        heading: "Variables, cooldowns et limites Free vs Starter",
         blocks: [
           {
             type: "p",
-            text: "Chaque bot Free dispose de **5 variables sauvegardées** et de **1 000 exécutions par mois**, ce qui suffit pour un système complet par commandes (`xp` et `level` par membre). L'offre Pro (6 €/mois) passe à **25 000 exécutions par mois**, débloque les **variables sauvegardées illimitées** et active les déclencheurs gateway comme [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand un message est posté]].",
+            text: "Chaque bot Free dispose de **5 variables sauvegardées** et de **1 000 exécutions par mois**, ce qui suffit pour un système complet par commandes (`xp` et `level` par membre). L'offre Starter (3,99 €/mois) passe à **10 000 exécutions par mois** et **100 variables sauvegardées**, et active les déclencheurs gateway comme [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand un message est posté]].",
           },
           {
             type: "callout",
@@ -312,7 +312,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
           },
           {
             type: "p",
-            text: "Démarrez avec [Niveaux par commandes](templates/command-levels) pour rester en Free (0 €), ou choisissez [Niveaux et XP](templates/levels) en Pro (6 €/mois) pour l'XP automatique sur réactions et les annonces de niveau.",
+            text: "Démarrez avec [Niveaux par commandes](templates/command-levels) pour rester en Free (0 €), ou choisissez [Niveaux et XP](templates/levels) en Starter (3,99 €/mois) pour l'XP automatique sur réactions et les annonces de niveau.",
           },
         ],
       },
@@ -327,14 +327,14 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 id: "xp-on-messages",
                 question: "Un bot Free peut-il donner de l'XP à chaque message envoyé ?",
                 answer: [
-                  "Non. Écouter tous les messages exige le déclencheur gateway [[trigger:quand un message est posté]] et l'intent Message Content, réservés à Pro (6 €/mois) et plus. En Free, utilisez `/claim-xp` ou des boutons.",
+                  "Non. Écouter tous les messages exige le déclencheur gateway [[trigger:quand un message est posté]] et l'intent Message Content, réservés à Starter (3,99 €/mois) et plus. En Free, utilisez `/claim-xp` ou des boutons.",
                 ],
               },
               {
                 id: "rank-card-watermark",
                 question: "Comment retirer le pied de page sur la carte /rank ?",
                 answer: [
-                  "En Free, les messages avec embed portent la mention « Made with Disblock ». Passer le bot en Pro (6 €/mois) la retire de tous ses embeds.",
+                  "En Free, les messages avec embed portent la mention « Made with Disblock ». Passer le bot en Nano (1,99 €/mois) la retire de tous ses embeds.",
                 ],
               },
             ],
@@ -433,7 +433,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
       "Comparez PC personnel, VPS Linux, PaaS, hébergement sans code et Disblock : disponibilité, maintenance, mise en veille et coûts réels.",
     seoTitle: "Hébergement bot Discord : options comparées | Disblock",
     seoDescription:
-      "Comparez les hébergements de bot Discord : PC local, VPS, conteneurs PaaS et plateformes visuelles comme Disblock (Free 0 € et Pro 6 €/mois).",
+      "Comparez les hébergements de bot Discord : PC local, VPS, conteneurs PaaS et plateformes visuelles comme Disblock (Free 0 € et Starter 3,99 €/mois).",
     sections: [
       {
         id: "quick-answer",
@@ -484,7 +484,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
               ],
               [
                 "Blocs gérés (Disblock)",
-                "Free : HTTP seul · Pro+ : Gateway",
+                "Free : HTTP seul · Starter+ : Gateway",
                 "Zéro serveur ; token chiffré et simulateur intégré",
                 "Les bots Free ne s'endorment jamais (interactions HTTP)",
               ],
@@ -498,11 +498,11 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Disblock évite de facturer du temps d'inactivité gateway aux petits bots. Chaque compte inclut **3 bots Free** (0 €, 1 000 exécutions par mois, 50 serveurs, 5 variables sauvegardées, 7 jours d'historique). Lorsqu'un bot a besoin d'événements gateway, de tâches planifiées ou d'un statut personnalisé, vous ne passez que ce bot en **Pro (6 €/mois ou 60 €/an)** avec 25 000 exécutions et 2 500 serveurs.",
+            text: "Disblock évite de facturer du temps d'inactivité gateway aux petits bots. Chaque compte inclut **3 bots Free** (0 €, 1 000 exécutions par mois, 50 serveurs, 5 variables sauvegardées, 7 jours d'historique). Lorsqu'un bot a besoin d'événements gateway, de tâches planifiées ou d'un statut personnalisé, vous ne passez que ce bot en **Starter (3,99 €/mois ou 40 €/an)** avec 10 000 exécutions et 250 serveurs.",
           },
           {
             type: "p",
-            text: "Les communautés très actives peuvent passer un bot en **Ultra (20 €/mois ou 200 €/an, 100 000 exécutions, serveurs illimités)** ou **Max (50 €/mois ou 500 €/an, 1 000 000 d'exécutions en usage raisonnable)**. Des crédits prépayés (**5 €, 10 € ou 20 €** ; **0,50 € par 1 000 exécutions**) couvrent les pics sans facturation surprise. Voir [Tarifs Disblock](pricing), [Offres, limites et facturation](plans-and-billing) et [Disblock vs BotGhost](compare/botghost).",
+            text: "Les communautés très actives peuvent passer un bot en **Pro (7,99 €/mois ou 80 €/an, 25 000 exécutions)**, **Ultra (15,99 €/mois ou 160 €/an, 60 000 exécutions)** ou **Max (31,99 €/mois ou 320 €/an, 150 000 exécutions)**. Des crédits prépayés (**5 €, 10 € ou 20 €** ; **0,50 € par 1 000 exécutions**) couvrent les pics sans facturation surprise. Voir [Tarifs Disblock](pricing), [Offres, limites et facturation](plans-and-billing) et [Disblock vs BotGhost](compare/botghost).",
           },
         ],
       },
@@ -540,7 +540,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
       "Comparez les alternatives à BotGhost : Disblock pour des bots gratuits qui ne s'éteignent jamais, ou un bot codé avec discord.js et discord.py.",
     seoTitle: "Alternatives à BotGhost pour bot Discord | Disblock",
     seoDescription:
-      "Vous cherchez une alternative à BotGhost ? Comparez Disblock (Free 0 € sans veille, Pro 6 €/mois) et le code maison, avec sources datées.",
+      "Vous cherchez une alternative à BotGhost ? Comparez Disblock (Free 0 € sans veille, Starter 3,99 €/mois) et le code maison, avec sources datées.",
     sections: [
       {
         id: "quick-answer",
@@ -548,7 +548,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Si vous cherchez un éditeur visuel sans coupure après 7 jours d'inactivité ni limite à 5 serveurs en gratuit, **Disblock** est l'alternative la plus directe à BotGhost : 3 bots Free (0 €) restent en ligne en permanence sur jusqu'à 50 serveurs, et Pro coûte 6 €/mois par bot (environ moitié moins que BotGhost Premium à 12,50 $/mois, vérifié le 15 décembre 2026). Si vous codez déjà, `discord.js` ou `discord.py` offrent un contrôle total contre la gestion de votre propre serveur.",
+            text: "Si vous cherchez un éditeur visuel sans coupure après 7 jours d'inactivité ni limite à 5 serveurs en gratuit, **Disblock** est l'alternative la plus directe à BotGhost : 3 bots Free (0 €) restent en ligne en permanence sur jusqu'à 50 serveurs, et Starter coûte 3,99 €/mois par bot (moins que BotGhost Premium à 12,50 $/mois, vérifié le 15 décembre 2026). Si vous codez déjà, `discord.js` ou `discord.py` offrent un contrôle total contre la gestion de votre propre serveur.",
           },
         ],
       },
@@ -573,7 +573,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
               ],
               [
                 "Offre payante pour 1 bot",
-                "Pro : 6 €/mois ou 60 €/an",
+                "Starter : 3,99 €/mois ou 40 €/an",
                 "Premium : 12,50 $/mois ou 75 $/an",
               ],
               [
@@ -597,7 +597,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
           {
             type: "list",
             items: [
-              "**Choisissez Disblock** pour des bots gratuits qui restent en ligne, sans limite sur le nombre de commandes ou boutons (essayez [Menu de rôles](templates/role-menu) ou [Niveaux par commandes](templates/command-levels)), avec un simulateur, un historique des versions et un tarif Pro de 6 €/mois par bot (voir [Tarifs](pricing) et [Offres, limites et facturation](plans-and-billing)).",
+              "**Choisissez Disblock** pour des bots gratuits qui restent en ligne, sans limite sur le nombre de commandes ou boutons (essayez [Menu de rôles](templates/role-menu) ou [Niveaux par commandes](templates/command-levels)), avec un simulateur, un historique des versions et un tarif Starter de 3,99 €/mois par bot (voir [Tarifs](pricing) et [Offres, limites et facturation](plans-and-billing)).",
               "**Choisissez BotGhost** si vous voulez des déclencheurs d'événements gratuits (3 à la fois), un abonnement unique pour tous vos bots (25 $/mois) ou la musique prête à l'emploi ([BotGhost Pricing](https://botghost.com/pricing), vérifié le 15 déc. 2026).",
               "**Choisissez du code (`discord.js`, `discord.py`, `serenity`)** si vous avez besoin de bases SQL personnalisées, de streaming audio ou d'un hébergement entièrement maison.",
             ],
@@ -606,7 +606,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
             type: "callout",
             tone: "note",
             title: "Ce que couvre l'offre Free de Disblock",
-            text: "Les bots Free de Disblock exécutent commandes slash, menus contextuels, boutons, menus déroulants et modales — pas les événements gateway comme [[trigger:quand un membre arrive]] ou [[trigger:quand un message contient …]]. Passer ce bot en Pro (6 €/mois) débloque événements et planifications.",
+            text: "Les bots Free de Disblock exécutent commandes slash, menus contextuels, boutons, menus déroulants et modales — pas les événements gateway comme [[trigger:quand un membre arrive]] ou [[trigger:quand un message contient …]]. Passer ce bot en Starter (3,99 €/mois) débloque événements et planifications.",
           },
         ],
       },
@@ -619,7 +619,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
             items: [
               {
                 id: "test-before-upgrading",
-                question: "Puis-je tester mon bot avant de passer en Pro ?",
+                question: "Puis-je tester mon bot avant de passer en Starter ?",
                 answer: [
                   "Oui. Chaque compte Disblock peut assembler et tester des flux dans le simulateur sans carte bancaire, et héberger jusqu'à 3 bots Free sur 50 serveurs chacun.",
                 ],
@@ -628,7 +628,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 id: "disblock-credits",
                 question: "Que faire si un bot dépasse 1 000 ou 25 000 exécutions par mois ?",
                 answer: [
-                  "Vous pouvez recharger des crédits prépayés (5 €, 10 € ou 20 €) partagés sur votre compte à 0,50 € les 1 000 exécutions supplémentaires, ou passer le bot en Ultra (20 €/mois) ou Max (50 €/mois).",
+                  "Vous pouvez recharger des crédits prépayés (5 €, 10 € ou 20 €) partagés sur votre compte à 0,50 € les 1 000 exécutions supplémentaires, ou passer le bot en Ultra (15,99 €/mois) ou Max (31,99 €/mois).",
                 ],
               },
             ],
@@ -641,10 +641,10 @@ export const BLOG_POSTS_FR: BlogArticles = {
   "discord-moderation-bot-setup": {
     title: "Configurer un bot de modération Discord sans erreur",
     summary:
-      "Configurez des commandes /warn, /mute et /kick réservées aux modérateurs en Free, ou ajoutez l'auto-modération et Discord AutoMod en Pro.",
+      "Configurez des commandes /warn, /mute et /kick réservées aux modérateurs en Free, ou ajoutez l'auto-modération et Discord AutoMod en Starter.",
     seoTitle: "Configurer un bot de modération Discord | Disblock",
     seoDescription:
-      "Configurez un bot de modération Discord fiable : /warn, /mute et /kick en Free, filtrage de mots et règles AutoMod Discord en Pro.",
+      "Configurez un bot de modération Discord fiable : /warn, /mute et /kick en Free, filtrage de mots et règles AutoMod Discord en Starter.",
     sections: [
       {
         id: "quick-answer",
@@ -652,13 +652,13 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Un bot de modération fiable vérifie les rôles et permissions avant d'agir, puis consigne chaque sanction dans un salon de logs privé. Avec Disblock, [Commandes de modération](templates/moderation-commands) fournit `/warn`, `/mute` et `/kick` sur l'offre Free (0 €), tandis que [Modération](templates/moderation) et [AutoMod et protection vocale](templates/automod-shield) ajoutent le filtrage automatique de messages et les règles AutoMod natives en Pro (6 €/mois).",
+            text: "Un bot de modération fiable vérifie les rôles et permissions avant d'agir, puis consigne chaque sanction dans un salon de logs privé. Avec Disblock, [Commandes de modération](templates/moderation-commands) fournit `/warn`, `/mute` et `/kick` sur l'offre Free (0 €), tandis que [Modération](templates/moderation) et [AutoMod et protection vocale](templates/automod-shield) ajoutent le filtrage automatique de messages et les règles AutoMod natives en Starter (3,99 €/mois).",
           },
         ],
       },
       {
         id: "permissions-and-templates",
-        heading: "Permissions minimales et modèles Free vs Pro",
+        heading: "Permissions minimales et modèles Free vs Starter",
         blocks: [
           {
             type: "p",
@@ -675,12 +675,12 @@ export const BLOG_POSTS_FR: BlogArticles = {
               ],
               [
                 "[Modération](templates/moderation)",
-                "Pro (6 €/mois)",
+                "Starter (3,99 €/mois)",
                 "Ajoute la suppression automatique par mot-clé via [[trigger:quand un message contient …]] (intent Message Content).",
               ],
               [
                 "[AutoMod et protection vocale](templates/automod-shield)",
-                "Pro (6 €/mois)",
+                "Starter (3,99 €/mois)",
                 "Déploie une règle Discord AutoMod native, journalise [[trigger:quand AutoMod agit (ID de règle …)]] et déconnecte en vocal.",
               ],
             ],
@@ -703,8 +703,8 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 text: "Ajoutez [[action:envoyer un message enrichi …]] avec un bloc [[action:embed intitulé …]] indiquant le modérateur, le membre visé et la raison.",
               },
               {
-                title: "Activer l'auto-modération en Pro si besoin",
-                text: "En Pro (6 €/mois), créez une règle native avec [[action:créer la règle AutoMod … bloquant les mots …]], ou interceptez les messages via [[trigger:quand un message contient …]], [[action:supprimer le message déclencheur]] et [[action:envoyer un message privé à …]].",
+                title: "Activer l'auto-modération en Starter si besoin",
+                text: "En Starter (3,99 €/mois), créez une règle native avec [[action:créer la règle AutoMod … bloquant les mots …]], ou interceptez les messages via [[trigger:quand un message contient …]], [[action:supprimer le message déclencheur]] et [[action:envoyer un message privé à …]].",
               },
             ],
           },
@@ -867,7 +867,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 id: "tickets-on-free",
                 question: "Combien de tickets un bot Free peut-il traiter par mois ?",
                 answer: [
-                  "Un bot Free inclut 1 000 exécutions par mois : chaque commande, sélection de menu ou clic de bouton compte pour une exécution. Au-delà, ajoutez 5 € de crédits prépayés (0,50 € par 1 000 exécutions) ou passez ce bot en Pro (6 €/mois, 25 000 exécutions).",
+                  "Un bot Free inclut 1 000 exécutions par mois : chaque commande, sélection de menu ou clic de bouton compte pour une exécution. Au-delà, ajoutez 5 € de crédits prépayés (0,50 € par 1 000 exécutions) ou passez ce bot en Nano (1,99 €/mois, 5 000 exécutions).",
                 ],
               },
               {
@@ -1007,7 +1007,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Sur Disblock, un bot Free répond aux **interactions** : commandes slash, menus contextuels, boutons, menus de sélection et formulaires. Il ne réagit pas aux **événements**, comme l'arrivée d'un membre, un message ou une réaction, et ne lance aucune tâche planifiée. Il faut pour cela une offre payante, à partir de 6 € par mois et par bot : voyez les [tarifs](pricing) et le guide [Offres, limites et facturation](plans-and-billing).",
+            text: "Sur Disblock, un bot Free répond aux **interactions** : commandes slash, menus contextuels, boutons, menus de sélection et formulaires. Il ne réagit pas aux **événements**, comme l'arrivée d'un membre, un message ou une réaction, et ne lance aucune tâche planifiée. Il faut pour cela Starter, Pro, Ultra ou Max, à partir de 3,99 € par mois et par bot : voyez les [tarifs](pricing) et le guide [Offres, limites et facturation](plans-and-billing).",
           },
           {
             type: "p",
@@ -1090,7 +1090,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
               [
                 "Prix",
                 "Gratuit, licence MIT",
-                "Offre Free à 0 € ; Pro à partir de 6 € par mois et par bot",
+                "Offre Free à 0 € ; Nano à partir de 1,99 € par mois et par bot",
               ],
               [
                 "Où tourne le bot",
@@ -1115,7 +1115,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
               [
                 "Événements, comme l'arrivée d'un membre",
                 "Inclus",
-                "Avec une offre payante, à partir de 6 € par mois et par bot",
+                "Avec Starter, Pro, Ultra ou Max, à partir de 3,99 € par mois et par bot",
               ],
             ],
           },

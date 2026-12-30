@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Можно ли импортировать эмбед, который у меня уже есть?",
   "tools.discord-embed-builder.faq.2.answer": "Да: вставьте JSON сообщения или один объект эмбеда в поле импорта. Конструктор сохраняет первый эмбед и кнопки действий сообщения.",
   "tools.discord-embed-builder.faq.3.question": "Добавляет ли бот Disblock что-нибудь в мой эмбед?",
-  "tools.discord-embed-builder.faq.3.answer": "На тарифе Free Disblock добавляет небольшую пометку «Made with Disblock» в подвал последнего эмбеда сообщения, если у него её нет. Pro, Ultra и Max её убирают.",
+  "tools.discord-embed-builder.faq.3.answer": "На тарифе Free Disblock добавляет небольшую пометку «Made with Disblock» в подвал последнего эмбеда сообщения, если у него её нет. Nano, Starter, Pro, Ultra и Max её убирают.",
   "tools.discord-permissions-calculator.name": "Калькулятор прав",
   "tools.discord-permissions-calculator.summary": "Отметьте права Discord, чтобы получить их число, расшифруйте число и создайте ссылку-приглашение бота.",
   "tools.discord-permissions-calculator.seoTitle": "Калькулятор разрешений Discord и приглашение бота | Disblock",
