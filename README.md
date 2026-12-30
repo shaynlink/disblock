@@ -177,9 +177,11 @@ Neon               ──  Postgres
 Notes on the runtime:
 
 - One process hosts every bot. Interactions arrive over HTTP, verified with
-  the application's Ed25519 key. Each enabled bot holds a gateway session
-  with the intents its program needs and nothing more (the base intents when
-  it has no event trigger); events nobody uses are skipped before parsing.
+  the application's Ed25519 key. A bot holds a gateway session only when its
+  program has an event trigger or a scheduled task, or when its owner chose a
+  presence. The session has the intents its program needs and nothing more
+  (the base intents when it has no event trigger); events nobody uses are
+  skipped before parsing.
 - Bot tokens and secrets are encrypted with AES-256-GCM, bound to the bot's
   id (and to the secret's name).
 - User content can only mention users, never `@everyone` or roles.

@@ -436,10 +436,10 @@ impl BotPresence {
 }
 
 /// An enabled bot: what its interactions run with, and its gateway session.
-/// A program with no gateway event and no scheduled task gets no session: its
-/// commands, components and modal submissions arrive through Discord's
-/// outgoing-interaction webhook. It stays here all the same, so its rate
-/// window, hold and server count persist between those requests.
+/// A program with no gateway event and no scheduled task gets no session, unless
+/// its owner chose a presence: its commands, components and modal submissions
+/// arrive through Discord's outgoing-interaction webhook. It stays here all the
+/// same, so its rate window, hold and server count persist between those requests.
 struct RunningBot {
     context: Arc<BotContext>,
     program: watch::Sender<Arc<CompiledProgram>>,
@@ -561,6 +561,8 @@ struct Loaded {
     /// Servers the environment registers commands in instead of globally.
     guild_targets: GuildTargets,
     presence: BotPresence,
+    /// The owner chose the presence, which Discord only shows during a gateway session.
+    custom_presence: bool,
     over_server_limit: bool,
     paid: bool,
     watermark: bool,
@@ -580,10 +582,11 @@ impl Loaded {
         }
     }
 
-    /// Whether the bot needs the gateway worker: a gateway event to receive, or a scheduled
-    /// task for the worker's scheduler to run.
+    /// Whether the bot needs the gateway worker: a gateway event to receive, a scheduled
+    /// task for the worker's scheduler to run, or a presence to show.
     fn needs_gateway_worker(&self) -> bool {
-        self.gateway_needs() != GatewayNeeds::default()
+        self.custom_presence
+            || self.gateway_needs() != GatewayNeeds::default()
             || !Timer::of(&self.program).is_empty()
             || !self.program.at_times().is_empty()
             || self.program.feeds().next().is_some()
@@ -957,15 +960,35 @@ impl Runtime {
         .await
     }
 
-    /// Push a new gateway status/activity immediately to every running
-    /// environment of the bot: they share its presence.
-    pub async fn update_presence(&self, bot_id: Uuid, presence: BotPresence) {
-        let bots = self.inner.bots.lock().await;
-        for running in bots.values().filter(|running| running.context.id == bot_id) {
-            if let Some(gateway) = &running.gateway {
-                gateway.presence.send_replace(presence.clone());
+    /// Show the bot's saved status and activity in every running environment:
+    /// they share its presence. A bot that only answers interactions connects
+    /// to the gateway to show one, and disconnects once it is cleared.
+    pub async fn update_presence(&self, bot_id: Uuid) -> Result<(), RuntimeError> {
+        let running: Vec<Uuid> = self
+            .inner
+            .bots
+            .lock()
+            .await
+            .iter()
+            .filter(|(_, running)| running.context.id == bot_id)
+            .map(|(id, _)| *id)
+            .collect();
+        for id in running {
+            let loaded = self.load(id, None).await?;
+            let bots = self.inner.bots.lock().await;
+            let Some(running) = bots.get(&id) else {
+                continue;
+            };
+            if running.gateway.is_some() == loaded.needs_gateway_worker() {
+                if let Some(gateway) = &running.gateway {
+                    gateway.presence.send_replace(loaded.presence);
+                }
+                continue;
             }
+            drop(bots);
+            self.start_loaded(id, loaded, false).await?;
         }
+        Ok(())
     }
 
     /// Apply the environment's deployed program again: register its commands,
@@ -1431,6 +1454,11 @@ impl Runtime {
         bot_plan.retain_allowed(&mut program, OffsetDateTime::now_utc());
         let limits = bot_plan.plan.limits();
         let held = guards::run_block(&self.inner.db, bot_id).await?;
+        let chosen_presence = BotPresence {
+            status: row.presence_status,
+            activity_type: row.presence_activity_type,
+            activity_text: row.presence_activity_text,
+        };
 
         Ok(Loaded {
             environment_id: row.environment_id,
@@ -1442,12 +1470,9 @@ impl Runtime {
                 .open(id, &row.token_nonce, &row.token_ciphertext)?,
             program: program.compile()?,
             guild_targets: load_guild_targets(&self.inner.db, id).await?,
+            custom_presence: limits.presence && chosen_presence != BotPresence::default(),
             presence: if limits.presence {
-                BotPresence {
-                    status: row.presence_status,
-                    activity_type: row.presence_activity_type,
-                    activity_text: row.presence_activity_text,
-                }
+                chosen_presence
             } else {
                 attribution::locked_presence()
             },
@@ -2542,11 +2567,20 @@ async fn run_shard(
                     Event::Ready(ready) => {
                         let _ = bot.bot_user_id.set(ready.user.id);
                         tracing::info!(bot = %bot.id, shard = %shard.id(), "shard ready");
+                        // A new session shows the presence the shard was configured with, which
+                        // the owner may have changed since.
+                        let current = presence.borrow_and_update().to_command();
+                        if shard.config().presence() != Some(&current.d) {
+                            shard.command(&current);
+                        }
                         flush_session(&bot, &shard, &mut stored).await;
                         runtime.set_status(bot.environment_id, "online", None).await;
                     }
                     Event::Resumed => {
                         tracing::info!(bot = %bot.id, shard = %shard.id(), "shard session resumed");
+                        // A resumed session keeps its earlier presence, even one from before a restart.
+                        let current = presence.borrow_and_update().to_command();
+                        shard.command(&current);
                         flush_session(&bot, &shard, &mut stored).await;
                         runtime.set_status(bot.environment_id, "online", None).await;
                     }
@@ -3214,6 +3248,67 @@ mod tests {
             !Arc::ptr_eq(&first, &after),
             "a stopped bot is no longer held"
         );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn connects_a_bot_without_gateway_triggers_to_show_its_presence(db: PgPool) {
+        let fixture = disblock_core::test_support::bot_with_environments(&db).await;
+        let id = fixture.production;
+        let version = sqlx::query_scalar!(
+            "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+             VALUES ($1, 1, 'v1', 0, 0, '{}', '{\"handlers\": []}') RETURNING id",
+            fixture.bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("version");
+        let cipher = TokenCipher::new(&[7; 32]);
+        let token = cipher.seal(id, "token").expect("seal");
+        sqlx::query!(
+            "UPDATE bot_environments
+             SET application_id = '1', token_nonce = $2, token_ciphertext = $3, deployed_version_id = $4
+             WHERE id = $1",
+            id,
+            token.nonce,
+            token.ciphertext,
+            version,
+        )
+        .execute(&db)
+        .await
+        .expect("environment");
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (log, _writer) = ExecutionLog::spawn(db.clone());
+        let runtime = Runtime::new(db.clone(), cipher, log, "http://localhost").expect("runtime");
+        let choose = async |activity_type: &str, activity_text: &str| {
+            sqlx::query(
+                "UPDATE bots SET presence_activity_type = $2, presence_activity_text = $3
+                 WHERE id = $1",
+            )
+            .bind(fixture.bot)
+            .bind(activity_type)
+            .bind(activity_text)
+            .execute(&db)
+            .await
+            .expect("presence");
+        };
+        let needs_gateway = async || {
+            let loaded = runtime.load(id, None).await.expect("load");
+            loaded.needs_gateway_worker()
+        };
+
+        choose("playing", "chess").await;
+        assert!(
+            !needs_gateway().await,
+            "a Free bot does not choose its presence"
+        );
+
+        disblock_core::test_support::subscribe(&db, fixture.bot, Some("pro")).await;
+        assert!(
+            needs_gateway().await,
+            "the presence is shown again after a restart"
+        );
+        choose("none", "").await;
+        assert!(!needs_gateway().await);
     }
 
     #[test]

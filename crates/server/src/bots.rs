@@ -573,7 +573,11 @@ async fn update_presence(
         .await?
         .ok_or(ApiError::NotFound)?;
 
-    state.runtime.update_presence(id, presence).await;
+    state
+        .runtime
+        .update_presence(id)
+        .await
+        .map_err(runtime_error)?;
     Ok(Json(BotSummary::from(updated)))
 }
 

@@ -6,6 +6,10 @@ record which versions passed production checks.
 
 ## [Unreleased]
 
+- A bot with a paid plan and only commands now shows the status and activity
+  its owner chose: it connects to the gateway to show them. The presence also
+  stays current when Discord starts a new gateway session.
+
 <!-- releases:start -->
 
 ## [0.3.0]

@@ -90,6 +90,7 @@ pub(crate) fn loaded(program: CompiledProgram) -> Loaded {
         program,
         guild_targets: GuildTargets::default(),
         presence: BotPresence::default(),
+        custom_presence: false,
         over_server_limit: false,
         paid: true,
         watermark: false,
