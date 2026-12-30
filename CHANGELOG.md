@@ -8,6 +8,18 @@ record which versions passed production checks.
 
 <!-- releases:start -->
 
+## [0.3.0]
+
+### 31 languages, an image editor and bilingual errors
+
+Use Disblock in every language Discord offers, design images right in the editor and read server errors in English or French.
+
+- Disblock now speaks all 31 languages Discord offers across the dashboard, editor, blocks, templates, public site, docs, blog and free tools. Release notes, the changelog feed and the admin panel stay in English and French.
+- Switching languages on a public page now waits for the selected language instead of flashing English, and the landing demo and tool samples follow your choice.
+- Create images in the new image editor and send them with a dedicated block.
+- Server errors are now returned in English and French and kept in the history, and Disblock replies on Discord in the person’s language.
+- Fixes for blocks nested inside switches and try/catch blocks, API and assistant programs that use images, and horizontal overflow on phones in longer languages.
+
 ## [0.2.0]
 
 ### RSS and Atom alerts for Discord

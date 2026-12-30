@@ -1,0 +1,323 @@
+{
+  "0.3.0": {
+    "id": {
+      "title": "31 bahasa, editor gambar, dan pesan error dwibahasa",
+      "summary": "Gunakan Disblock dalam semua bahasa Discord, buat gambar di editor, dan baca error server dalam bahasa Inggris atau Prancis.",
+      "changes": [
+        "Disblock kini tersedia dalam 31 bahasa Discord di dasbor, editor, blok, templat, situs publik, dokumentasi, blog, dan alat gratis. Catatan rilis, feed changelog, dan panel admin tetap dalam bahasa Inggris dan Prancis.",
+        "Mengganti bahasa di halaman publik kini menunggu bahasa yang dipilih tanpa menampilkan bahasa Inggris terlebih dahulu, dan demo serta contoh alat mengikuti pilihan Anda.",
+        "Buat gambar di editor gambar baru dan kirimkan dengan blok khusus.",
+        "Error server kini tersedia dalam bahasa Inggris dan Prancis serta disimpan di riwayat, dan Disblock membalas di Discord dalam bahasa pengguna.",
+        "Perbaikan untuk blok bersarang di dalam switch dan try/catch, program dengan gambar yang disimpan melalui API atau asisten, serta luapan horizontal di ponsel pada bahasa yang lebih panjang."
+      ]
+    },
+    "da": {
+      "title": "31 sprog, billededitor og tosprogede fejl",
+      "summary": "Brug Disblock på alle Discords sprog, lav billeder direkte i editoren og læs serverfejl på engelsk eller fransk.",
+      "changes": [
+        "Disblock understøtter nu alle 31 sprog fra Discord på tværs af dashboardet, editoren, blokke, skabeloner, det offentlige site, dokumentation, blog og gratis værktøjer. Udgivelsesnoter, changelog-feed og adminpanelet forbliver på engelsk og fransk.",
+        "Skift af sprog på en offentlig side venter nu på det valgte sprog i stedet for at vise engelsk kortvarigt, og demoen og værktøjseksemplerne følger dit valg.",
+        "Opret billeder i den nye billededitor og send dem med en dedikeret blok.",
+        "Serverfejl returneres nu på engelsk og fransk og gemmes i historikken, og Disblock svarer på Discord på brugerens sprog.",
+        "Rettelser til blokke indlejret i switch og try/catch, programmer med billeder gemt via API’et eller assistenten samt vandret overløb på telefoner i længere sprog."
+      ]
+    },
+    "de": {
+      "title": "31 Sprachen, Bildeditor und zweisprachige Fehler",
+      "summary": "Nutze Disblock in allen Discord-Sprachen, gestalte Bilder im Editor und lies Serverfehler auf Englisch oder Französisch.",
+      "changes": [
+        "Disblock spricht jetzt alle 31 Discord-Sprachen im Dashboard, im Editor, in den Blöcken, Vorlagen, auf der öffentlichen Website, in der Dokumentation, im Blog und in den kostenlosen Tools. Versionshinweise, der Changelog-Feed und der Adminbereich bleiben auf Englisch und Französisch.",
+        "Beim Sprachwechsel auf einer öffentlichen Seite wartet Disblock jetzt auf die gewählte Sprache statt kurz Englisch zu zeigen, und die Demo sowie die Tool-Beispiele folgen deiner Auswahl.",
+        "Erstelle Bilder im neuen Bildeditor und sende sie mit einem eigenen Block.",
+        "Serverfehler werden jetzt auf Englisch und Französisch geliefert und im Verlauf gespeichert, und Disblock antwortet auf Discord in der Sprache der jeweiligen Person.",
+        "Behebungen für verschachtelte Blöcke in switch und try/catch, Programme mit Bildern aus der API oder dem Assistenten sowie horizontales Überlaufen auf Smartphones in längeren Sprachen."
+      ]
+    },
+    "es-ES": {
+      "title": "31 idiomas, editor de imágenes y errores bilingües",
+      "summary": "Usa Disblock en todos los idiomas de Discord, diseña imágenes en el editor y lee los errores del servidor en inglés o francés.",
+      "changes": [
+        "Disblock ahora está disponible en los 31 idiomas de Discord en el panel, el editor, los bloques, las plantillas, el sitio público, la documentación, el blog y las herramientas gratuitas. Las notas de versión, el feed de cambios y el panel de administración siguen en inglés y francés.",
+        "Al cambiar de idioma en una página pública ahora se espera al idioma elegido sin mostrar inglés mientras tanto, y la demo y los ejemplos de las herramientas siguen tu elección.",
+        "Crea imágenes en el nuevo editor de imágenes y envíalas con un bloque específico.",
+        "Los errores del servidor ahora se devuelven en inglés y francés y se guardan en el historial, y Disblock responde en Discord en el idioma de la persona.",
+        "Correcciones para los bloques anidados en switch y try/catch, los programas con imágenes guardados mediante la API o el asistente y el desbordamiento horizontal en móviles en idiomas más largos."
+      ]
+    },
+    "es-419": {
+      "title": "31 idiomas, editor de imágenes y errores bilingües",
+      "summary": "Usa Disblock en todos los idiomas de Discord, diseña imágenes en el editor y lee los errores del servidor en inglés o francés.",
+      "changes": [
+        "Disblock ahora está disponible en los 31 idiomas de Discord en el panel, el editor, los bloques, las plantillas, el sitio público, la documentación, el blog y las herramientas gratuitas. Las notas de versión, el feed de cambios y el panel de administración siguen en inglés y francés.",
+        "Al cambiar de idioma en una página pública ahora se espera al idioma elegido sin mostrar inglés mientras carga, y la demo y los ejemplos de las herramientas siguen tu elección.",
+        "Crea imágenes en el nuevo editor de imágenes y envíalas con un bloque dedicado.",
+        "Los errores del servidor ahora se devuelven en inglés y francés y se guardan en el historial, y Disblock responde en Discord en el idioma de cada persona.",
+        "Correcciones para los bloques anidados en switch y try/catch, los programas con imágenes guardados por API o con el asistente y el desbordamiento horizontal en celulares en idiomas más largos."
+      ]
+    },
+    "hr": {
+      "title": "31 jezik, uređivač slika i dvojezične greške",
+      "summary": "Koristite Disblock na svim Discord jezicima, izrađujte slike u uređivaču i čitajte greške poslužitelja na engleskom ili francuskom.",
+      "changes": [
+        "Disblock sada podržava svih 31 Discord jezik na nadzornoj ploči, u uređivaču, blokovima, predlošcima, javnoj stranici, dokumentaciji, blogu i besplatnim alatima. Bilješke o izdanjima, RSS za promjene i administracijsko sučelje ostaju na engleskom i francuskom.",
+        "Promjena jezika na javnoj stranici sada čeka odabrani jezik umjesto da nakratko prikaže engleski, a demo i primjeri alata prate vaš izbor.",
+        "Izrađujte slike u novom uređivaču slika i šaljite ih posebnim blokom.",
+        "Greške poslužitelja sada se vraćaju na engleskom i francuskom jeziku i spremaju u povijest, a Disblock na Discordu odgovara na jeziku korisnika.",
+        "Ispravci za blokove ugniježđene unutar switch i try/catch blokova, programe sa slikama spremljene putem API-ja ili asistenta te vodoravno prelijevanje na mobitelima u duljim jezicima."
+      ]
+    },
+    "it": {
+      "title": "31 lingue, editor di immagini ed errori bilingui",
+      "summary": "Usa Disblock in tutte le lingue di Discord, crea immagini nell’editor e leggi gli errori del server in inglese o francese.",
+      "changes": [
+        "Disblock è ora disponibile in tutte le 31 lingue di Discord nella dashboard, nell’editor, nei blocchi, nei modelli, nel sito pubblico, nella documentazione, nel blog e negli strumenti gratuiti. Le note di rilascio, il feed delle versioni e il pannello di amministrazione restano in inglese e francese.",
+        "Cambiare lingua su una pagina pubblica ora attende i testi della lingua scelta senza mostrare l’inglese nel frattempo, e la demo e gli esempi degli strumenti seguono la tua scelta.",
+        "Crea immagini nel nuovo editor di immagini e inviale con un blocco dedicato.",
+        "Gli errori del server vengono ora restituiti in inglese e francese e salvati nella cronologia, e Disblock risponde su Discord nella lingua della persona.",
+        "Correzioni per i blocchi annidati in switch e try/catch, i programmi con immagini salvati tramite API o assistente e lo scorrimento orizzontale su smartphone nelle lingue più lunghe."
+      ]
+    },
+    "lt": {
+      "title": "31 kalba, paveikslėlių rengyklė ir dvikalbės klaidos",
+      "summary": "Naudokite Disblock visomis Discord kalbomis, kurkite paveikslėlius rengyklėje ir skaitykite serverio klaidas anglų ar prancūzų kalba.",
+      "changes": [
+        "Disblock dabar palaiko visas 31 Discord kalbą valdymo skydelyje, rengyklėje, blokuose, šablonuose, viešojoje svetainėje, dokumentacijoje, tinklaraštyje ir nemokamuose įrankiuose. Leidimo pastabos, pakeitimų srautas ir administravimo skydelis lieka anglų ir prancūzų kalbomis.",
+        "Pakeitus kalbą viešajame puslapyje dabar laukiama pasirinktos kalbos tekstų be trumpalaikio perjungimo į anglų kalbą, o demonstracija ir įrankių pavyzdžiai atitinka jūsų pasirinkimą.",
+        "Kurkite paveikslėlius naujoje paveikslėlių rengyklėje ir siųskite juos tam skirtu bloku.",
+        "Serverio klaidos dabar pateikiamos anglų ir prancūzų kalbomis ir saugomos istorijoje, o Disblock Discord platformoje atsako naudotojo kalba.",
+        "Pataisymai blokams, įdėtiems į switch ir try/catch, programoms su paveikslėliais, išsaugotoms per API ar asistentą, bei horizontaliam išsiliejimui telefonuose ilgesnėse kalbose."
+      ]
+    },
+    "hu": {
+      "title": "31 nyelv, képszerkesztő és kétnyelvű hibák",
+      "summary": "Használd a Disblockot a Discord összes nyelvén, tervezz képeket a szerkesztőben, és olvasd a szerverhibákat angolul vagy franciául.",
+      "changes": [
+        "A Disblock mostantól mind a 31 Discord-nyelven elérhető az irányítópulton, a szerkesztőben, a blokkoknál, sablonokban, a nyilvános oldalon, a dokumentációban, a blogon és az ingyenes eszközökben. A kiadási megjegyzések, a változáslista RSS és az adminfelület angol és francia nyelvű marad.",
+        "A nyelvváltás a nyilvános oldalakon most megvárja a kiválasztott nyelv szövegeit anélkül, hogy közben angolul villanna fel, és a demó meg az eszközminták is követik a választásodat.",
+        "Készíts képeket az új képszerkesztőben, és küldd el őket egy erre szolgáló blokkal.",
+        "A szerverhibák mostantól angolul és franciául érkeznek és az előzményekben is megmaradnak, a Disblock pedig a Discord-on a felhasználó nyelvén válaszol.",
+        "Javítások a switch és try/catch blokkokba ágyazott blokkokhoz, az API-n vagy asszisztensen keresztül mentett képes programokhoz, valamint a hosszabb nyelvek mobilos vízszintes túlcsordulásához."
+      ]
+    },
+    "nl": {
+      "title": "31 talen, afbeeldingseditor en tweetalige fouten",
+      "summary": "Gebruik Disblock in alle Discord-talen, maak afbeeldingen in de editor en lees serverfouten in het Engels of Frans.",
+      "changes": [
+        "Disblock ondersteunt nu alle 31 talen van Discord in het dashboard, de editor, blokken, sjablonen, de publieke site, documentatie, blog en gratis tools. Releasenotes, de changelog-feed en het beheerpaneel blijven in het Engels en Frans.",
+        "Een taal kiezen op een publieke pagina wacht nu op de gekozen taal zonder tussendoor Engels te tonen, en de demo en toolvoorbeelden volgen je keuze.",
+        "Maak afbeeldingen in de nieuwe afbeeldingseditor en verstuur ze met een speciaal blok.",
+        "Serverfouten worden nu in het Engels en Frans teruggegeven en in de geschiedenis bewaard, en Disblock antwoordt op Discord in de taal van de gebruiker.",
+        "Oplossingen voor geneste blokken in switch en try/catch, programma’s met afbeeldingen die via de API of assistent zijn opgeslagen en horizontale overflow op telefoons bij langere talen."
+      ]
+    },
+    "no": {
+      "title": "31 språk, bilderedigering og tospråklige feil",
+      "summary": "Bruk Disblock på alle Discords språk, lag bilder i redigeringsverktøyet og les serverfeil på engelsk eller fransk.",
+      "changes": [
+        "Disblock støtter nå alle 31 Discord-språk i dashbordet, redigeringsverktøyet, blokker, maler, den offentlige siden, dokumentasjonen, bloggen og gratisverktøyene. Utgivelsesnotater, endringslogg-feeden og adminpanelet forblir på engelsk og fransk.",
+        "Språkbytte på en offentlig side venter nå på det valgte språket i stedet for å vise engelsk midlertidig, og demoen og verktøyeksemplene følger valget ditt.",
+        "Lag bilder i den nye bilderedigereren og send dem med en egen blokk.",
+        "Serverfeil returneres nå på engelsk og fransk og lagres i historikken, og Disblock svarer på Discord på brukerens språk.",
+        "Rettelser for blokker inne i switch og try/catch, programmer med bilder lagret via API-et eller assistenten og horisontal overflyt på mobil i lengre språk."
+      ]
+    },
+    "pl": {
+      "title": "31 języków, edytor obrazów i dwujęzyczne błędy",
+      "summary": "Korzystaj z Disblocka we wszystkich językach Discorda, twórz obrazy w edytorze i czytaj błędy serwera po angielsku lub francusku.",
+      "changes": [
+        "Disblock obsługuje teraz wszystkie 31 języków Discorda w panelu, edytorze, blokach, szablonach, witrynie publicznej, dokumentacji, na blogu i w darmowych narzędziach. Informacje o wydaniach, kanał zmian i panel administracyjny pozostają po angielsku i francusku.",
+        "Zmiana języka na stronie publicznej czeka teraz na wybrany język bez chwilowego wyświetlania angielskiego, a demo i przykłady narzędzi dopasowują się do Twojego wyboru.",
+        "Twórz obrazy w nowym edytorze obrazów i wysyłaj je za pomocą dedykowanego bloku.",
+        "Błędy serwera są teraz zwracane po angielsku i francusku oraz zapisywane w historii, a Disblock odpowiada na Discordzie w języku użytkownika.",
+        "Poprawki dla bloków zagnieżdżonych w switch i try/catch, programów z obrazami zapisanych przez API lub asystenta oraz poziomego przepełnienia na telefonach w dłuższych językach."
+      ]
+    },
+    "pt-BR": {
+      "title": "31 idiomas, editor de imagens e erros bilíngues",
+      "summary": "Use o Disblock em todos os idiomas do Discord, crie imagens no editor e leia erros do servidor em inglês ou francês.",
+      "changes": [
+        "O Disblock agora está disponível nos 31 idiomas do Discord no painel, editor, blocos, modelos, site público, documentação, blog e ferramentas gratuitas. As notas de versão, o feed de changelog e o painel administrativo continuam em inglês e francês.",
+        "Trocar de idioma em uma página pública agora aguarda o idioma selecionado sem exibir inglês rapidamente, e a demonstração e os exemplos das ferramentas seguem sua escolha.",
+        "Crie imagens no novo editor de imagens e envie-as com um bloco dedicado.",
+        "Os erros do servidor agora são retornados em inglês e francês e mantidos no histórico, e o Disblock responde no Discord no idioma da pessoa.",
+        "Correções para blocos aninhados em switch e try/catch, programas com imagens salvos pela API ou assistente e rolagem horizontal em celulares em idiomas mais longos."
+      ]
+    },
+    "ro": {
+      "title": "31 de limbi, editor de imagini și erori bilingve",
+      "summary": "Folosește Disblock în toate limbile Discord, creează imagini în editor și citește erorile serverului în engleză sau franceză.",
+      "changes": [
+        "Disblock este acum disponibil în toate cele 31 de limbi Discord în panoul de control, editor, blocuri, șabloane, site-ul public, documentație, blog și instrumentele gratuite. Notele de versiune, fluxul changelog și panoul de administrare rămân în engleză și franceză.",
+        "Schimbarea limbii pe o pagină publică așteaptă acum limba aleasă fără a afișa engleza între timp, iar demonstrația și exemplele instrumentelor îți urmează alegerea.",
+        "Creează imagini în noul editor de imagini și trimite-le cu un bloc dedicat.",
+        "Erorile serverului sunt acum returnate în engleză și franceză și păstrate în istoric, iar Disblock răspunde pe Discord în limba persoanei.",
+        "Remedieri pentru blocurile imbricate în switch și try/catch, programele cu imagini salvate prin API sau asistent și depășirea orizontală pe telefon în limbile mai lungi."
+      ]
+    },
+    "fi": {
+      "title": "31 kieltä, kuvaeditori ja kaksikieliset virheet",
+      "summary": "Käytä Disblockia kaikilla Discordin kielillä, tee kuvia editorissa ja lue palvelinvirheet englanniksi tai ranskaksi.",
+      "changes": [
+        "Disblock toimii nyt kaikilla 31 Discordin kielellä hallintapaneelissa, editorissa, lohkoissa, malleissa, julkisella sivustolla, dokumentaatiossa, blogissa ja ilmaisissa työkaluissa. Julkaisutiedot, muutoslokisyöte ja ylläpitopaneeli pysyvät englanniksi ja ranskaksi.",
+        "Kielen vaihtaminen julkisella sivulla odottaa nyt valitun kielen tekstejä näyttämättä englantia välissä, ja demo sekä työkalujen esimerkit seuraavat valintaasi.",
+        "Luo kuvia uudessa kuvaeditorissa ja lähetä ne omalla lohkollaan.",
+        "Palvelinvirheet palautetaan nyt englanniksi ja ranskaksi ja tallennetaan historiaan, ja Disblock vastaa Discordissa käyttäjän kielellä.",
+        "Korjauksia switch- ja try/catch-lohkojen sisäisiin lohkoihin, API:n tai avustajan kautta tallennettuihin kuvallisiin ohjelmiin sekä mobiilin vaakavieritykseen pidemmissä kielissä."
+      ]
+    },
+    "sv-SE": {
+      "title": "31 språk, bildredigerare och tvåspråkiga fel",
+      "summary": "Använd Disblock på alla Discords språk, skapa bilder i redigeraren och läs serverfel på engelska eller franska.",
+      "changes": [
+        "Disblock stöder nu alla 31 Discord-språk i instrumentpanelen, redigeraren, block, mallar, den offentliga webbplatsen, dokumentationen, bloggen och gratisverktygen. Versionsinformation, ändringsloggsflödet och adminpanelen förblir på engelska och franska.",
+        "Att byta språk på en offentlig sida väntar nu på det valda språket i stället för att visa engelska under tiden, och demon och verktygsexemplen följer ditt val.",
+        "Skapa bilder i den nya bildredigeraren och skicka dem med ett särskilt block.",
+        "Serverfel returneras nu på engelska och franska och sparas i historiken, och Disblock svarar på Discord på användarens språk.",
+        "Rättningar för kapslade block i switch och try/catch, program med bilder sparade via API:et eller assistenten samt horisontellt överflöd i mobilen på längre språk."
+      ]
+    },
+    "vi": {
+      "title": "31 ngôn ngữ, trình chỉnh sửa ảnh và lỗi song ngữ",
+      "summary": "Dùng Disblock bằng mọi ngôn ngữ của Discord, thiết kế ảnh ngay trong trình chỉnh sửa và xem lỗi máy chủ bằng tiếng Anh hoặc tiếng Pháp.",
+      "changes": [
+        "Disblock hiện hỗ trợ cả 31 ngôn ngữ của Discord trên bảng điều khiển, trình chỉnh sửa, khối, mẫu, trang công khai, tài liệu, blog và công cụ miễn phí. Ghi chú phát hành, nguồn cấp thay đổi và trang quản trị vẫn giữ tiếng Anh và tiếng Pháp.",
+        "Việc đổi ngôn ngữ trên trang công khai nay chờ tải xong ngôn ngữ đã chọn thay vì chớp qua tiếng Anh, đồng thời bản demo và ví dụ công cụ cũng cập nhật theo lựa chọn của bạn.",
+        "Tạo ảnh trong trình chỉnh sửa ảnh mới và gửi đi bằng khối riêng.",
+        "Lỗi máy chủ nay được trả về bằng tiếng Anh và tiếng Pháp và lưu trong lịch sử, còn Disblock trả lời trên Discord theo ngôn ngữ của người dùng.",
+        "Sửa lỗi cho các khối lồng trong switch và try/catch, chương trình có ảnh lưu qua API hoặc trợ lý, và lỗi tràn ngang trên điện thoại ở các ngôn ngữ dài."
+      ]
+    },
+    "tr": {
+      "title": "31 dil, görsel düzenleyici ve iki dilli hatalar",
+      "summary": "Disblock’u Discord’un tüm dillerinde kullanın, düzenleyicide görsel oluşturun ve sunucu hatalarını İngilizce veya Fransızca okuyun.",
+      "changes": [
+        "Disblock artık pano, düzenleyici, bloklar, şablonlar, herkese açık site, belgeler, blog ve ücretsiz araçlarda Discord’un 31 dilinin tamamını destekliyor. Sürüm notları, değişiklik akışı ve yönetim paneli İngilizce ve Fransızca olarak kalır.",
+        "Herkese açık bir sayfada dil değiştirmek artık araya İngilizce sokmadan seçilen dili bekliyor; demo ve araç örnekleri de seçiminizi takip ediyor.",
+        "Yeni görsel düzenleyicide görseller oluşturun ve özel bir blokla gönderin.",
+        "Sunucu hataları artık İngilizce ve Fransızca döndürülüp geçmişte saklanıyor ve Disblock, Discord’da kullanıcının dilinde yanıt veriyor.",
+        "switch ve try/catch içindeki yuvalanmış bloklar, API veya asistan üzerinden kaydedilen görselli programlar ve uzun dillerde mobil yatay taşma sorunları düzeltildi."
+      ]
+    },
+    "cs": {
+      "title": "31 jazyků, editor obrázků a dvojjazyčné chyby",
+      "summary": "Používejte Disblock ve všech jazycích Discordu, vytvářejte obrázky v editoru a čtěte chyby serveru anglicky nebo francouzsky.",
+      "changes": [
+        "Disblock nyní podporuje všech 31 jazyků Discordu v přehledu, editoru, blocích, šablonách, na veřejném webu, v dokumentaci, na blogu i v bezplatných nástrojích. Poznámky k verzím, kanál změn a administrace zůstávají anglicky a francouzsky.",
+        "Přepnutí jazyka na veřejné stránce nyní počká na vybraný jazyk bez krátkého zobrazení angličtiny a demo i ukázky nástrojů se řídí vaší volbou.",
+        "Vytvářejte obrázky v novém editoru obrázků a posílejte je vyhrazeným blokem.",
+        "Chyby serveru se nyní vracejí anglicky a francouzsky a ukládají do historie; Disblock na Discordu odpovídá v jazyce uživatele.",
+        "Opravy pro bloky vnořené ve switch a try/catch, programy s obrázky uložené přes API nebo asistenta a vodorovné přetečení na mobilech u delších jazyků."
+      ]
+    },
+    "el": {
+      "title": "31 γλώσσες, επεξεργαστής εικόνων και δίγλωσσα σφάλματα",
+      "summary": "Χρησιμοποιήστε το Disblock σε όλες τις γλώσσες του Discord, φτιάξτε εικόνες στον επεξεργαστή και διαβάστε σφάλματα διακομιστή στα αγγλικά ή γαλλικά.",
+      "changes": [
+        "Το Disblock υποστηρίζει πλέον όλες τις 31 γλώσσες του Discord στον πίνακα ελέγχου, τον επεξεργαστή, τα μπλοκ, τα πρότυπα, τον δημόσιο ιστότοπο, την τεκμηρίωση, το ιστολόγιο και τα δωρεάν εργαλεία. Οι σημειώσεις έκδοσης, η ροή αλλαγών και η διαχείριση παραμένουν στα αγγλικά και γαλλικά.",
+        "Η αλλαγή γλώσσας σε μια δημόσια σελίδα περιμένει πλέον την επιλεγμένη γλώσσα χωρίς να εμφανίζει αγγλικά στο μεταξύ, και η επίδειξη και τα παραδείγματα εργαλείων ακολουθούν την επιλογή σας.",
+        "Δημιουργήστε εικόνες στον νέο επεξεργαστή εικόνων και στείλτε τες με ένα ειδικό μπλοκ.",
+        "Τα σφάλματα διακομιστή επιστρέφονται πλέον στα αγγλικά και γαλλικά και αποθηκεύονται στο ιστορικό, ενώ το Disblock απαντά στο Discord στη γλώσσα του χρήστη.",
+        "Διορθώσεις για εμφωλευμένα μπλοκ σε switch και try/catch, προγράμματα με εικόνες που αποθηκεύονται μέσω API ή βοηθού και οριζόντια υπερχείλιση σε κινητά σε μεγαλύτερες γλώσσες."
+      ]
+    },
+    "bg": {
+      "title": "31 езика, редактор на изображения и двуезични грешки",
+      "summary": "Използвайте Disblock на всички езици на Discord, създавайте изображения в редактора и четете сървърни грешки на английски или френски.",
+      "changes": [
+        "Disblock вече поддържа всички 31 езика на Discord в таблото, редактора, блоковете, шаблоните, публичния сайт, документацията, блога и безплатните инструменти. Бележките към версиите, RSS каналът и админ панелът остават на английски и френски.",
+        "Смяната на език на публична страница вече изчаква избрания език, без да показва английски междувременно, а демото и примерите в инструментите следват избора ви.",
+        "Създавайте изображения в новия редактор и ги изпращайте със специален блок.",
+        "Сървърните грешки вече се връщат на английски и френски и се пазят в историята, а Disblock отговаря в Discord на езика на потребителя.",
+        "Поправки за вложени блокове в switch и try/catch, програми с изображения, записани през API или асистента, и хоризонтално преливане на телефони при по-дълги езици."
+      ]
+    },
+    "ru": {
+      "title": "31 язык, редактор изображений и двуязычные ошибки",
+      "summary": "Пользуйтесь Disblock на всех языках Discord, создавайте изображения в редакторе и читайте ошибки сервера на английском или французском.",
+      "changes": [
+        "Disblock теперь поддерживает все 31 язык Discord в панели управления, редакторе, блоках, шаблонах, на сайте, в документации, блоге и бесплатных инструментах. Заметки о выпусках, лента изменений и админ-панель остаются на английском и французском.",
+        "Переключение языка на публичной странице теперь дожидается выбранного языка без мелькания английского, а демо и примеры инструментов следуют вашему выбору.",
+        "Создавайте изображения в новом редакторе и отправляйте их с помощью отдельного блока.",
+        "Ошибки сервера теперь возвращаются на английском и французском и сохраняются в истории, а Disblock отвечает в Discord на языке пользователя.",
+        "Исправления для вложенных блоков в switch и try/catch, программ с изображениями, сохранённых через API или ассистента, и горизонтального переполнения на телефонах в длинных языках."
+      ]
+    },
+    "uk": {
+      "title": "31 мова, редактор зображень і двомовні помилки",
+      "summary": "Користуйтеся Disblock усіма мовами Discord, створюйте зображення в редакторі та читайте помилки сервера англійською або французькою.",
+      "changes": [
+        "Disblock тепер підтримує всі 31 мову Discord у панелі керування, редакторі, блоках, шаблонах, на сайті, у документації, блозі та безкоштовних інструментах. Примітки до випусків, стрічка змін і адмінпанель залишаються англійською та французькою.",
+        "Перемикання мови на публічній сторінці тепер очікує на вибрану мову без показу англійської під час завантаження, а демо й приклади інструментів дотримуються вашого вибору.",
+        "Створюйте зображення в новому редакторі та надсилайте їх спеціальним блоком.",
+        "Помилки сервера тепер повертаються англійською та французькою й зберігаються в історії, а Disblock відповідає в Discord мовою користувача.",
+        "Виправлення для вкладених блоків у switch і try/catch, програм із зображеннями, збережених через API або асистента, та горизонтального переповнення на телефонах у довших мовах."
+      ]
+    },
+    "hi": {
+      "title": "31 भाषाएँ, इमेज एडिटर और द्विभाषी त्रुटियाँ",
+      "summary": "Discord की सभी भाषाओं में Disblock उपयोग करें, एडिटर में इमेज बनाएँ और सर्वर त्रुटियाँ अंग्रेज़ी या फ़्रेंच में पढ़ें।",
+      "changes": [
+        "Disblock अब डैशबोर्ड, एडिटर, ब्लॉक, टेम्पलेट, सार्वजनिक साइट, दस्तावेज़, ब्लॉग और मुफ़्त टूल में Discord की सभी 31 भाषाओं का समर्थन करता है। रिलीज़ नोट्स, चेंजलॉग फ़ीड और एडमिन पैनल अंग्रेज़ी और फ़्रेंच में रहते हैं।",
+        "सार्वजनिक पेज पर भाषा बदलने पर अब अंग्रेज़ी दिखाए बिना चुनी गई भाषा लोड होने की प्रतीक्षा की जाती है, और डेमो व टूल उदाहरण आपकी पसंद का पालन करते हैं।",
+        "नए इमेज एडिटर में चित्र बनाएँ और एक समर्पित ब्लॉक से उन्हें भेजें।",
+        "सर्वर त्रुटियाँ अब अंग्रेज़ी और फ़्रेंच में लौटाई जाती हैं और इतिहास में सहेजी जाती हैं, और Disblock Discord पर उपयोगकर्ता की भाषा में जवाब देता है।",
+        "switch और try/catch के अंदर नेस्ट किए गए ब्लॉक, API या असिस्टेंट से सहेजे गए इमेज वाले प्रोग्राम, और लंबी भाषाओं में फ़ोन पर हॉरिज़ॉन्टल ओवरफ़्लो के सुधार।"
+      ]
+    },
+    "th": {
+      "title": "31 ภาษา ตัวแก้ไขรูปภาพ และข้อความข้อผิดพลาดสองภาษา",
+      "summary": "ใช้ Disblock ได้ทุกภาษาของ Discord ออกแบบรูปภาพในตัวแก้ไข และอ่านข้อผิดพลาดเซิร์ฟเวอร์เป็นภาษาอังกฤษหรือฝรั่งเศส",
+      "changes": [
+        "ตอนนี้ Disblock รองรับทั้ง 31 ภาษาของ Discord ทั้งในแดชบอร์ด ตัวแก้ไข บล็อก เทมเพลต เว็บไซต์สาธารณะ เอกสาร บล็อก และเครื่องมือฟรี บันทึกการอัปเดต ฟีดการเปลี่ยนแปลง และหน้าผู้ดูแลระบบยังคงเป็นภาษาอังกฤษและฝรั่งเศส",
+        "การเปลี่ยนภาษาบนหน้าสาธารณะจะรอข้อความภาษาที่เลือกแทนการแสดงภาษาอังกฤษชั่วคราว และเดโมรวมถึงตัวอย่างในเครื่องมือจะเปลี่ยนตามภาษาที่คุณเลือก",
+        "สร้างรูปภาพในตัวแก้ไขรูปภาพใหม่และส่งด้วยบล็อกเฉพาะ",
+        "ข้อผิดพลาดของเซิร์ฟเวอร์จะส่งกลับเป็นภาษาอังกฤษและฝรั่งเศสพร้อมเก็บไว้ในประวัติ และ Disblock จะตอบกลับบน Discord ด้วยภาษาของผู้ใช้",
+        "แก้ไขปัญหาบล็อกซ้อนใน switch และ try/catch โปรแกรมที่มีรูปภาพซึ่งบันทึกผ่าน API หรือผู้ช่วย และการล้นแนวนอนบนมือถือในภาษาที่มีข้อความยาว"
+      ]
+    },
+    "zh-CN": {
+      "title": "31 种语言、图片编辑器与双语错误提示",
+      "summary": "在 Discord 支持的所有语言中使用 Disblock，在编辑器内制作图片，并以英语或法语查看服务器错误。",
+      "changes": [
+        "Disblock 现已在控制面板、编辑器、积木、模板、官网、文档、博客和免费工具中支持 Discord 的全部 31 种语言。更新说明、更新日志订阅源和管理后台保持英语和法语。",
+        "在公开页面切换语言时，现在会等待所选语言加载完成而不再短暂显示英语；演示和工具示例也会跟随你的选择。",
+        "在新的图片编辑器中创建图片，并使用专用积木发送。",
+        "服务器错误现以英语和法语返回并保存在历史记录中，Disblock 也会在 Discord 中使用对方的语言回复。",
+        "修复了 switch 与 try/catch 内嵌套积木、通过 API 或助手保存的图片程序，以及较长语言在手机端横向溢出的问题。"
+      ]
+    },
+    "ja": {
+      "title": "31 言語対応、画像エディター、2 言語のエラー",
+      "summary": "Discord の全言語で Disblock を使い、エディターで画像を作成し、サーバーエラーを英語またはフランス語で確認できます。",
+      "changes": [
+        "ダッシュボード、エディター、ブロック、テンプレート、公開サイト、ドキュメント、ブログ、無料ツールが Discord の全 31 言語に対応しました。リリースノート、変更履歴フィード、管理画面は英語とフランス語のままです。",
+        "公開ページで言語を切り替えると、英語が一瞬表示されることなく選択した言語の読み込みを待つようになり、デモやツールのサンプルも選択に追従します。",
+        "新しい画像エディターで画像を作成し、専用ブロックで送信できます。",
+        "サーバーエラーが英語とフランス語で返され履歴に保存されるようになり、Discord 上の応答も相手の言語で行われます。",
+        "switch や try/catch 内のネストしたブロック、API やアシスタントで保存した画像付きプログラム、文字が長い言語でのモバイル横スクロールを修正しました。"
+      ]
+    },
+    "zh-TW": {
+      "title": "31 種語言、圖片編輯器與雙語錯誤訊息",
+      "summary": "在 Discord 支援的所有語言中使用 Disblock，在編輯器內製作圖片，並以英語或法語檢視伺服器錯誤。",
+      "changes": [
+        "Disblock 現已在控制台、編輯器、積木、範本、官網、文件、部落格與免費工具中支援 Discord 的全部 31 種語言。發行說明、更新紀錄訂閱來源與管理後台維持英語與法語。",
+        "在公開頁面切換語言時，現在會等待所選語言載入完成而不再短暫顯示英語；示範與工具範例也會跟隨你的選擇。",
+        "在新的圖片編輯器中建立圖片，並使用專用積木傳送。",
+        "伺服器錯誤現以英語與法語回傳並保存在歷史紀錄中，Disblock 也會在 Discord 中使用對方的語言回覆。",
+        "修正了 switch 與 try/catch 內巢狀積木、透過 API 或助理儲存的圖片程式，以及較長語言在手機端橫向溢出的問題。"
+      ]
+    },
+    "ko": {
+      "title": "31개 언어, 이미지 편집기 및 이중 언어 오류",
+      "summary": "Discord가 지원하는 모든 언어에서 Disblock을 사용하고, 편집기에서 이미지를 만들며, 서버 오류를 영어 또는 프랑스어로 확인하세요.",
+      "changes": [
+        "이제 대시보드, 편집기, 블록, 템플릿, 공개 사이트, 문서, 블로그, 무료 도구에서 Discord의 31개 언어를 모두 지원합니다. 릴리스 노트, 변경 로그 피드, 관리자 패널은 영어와 프랑스어로 유지됩니다.",
+        "공개 페이지에서 언어를 전환하면 영어가 잠깐 표시되지 않고 선택한 언어를 기다리며, 데모와 도구 예시도 선택을 따릅니다.",
+        "새 이미지 편집기에서 이미지를 만들고 전용 블록으로 전송할 수 있습니다.",
+        "이제 서버 오류가 영어와 프랑스어로 반환되어 기록에 저장되며, Discord에서는 사용자의 언어로 응답합니다.",
+        "switch 및 try/catch 내부의 중첩 블록, API나 어시스턴트로 저장한 이미지 프로그램, 긴 언어의 모바일 가로 넘침 문제를 수정했습니다."
+      ]
+    }
+  }
+}

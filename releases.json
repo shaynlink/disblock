@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.3.0",
+    "en": {
+      "title": "31 languages, an image editor and bilingual errors",
+      "summary": "Use Disblock in every language Discord offers, design images right in the editor and read server errors in English or French.",
+      "changes": [
+        "Disblock now speaks all 31 languages Discord offers across the dashboard, editor, blocks, templates, public site, docs, blog and free tools. Release notes, the changelog feed and the admin panel stay in English and French.",
+        "Switching languages on a public page now waits for the selected language instead of flashing English, and the landing demo and tool samples follow your choice.",
+        "Create images in the new image editor and send them with a dedicated block.",
+        "Server errors are now returned in English and French and kept in the history, and Disblock replies on Discord in the person’s language.",
+        "Fixes for blocks nested inside switches and try/catch blocks, API and assistant programs that use images, and horizontal overflow on phones in longer languages."
+      ]
+    },
+    "fr": {
+      "title": "31 langues, éditeur d’images et erreurs bilingues",
+      "summary": "Utilisez Disblock dans toutes les langues de Discord, créez des images dans l’éditeur et lisez les erreurs serveur en français ou anglais.",
+      "changes": [
+        "Disblock est désormais disponible dans les 31 langues de Discord sur le tableau de bord, l’éditeur, les blocs, les modèles, le site, la documentation, le blog et les outils gratuits. Les notes de version, le flux des versions et l’administration restent en français et en anglais.",
+        "Changer de langue sur une page publique attend désormais les textes choisis sans repasser par l’anglais, et la démo ainsi que les exemples des outils suivent votre choix.",
+        "Créez des images dans le nouvel éditeur d’images et envoyez-les avec un bloc dédié.",
+        "Les erreurs serveur sont désormais fournies en français et en anglais et conservées dans l’historique, et Disblock répond sur Discord dans la langue de la personne.",
+        "Correctifs pour les blocs imbriqués dans un switch ou un try/catch, les programmes avec images enregistrés via l’API ou l’assistant, et le débordement horizontal sur mobile dans les langues plus longues."
+      ]
+    }
+  },
+  {
     "version": "0.2.0",
     "en": {
       "title": "RSS and Atom alerts for Discord",
