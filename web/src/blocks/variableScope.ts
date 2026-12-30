@@ -95,6 +95,7 @@ const MESSAGE = [
   "message.author.tag",
   "message.author.avatar",
 ];
+const PREVIOUS_CHANNEL = ["voice.previous_channel", "voice.previous_channel_id"];
 const REACTION = ["emoji", "reaction.emoji"];
 const REACTION_DETAILS = ["reaction.emoji.name", "reaction.emoji.id"];
 
@@ -186,7 +187,19 @@ const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
   poll_vote_remove: pollEvent,
   voice_state_update: scopeOf(
     [...USER_ID, ...MEMBER],
-    ["user.name", "user.tag", "user.avatar", ...CHANNEL],
+    ["user.name", "user.tag", "user.avatar", ...CHANNEL, ...PREVIOUS_CHANNEL],
+  ),
+  voice_join: scopeOf(
+    [...USER_ID, ...MEMBER, ...CHANNEL],
+    ["user.name", "user.tag", "user.avatar", ...PREVIOUS_CHANNEL],
+  ),
+  voice_leave: scopeOf(
+    [...USER_ID, ...MEMBER, ...CHANNEL],
+    ["user.name", "user.tag", "user.avatar"],
+  ),
+  voice_move: scopeOf(
+    [...USER_ID, ...MEMBER, ...CHANNEL, ...PREVIOUS_CHANNEL],
+    ["user.name", "user.tag", "user.avatar"],
   ),
   schedule: NOTHING,
   at_time: NOTHING,

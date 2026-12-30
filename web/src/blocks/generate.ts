@@ -693,6 +693,15 @@ function readTriggerWithMap(
         optionBlockIds: [],
       };
     }
+    case "voice_join":
+    case "voice_leave":
+    case "voice_move": {
+      const channel_id = optionalText(block, "CHANNEL_ID");
+      return {
+        trigger: { type: block.type, ...(channel_id !== undefined ? { channel_id } : {}) },
+        optionBlockIds: [],
+      };
+    }
     case "automod_execution": {
       const rule_id = optionalText(block, "RULE_ID");
       return {

@@ -418,6 +418,10 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "p",
+            text: "En vocal, [[trigger:quand un membre rejoint le salon vocal …]] et [[trigger:quand un membre quitte le salon vocal …]] s'exécutent une fois, quand le membre se connecte ou se déconnecte, pas quand il coupe son micro. Avec un salon, ils s'exécutent aussi pour un membre qui vient d'un autre salon ou qui y va. [[trigger:quand un membre passe dans le salon vocal …]] donne le salon d'où il vient dans `{voice.previous_channel}`.",
+          },
+          {
+            type: "p",
             text: "Disblock ne demande à Discord que les événements utilisés par vos blocs. Deux familles sont **privilégiées** et doivent aussi être activées dans le Developer Portal : les événements de membres ([[trigger:quand un membre arrive]], [[trigger:quand un membre part]], [[trigger:quand les rôles ou le profil d'un membre changent]]) et le contenu des messages ([[trigger:quand un message contient]], [[trigger:quand un message est modifié]]). Voir [les intents](discord-setup#privileged-intents).",
           },
           {

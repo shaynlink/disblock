@@ -299,7 +299,28 @@ export const triggerBlocks = [
     type: "voice_state_update",
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     tooltip:
-      "Runs when a member joins, leaves, or switches a voice channel. Use {user} and {channel}.",
+      "Runs at any change of a member in voice: they join, leave or switch channel, but also mute themselves or turn their camera on. Use {user} and {channel}.",
+  },
+  {
+    type: "voice_join",
+    args0: [{ type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" }],
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs when a member connects to voice. With a channel, runs when they enter it, even from another channel. Muting does not run it. Use {user} and {channel}.",
+  },
+  {
+    type: "voice_leave",
+    args0: [{ type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" }],
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs when a member disconnects from voice. With a channel, runs when they leave it, even for another channel. {channel} is the channel they left.",
+  },
+  {
+    type: "voice_move",
+    args0: [{ type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" }],
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs when a member goes from one voice channel to another: the one you choose, or any. Use {user}, {voice.previous_channel} and {channel}.",
   },
   {
     type: "button_click",

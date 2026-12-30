@@ -101,6 +101,9 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "poll_vote_add",
   "poll_vote_remove",
   "voice_state_update",
+  "voice_join",
+  "voice_leave",
+  "voice_move",
   "button_click",
   "select_menu_trigger",
   "schedule",
@@ -6535,6 +6538,19 @@ function validateTrigger(
           blockId,
           label,
           `"${trigger.message_id}" is not a valid Discord message ID (17–20 digits).`,
+        );
+      }
+      break;
+    case "voice_join":
+    case "voice_leave":
+    case "voice_move":
+      if (trigger.channel_id && !isValidSnowflakeId(trigger.channel_id)) {
+        v.push(
+          "error",
+          "id",
+          blockId,
+          label,
+          `"${trigger.channel_id}" is not a valid Discord channel ID (17–20 digits).`,
         );
       }
       break;

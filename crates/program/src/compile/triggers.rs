@@ -24,7 +24,7 @@ use super::{
     MAX_CONTEXT_COMMANDS, MAX_HANDLERS, MAX_NAME_LEN, MAX_OPTIONS, MAX_PATTERN_LEN,
     MAX_SCHEDULE_SECONDS, MAX_SCHEDULES, MAX_SUBFLOWS, MAX_WEBHOOKS, MessageMatcher, OptionPath,
     ReactionMatcher, ScheduleEntry, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec,
-    SlashSubcommandSpec, Step, TriggerKind, WebhookSpec,
+    SlashSubcommandSpec, Step, TriggerKind, VoiceMatcher, WebhookSpec,
 };
 
 impl Program {
@@ -669,6 +669,27 @@ pub(super) fn compile_trigger<'a>(
                 &[],
             )
         }
+        Trigger::VoiceJoin { channel_id } => {
+            let (matcher, label) =
+                compile_voice_trigger(index, channel_id.as_deref(), TriggerKind::VoiceJoin)
+                    .map_err(at_trigger)?;
+            compiled.voice_join.push(matcher);
+            (TriggerKind::VoiceJoin, label, &[])
+        }
+        Trigger::VoiceLeave { channel_id } => {
+            let (matcher, label) =
+                compile_voice_trigger(index, channel_id.as_deref(), TriggerKind::VoiceLeave)
+                    .map_err(at_trigger)?;
+            compiled.voice_leave.push(matcher);
+            (TriggerKind::VoiceLeave, label, &[])
+        }
+        Trigger::VoiceMove { channel_id } => {
+            let (matcher, label) =
+                compile_voice_trigger(index, channel_id.as_deref(), TriggerKind::VoiceMove)
+                    .map_err(at_trigger)?;
+            compiled.voice_move.push(matcher);
+            (TriggerKind::VoiceMove, label, &[])
+        }
         Trigger::ButtonClick { id } => {
             let id = compile_component_trigger(&mut compiled.buttons, index, id, true)
                 .map_err(at_trigger)?;
@@ -1137,6 +1158,30 @@ fn compile_subcommand_trigger(
     }
 
     Ok(full_label)
+}
+
+/// The channel a voice trigger waits for, if any, and its label in the activity.
+fn compile_voice_trigger(
+    handler: usize,
+    channel_id: Option<&str>,
+    kind: TriggerKind,
+) -> Result<(VoiceMatcher, String), HandlerError> {
+    let channel_id = channel_id
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .map(|raw| parse_id(raw).map_err(|_| HandlerError::InvalidVoiceChannelId(raw.to_owned())))
+        .transpose()?;
+    let label = channel_id.map_or_else(
+        || kind.name().to_owned(),
+        |id| format!("{} {id}", kind.name()),
+    );
+    Ok((
+        VoiceMatcher {
+            channel_id,
+            handler,
+        },
+        label,
+    ))
 }
 
 pub(super) fn compile_component_trigger<'a>(

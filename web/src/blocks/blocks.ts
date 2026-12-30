@@ -99,20 +99,20 @@ function typedField(blockType: string, arg: BlockArg, locale: Locale): object {
       return {
         ...arg,
         type: use === null || use === "fixed" ? "field_typed_text" : "field_template_text",
-        hint: fieldHint(arg.type, name, locale),
+        hint: fieldHint(blockType, arg.type, name, locale),
         symbol: symbolOf(name),
       };
     }
     case "field_discord_resource":
       return {
         ...arg,
-        hint: fieldHint(arg.type, name, locale),
+        hint: fieldHint(blockType, arg.type, name, locale),
         symbol: symbolOf(name),
       };
     case "field_hex_color":
     case "field_multiline_text":
     case "field_optional_number":
-      return { ...arg, hint: fieldHint(arg.type, name, locale), locale };
+      return { ...arg, hint: fieldHint(blockType, arg.type, name, locale), locale };
     default:
       return arg;
   }

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE gateway_sessions SET updated_at = now() - interval '2 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "e9effc0ef27943a76f2f7fa60bf389a58cf4b817b37a1c0e24c8278f02299cfe"
+}

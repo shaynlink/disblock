@@ -16,7 +16,7 @@ pub(crate) fn current_unix_seconds() -> i64 {
 
 /// The built-in placeholders a text may contain between braces, by what gives
 /// them a value. Capitals stand for a name the program or the sender chose.
-pub const PLACEHOLDERS: [(&str, &[&str]); 17] = [
+pub const PLACEHOLDERS: [(&str, &[&str]); 18] = [
     ("any trigger", &["now.unix", "event.timestamp"]),
     (
         "events with a user",
@@ -101,6 +101,10 @@ pub const PLACEHOLDERS: [(&str, &[&str]); 17] = [
             "stage.topic",
             "expression.count",
         ],
+    ),
+    (
+        "members who change voice channel",
+        &["voice.previous_channel", "voice.previous_channel_id"],
     ),
     (
         "scheduled events",
@@ -232,6 +236,8 @@ pub struct Context<'a> {
     pub audit_reason: Option<&'a str>,
     /// Topic of a Stage instance that started, changed, or ended.
     pub stage_topic: Option<&'a str>,
+    /// The voice channel a member comes from, when they go to another one.
+    pub voice_previous_channel_id: Option<u64>,
     /// Total number of emojis or stickers on the server after an update.
     pub expression_count: Option<usize>,
     /// Why the run that this one follows failed, without the secrets it used.
@@ -367,6 +373,8 @@ impl Context<'_> {
             "audit.target_id" => self.audit_target_id.map(str::to_owned),
             "audit.reason" => self.audit_reason.map(str::to_owned),
             "stage.topic" => self.stage_topic.map(str::to_owned),
+            "voice.previous_channel" => self.voice_previous_channel_id.map(|id| format!("<#{id}>")),
+            "voice.previous_channel_id" => self.voice_previous_channel_id.map(|id| id.to_string()),
             "expression.count" => self.expression_count.map(|count| count.to_string()),
             "error.message" => self.error_message.map(str::to_owned),
             "error.trigger" => self.error_trigger.map(str::to_owned),
@@ -596,6 +604,7 @@ mod tests {
             audit_target_id: text,
             audit_reason: text,
             stage_topic: text,
+            voice_previous_channel_id: Some(1),
             expression_count: Some(1),
             error_message: text,
             error_trigger: text,

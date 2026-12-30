@@ -292,6 +292,26 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "111222333444555666",
   },
   {
+    token: "{voice.previous_channel}",
+    group: "channel",
+    type: "String",
+    description: {
+      en: "Voice channel the member comes from",
+      fr: "Salon vocal d'où vient le membre",
+    },
+    example: "#Lobby",
+  },
+  {
+    token: "{voice.previous_channel_id}",
+    group: "channel",
+    type: "String",
+    description: {
+      en: "ID of the voice channel the member comes from",
+      fr: "ID du salon vocal d'où vient le membre",
+    },
+    example: "123456789012345685",
+  },
+  {
     token: "{stage.topic}",
     group: "channel",
     type: "String",

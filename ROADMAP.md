@@ -2,7 +2,7 @@
 
 Today: Discord login, bot hosting over HTTP interactions with a gateway
 session sized to each program's intents, a block editor covering the Discord
-platform (program v2: 344 blocks with logic, scoped variables, scores, member
+platform (program v2: 347 blocks with logic, scoped variables, scores, member
 warnings, storage transactions, custom events, durable tasks, loops, retries,
 external HTTPS calls, incoming webhooks and encrypted secrets), an in-editor
 simulator with saved test scenarios, version history, usage stats, Free, Pro,

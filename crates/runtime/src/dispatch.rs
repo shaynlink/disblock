@@ -39,6 +39,7 @@ use disblock_core::guards::RateDecision;
 use super::interaction_ack::{self, AckReceiver, DeferKind, InteractionAck};
 use super::log::Record;
 use super::schedules::Timer;
+use super::voice::VoiceChange;
 use super::{BotContext, metrics, tasks, variables};
 
 use self::actions::{
@@ -333,7 +334,14 @@ fn apply_message_author_context<'a>(context: &mut Context<'a>, author: &'a User)
     context.message_author_avatar = Some(Cow::Owned(user_avatar_url(author)));
 }
 
-pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: GatewayEvent) {
+/// Run what a gateway event triggers. `voice_change` is the change of channel that a voice
+/// event is, if any.
+pub async fn handle(
+    bot: Arc<BotContext>,
+    program: Arc<CompiledProgram>,
+    event: GatewayEvent,
+    voice_change: Option<VoiceChange>,
+) {
     if (bot.over_server_limit.load(Ordering::Relaxed) || bot.held.load(Ordering::Relaxed))
         && !matches!(event, GatewayEvent::InteractionCreate(_))
     {
@@ -513,7 +521,7 @@ pub async fn handle(bot: Arc<BotContext>, program: Arc<CompiledProgram>, event: 
             .await;
         }
         GatewayEvent::VoiceStateUpdate(voice) => {
-            on_voice_state_update(&bot, &program, &voice.0).await;
+            on_voice_state_update(&bot, &program, &voice.0, voice_change).await;
         }
         GatewayEvent::GuildAuditLogEntryCreate(entry) => {
             on_audit_log_entry_create(&bot, &program, &entry.0).await;
@@ -2771,5 +2779,7 @@ mod clicks_tests;
 mod layout_tests;
 #[cfg(test)]
 mod on_error_tests;
+#[cfg(test)]
+mod voice_tests;
 #[cfg(test)]
 mod warnings_tests;

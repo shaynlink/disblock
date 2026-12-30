@@ -1793,6 +1793,10 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return "Violation of server rules";
       case "stage.topic":
         return "Community Town Hall";
+      case "voice.previous_channel":
+        return "#Lobby";
+      case "voice.previous_channel_id":
+        return "123456789012345685";
       case "expression.count":
         return "42";
       case "now.unix":
