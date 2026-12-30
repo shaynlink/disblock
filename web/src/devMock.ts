@@ -11,6 +11,7 @@ import type {
 } from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
+import { analyticsAnswer } from "./devMockAnalytics.ts";
 import type { RemoteDraft, RemoteDraftState } from "./lib/drafts.ts";
 import type {
   AppConnection,
@@ -1027,6 +1028,14 @@ export function createDevMockHandler(
           webhookSecrets.delete(name);
           return undefined as T;
         }
+      }
+      const analyticsPath = `/bots/${bot.id}/analytics`;
+      if (method === "GET" && path.startsWith(analyticsPath)) {
+        return analyticsAnswer(path.slice(analyticsPath.length), executions, {
+          status: bot.status,
+          token_rejected: bot.token_rejected,
+          historyDays: PLAN_LIMITS[plan].history_days,
+        }) as T;
       }
       if (method === "GET" && path.startsWith(`/bots/${bot.id}/stats`)) {
         const query = path.includes("?") ? path.slice(path.indexOf("?")) : "";

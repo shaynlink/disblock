@@ -227,7 +227,7 @@ function sources(directory: string): string[] {
     .filter(
       (path) =>
         /\.tsx?$/.test(path) &&
-        !/\.test\.tsx?$|\.d\.ts$|\/devMock\.ts$/.test(path) &&
+        !/\.test\.tsx?$|\.d\.ts$|\/devMock\w*\.ts$/.test(path) &&
         !DICTIONARIES.test(path),
     );
 }

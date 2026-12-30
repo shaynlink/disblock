@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.kind AS \"kind!\", count(*) AS \"count!\",\n                  count(*) FILTER (WHERE s.failed) AS \"failed!\",\n                  percentile_cont(0.95) WITHIN GROUP (ORDER BY s.ms) AS \"p95_ms!\"\n           FROM (SELECT steps FROM executions\n                 WHERE environment_id = $1 AND created_at >= $2 AND steps IS NOT NULL\n                 ORDER BY created_at DESC\n                 LIMIT $3) x\n           CROSS JOIN LATERAL jsonb_to_recordset(x.steps) AS s (kind TEXT, ms INT4, failed BOOL)\n           WHERE s.kind NOT IN ('debug_log', 'trace_branch')\n           GROUP BY s.kind\n           ORDER BY 4 DESC, 1\n           LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "p95_ms!",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "983ed6f24a2f4e8ee324ebdd4741c0a82a7189588e444c5a453ce49e05a6cf7f"
+}

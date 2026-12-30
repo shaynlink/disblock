@@ -109,7 +109,7 @@ impl SecretResolver {
         Bilingual::new(self.redact_text(&error.en), self.redact_text(&error.fr))
     }
 
-    fn redact_text(&self, text: &str) -> String {
+    pub(super) fn redact_text(&self, text: &str) -> String {
         let mut redacted = text.to_owned();
         let mut values: Vec<&str> = self.values.values().map(String::as_str).collect();
         values.sort_unstable_by_key(|value| std::cmp::Reverse(value.len()));

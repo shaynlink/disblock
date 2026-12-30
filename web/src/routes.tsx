@@ -100,6 +100,13 @@ export const appRoutes: RouteObject[] = [
             }),
           },
           {
+            // Overview, or one of logs, traces and monitoring.
+            path: "analytics/:section?",
+            lazy: async () => ({
+              Component: (await import("./pages/bot/AnalyticsPage.tsx")).AnalyticsPage,
+            }),
+          },
+          {
             path: "servers",
             lazy: async () => ({
               Component: (await import("./pages/bot/ServersPage.tsx")).ServersPage,
