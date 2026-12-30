@@ -2857,6 +2857,16 @@
       "trigger": false
     },
     {
+      "type": "create_temporary_voice",
+      "category": "channels-and-threads",
+      "label": {
+        "en": "create temporary voice channel … for the member in category … limit … members",
+        "fr": "créer un salon vocal temporaire … pour le membre dans la catégorie … limite … membres"
+      },
+      "description": "Creates a voice channel for the member who just joined voice and moves them in it. The channel is deleted as soon as it is empty. Use it under \"when a member joins voice channel\" with the channel members join to get their own. The limit is a number of members, 0 for none. Up to 50 at a time per server. {created.channel} is the new channel.",
+      "trigger": false
+    },
+    {
       "type": "update_channel",
       "category": "channels-and-threads",
       "label": {

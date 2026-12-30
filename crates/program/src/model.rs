@@ -625,6 +625,16 @@ pub enum Statement {
         #[serde(default)]
         slowmode_seconds: Option<u16>,
     },
+    /// Create a voice channel for the member who joined one, move them in it, and delete it
+    /// once it is empty.
+    CreateTemporaryVoice {
+        name: String,
+        #[serde(default)]
+        category_id: Option<String>,
+        /// How many members fit in it; absent for no limit.
+        #[serde(default)]
+        user_limit: Option<u16>,
+    },
     /// Delete a channel or thread by ID.
     DeleteChannel {
         channel_id: String,

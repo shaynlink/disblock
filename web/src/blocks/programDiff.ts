@@ -387,6 +387,11 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "set_channel_permission":
           grant("MANAGE_CHANNELS");
           break;
+        case "create_temporary_voice":
+          grant("MANAGE_CHANNELS");
+          grant("CONNECT");
+          grant("MOVE_MEMBERS");
+          break;
         case "kick":
           grant("KICK_MEMBERS");
           break;

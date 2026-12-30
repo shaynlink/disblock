@@ -214,6 +214,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   join_thread: "Fait rejoindre le fil au bot.",
   create_channel:
     "Crée un salon sur le serveur. Laissez la catégorie ou le sujet vides s'ils sont facultatifs. Utilisez {created.channel.id} ou {created.channel} dans les blocs suivants.",
+  create_temporary_voice:
+    "Crée un salon vocal pour le membre qui vient de rejoindre le vocal et l'y déplace. Le salon est supprimé dès qu'il est vide. À placer sous « quand un membre rejoint le salon vocal », avec le salon à rejoindre pour obtenir le sien. La limite est un nombre de membres, 0 pour aucune. 50 à la fois au plus par serveur. {created.channel} est le nouveau salon.",
   update_channel:
     "Modifie le nom, le sujet ou le mode lent d'un salon (laissez le nom ou le sujet vides, ou le mode lent sur « inchangé », pour les garder).",
   delete_channel: "Supprime un salon ou un fil (accepte {created.channel.id}).",

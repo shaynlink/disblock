@@ -422,6 +422,10 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "p",
+            text: "Pour donner à chaque membre son propre salon vocal, choisissez un salon à rejoindre dans [[trigger:quand un membre rejoint le salon vocal …]] et placez [[action:créer un salon vocal temporaire …]] dessous. Le bot crée le salon, y déplace le membre et le supprime quand il n'y a plus personne, bots compris. Un salon vidé pendant que votre bot était hors ligne est supprimé dans la minute qui suit son retour.",
+          },
+          {
+            type: "p",
             text: "Disblock ne demande à Discord que les événements utilisés par vos blocs. Deux familles sont **privilégiées** et doivent aussi être activées dans le Developer Portal : les événements de membres ([[trigger:quand un membre arrive]], [[trigger:quand un membre part]], [[trigger:quand les rôles ou le profil d'un membre changent]]) et le contenu des messages ([[trigger:quand un message contient]], [[trigger:quand un message est modifié]]). Voir [les intents](discord-setup#privileged-intents).",
           },
           {

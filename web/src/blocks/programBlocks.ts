@@ -702,6 +702,10 @@ const STATEMENT_STATES: StatementStates = {
     withParts(fill("create_channel", { ...statement }), {
       SLOWMODE_SECONDS: statement.slowmode_seconds ?? 0,
     }),
+  create_temporary_voice: (statement) =>
+    withParts(fill("create_temporary_voice", { ...statement }), {
+      USER_LIMIT: statement.user_limit ?? 0,
+    }),
   delete_channel: block("delete_channel"),
   set_channel_permission: block("set_channel_permission"),
   update_thread: (statement) =>

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE temporary_channels SET check_after = now() + interval '1 hour' WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2b79c9e75d2a085e8f4c871737e0fc1b8b828d21d0aba3d1c9490750b4e182b3"
+}

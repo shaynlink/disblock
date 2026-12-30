@@ -9,8 +9,8 @@ use twilight_gateway::{EventTypeFlags, Message};
 use twilight_model::gateway::event::Event;
 
 use super::read;
-use crate::test_support::{Harness, sent};
-use crate::{EVENTS, dispatch, needs_gateway_worker};
+use crate::test_support::{Harness, loaded, sent};
+use crate::{EVENTS, dispatch};
 
 /// The event the runtime reads from a message of the gateway.
 fn received(message: &Value) -> Option<Event> {
@@ -116,11 +116,11 @@ fn a_server_trigger_alone_connects_the_bot() {
     ];
     let offline: Vec<Value> = alone
         .into_iter()
-        .filter(|trigger| !needs_gateway_worker(&program(trigger, "sent")))
+        .filter(|trigger| !loaded(program(trigger, "sent")).needs_gateway_worker())
         .collect();
     assert_eq!(offline, Vec::<Value>::new(), "bots left without a gateway");
     let command = json!({"type": "slash_command", "name": "ping", "description": "Ping"});
-    assert!(!needs_gateway_worker(&program(&command, "sent")));
+    assert!(!loaded(program(&command, "sent")).needs_gateway_worker());
 }
 
 #[test]

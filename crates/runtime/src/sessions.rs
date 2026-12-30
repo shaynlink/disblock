@@ -166,6 +166,12 @@ impl ShardSession {
         self.voice.is_some()
     }
 
+    /// The members in voice, when the program follows voice events.
+    #[must_use]
+    pub const fn voice(&self) -> Option<&VoiceMembers> {
+        self.voice.as_ref()
+    }
+
     /// Keep the members in voice up to date with an event, in the order of the shard, and
     /// tell which change of channel it is.
     pub fn follow(&mut self, event: &Event) -> Option<VoiceChange> {

@@ -510,6 +510,12 @@ export type Statement =
       slowmode_seconds?: number;
     }
   | {
+      type: "create_temporary_voice";
+      name: string;
+      category_id?: string;
+      user_limit?: number;
+    }
+  | {
       type: "delete_channel";
       channel_id: string;
       reason?: string;

@@ -3,7 +3,7 @@
 //! Discord sends the whole state of a member at each change, even when they only mute
 //! themself: only the channel they were in tells an arrival from the rest.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use twilight_model::gateway::event::Event;
 use twilight_model::gateway::payload::incoming::GuildCreate;
@@ -47,6 +47,23 @@ impl VoiceMembers {
 
     pub const fn mark_saved(&mut self) {
         self.changed = false;
+    }
+
+    /// The channels of a server where somebody is; `None` if Discord did not describe the
+    /// server in this session.
+    #[must_use]
+    pub fn occupied(&self, guild_id: u64) -> Option<BTreeSet<u64>> {
+        let members = self.members.get(&guild_id)?;
+        Some(members.values().copied().collect())
+    }
+
+    /// The channel that the last member in it just left.
+    #[must_use]
+    pub fn emptied(&self, guild_id: u64, change: VoiceChange) -> Option<Id<ChannelMarker>> {
+        let members = self.members.get(&guild_id)?;
+        change
+            .from
+            .filter(|from| !members.values().any(|channel| *channel == from.get()))
     }
 
     /// Follow an event, in the order Discord sent it, and tell which change of channel it is.
@@ -202,6 +219,27 @@ pub(crate) mod tests {
         // The outage ends: members who came during it are not arrivals.
         members.follow(&server(&[(MEMBER, 10)]));
         assert_eq!(members.follow(&voice(MEMBER, Some(10), true)), None);
+    }
+
+    #[test]
+    fn tells_the_channel_that_its_last_member_left() {
+        let mut members = VoiceMembers::default();
+        assert_eq!(members.occupied(GUILD), None);
+        members.follow(&server(&[(MEMBER, 10), (7, 10), (8, 11)]));
+        assert_eq!(members.occupied(GUILD), Some(BTreeSet::from([10, 11])));
+
+        let mut leaves = |member, to| {
+            let change = members
+                .follow(&voice(member, to, false))
+                .expect("a change of channel");
+            members.emptied(GUILD, change)
+        };
+        assert_eq!(leaves(MEMBER, None), None);
+        assert_eq!(leaves(7, Some(11)), Some(Id::new(10)));
+        assert_eq!(leaves(MEMBER, Some(10)), None);
+        assert_eq!(leaves(8, None), None);
+        assert_eq!(leaves(7, None), Some(Id::new(11)));
+        assert_eq!(members.occupied(GUILD), Some(BTreeSet::from([10])));
     }
 
     #[test]

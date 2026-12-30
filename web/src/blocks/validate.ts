@@ -160,6 +160,7 @@ const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
 
 const SERVER_ACTION_TYPES = new Set([
   "create_channel",
+  "create_temporary_voice",
   "delete_channel",
   "update_channel",
   "set_channel_permission",
@@ -3234,6 +3235,50 @@ function validateStatementList(
       case "join_thread":
         if (checkIntrinsic) {
           v.checkIdOrTemplate(stmt.thread_id, "Thread ID", blockId, triggerLabel);
+        }
+        break;
+      case "create_temporary_voice":
+        if (trigger && trigger.type !== "voice_join") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            'Create temporary voice channel only works under "when a member joins voice channel".',
+          );
+        } else if (trigger && !trigger.channel_id) {
+          v.push(
+            "warning",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            "Choose a channel in the trigger: without one, every member who connects to voice is moved out of the channel they joined.",
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_CHANNEL_NAME_LEN,
+          "Channel name",
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.category_id) {
+          v.checkIdOrTemplate(stmt.category_id, "Category ID", blockId, triggerLabel);
+        }
+        if (
+          stmt.user_limit !== undefined &&
+          (stmt.user_limit < 1 || stmt.user_limit > DISCORD_LIMITS.MAX_VOICE_USER_LIMIT)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Voice channel limit must be between 0 and ${DISCORD_LIMITS.MAX_VOICE_USER_LIMIT} members.`,
+          );
         }
         break;
       case "create_channel":

@@ -2632,6 +2632,19 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
         node: { blockId: block.id },
       };
     }
+    case "create_temporary_voice": {
+      const categoryId = optionalText(block, "CATEGORY_ID");
+      const limit = Math.trunc(num(block, "USER_LIMIT"));
+      return {
+        statement: {
+          type: "create_temporary_voice",
+          name: text(block, "NAME"),
+          ...(categoryId ? { category_id: categoryId } : {}),
+          ...(limit === 0 ? {} : { user_limit: limit }),
+        },
+        node: { blockId: block.id },
+      };
+    }
     case "delete_channel": {
       const reason = optionalText(block, "REASON");
       return {

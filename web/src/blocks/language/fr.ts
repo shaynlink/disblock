@@ -239,6 +239,9 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
   create_channel: [
     "créer un salon {KIND} {NAME} dans la catégorie {CATEGORY_ID} sujet {TOPIC} mode lent {SLOWMODE_SECONDS} secondes",
   ],
+  create_temporary_voice: [
+    "créer un salon vocal temporaire {NAME} pour le membre dans la catégorie {CATEGORY_ID} limite {USER_LIMIT} membres",
+  ],
   delete_channel: ["supprimer le salon {CHANNEL_ID} raison {REASON}"],
   set_channel_permission: ["dans le salon {CHANNEL_ID} pour {TARGET_KIND} {TARGET_ID} {PRESET}"],
   update_thread: ["modifier le fil {THREAD_ID} nom {NAME} archivage {ARCHIVED} verrou {LOCKED}"],

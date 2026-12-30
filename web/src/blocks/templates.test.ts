@@ -36,6 +36,7 @@ const SAMPLE_IDS: Record<string, string> = {
   docsUrl: "https://disblock.example/docs/getting-started",
   docsUrlFr: "https://disblock.example/fr/docs/getting-started",
   statusUrl: "https://status.disblock.example/",
+  lobbyChannelId: "123456789012345695",
   role1: "123456789012345691",
   role2: "123456789012345692",
   role3: "123456789012345693",
@@ -130,6 +131,7 @@ describe("ready-made bot templates", () => {
       "smart_drop_formatter",
       "logic_flow_toolkit",
       "daily_bag_quest",
+      "temporary_voice",
     ]);
   });
 
@@ -304,6 +306,15 @@ describe("ready-made bot templates", () => {
     const values = { ...SAMPLE_IDS, botRoleId: "" };
     insertTemplate(workspace, template("dynamic_tickets"), values, "replace");
     expect(validateWorkspace(workspace).map((issue) => issue.severity)).toContain("error");
+  });
+
+  it("warns when the channel to join for a temporary one is not chosen", () => {
+    const workspace = new Blockly.Workspace();
+    const values = { ...SAMPLE_IDS, lobbyChannelId: "" };
+    insertTemplate(workspace, template("temporary_voice"), values, "replace");
+    expect(validateWorkspace(workspace).map((issue) => issue.message)).toEqual([
+      expect.stringContaining("Choose a channel in the trigger"),
+    ]);
   });
 
   it("role menu gives a picked role and removes it on the next pick", () => {

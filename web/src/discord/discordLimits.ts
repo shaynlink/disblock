@@ -75,6 +75,8 @@ export const DISCORD_LIMITS = {
   MAX_CHANNEL_NAME_LEN: 100,
   MAX_CHANNEL_TOPIC_LEN: 1024,
   MAX_SLOWMODE_SECONDS: 21_600,
+  /** The most members a voice channel can be limited to. */
+  MAX_VOICE_USER_LIMIT: 99,
   MAX_NICKNAME_LEN: 32,
   MAX_ROLE_NAME_LEN: 100,
   MAX_EMOJI_NAME_LEN: 32,

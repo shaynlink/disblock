@@ -141,6 +141,8 @@ pub(crate) const MAX_THREAD_NAME_LEN: usize = 100;
 pub(crate) const MAX_CHANNEL_NAME_LEN: usize = 100;
 pub(crate) const MAX_CHANNEL_TOPIC_LEN: usize = 1024;
 pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
+/// The most members a voice channel can be limited to.
+pub(crate) const MAX_VOICE_USER_LIMIT: u16 = 99;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
 /// Discord guilds can have at most 250 roles, including `@everyone`.
@@ -651,6 +653,8 @@ pub enum StepError {
     InvalidBulkDeleteCount,
     #[error("slowmode delay must be between 0 and {MAX_SLOWMODE_SECONDS} seconds")]
     InvalidSlowmode,
+    #[error("a voice channel takes 1 to {MAX_VOICE_USER_LIMIT} members, or no limit")]
+    InvalidVoiceUserLimit,
     #[error("thread update must change at least one of name, archived, or locked")]
     EmptyThreadUpdate,
     #[error("channel update must change at least one of name, topic, or slowmode")]
@@ -1675,6 +1679,36 @@ impl Checker<'_> {
                         .optional_text(topic.as_deref(), MAX_CHANNEL_TOPIC_LEN, "channel topic")
                         .map_err(|reason| self.fail(reason))?,
                     slowmode_seconds: *slowmode_seconds,
+                }
+            }
+            Statement::CreateTemporaryVoice {
+                name,
+                category_id,
+                user_limit,
+            } => {
+                // The member must be in voice to be moved. Moving them there is not joining
+                // voice again: a trigger on switches would create channels without end.
+                self.require(
+                    matches!(
+                        trigger,
+                        TriggerKind::VoiceJoin | TriggerKind::SubflowStandalone
+                    ),
+                    "create temporary voice channel",
+                )?;
+                if user_limit.is_some_and(|limit| !(1..=MAX_VOICE_USER_LIMIT).contains(&limit)) {
+                    return Err(self.fail(StepError::InvalidVoiceUserLimit));
+                }
+                Step::CreateTemporaryVoice {
+                    name: self
+                        .required_text(name, MAX_CHANNEL_NAME_LEN, "channel name")
+                        .map_err(|reason| self.fail(reason))?,
+                    category_id: category_id
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|id| !id.is_empty())
+                        .map(|raw| self.id_or_template(raw))
+                        .transpose()?,
+                    user_limit: *user_limit,
                 }
             }
             Statement::DeleteChannel { channel_id, reason } => Step::DeleteChannel {
@@ -3658,6 +3692,7 @@ fn statement_requires_guild_context(statement: &Statement) -> bool {
     matches!(
         statement,
         Statement::CreateChannel { .. }
+            | Statement::CreateTemporaryVoice { .. }
             | Statement::DeleteChannel { .. }
             | Statement::SetChannelPermission { .. }
             | Statement::UpdateChannel { .. }
@@ -4074,6 +4109,7 @@ mod discord_limits_fixture {
                 u64::try_from(MAX_CHANNEL_TOPIC_LEN).expect("a positive limit"),
             ),
             ("MAX_SLOWMODE_SECONDS", u64::from(MAX_SLOWMODE_SECONDS)),
+            ("MAX_VOICE_USER_LIMIT", u64::from(MAX_VOICE_USER_LIMIT)),
             (
                 "MAX_NICKNAME_LEN",
                 u64::try_from(MAX_NICKNAME_LEN).expect("a positive limit"),

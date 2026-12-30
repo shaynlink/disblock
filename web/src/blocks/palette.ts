@@ -554,7 +554,13 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
       groups: [
         {
           name: { en: "Channels", fr: "Salons" },
-          blocks: ["create_channel", "update_channel", "delete_channel", "set_channel_permission"],
+          blocks: [
+            "create_channel",
+            "create_temporary_voice",
+            "update_channel",
+            "delete_channel",
+            "set_channel_permission",
+          ],
         },
         {
           name: { en: "Threads", fr: "Fils" },

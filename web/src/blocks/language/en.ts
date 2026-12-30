@@ -231,6 +231,9 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
   create_channel: [
     "create {KIND} channel {NAME} in category {CATEGORY_ID} topic {TOPIC} slowmode {SLOWMODE_SECONDS} seconds",
   ],
+  create_temporary_voice: [
+    "create temporary voice channel {NAME} for the member in category {CATEGORY_ID} limit {USER_LIMIT} members",
+  ],
   delete_channel: ["delete channel {CHANNEL_ID} reason {REASON}"],
   set_channel_permission: ["in channel {CHANNEL_ID} for {TARGET_KIND} {TARGET_ID} {PRESET}"],
   update_thread: ["change thread {THREAD_ID} name {NAME} archive {ARCHIVED} lock {LOCKED}"],
