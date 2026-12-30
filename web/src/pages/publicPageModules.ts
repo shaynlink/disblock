@@ -14,6 +14,7 @@ import {
   templateSlugOf,
   toolSlugOf,
 } from "../data/publicRoutes.ts";
+import { loadLocale } from "../i18n/catalog.ts";
 import type { Locale } from "../i18n/locales.ts";
 
 /**
@@ -146,6 +147,7 @@ export function publicPageSources(locale: Locale, page: PublicPageKind): string[
 /** Loads everything a page renders from: once it settles, the page renders without waiting. */
 export async function loadPublicPage(locale: Locale, page: PublicPageKind): Promise<void> {
   await Promise.all([
+    loadLocale(locale),
     PUBLIC_PAGE_MODULES[publicPageModule(page)](),
     readsDocArticles(page) ? loadDocArticles(locale) : null,
     readsBlockDescriptions(page) ? loadBlockDescriptions(locale) : null,

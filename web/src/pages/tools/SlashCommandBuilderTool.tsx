@@ -38,6 +38,7 @@ import {
   validateSlashCommand,
 } from "../../discord/slashCommand.ts";
 import { rememberPendingImport } from "../../lib/pendingImport.ts";
+import { useSample } from "../../lib/useSample.ts";
 import { appButtonClass, cn, SELECT_CLASS } from "../../lib/styles.ts";
 import { type Say, sayIn } from "../../lib/say.ts";
 import type { CommandPermission, OptionKind } from "../../types.ts";
@@ -80,7 +81,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
   const copy = use(loadToolsCopy(locale));
   const ui = copy.ui[SLUG];
   const navigate = useNavigate();
-  const [cmd, setCmd] = useState<SlashCommandDraft>(() => structuredClone(ui.sample));
+  const [cmd, setCmd, resetCmd] = useSample<SlashCommandDraft>(ui.sample);
   const [appId, setAppId] = useState("");
   const [importText, setImportText] = useState("");
   const [importStatus, setImportStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -209,7 +210,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
             <button
               type="button"
               onClick={() => {
-                setCmd(structuredClone(ui.sample));
+                resetCmd();
                 setImportStatus(null);
               }}
               className={appButtonClass("ghost", "sm")}

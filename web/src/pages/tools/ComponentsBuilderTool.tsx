@@ -31,6 +31,7 @@ import {
 } from "../../discord/components.ts";
 import { DISCORD_LIMITS } from "../../discord/discordLimits.ts";
 import { rememberPendingImport } from "../../lib/pendingImport.ts";
+import { useSample } from "../../lib/useSample.ts";
 import { ADD_BUTTON_CLASS, appButtonClass, cn, SELECT_CLASS } from "../../lib/styles.ts";
 import { type Say, sayIn } from "../../lib/say.ts";
 import type {
@@ -80,8 +81,8 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
   const copy = use(loadToolsCopy(locale));
   const ui = copy.ui[SLUG];
   const navigate = useNavigate();
-  const [content, setContent] = useState(ui.sampleContent);
-  const [rows, setRows] = useState<ActionRowSpec[]>(() => structuredClone(ui.sampleRows));
+  const [content, setContent, resetContent] = useSample(ui.sampleContent);
+  const [rows, setRows, resetRows] = useSample<ActionRowSpec[]>(ui.sampleRows);
   const [importText, setImportText] = useState("");
   const [importStatus, setImportStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const contentId = useId();
@@ -199,8 +200,8 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
             <button
               type="button"
               onClick={() => {
-                setContent(ui.sampleContent);
-                setRows(structuredClone(ui.sampleRows));
+                resetContent();
+                resetRows();
                 setImportStatus(null);
               }}
               className={appButtonClass("ghost", "sm")}

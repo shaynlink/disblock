@@ -2,6 +2,7 @@ import { type ReactNode, use, useId, useMemo, useState } from "react";
 import { Download, Plus, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
 import { loginUrl, trackEvent } from "../../lib/analytics.ts";
+import { useSample } from "../../lib/useSample.ts";
 import { sayIn } from "../../lib/say.ts";
 import {
   type EmbedDraftSpec,
@@ -147,7 +148,8 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const hydrated = useHydrated();
-  const [draft, setDraft] = useState(() => initialDraft(ui));
+  const sample = useMemo(() => initialDraft(ui), [ui]);
+  const [draft, setDraft, resetDraft] = useSample(sample);
   const [colorTouched, setColorTouched] = useState(false);
   const queryColor = useMemo(() => {
     if (!hydrated || colorTouched) {
@@ -230,7 +232,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
               type="button"
               onClick={() => {
                 setColorTouched(true);
-                setDraft(initialDraft(ui));
+                resetDraft();
                 setImportStatus(null);
               }}
               className={appButtonClass("ghost", "sm")}
