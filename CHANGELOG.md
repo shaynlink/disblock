@@ -372,6 +372,8 @@ tagged release yet: everything below ships with the V1 described in
   same stack, the SDK's own, and ended up in one. Page code that could not be
   fetched ahead of time, Session Replay included, is no longer an error, and
   the end-to-end tests report nothing.
+- `pnpm production-readiness` requires `SENTRY_AUTH_TOKEN`, and a deploy without
+  it warns: production had none, so its errors only showed minified code.
 - In development, changing a block's code reloads the editor instead of
   breaking it.
 - The admin's audit log filters by the actions the server records. Most of the
