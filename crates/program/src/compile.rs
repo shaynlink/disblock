@@ -830,6 +830,9 @@ impl ScheduleSpec {
 /// What the gateway connection must subscribe to for a program to work.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct GatewayNeeds {
+    /// Thread, channel, role and Stage events. Every connection receives them
+    /// (`GUILDS` intent), but a bot with no other trigger still needs one.
+    pub servers: bool,
     /// Member join, leave, and update events (privileged `GUILD_MEMBERS` intent).
     pub members: bool,
     /// Message content triggers (privileged `MESSAGE_CONTENT` intent).
@@ -1035,6 +1038,14 @@ impl CompiledProgram {
     #[must_use]
     pub fn gateway_needs(&self) -> GatewayNeeds {
         GatewayNeeds {
+            servers: !self.thread_create.is_empty()
+                || !self.channel_create.is_empty()
+                || !self.channel_update.is_empty()
+                || !self.channel_delete.is_empty()
+                || !self.role_create.is_empty()
+                || !self.role_update.is_empty()
+                || !self.role_delete.is_empty()
+                || !self.stage_instances.is_empty(),
             members: !self.member_join.is_empty()
                 || !self.member_leave.is_empty()
                 || !self.member_update.is_empty(),
