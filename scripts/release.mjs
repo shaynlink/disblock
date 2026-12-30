@@ -6,6 +6,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const compare = (a, b) => a.localeCompare(b, "en", { numeric: true });
 
+function localeFlag(locale) {
+  // Use the formatting region (e.g. en-GB). Latin American Spanish covers many countries.
+  const region = new Intl.Locale(LOCALE_META[locale].intl).region;
+  if (region === "419") return "🌎";
+  assert(/^[A-Z]{2}$/.test(region), `Missing flag region for ${locale}`);
+  return String.fromCodePoint(...[...region].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65));
+}
+
 // The second embed of the Disblock bot's RSS handler. Keep the slug dynamic in the editor.
 export function discordLinks(slug = "{var:releaseslug}") {
   const shortNames = {
@@ -17,7 +25,7 @@ export function discordLinks(slug = "{var:releaseslug}") {
   return SUPPORTED_LOCALES.map((locale, index) => {
     const { label, routePrefix } = LOCALE_META[locale];
     const separator = index === 0 ? "" : index % 4 === 0 ? "\n" : " · ";
-    return `${separator}[${shortNames[locale] ?? label}](https://disblock.org${routePrefix}/blog/${slug}/)`;
+    return `${separator}[${localeFlag(locale)} ${shortNames[locale] ?? label}](https://disblock.org${routePrefix}/blog/${slug}/)`;
   }).join("");
 }
 
