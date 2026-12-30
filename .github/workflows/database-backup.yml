@@ -7,53 +7,95 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: database-backup
   cancel-in-progress: false
 
+env:
+  # pg_dump refuses a server newer than itself: keep it at the major version of
+  # the Neon project, in restore-drill.yml too.
+  POSTGRES_VERSION: "18"
+  # Ubuntu's age is too old for post-quantum keys (age1pq1…). Change the version
+  # and its checksum together, in restore-drill.yml too.
+  AGE_VERSION: "1.4.0"
+  AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+  BACKUP_BUCKET: disblock-backups
+
 jobs:
   backup:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
-      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
-      BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
-      BACKUP_S3_URI: ${{ vars.BACKUP_S3_URI }}
-      BACKUP_KMS_KEY_ID: ${{ secrets.BACKUP_KMS_KEY_ID }}
-      AWS_REGION: ${{ vars.AWS_REGION }}
-      AWS_ROLE_ARN: ${{ secrets.AWS_BACKUP_ROLE_ARN }}
       OPS_ALERT_WEBHOOK_URL: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate backup configuration
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          test -n "$BACKUP_DATABASE_URL"
-          test -n "$BACKUP_AGE_RECIPIENT"
-          test -n "$BACKUP_S3_URI"
-          test -n "$BACKUP_KMS_KEY_ID"
-          test -n "$AWS_REGION"
-          test -n "$AWS_ROLE_ARN"
-          case "$BACKUP_S3_URI" in s3://*) ;; *) exit 1 ;; esac
-      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
-        with:
-          role-to-assume: ${{ secrets.AWS_BACKUP_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          missing=0
+          for name in BACKUP_DATABASE_URL BACKUP_AGE_RECIPIENT BACKUP_R2_ACCESS_KEY_ID \
+            BACKUP_R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set"
+              missing=1
+            fi
+          done
+          exit "$missing"
       - name: Install PostgreSQL client and encryption tool
-        run: sudo apt-get update && sudo apt-get install --yes postgresql-client age
-      - name: Dump, encrypt and upload
         run: |
-          stamp=$(date -u +%Y-%m-%dT%H-%M-%SZ)
-          dump="disblock-${stamp}.dump"
-          encrypted="${dump}.age"
-          pg_dump "$BACKUP_DATABASE_URL" --format=custom --no-owner --no-privileges --file "$dump"
-          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$dump"
-          sha256sum "$encrypted" > "${encrypted}.sha256"
-          aws s3 cp "$encrypted" "$BACKUP_S3_URI/$encrypted" \
-            --sse aws:kms --sse-kms-key-id "$BACKUP_KMS_KEY_ID"
-          aws s3 cp "${encrypted}.sha256" "$BACKUP_S3_URI/${encrypted}.sha256" \
-            --sse aws:kms --sse-kms-key-id "$BACKUP_KMS_KEY_ID"
-          rm -f "$dump" "$encrypted" "${encrypted}.sha256"
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install --yes "postgresql-client-$POSTGRES_VERSION"
+          echo "/usr/lib/postgresql/$POSTGRES_VERSION/bin" >> "$GITHUB_PATH"
+          archive="$RUNNER_TEMP/age.tar.gz"
+          curl --fail --show-error --silent --location --retry 3 --output "$archive" \
+            "https://github.com/FiloSottile/age/releases/download/v$AGE_VERSION/age-v$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $archive" | sha256sum --check
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Dump and encrypt
+        id: dump
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+        run: |
+          file="disblock-$(date -u +%Y-%m-%dT%H-%M-%SZ).dump.age"
+          pg_dump "$BACKUP_DATABASE_URL" --format=custom --no-owner --no-privileges --file backup.dump
+          pg_restore --list backup.dump > /dev/null
+          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$file" backup.dump
+          rm backup.dump
+          sha256sum "$file" > "$file.sha256"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - name: Upload
+        env:
+          FILE: ${{ steps.dump.outputs.file }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          AWS_REGION: auto
+        run: |
+          upload() {
+            aws s3 cp --no-progress "$FILE" "s3://$BACKUP_BUCKET/$1/$FILE"
+            aws s3 cp --no-progress "$FILE.sha256" "s3://$BACKUP_BUCKET/$1/$FILE.sha256"
+            stored=$(aws s3api head-object --bucket "$BACKUP_BUCKET" --key "$1/$FILE" \
+              --query ContentLength --output text)
+            test "$stored" = "$(stat --format %s "$FILE")"
+            echo "Stored \`$1/$FILE\` ($stored bytes)" >> "$GITHUB_STEP_SUMMARY"
+          }
+          upload daily
+          # The first successful backup of each month is also kept for a year.
+          month=$(date -u +%Y-%m)
+          kept=$(aws s3api list-objects-v2 --bucket "$BACKUP_BUCKET" \
+            --prefix "monthly/disblock-$month-" --query "length(Contents || \`[]\`)" --output text)
+          if [ "$kept" = 0 ]; then
+            upload monthly
+          fi
       - name: Notify on backup failure
         if: ${{ failure() && env.OPS_ALERT_WEBHOOK_URL != '' }}
         env:

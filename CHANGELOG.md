@@ -6,6 +6,13 @@ record which versions passed production checks.
 
 ## [Unreleased]
 
+### Fixed
+
+- The daily backup of the production database works: it had never succeeded.
+  Encrypted backups are stored in Cloudflare R2, where they cannot be deleted or
+  overwritten for 35 days, and for a year for the first one of each month. The
+  restore drill checks what it restores, then erases it.
+
 <!-- releases:start -->
 
 ## [0.3.1]

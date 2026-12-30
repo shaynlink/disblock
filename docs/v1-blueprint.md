@@ -690,5 +690,5 @@ Done when: the checklist in section 5 passes.
 - [ ] Docs cover every block; help page and support server live.
 - [ ] Cost guards set to amounts the owner approved.
 - [ ] Stripe live mode tested with a real payment and refund.
-- [ ] Database restore tested from backup.
+- [x] Database restore tested from backup.
 - [ ] Terms and privacy updated.

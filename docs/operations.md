@@ -541,30 +541,60 @@ user-supplied Discord content reaches Sentry.
 
 ## Backups and restore drills
 
-The daily job creates a PostgreSQL custom-format dump, encrypts it client-side
-with `age`, and stores only the encrypted object plus its SHA-256 checksum in
-S3 with SSE-KMS. Set these repository values:
+The daily job dumps production in PostgreSQL's custom format, encrypts the dump
+client-side with `age`, and stores only the encrypted object and its SHA-256
+checksum in the private R2 bucket `disblock-backups`. The first successful
+backup of each month is also stored under `monthly/`.
+
+| Prefix | Locked for | Deleted after |
+| --- | --- | --- |
+| `daily/` | 35 days | 36 days |
+| `monthly/` | 366 days | 367 days |
+
+The bucket's lock rules refuse to overwrite or delete an object before that
+time, whatever the key used; its lifecycle rules then delete it. A Cloudflare
+account administrator can still remove a lock rule. Neon itself only keeps six
+hours of history.
 
 | Name | Kind | Meaning |
 | --- | --- | --- |
-| `BACKUP_DATABASE_URL` | Secret | Direct Neon production connection string, backup role only. |
-| `BACKUP_AGE_RECIPIENT` | Secret | Public `age1…` encryption recipient. |
-| `BACKUP_S3_URI` | Variable | `s3://bucket/prefix`, in a dedicated backup account/prefix. |
-| `BACKUP_KMS_KEY_ID` | Secret | KMS key ARN or ID used for object encryption. |
-| `AWS_REGION` | Variable | Region of the backup bucket. |
-| `AWS_BACKUP_ROLE_ARN` | Secret | GitHub OIDC role with only the required prefix permissions. |
-| `BACKUP_AGE_IDENTITY` | Secret | Private age identity, available **only** to `restore-drill`. |
-| `BACKUP_RESTORE_DATABASE_URL` | Secret | Isolated Neon restore-drill branch; never staging or production. |
+| `BACKUP_DATABASE_URL` | Repository secret | Direct (not pooled) Neon production connection string of the role `disblock_backup`. |
+| `BACKUP_AGE_RECIPIENT` | Repository secret | Public `age1…` encryption recipient. |
+| `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` | Repository secrets | R2 API token, **Object Read & Write** on `disblock-backups` only. |
+| `CLOUDFLARE_ACCOUNT_ID` | Repository variable | Account that holds the bucket. |
+| `BACKUP_AGE_IDENTITY` | `restore-drill` secret | Private age identity (`AGE-SECRET-KEY-…`), nowhere else in GitHub. |
+| `BACKUP_R2_READ_ACCESS_KEY_ID`, `BACKUP_R2_READ_SECRET_ACCESS_KEY` | `restore-drill` secrets | R2 API token, **Object Read only** on `disblock-backups` only. |
+| `BACKUP_RESTORE_DATABASE_URL` | `restore-drill` secret | Direct connection string of the database `restore_drill`, on the Neon branch `restore-drill`. |
 
-Configure S3 versioning, Object Lock (or an immutable retention policy), and a
-lifecycle rule that retains daily backups for at least 35 days and monthly
-backups for at least 12 months. The IAM role needs `PutObject` for the backup
-workflow and `GetObject` only for the `restore-drill` environment.
+Keep the age identity in a password manager too: GitHub never shows a secret
+again, and no backup can be read without it.
 
-Run a restore drill monthly: select a recent encrypted `s3://…/*.dump.age`
-object in **Database restore drill**, approve the protected environment, then
-review the users/bots counts from the job log. The workflow runs `pg_restore
---clean` against the isolated target, so its target must be disposable.
+`disblock_backup` can only read. It is created once on the production branch,
+with a password of its own:
+
+```sql
+CREATE ROLE disblock_backup LOGIN PASSWORD '…';
+GRANT CONNECT ON DATABASE neondb TO disblock_backup;
+GRANT pg_read_all_data TO disblock_backup;
+```
+
+`neondb` lets no role connect by default, hence the first grant.
+
+`pg_dump` refuses a server newer than itself: after a major upgrade of the Neon
+project, change `POSTGRES_VERSION` in both workflows.
+
+Both workflows install the same official release of `age`, pinned by its
+checksum: the one in Ubuntu cannot read post-quantum keys (`age1pq1…`).
+
+Run **Database restore drill** monthly and approve its protected environment. It
+restores the newest daily backup, or the object given as `backup_key` (for
+example `monthly/disblock-….dump.age`): it checks the checksum, decrypts the
+dump, restores it, requires every table of the dump and at least one user, and
+reports the users and bots counts in the run summary. It erases its target
+before and after, and refuses any database not named `restore_drill`.
+
+To recover production, restore the same way into a new Neon branch, check it,
+then point the API at it. Never restore over the damaged database.
 
 ## Incident response
 
