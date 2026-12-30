@@ -83,11 +83,7 @@ export function SiteHeader({
             label="icon"
             className={siteButtonClass("line", "sm", "w-9 px-0! max-md:hidden")}
           />
-          <LanguageSelect
-            locale={locale}
-            page={page}
-            className="hidden w-[7.5rem] sm:flex xl:max-2xl:w-28"
-          />
+          <LanguageSelect locale={locale} page={page} compact className="hidden sm:flex" />
           {signedIn ? (
             <Link to="/" className={siteButtonClass("ink", "sm")}>
               <span className="sr-only sm:not-sr-only">{nav.openDashboard}</span>
@@ -114,7 +110,14 @@ export function SiteHeader({
         </div>
       </div>
 
-      <nav id={menuId} popover="auto" aria-label={a11y.primaryNav} className="site-menu xl:hidden">
+      {/* A client-side navigation can reuse this header while its native popover is still open. */}
+      <nav
+        key={`${locale}:${page}`}
+        id={menuId}
+        popover="auto"
+        aria-label={a11y.primaryNav}
+        className="site-menu xl:hidden"
+      >
         <ul className="grid gap-1">{renderLinks("block py-3 text-base")}</ul>
         <CommunityLink
           locale={locale}

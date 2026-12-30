@@ -636,6 +636,26 @@ describe("RSS feeds", () => {
     }
   });
 
+  it.each(["fr", "en", "es-419"] as const)(
+    "identifies the release feed language on the %s blog",
+    async (locale) => {
+      const language = locale === "fr" ? "fr" : "en";
+      const html = await renderPublicPageHtml("blog", locale);
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const link = doc.querySelector(`a[href="${CHANGELOG_FEEDS[language]}"]`);
+      expect(link?.getAttribute("hreflang")).toBe(language);
+      expect(link?.textContent?.includes("(EN)")).toBe(locale === "es-419");
+      expect(seoHead(SITE, locale, "blog")).toContain(
+        `type="application/rss+xml" hreflang="${language}"`,
+      );
+      const picker = doc.querySelector<HTMLSelectElement>("header select");
+      expect(picker?.selectedOptions[0]?.textContent).toBe(LOCALE_META[locale].label);
+      expect(picker?.parentElement?.querySelector("span")?.textContent).toBe(
+        LOCALE_META[locale].shortLabel,
+      );
+    },
+  );
+
   it.each(["en", "fr"] as const)(
     "publishes only full, verified release notes with WebSub in %s",
     (locale) => {

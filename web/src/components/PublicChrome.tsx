@@ -2,7 +2,7 @@ import { latestRelease } from "../data/releasePosts.ts";
 import { ReleaseBell } from "./ReleaseBell.tsx";
 import { sayIn } from "../lib/say.ts";
 import { useId, useOptimistic, useTransition } from "react";
-import { ArrowRight, Globe } from "lucide-react";
+import { ArrowRight, ChevronDown, Globe } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import { type PublicPageKind, blogTagPageKind, publicRoutePath } from "../data/publicRoutes.ts";
@@ -20,10 +20,12 @@ export function LanguageSelect({
   locale,
   page,
   className,
+  compact = false,
 }: {
   locale: Locale;
   page: PublicPageKind;
   className?: string;
+  compact?: boolean;
 }) {
   const navigate = useNavigate();
   const selectId = useId();
@@ -42,19 +44,26 @@ export function LanguageSelect({
   };
 
   return (
-    <div className={cn("relative flex items-center", className)}>
+    <div
+      className={cn(
+        "relative flex items-center h-8 gap-2 rounded-md border border-line bg-surface-1 px-2.5 text-xs font-medium text-ink transition-colors hover:border-line-strong focus-within:outline-2 focus-within:outline-focus",
+        className,
+      )}
+    >
       <label htmlFor={selectId} className="visually-hidden">
         {translated(SITE_COPY, "site", locale).landing.a11y.languageLabel}
       </label>
-      <Globe
-        className="pointer-events-none absolute left-2.5 size-3.5 text-ink-muted"
-        aria-hidden="true"
-      />
+      <Globe className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+      <span aria-hidden="true" className="flex-1 whitespace-nowrap">
+        {compact ? LOCALE_META[shown].shortLabel : LOCALE_META[shown].label}
+      </span>
+      <ChevronDown className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
       <select
         id={selectId}
         value={shown}
         onChange={(event) => onChange(event.target.value)}
-        className="h-8 w-full cursor-pointer rounded-md border border-line bg-surface-1 pr-3 pl-8 text-xs font-medium text-ink transition-colors hover:border-line-strong"
+        title={LOCALE_META[shown].label}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
       >
         {SUPPORTED_LOCALES.map((code) => (
           <option key={code} value={code}>
@@ -128,7 +137,7 @@ export function PublicSiteHeader({
             label="icon"
             className={appButtonClass("ghost", "icon", "size-8 max-lg:hidden")}
           />
-          <LanguageSelect locale={locale} page={page} className="w-[7.5rem]" />
+          <LanguageSelect locale={locale} page={page} compact />
           {signedIn ? (
             <Link to="/" className={appButtonClass("default", "sm")}>
               <span className="sr-only md:not-sr-only">{help.nav.openDashboard}</span>

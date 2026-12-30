@@ -26,7 +26,11 @@ import { Tag } from "../components/Tag.tsx";
 import { BLOG_COPY, formatBlogDate, loadBlogPosts } from "../data/blogData.ts";
 import { BLOG_META, BLOG_RELATED, BLOG_SLUGS_BY_DATE, type BlogSlug } from "../data/blogMeta.ts";
 import { sayIn } from "../lib/say.ts";
-import { changelogFeedPath } from "../data/changelogFeed.ts";
+import {
+  changelogFeedLabel,
+  changelogFeedLocale,
+  changelogFeedPath,
+} from "../data/changelogFeed.ts";
 import { latestRelease, releases } from "../data/releasePosts.ts";
 import { readingMinutes } from "../data/docsData.ts";
 import {
@@ -147,10 +151,11 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
               <li>
                 <a
                   href={changelogFeedPath(locale)}
+                  hrefLang={changelogFeedLocale(locale)}
                   className="inline-flex min-h-8 items-center gap-2 rounded-lg bg-surface-2 px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-3"
                 >
                   <Rss className="size-4" aria-hidden="true" />
-                  {copy.changelogRss.label}
+                  {changelogFeedLabel(locale, copy.changelogRss.label)}
                 </a>
               </li>
             )}
