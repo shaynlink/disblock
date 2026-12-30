@@ -193,7 +193,12 @@ async fn computed_suggestions(
     if let Some(error) = suggestions.error
         && bot.admit_suggestion_failure(minute)
     {
-        record_failure(bot, &suggestions.trigger, error.bilingual());
+        record_failure(
+            bot,
+            context.guild_id,
+            &suggestions.trigger,
+            error.bilingual(),
+        );
     }
     suggestions.choices
 }

@@ -24,6 +24,8 @@ import type {
   BotIntents,
   BotPresence,
   BotResources,
+  BotServerDetails,
+  BotServerPage,
   BotSecretSummary,
   BotUsageStats,
   BotVersionDetail,
@@ -378,6 +380,13 @@ export const api = {
   botCapabilities: (id: string) => request<BotCapabilities>("GET", `/bots/${id}/capabilities`),
   botResources: (id: string, environment = "production") =>
     request<BotResources>("GET", inEnvironment(`/bots/${id}/resources`, environment)),
+  botServers: (id: string, environment: string, after: string | null) =>
+    request<BotServerPage>(
+      "GET",
+      inEnvironment(`/bots/${id}/servers${after ? `?after=${after}` : ""}`, environment),
+    ),
+  botServer: (id: string, serverId: string, environment: string) =>
+    request<BotServerDetails>("GET", inEnvironment(`/bots/${id}/servers/${serverId}`, environment)),
   /** `baseVersion`: the version the blocks were opened from; a later one makes the save fail. */
   saveProgram: (
     id: string,
@@ -577,8 +586,12 @@ export const api = {
 export const LOGIN_URL = "/api/auth/login";
 
 /** The link that adds a bot to a server, with its slash commands and the given permissions. */
-export function inviteUrl(applicationId: string, permissions = DISBLOCK_BOT_PERMISSIONS): string {
-  return discordInviteUrl({ clientId: applicationId, permissions });
+export function inviteUrl(
+  applicationId: string,
+  permissions = DISBLOCK_BOT_PERMISSIONS,
+  guildId?: string,
+): string {
+  return discordInviteUrl({ clientId: applicationId, permissions, guildId });
 }
 
 /** Discord avatar of a user or bot, or the default one. */

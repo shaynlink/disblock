@@ -107,6 +107,12 @@ export const appRoutes: RouteObject[] = [
             }),
           },
           {
+            path: "servers",
+            lazy: async () => ({
+              Component: (await import("./pages/bot/ServersPage.tsx")).ServersPage,
+            }),
+          },
+          {
             path: "environments",
             lazy: async () => ({
               Component: (await import("./pages/bot/EnvironmentsPage.tsx")).EnvironmentsPage,

@@ -27,6 +27,10 @@
     "en": "Deployments",
     "fr": "Déploiements"
   },
+  "nav.servers": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
   "nav.billing": {
     "en": "Plan & usage",
     "fr": "Offre & usage"
@@ -3934,6 +3938,138 @@
   "botPages.analytics.historyKept": {
     "en": "History kept",
     "fr": "Historique conservé"
+  },
+  "botPages.servers.title": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
+  "botPages.servers.description": {
+    "en": "Every Discord server your bot is in. Open one to see its details.",
+    "fr": "Tous les serveurs Discord où se trouve votre bot. Ouvrez-en un pour voir ses détails."
+  },
+  "botPages.servers.members": {
+    "en": "Members",
+    "fr": "Membres"
+  },
+  "botPages.servers.online": {
+    "en": "Online",
+    "fr": "En ligne"
+  },
+  "botPages.servers.administrator": {
+    "en": "Administrator",
+    "fr": "Administrateur"
+  },
+  "botPages.servers.search": {
+    "en": "Search by name or ID",
+    "fr": "Rechercher par nom ou ID"
+  },
+  "botPages.servers.sortLabel": {
+    "en": "Sort servers",
+    "fr": "Trier les serveurs"
+  },
+  "botPages.servers.sortName": {
+    "en": "Name",
+    "fr": "Nom"
+  },
+  "botPages.servers.partial": {
+    "en": "Totals, search and sorting only cover the servers loaded so far.",
+    "fr": "Les totaux, la recherche et le tri ne portent que sur les serveurs déjà chargés."
+  },
+  "botPages.servers.loadMore": {
+    "en": "Load more servers",
+    "fr": "Charger plus de serveurs"
+  },
+  "botPages.servers.loadFailed": {
+    "en": "Could not load the servers.",
+    "fr": "Impossible de charger les serveurs."
+  },
+  "botPages.servers.empty": {
+    "en": "Your bot is not in any server yet.",
+    "fr": "Votre bot n'est encore dans aucun serveur."
+  },
+  "botPages.servers.noMatch": {
+    "en": "No server matches your search.",
+    "fr": "Aucun serveur ne correspond à votre recherche."
+  },
+  "botPages.servers.owner": {
+    "en": "Owner",
+    "fr": "Propriétaire"
+  },
+  "botPages.servers.joined": {
+    "en": "Bot added on",
+    "fr": "Bot ajouté le"
+  },
+  "botPages.servers.created": {
+    "en": "Created on",
+    "fr": "Créé le"
+  },
+  "botPages.servers.language": {
+    "en": "Main language",
+    "fr": "Langue principale"
+  },
+  "botPages.servers.channels": {
+    "en": "Channels",
+    "fr": "Salons"
+  },
+  "botPages.servers.roles": {
+    "en": "Roles",
+    "fr": "Rôles"
+  },
+  "botPages.servers.boosts": {
+    "en": "Boosts",
+    "fr": "Boosts"
+  },
+  "botPages.servers.boostsValue(count,level)": {
+    "en": "{count} (level {level})",
+    "fr": "{count} (niveau {level})"
+  },
+  "botPages.servers.serverId": {
+    "en": "Server ID",
+    "fr": "ID du serveur"
+  },
+  "botPages.servers.copyId": {
+    "en": "Copy ID",
+    "fr": "Copier l'ID"
+  },
+  "botPages.servers.openInDiscord": {
+    "en": "Open in Discord",
+    "fr": "Ouvrir dans Discord"
+  },
+  "botPages.servers.runs": {
+    "en": "Runs",
+    "fr": "Exécutions"
+  },
+  "botPages.servers.nickname": {
+    "en": "Nickname",
+    "fr": "Pseudo"
+  },
+  "botPages.servers.botRoles": {
+    "en": "The bot's roles",
+    "fr": "Rôles du bot"
+  },
+  "botPages.servers.noRoles": {
+    "en": "None besides @everyone",
+    "fr": "Aucun en dehors de @everyone"
+  },
+  "botPages.servers.permissions": {
+    "en": "The bot's permissions",
+    "fr": "Permissions du bot"
+  },
+  "botPages.servers.missing(permissions)": {
+    "en": "The bot may lack permissions it needs: {permissions}.",
+    "fr": "Il manque peut-être au bot des permissions dont il a besoin : {permissions}."
+  },
+  "botPages.servers.activityTitle(days)": {
+    "en": "Runs in this server over the last {days} days",
+    "fr": "Exécutions dans ce serveur sur les {days} derniers jours"
+  },
+  "botPages.servers.lastRun": {
+    "en": "Last run",
+    "fr": "Dernière exécution"
+  },
+  "botPages.servers.noRuns": {
+    "en": "No run recorded in this server yet.",
+    "fr": "Aucune exécution enregistrée dans ce serveur pour l'instant."
   },
   "botPages.settings.title": {
     "en": "Settings",

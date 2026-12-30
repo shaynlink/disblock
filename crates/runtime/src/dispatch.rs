@@ -202,10 +202,11 @@ async fn plan_executions(
 }
 
 /// Record a run that could not even start.
-fn record_failure(bot: &BotContext, trigger: &str, error: Bilingual) {
+fn record_failure(bot: &BotContext, guild_id: Option<u64>, trigger: &str, error: Bilingual) {
     bot.log.record(Record {
         bot_id: bot.id,
         environment_id: bot.environment_id,
+        guild_id,
         trigger: trigger.to_owned(),
         error: Some(error),
         duration: Duration::ZERO,
@@ -782,14 +783,14 @@ pub async fn handle_incoming_webhook(
     let minute = match admit_run(&bot) {
         Ok(minute) => minute,
         Err(error) => {
-            record_failure(&bot, &label, error.clone());
+            record_failure(&bot, event.context.guild_id, &label, error.clone());
             return WebhookExecutionOutcome::RateLimited(error);
         }
     };
     let executions = match plan(&bot, &program, &event, minute).await {
         Ok(executions) => executions,
         Err(error) => {
-            record_failure(&bot, &label, error.clone());
+            record_failure(&bot, event.context.guild_id, &label, error.clone());
             if [Refusal::Quota, Refusal::CreditCap]
                 .iter()
                 .any(|refusal| refusal.bilingual() == error)
@@ -848,7 +849,7 @@ async fn run_many(
     let minute = match admit_run(bot) {
         Ok(minute) => minute,
         Err(error) => {
-            record_failure(bot, failure_label, error);
+            record_failure(bot, event.context.guild_id, failure_label, error);
             return;
         }
     };
@@ -867,7 +868,7 @@ async fn run_many(
                 .await;
             }
         }
-        Err(error) => record_failure(bot, failure_label, error),
+        Err(error) => record_failure(bot, event.context.guild_id, failure_label, error),
     }
 }
 
@@ -1068,7 +1069,7 @@ async fn run_on_error(
             reply.answered()
         }
         Err(error) => {
-            record_failure(bot, "failed run", error);
+            record_failure(bot, event.context.guild_id, "failed run", error);
             false
         }
     }
@@ -1158,6 +1159,7 @@ async fn execute(
     bot.log.record(Record {
         bot_id: bot.id,
         environment_id: bot.environment_id,
+        guild_id: target.guild_id.map(Id::get),
         trigger: execution.trigger,
         error: error.clone(),
         duration: started.elapsed(),

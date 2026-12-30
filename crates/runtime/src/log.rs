@@ -23,6 +23,8 @@ pub struct Record {
     pub bot_id: Uuid,
     /// The environment whose runtime ran the flow.
     pub environment_id: Uuid,
+    /// The Discord server it happened in, if any.
+    pub guild_id: Option<u64>,
     pub trigger: String,
     pub error: Option<Bilingual>,
     pub duration: Duration,
@@ -110,6 +112,7 @@ async fn write(db: PgPool, mut rx: mpsc::Receiver<Record>) {
 async fn flush(db: &PgPool, batch: &[Record]) -> Result<(), sqlx::Error> {
     let mut bot_ids = Vec::with_capacity(batch.len());
     let mut environment_ids = Vec::with_capacity(batch.len());
+    let mut guild_ids = Vec::with_capacity(batch.len());
     let mut triggers = Vec::with_capacity(batch.len());
     let mut successes = Vec::with_capacity(batch.len());
     let mut errors = Vec::with_capacity(batch.len());
@@ -120,6 +123,7 @@ async fn flush(db: &PgPool, batch: &[Record]) -> Result<(), sqlx::Error> {
     for record in batch {
         bot_ids.push(record.bot_id);
         environment_ids.push(record.environment_id);
+        guild_ids.push(record.guild_id.map(u64::cast_signed));
         triggers.push(record.trigger.clone());
         successes.push(record.error.is_none());
         errors.push(record.error.as_ref().map(|error| error.en.clone()));
@@ -132,14 +136,14 @@ async fn flush(db: &PgPool, batch: &[Record]) -> Result<(), sqlx::Error> {
     // Records of an environment deleted in the meantime are skipped by the join.
     sqlx::query!(
         r#"INSERT INTO executions
-               (bot_id, environment_id, trigger, success, error, error_fr, duration_ms, steps,
-                logged)
+               (bot_id, environment_id, trigger, success, error, error_fr, duration_ms, guild_id,
+                steps, logged)
            SELECT r.bot_id, r.environment_id, r.trigger, r.success, r.error, r.error_fr,
-                  r.duration_ms, r.steps, r.logged
+                  r.duration_ms, r.guild_id, r.steps, r.logged
            FROM UNNEST($1::uuid[], $2::uuid[], $3::text[], $4::bool[], $5::text[], $6::text[],
-                       $7::int4[], $8::jsonb[], $9::bool[])
+                       $7::int4[], $8::int8[], $9::jsonb[], $10::bool[])
                 AS r (bot_id, environment_id, trigger, success, error, error_fr, duration_ms,
-                      steps, logged)
+                      guild_id, steps, logged)
            JOIN bot_environments e ON e.id = r.environment_id AND e.bot_id = r.bot_id"#,
         &bot_ids,
         &environment_ids,
@@ -148,6 +152,7 @@ async fn flush(db: &PgPool, batch: &[Record]) -> Result<(), sqlx::Error> {
         &errors as &[Option<String>],
         &errors_fr as &[Option<String>],
         &durations,
+        &guild_ids as &[Option<i64>],
         &steps as &[Option<Json<&Vec<Step>>>],
         &logged,
     )

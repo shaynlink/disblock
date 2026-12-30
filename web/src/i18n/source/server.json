@@ -2006,6 +2006,10 @@
     "en": "test has no deployed version to promote",
     "fr": "l'environnement de test n'a pas de version déployée à promouvoir"
   },
+  "`{raw}` is not a Discord server id": {
+    "en": "`{raw}` is not a Discord server id",
+    "fr": "`{raw}` n'est pas un ID de serveur Discord"
+  },
   "`{0}` is not a command type": {
     "en": "`{0}` is not a command type",
     "fr": "`{0}` n'est pas un type de commande"
@@ -2013,10 +2017,6 @@
   "`{0}` is not a command of the deployed version": {
     "en": "`{0}` is not a command of the deployed version",
     "fr": "`{0}` n'est pas une commande de la version déployée"
-  },
-  "`{raw}` is not a Discord server id": {
-    "en": "`{raw}` is not a Discord server id",
-    "fr": "`{raw}` n'est pas un ID de serveur Discord"
   },
   "`{0}` is listed more than once": {
     "en": "`{0}` is listed more than once",
