@@ -82,13 +82,13 @@ const TECHNICAL_KEYS =
 
 /**
  * A text no language changes: a link, a path, a number or a placeholder alone. A price is not
- * one, `€6` or `6 €`, nor is what follows it, `/ month`.
+ * one, `€6` or `6 €`, nor is what follows it, `/ month`, nor a Markdown heading, `# Rules`.
  */
 function isTechnical(text: string): boolean {
   const trimmed = text.trim();
   return (
     trimmed === "" ||
-    /^(https?:|mailto:|\/(?!\s)|#|\.\/)/.test(trimmed) ||
+    /^(https?:|mailto:|\/(?!\s)|#\S*$|\.\/)/.test(trimmed) ||
     /^src\/[\w./-]+\.tsx?$/.test(trimmed) ||
     /^[\d\s.,:;%+\-–—/×()$]*$/.test(trimmed) ||
     /^\{[\w.]+\}$/.test(trimmed)

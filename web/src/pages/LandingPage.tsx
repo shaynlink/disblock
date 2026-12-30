@@ -364,7 +364,8 @@ export function LandingPage({ locale, signedIn = false, onOpenDashboard }: Landi
           </div>
         </div>
         <div id="playground" data-markdown="skip" className="mt-10 scroll-mt-20 sm:mt-12">
-          <BlockPlayground copy={copy.playground} />
+          {/* One instance per language, so its blocks start in the page's words. */}
+          <BlockPlayground key={locale} copy={copy.playground} />
         </div>
       </SiteBlock>
 

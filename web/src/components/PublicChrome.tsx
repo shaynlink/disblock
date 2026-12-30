@@ -1,7 +1,7 @@
 import { latestRelease } from "../data/releasePosts.ts";
 import { ReleaseBell } from "./ReleaseBell.tsx";
 import { sayIn } from "../lib/say.ts";
-import { useId } from "react";
+import { useId, useOptimistic, useTransition } from "react";
 import { ArrowRight, Globe } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
@@ -27,12 +27,18 @@ export function LanguageSelect({
 }) {
   const navigate = useNavigate();
   const selectId = useId();
+  const [, startTransition] = useTransition();
+  // The language picked, shown while its texts load and the page is still in the previous one.
+  const [shown, setShown] = useOptimistic(locale);
 
   const onChange = (nextValue: string) => {
-    if (!isLocale(nextValue) || nextValue === locale) {
+    if (!isLocale(nextValue) || nextValue === shown) {
       return;
     }
-    void navigate(publicRoutePath(nextValue, page));
+    startTransition(async () => {
+      setShown(nextValue);
+      await navigate(publicRoutePath(nextValue, page));
+    });
   };
 
   return (
@@ -46,7 +52,7 @@ export function LanguageSelect({
       />
       <select
         id={selectId}
-        value={locale}
+        value={shown}
         onChange={(event) => onChange(event.target.value)}
         className="h-8 w-full cursor-pointer rounded-md border border-line bg-surface-1 pr-3 pl-8 text-xs font-medium text-ink transition-colors hover:border-line-strong"
       >

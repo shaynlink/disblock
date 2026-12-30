@@ -1623,6 +1623,10 @@
     "en": "Back to the example",
     "fr": "Revenir à l'exemple"
   },
+  "ui.discord-text-formatting.sample": {
+    "en": "# Weekly event\n**Game night** starts <t:1767294000:R>, on *Friday*.\n-# Bring snacks, not spoilers: ||the boss has two phases||\n\n## How to join\n1. Grab the __Events__ role\n2. Join the voice channel\n- Questions? Ask in <#123456789012345678>\n\n> Last week: 14 players\n`/rank` shows your points.",
+    "fr": "# Événement de la semaine\nLa **soirée jeux** commence <t:1767294000:R>, *vendredi*.\n-# Apportez à grignoter, pas de spoilers : ||le boss a deux phases||\n\n## Pour participer\n1. Prenez le rôle __Événements__\n2. Rejoignez le salon vocal\n- Une question ? Posez-la dans <#123456789012345678>\n\n> La semaine dernière : 14 joueurs\n`/rank` affiche vos points."
+  },
   "ui.discord-text-formatting.cheatSheetHeading": {
     "en": "Cheat sheet",
     "fr": "Aide-mémoire"
@@ -1690,6 +1694,10 @@
   "ui.discord-text-formatting.cheatSheet.6.name": {
     "en": "heading",
     "fr": "titre"
+  },
+  "ui.discord-text-formatting.cheatSheet.6.syntax": {
+    "en": "# Heading",
+    "fr": "# Titre"
   },
   "ui.discord-text-formatting.cheatSheet.7.name": {
     "en": "subtext",

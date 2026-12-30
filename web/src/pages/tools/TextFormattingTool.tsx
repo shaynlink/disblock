@@ -1,4 +1,4 @@
-import { use, useId, useState } from "react";
+import { use, useId } from "react";
 import { Plus, RotateCcw } from "lucide-react";
 import { DiscordMessage } from "../../components/DiscordMessageView.tsx";
 import { DiscordText } from "../../components/DiscordText.tsx";
@@ -7,6 +7,7 @@ import type { Locale } from "../../i18n/locales.ts";
 import { loadToolsCopy } from "../../data/toolsData.ts";
 import { DISCORD_LIMITS } from "../../discord/discordLimits.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
+import { useSample } from "../../lib/useSample.ts";
 
 const SLUG = "discord-text-formatting";
 const AVATAR = "/disblock-icon.png";
@@ -15,7 +16,7 @@ const AVATAR = "/disblock-icon.png";
 export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedIn?: boolean }) {
   const copy = use(loadToolsCopy(locale));
   const ui = copy.ui[SLUG];
-  const [text, setText] = useState(ui.sample);
+  const [text, setText, resetText] = useSample(ui.sample);
   const inputId = useId();
   const over = text.length > DISCORD_LIMITS.MAX_MESSAGE_LEN;
 
@@ -50,11 +51,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
             <p id={`${inputId}-hint`} className="text-xs text-ink-faint">
               {ui.inputHint}
             </p>
-            <button
-              type="button"
-              onClick={() => setText(ui.sample)}
-              className={appButtonClass("ghost", "sm")}
-            >
+            <button type="button" onClick={resetText} className={appButtonClass("ghost", "sm")}>
               <RotateCcw aria-hidden="true" />
               {ui.reset}
             </button>

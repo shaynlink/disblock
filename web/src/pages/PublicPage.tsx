@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, use, useEffect } from "react";
 import { templateBySlug } from "../blocks/templateCatalog.ts";
 import {
   type PublicPageKind,
@@ -10,6 +10,7 @@ import {
   templateSlugOf,
   toolSlugOf,
 } from "../data/publicRoutes.ts";
+import { loadLocale, localeLoaded } from "../i18n/catalog.ts";
 import type { Locale } from "../i18n/locales.ts";
 import type { ToolSlug } from "../data/toolsMeta.ts";
 import { offerPageTools } from "../webmcp/pageTools.ts";
@@ -82,9 +83,9 @@ interface PublicPageProps {
 }
 
 /**
- * A public page, its code loaded on demand. The build prerenders it whole, and hydration
- * keeps that HTML on screen until the page's chunk arrives. Moving to a page not loaded yet
- * keeps the current one: router navigations are transitions.
+ * A public page, its code and the texts of its language loaded on demand. The build prerenders
+ * it whole, and hydration keeps that HTML on screen until the page's chunk arrives. Moving to a
+ * page not loaded yet keeps the current one: router navigations are transitions.
  *
  * An assistant built into the browser gets tools to search the site and read its pages.
  */
@@ -107,6 +108,10 @@ export function PublicPage(props: PublicPageProps) {
 }
 
 function PublicPageContent({ locale, page, signedIn = false, onOpenDashboard }: PublicPageProps) {
+  // `main.tsx` loads the first page's language; one picked later loads here.
+  if (!localeLoaded(locale)) {
+    use(loadLocale(locale));
+  }
   if (page === "landing") {
     return <LandingPage locale={locale} signedIn={signedIn} onOpenDashboard={onOpenDashboard} />;
   }
