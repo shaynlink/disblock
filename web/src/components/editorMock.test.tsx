@@ -180,7 +180,9 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
     );
     expect(freeHtml.match(/Made with Disblock/g)).toHaveLength(2);
     expect(freeHtml).toContain('src="/disblock-icon.png"');
-    expect(freeHtml).toContain("Free bots add “Made with Disblock” under their last embed.");
+    expect(freeHtml).toContain(
+      "Free bots add “Made with Disblock” at the end of their embeds and layouts.",
+    );
     expect(freeHtml).toContain("Remove it");
 
     const frHtml = renderToStaticMarkup(

@@ -55,6 +55,8 @@ export const OPTION_TEXT_FR: Readonly<Record<string, string>> = {
   quote: "citer",
   copy: "copier",
   forward: "transférer",
+  small: "petit",
+  large: "grand",
   keep: "inchangé",
   "set to": "réglé à",
   "keep current": "inchangé",

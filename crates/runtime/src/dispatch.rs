@@ -2663,4 +2663,6 @@ mod tests;
 #[cfg(test)]
 mod autocomplete_tests;
 #[cfg(test)]
+mod layout_tests;
+#[cfg(test)]
 mod on_error_tests;

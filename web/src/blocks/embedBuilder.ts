@@ -2,7 +2,7 @@ import type * as Blockly from "blockly";
 import type { PendingComponentsSpec } from "../discord/components.ts";
 import type { PendingCommandSpec } from "../discord/slashCommand.ts";
 import { type DiscordTimestampStyle, discordTimestampToken } from "../discord/snowflake.ts";
-import type { ButtonStyle, CommandOption, ComponentRow, Embed } from "../types.ts";
+import type { ButtonStyle, CommandOption, ActionRowSpec, Embed } from "../types.ts";
 
 export { type DiscordTimestampStyle, discordTimestampToken };
 
@@ -107,7 +107,7 @@ function trimmed(value: string): string | undefined {
 export function draftMessage(spec: EmbedDraftSpec): {
   content: string;
   embeds: Embed[];
-  components?: ComponentRow[];
+  components?: ActionRowSpec[];
 } {
   const authorName = trimmed(spec.authorName);
   const footerText = trimmed(spec.footerText);
@@ -160,7 +160,7 @@ export function draftMessage(spec: EmbedDraftSpec): {
  */
 export function draftFromMessage(
   base: EmbedDraftSpec,
-  message: { content: string; embeds: Embed[]; components: ComponentRow[] },
+  message: { content: string; embeds: Embed[]; components: ActionRowSpec[] },
 ): EmbedDraftSpec {
   const embed = message.embeds[0];
   const buttons = message.components
@@ -311,7 +311,7 @@ export function buildRichMessageBlockState(
   };
 }
 
-function componentRowsToBlockStates(rows: ComponentRow[]): Blockly.serialization.blocks.State[] {
+function componentRowsToBlockStates(rows: ActionRowSpec[]): Blockly.serialization.blocks.State[] {
   const blocks: Blockly.serialization.blocks.State[] = [];
   rows.forEach((row, index) => {
     if (row.type === "buttons") {

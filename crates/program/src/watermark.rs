@@ -1,14 +1,45 @@
-//! The embed footer watermark of Free bots (docs/v1-blueprint.md, workstream D).
+//! The watermark of Free bots (docs/v1-blueprint.md, workstream D): the footer of
+//! the last embed, or a line in small text at the end of a layout.
 //!
 //! The runtime applies it to every message a Free bot sends, after the last
 //! placeholders are filled in; the editor's preview applies the same rule
 //! (`web/src/blocks/watermark.ts`), checked against the same fixtures.
 
-use crate::compile::MAX_EMBED_TOTAL_LEN;
-use crate::run::{RenderedEmbed, RenderedEmbedFooter};
+use crate::compile::{MAX_EMBED_TOTAL_LEN, MAX_LAYOUT_COMPONENTS, MAX_LAYOUT_TEXT_LEN};
+use crate::run::{MessagePayload, RenderedComponentRow, RenderedEmbed, RenderedEmbedFooter};
 
 /// The footer text that advertises Disblock.
 pub const WATERMARK_TEXT: &str = "Made with Disblock";
+
+/// The mark of a layout, which has no footer: a last line in Discord's small text.
+pub const LAYOUT_WATERMARK: &str = "-# Made with Disblock";
+
+/// Adds [`LAYOUT_WATERMARK`] as the last component of a layout. When the message
+/// has no room left for it, the layout is left as it is: the watermark never makes
+/// a message fail.
+pub fn apply_layout_watermark(message: &mut MessagePayload) {
+    let content = message.content.as_deref();
+    let count = usize::from(content.is_some())
+        + message.attachments.len()
+        + message
+            .components
+            .iter()
+            .map(RenderedComponentRow::count)
+            .sum::<usize>();
+    let chars = content.map_or(0, |text| text.chars().count())
+        + message
+            .components
+            .iter()
+            .map(RenderedComponentRow::text_len)
+            .sum::<usize>();
+    if count < MAX_LAYOUT_COMPONENTS
+        && chars + LAYOUT_WATERMARK.chars().count() <= MAX_LAYOUT_TEXT_LEN
+    {
+        message
+            .components
+            .push(RenderedComponentRow::Text(LAYOUT_WATERMARK.to_owned()));
+    }
+}
 
 /// Adds [`WATERMARK_TEXT`], with `icon_url`, as the footer of the last embed.
 /// A footer with a text of its own replaces the mark and is left as it is; one
@@ -129,6 +160,60 @@ mod tests {
                     "{name}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn matches_the_shared_layout_fixtures() {
+        let fixtures: Json = serde_json::from_str(FIXTURES).expect("valid fixtures");
+        let cases = fixtures["layouts"].as_array().expect("layouts");
+        assert!(cases.len() >= 7);
+        for case in cases {
+            let name = case["name"].as_str().expect("case name");
+            let number = |field: &str| {
+                usize::try_from(case.get(field).and_then(Json::as_u64).unwrap_or(0))
+                    .expect("small count")
+            };
+            let texts = case.get("texts").and_then(Json::as_array);
+            let mut components: Vec<_> = texts
+                .into_iter()
+                .flatten()
+                .map(|spec| RenderedComponentRow::Text(text(spec)))
+                .chain(std::iter::repeat_n(
+                    RenderedComponentRow::Separator {
+                        line: true,
+                        large: false,
+                    },
+                    number("separators"),
+                ))
+                .collect();
+            if case.get("in_container").and_then(Json::as_bool) == Some(true) {
+                components = vec![RenderedComponentRow::Container {
+                    color: None,
+                    spoiler: false,
+                    components,
+                }];
+            }
+            let file = crate::run::RenderedAttachment {
+                filename: "a.txt".to_owned(),
+                content: "a".to_owned(),
+            };
+            let sent = MessagePayload {
+                content: case.get("content").map(text),
+                components,
+                attachments: vec![file; number("files")],
+                layout: true,
+                ..MessagePayload::default()
+            };
+            let mut marked = sent.clone();
+            apply_layout_watermark(&mut marked);
+            let mut expected = sent;
+            if case["marked"].as_bool().expect("marked") {
+                expected
+                    .components
+                    .push(RenderedComponentRow::Text(LAYOUT_WATERMARK.to_owned()));
+            }
+            assert_eq!(marked, expected, "{name}");
         }
     }
 

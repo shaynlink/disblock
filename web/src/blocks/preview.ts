@@ -9,7 +9,8 @@ import type {
   Trigger,
 } from "../types.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
-import { type Watermark, applyWatermark } from "./watermark.ts";
+import { isLayout } from "../discord/layout.ts";
+import { type Watermark, applyLayoutWatermark, applyWatermark } from "./watermark.ts";
 import { autocompleteCommand } from "./autocomplete.ts";
 import { calendarLabel } from "./calendar.ts";
 
@@ -362,6 +363,16 @@ function collectMessages(
  * thread name, so it never carries the mark.
  */
 function watermarkMessage(message: PreviewMessage, watermark: Watermark): PreviewMessage {
+  if (message.components && isLayout(message.components)) {
+    return {
+      ...message,
+      components: applyLayoutWatermark({
+        content: message.content,
+        components: message.components,
+        files: message.attachments?.length ?? 0,
+      }),
+    };
+  }
   if (!message.embeds?.length) {
     return message;
   }

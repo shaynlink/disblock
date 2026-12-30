@@ -65,6 +65,13 @@ tagged release yet: everything below ships with the V1 described in
   user, channel and server are those of the failed run. Its reply replaces
   "Something went wrong". It counts as an execution, and its own failure does not
   run it again.
+- Six layout blocks (Discord's Components V2): text, section with an image or a
+  button, image, gallery, separator and coloured container, which also groups
+  buttons and menus. They work in replies, follow-ups, edits, channel messages
+  and webhooks, over the gateway and HTTP. The editor and the server refuse an
+  embed or a poll in the same message, and check Discord's limits (40 components
+  and 4,000 characters). The preview and the simulator draw them, and Free bots
+  add "Made with Disblock" as a small last line.
 - A calendar trigger (Pro) runs at a local time every day, on some days of the
   week or on one day of the month, in the time zone of your choice. It follows
   daylight-saving changes: a time that does not exist runs at the first one that

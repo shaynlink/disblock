@@ -13,10 +13,11 @@ use crate::compile::{
     MAX_CHANNEL_TOPIC_LEN, MAX_CHOICE_NAME_LEN, MAX_CHOICES, MAX_COOLDOWN_SECONDS,
     MAX_DEBUG_LOG_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
     MAX_EVENT_NAME_LEN, MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN,
-    MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN, MAX_MUTEX_TTL_SECONDS,
-    MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK, MAX_STAGE_TOPIC_LEN,
-    MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
-    MAX_WEBHOOK_NAME_LEN, OptionPath, Step, validate_choice_value,
+    MAX_HTTP_REQUESTS_PER_RUN, MAX_LAYOUT_TEXT_LEN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN,
+    MAX_MUTEX_TTL_SECONDS, MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK,
+    MAX_STAGE_TOPIC_LEN, MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN,
+    MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS, MAX_WEBHOOK_NAME_LEN, OptionPath, Step,
+    validate_choice_value,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
@@ -205,6 +206,9 @@ pub struct MessagePayload {
     pub components: Vec<RenderedComponentRow>,
     pub poll: Option<RenderedPoll>,
     pub attachments: Vec<RenderedAttachment>,
+    /// Discord shows the components in order, `content` first, and refuses
+    /// embeds and polls.
+    pub layout: bool,
 }
 
 impl MessagePayload {
@@ -212,10 +216,7 @@ impl MessagePayload {
     pub fn text(content: impl Into<String>) -> Self {
         Self {
             content: Some(content.into()),
-            embeds: Vec::new(),
-            components: Vec::new(),
-            poll: None,
-            attachments: Vec::new(),
+            ..Self::default()
         }
     }
 }
@@ -288,6 +289,21 @@ pub struct RenderedEmbedField {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RenderedComponentRow {
+    Text(String),
+    Section {
+        content: String,
+        accessory: RenderedAccessory,
+    },
+    Gallery(Vec<RenderedImage>),
+    Separator {
+        line: bool,
+        large: bool,
+    },
+    Container {
+        color: Option<u32>,
+        spoiler: bool,
+        components: Vec<RenderedComponentRow>,
+    },
     Buttons(Vec<RenderedButton>),
     SelectMenu {
         id: String,
@@ -306,6 +322,82 @@ pub enum RenderedComponentRow {
         disabled: bool,
         channel_types: Vec<ChannelFilter>,
     },
+}
+
+impl RenderedComponentRow {
+    /// The components Discord counts for this one, itself included.
+    #[must_use]
+    pub fn count(&self) -> usize {
+        match self {
+            Self::Text(_) | Self::Gallery(_) | Self::Separator { .. } => 1,
+            Self::Section { .. } => 3,
+            Self::Buttons(buttons) => 1 + buttons.len(),
+            Self::SelectMenu { .. } | Self::EntitySelectMenu { .. } => 2,
+            Self::Container { components, .. } => {
+                1 + components.iter().map(Self::count).sum::<usize>()
+            }
+        }
+    }
+
+    /// The characters of its texts, which Discord limits for the whole message.
+    #[must_use]
+    pub fn text_len(&self) -> usize {
+        match self {
+            Self::Text(content) | Self::Section { content, .. } => content.chars().count(),
+            Self::Container { components, .. } => components.iter().map(Self::text_len).sum(),
+            _ => 0,
+        }
+    }
+
+    /// Change each text and image it holds, containers included.
+    pub fn for_each_text(&mut self, change: &mut impl FnMut(&mut String)) {
+        match self {
+            Self::Text(content) => change(content),
+            Self::Section { content, accessory } => {
+                change(content);
+                if let RenderedAccessory::Image(image) = accessory {
+                    image.for_each_text(change);
+                }
+            }
+            Self::Gallery(images) => {
+                for image in images {
+                    image.for_each_text(change);
+                }
+            }
+            Self::Container { components, .. } => {
+                for component in components {
+                    component.for_each_text(change);
+                }
+            }
+            Self::Separator { .. }
+            | Self::Buttons(_)
+            | Self::SelectMenu { .. }
+            | Self::EntitySelectMenu { .. } => {}
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedImage {
+    /// Empty when its variables are: the image is then left out.
+    pub url: String,
+    pub description: Option<String>,
+    pub spoiler: bool,
+}
+
+impl RenderedImage {
+    fn for_each_text(&mut self, change: &mut impl FnMut(&mut String)) {
+        change(&mut self.url);
+        if let Some(description) = &mut self.description {
+            change(description);
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RenderedAccessory {
+    Image(RenderedImage),
+    Button(RenderedButton),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -890,6 +982,10 @@ pub enum RunError {
     EmptyMessage,
     #[error("an embed ended up empty after replacing placeholders")]
     EmptyEmbed,
+    #[error(
+        "the texts of the message exceeded {MAX_LAYOUT_TEXT_LEN} characters after replacing placeholders"
+    )]
+    LayoutTextTooLong,
     #[error("embeds exceeded {MAX_EMBED_TOTAL_LEN} characters after replacing placeholders")]
     EmbedTooLarge,
     #[error("a button ended up with neither a label nor an emoji")]

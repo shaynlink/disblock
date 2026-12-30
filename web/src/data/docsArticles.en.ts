@@ -580,6 +580,19 @@ export const DOCS_EN: DocArticles = {
             type: "p",
             text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Buttons, menus & forms** blocks, and handle them with their [triggers](triggers#components). To draft one before signing in, the free [embed builder](tools/discord-embed-builder) exports Discord's JSON and opens the embed in Disblock; the [components builder](tools/discord-components-builder) builds button rows and select menus, and the [colour picker](tools/discord-color-picker) checks role and embed colours in dark and light themes.",
           },
+          {
+            type: "p",
+            text: "For a freer layout, the **Layout** blocks go in the buttons and menus slot of a message: text, a section with an image or a button beside it, an image gallery, a separator, and a coloured container that groups them with your buttons and menus. The message's own text is shown first.",
+          },
+          {
+            type: "list",
+            items: [
+              "Discord refuses an embed or a poll in the same message as a layout block; the editor says so before you save.",
+              "A message holds at most 40 components and 4,000 characters in all, counting what containers and sections hold.",
+              "A message sent with a layout keeps one: editing its buttons, menus or layout replaces everything it shows, and it can never take an embed again. A plain message can become a layout.",
+              "To edit such a message by its ID, use layout blocks as well: with a text alone, Discord refuses the edit.",
+            ],
+          },
         ],
       },
       {
@@ -876,7 +889,7 @@ export const DOCS_EN: DocArticles = {
               "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
               "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
               "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
-              "A Free bot adds **Made with Disblock** as the footer of the last embed of each message, unless you give that embed a footer; plain text messages are unchanged. The editor's preview and simulator show it.",
+              "A Free bot adds **Made with Disblock** as the footer of the last embed of each message, unless you give that embed a footer, and as a small last line of a message made with layout blocks; plain text messages are unchanged. The editor's preview and simulator show it.",
               "A Free bot also shows **Made by Disblock** at the end of its bio, after your own text, and as its status when it has one. Upgrading the bot removes every mention.",
             ],
           },

@@ -592,6 +592,19 @@ export const DOCS_FR: DocArticles = {
             type: "p",
             text: "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Boutons, menus et formulaires**, et gérez-les avec leurs [déclencheurs](triggers#components). Pour en préparer un sans vous connecter, le [créateur d'embeds](tools/discord-embed-builder) gratuit exporte le JSON de Discord et ouvre l'embed dans Disblock ; le [créateur de composants](tools/discord-components-builder) assemble boutons et menus de sélection, et le [sélecteur de couleur](tools/discord-color-picker) vérifie les couleurs en thème sombre et clair.",
           },
+          {
+            type: "p",
+            text: "Pour une mise en page plus libre, les blocs **Mise en page** se placent dans l'emplacement des boutons et menus d'un message : texte, section avec une image ou un bouton à côté, galerie d'images, séparateur, et conteneur coloré qui les regroupe avec vos boutons et menus. Le texte du message s'affiche en premier.",
+          },
+          {
+            type: "list",
+            items: [
+              "Discord refuse un embed ou un sondage dans le même message qu'un bloc de mise en page ; l'éditeur le signale avant l'enregistrement.",
+              "Un message contient au plus 40 composants et 4 000 caractères en tout, en comptant ce que contiennent les conteneurs et les sections.",
+              "Un message envoyé avec une mise en page en garde une : modifier ses boutons, ses menus ou sa mise en page remplace tout ce qu'il affiche, et il ne peut plus jamais recevoir d'embed. Un message simple peut devenir une mise en page.",
+              "Pour modifier un tel message par son ID, utilisez aussi des blocs de mise en page : avec un texte seul, Discord refuse la modification.",
+            ],
+          },
         ],
       },
       {
@@ -894,7 +907,7 @@ export const DOCS_FR: DocArticles = {
               "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
               "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
-              "Un bot Free ajoute **Made with Disblock** en pied du dernier embed de chaque message, sauf si vous donnez un pied à cet embed ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent.",
+              "Un bot Free ajoute **Made with Disblock** en pied du dernier embed de chaque message, sauf si vous donnez un pied à cet embed, et en petite dernière ligne d'un message fait avec des blocs de mise en page ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent.",
               "Un bot Free affiche aussi **Made by Disblock** à la fin de sa bio, après votre propre texte, et comme statut quand il en a un. Passer le bot à une offre payante retire toutes les mentions.",
             ],
           },

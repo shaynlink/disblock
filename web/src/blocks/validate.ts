@@ -1,10 +1,13 @@
 import type * as Blockly from "blockly";
 import type {
+  AttachmentSpec,
+  ButtonSpec,
   CommandOption,
   ComponentRow,
   Embed,
   Expr,
   Handler,
+  ImageSpec,
   ModalInputSpec,
   PollSpec,
   Program,
@@ -39,6 +42,7 @@ import {
 import { endlessLoops, valueWarnings } from "./valueChecks.ts";
 import { APP_COPY, type AppCopy } from "../lib/i18nCopy.ts";
 import { DISCORD_LIMITS, DISCORD_LOCALES } from "../discord/discordLimits.ts";
+import { isLayout, isLayoutComponent, layoutSize } from "../discord/layout.ts";
 import {
   type AutocompleteTrigger,
   autocompleteCommand,
@@ -1102,17 +1106,408 @@ function validateEmbeds(
   }
 }
 
-function validateComponents(
+/** The checks of a button, in a row or on the right of a section. */
+function validateButton(
   v: Validator,
-  components: ComponentRow[] | undefined,
-  componentNodes: ComponentRowNode[] | undefined,
-  blockId: string,
+  btn: ButtonSpec,
+  btnBlockId: string,
+  seenIds: Set<string>,
   triggerLabel: string,
 ): void {
+  v.checkOptionalText(
+    btn.label,
+    DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN,
+    "Button label",
+    btnBlockId,
+    triggerLabel,
+  );
+  if (btn.emoji && !isEmojiOrTemplate(btn.emoji)) {
+    v.push(
+      "error",
+      "structure",
+      btnBlockId,
+      triggerLabel,
+      `"${btn.emoji}" is not a valid Discord emoji.`,
+    );
+  }
+  if (!btn.label?.trim() && !btn.emoji?.trim()) {
+    v.push(
+      "error",
+      "missing_value",
+      btnBlockId,
+      triggerLabel,
+      "A button needs a label or an emoji.",
+    );
+  }
+  if (btn.type === "action") {
+    if (!isValidComponentId(btn.id)) {
+      v.push(
+        "error",
+        "missing_value",
+        btnBlockId,
+        triggerLabel,
+        "Button ID must be 1–100 characters.",
+      );
+    } else if (seenIds.has(btn.id)) {
+      v.push(
+        "error",
+        "structure",
+        btnBlockId,
+        triggerLabel,
+        `Component ID "${btn.id}" is duplicated in this message.`,
+      );
+    } else {
+      seenIds.add(btn.id);
+    }
+  } else if (!isValidHttpUrl(btn.url, DISCORD_LIMITS.MAX_BUTTON_URL_LEN)) {
+    v.push(
+      "error",
+      "structure",
+      btnBlockId,
+      triggerLabel,
+      "Link button URL must start with http:// or https:// (max 512 chars).",
+    );
+  }
+}
+
+function validateImage(
+  v: Validator,
+  image: ImageSpec,
+  imageBlockId: string,
+  triggerLabel: string,
+): void {
+  if (!image.url.trim()) {
+    v.push(
+      "error",
+      "missing_value",
+      imageBlockId,
+      triggerLabel,
+      "An image needs a URL starting with http:// or https://.",
+    );
+  } else if (image.url.includes("{")) {
+    v.checkOptionalText(
+      image.url,
+      DISCORD_LIMITS.MAX_URL_LEN,
+      "Image URL",
+      imageBlockId,
+      triggerLabel,
+    );
+  } else if (!isValidHttpUrl(image.url)) {
+    v.push(
+      "error",
+      "structure",
+      imageBlockId,
+      triggerLabel,
+      "Image URL must start with http:// or https://.",
+    );
+  }
+  v.checkOptionalText(
+    image.description,
+    DISCORD_LIMITS.MAX_IMAGE_DESCRIPTION_LEN,
+    "Image description",
+    imageBlockId,
+    triggerLabel,
+  );
+}
+
+/** The checks of one component, and of those a container holds. */
+function validateComponent(
+  v: Validator,
+  row: ComponentRow,
+  node: ComponentRowNode | undefined,
+  parentBlockId: string,
+  seenIds: Set<string>,
+  triggerLabel: string,
+): void {
+  const rowBlockId = node?.blockId ?? parentBlockId;
+  if (row.type === "text") {
+    v.checkRequiredText(
+      row.content,
+      DISCORD_LIMITS.MAX_MESSAGE_LEN,
+      "Text",
+      rowBlockId,
+      triggerLabel,
+    );
+  } else if (row.type === "section") {
+    v.checkRequiredText(
+      row.content,
+      DISCORD_LIMITS.MAX_MESSAGE_LEN,
+      "Section text",
+      rowBlockId,
+      triggerLabel,
+    );
+    const accessoryBlockId = node?.buttonBlockIds?.[0] ?? rowBlockId;
+    if (row.accessory.type === "image") {
+      validateImage(v, row.accessory.image, accessoryBlockId, triggerLabel);
+    } else {
+      validateButton(v, row.accessory.button, accessoryBlockId, seenIds, triggerLabel);
+    }
+  } else if (row.type === "gallery") {
+    if (row.images.length === 0 || row.images.length > DISCORD_LIMITS.MAX_GALLERY_IMAGES) {
+      v.push(
+        "error",
+        "discord_limit",
+        node?.optionBlockIds?.[DISCORD_LIMITS.MAX_GALLERY_IMAGES] ?? rowBlockId,
+        triggerLabel,
+        `A gallery needs 1 to ${DISCORD_LIMITS.MAX_GALLERY_IMAGES} images.`,
+      );
+    }
+    row.images.forEach((image, index) => {
+      validateImage(v, image, node?.optionBlockIds?.[index] ?? rowBlockId, triggerLabel);
+    });
+  } else if (row.type === "container") {
+    if (row.components.length === 0) {
+      v.push(
+        "error",
+        "missing_value",
+        rowBlockId,
+        triggerLabel,
+        "A container needs at least one component.",
+      );
+    }
+    if (row.color && !isValidHexColor(row.color)) {
+      v.push(
+        "error",
+        "structure",
+        rowBlockId,
+        triggerLabel,
+        `"${row.color}" is not a valid hex color like #5865F2.`,
+      );
+    }
+    row.components.forEach((child, index) => {
+      if (child.type === "container") {
+        v.push(
+          "error",
+          "structure",
+          node?.children?.[index]?.blockId ?? rowBlockId,
+          triggerLabel,
+          "A container cannot hold another container.",
+        );
+      }
+      validateComponent(v, child, node?.children?.[index], rowBlockId, seenIds, triggerLabel);
+    });
+  } else if (row.type === "buttons") {
+    if (row.buttons.length === 0 || row.buttons.length > DISCORD_LIMITS.MAX_ROW_BUTTONS) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        `A button row must have 1 to ${DISCORD_LIMITS.MAX_ROW_BUTTONS} buttons.`,
+      );
+    }
+    for (let b = 0; b < row.buttons.length; b += 1) {
+      const btn = row.buttons[b];
+      validateButton(v, btn, node?.buttonBlockIds?.[b] ?? rowBlockId, seenIds, triggerLabel);
+    }
+  } else if (row.type === "select_menu") {
+    if (!isValidComponentId(row.id)) {
+      v.push(
+        "error",
+        "missing_value",
+        rowBlockId,
+        triggerLabel,
+        "Select menu ID must be 1–100 characters.",
+      );
+    } else if (seenIds.has(row.id)) {
+      v.push(
+        "error",
+        "structure",
+        rowBlockId,
+        triggerLabel,
+        `Component ID "${row.id}" is duplicated in this message.`,
+      );
+    } else {
+      seenIds.add(row.id);
+    }
+    v.checkOptionalText(
+      row.placeholder,
+      DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
+      "Select placeholder",
+      rowBlockId,
+      triggerLabel,
+    );
+
+    if (row.options.length === 0 || row.options.length > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        `A select menu needs 1 to ${DISCORD_LIMITS.MAX_SELECT_OPTIONS} options.`,
+      );
+    }
+    const min = row.min_values ?? 1;
+    const max = row.max_values ?? 1;
+    if (
+      min === 0 ||
+      max === 0 ||
+      min > max ||
+      (row.options.length > 0 && max > row.options.length)
+    ) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        `Select min/max choices (${min}..${max}) must fit within 1..${Math.max(1, row.options.length)}.`,
+      );
+    }
+    const seenValues = new Set<string>();
+    let defaults = 0;
+    for (let o = 0; o < row.options.length; o += 1) {
+      const option = row.options[o];
+      const optBlockId = node?.optionBlockIds?.[o] ?? rowBlockId;
+      v.checkRequiredText(
+        option.label,
+        DISCORD_LIMITS.MAX_SELECT_OPTION_LABEL_LEN,
+        "Select option label",
+        optBlockId,
+        triggerLabel,
+      );
+      v.checkRequiredText(
+        option.value,
+        DISCORD_LIMITS.MAX_SELECT_OPTION_VALUE_LEN,
+        "Select option value",
+        optBlockId,
+        triggerLabel,
+      );
+      if (option.value.trim()) {
+        if (seenValues.has(option.value)) {
+          v.push(
+            "error",
+            "structure",
+            optBlockId,
+            triggerLabel,
+            `Select option value "${option.value}" is duplicated.`,
+          );
+        } else {
+          seenValues.add(option.value);
+        }
+      }
+      v.checkOptionalText(
+        option.description,
+        DISCORD_LIMITS.MAX_SELECT_OPTION_DESCRIPTION_LEN,
+        "Select option description",
+        optBlockId,
+        triggerLabel,
+      );
+      if (option.emoji && !isEmojiOrTemplate(option.emoji)) {
+        v.push(
+          "error",
+          "structure",
+          optBlockId,
+          triggerLabel,
+          `"${option.emoji}" is not a valid Discord emoji.`,
+        );
+      }
+      if (option.default) {
+        defaults += 1;
+      }
+    }
+    if (defaults > max) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        "More select options are marked default than max choices allow.",
+      );
+    }
+  } else if (row.type === "entity_select_menu") {
+    if (!isValidComponentId(row.id)) {
+      v.push(
+        "error",
+        "missing_value",
+        rowBlockId,
+        triggerLabel,
+        "Entity select menu ID must be 1–100 characters.",
+      );
+    } else if (seenIds.has(row.id)) {
+      v.push(
+        "error",
+        "structure",
+        rowBlockId,
+        triggerLabel,
+        `Component ID "${row.id}" is duplicated in this message.`,
+      );
+    } else {
+      seenIds.add(row.id);
+    }
+    v.checkOptionalText(
+      row.placeholder,
+      DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
+      "Select placeholder",
+      rowBlockId,
+      triggerLabel,
+    );
+    const min = row.min_values ?? 1;
+    const max = row.max_values ?? 1;
+    if (min === 0 || max === 0 || min > max || max > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        `Entity select min/max (${min}..${max}) must be within 1..25.`,
+      );
+    }
+  }
+}
+
+type RichMessage = Extract<Statement, { type: "reply" | "update_message" }>;
+
+/** The components of a message, and what Discord refuses next to layout components. */
+function validateComponents(
+  v: Validator,
+  message: Pick<RichMessage, "content" | "embeds" | "components"> & {
+    poll?: PollSpec;
+    attachments?: AttachmentSpec[];
+  },
+  statementNode: StatementNode,
+  triggerLabel: string,
+): void {
+  const { components } = message;
+  const { blockId, components: componentNodes } = statementNode;
   if (!components || components.length === 0) {
     return;
   }
-  if (components.length > DISCORD_LIMITS.MAX_COMPONENT_ROWS) {
+  if (isLayout(components)) {
+    const layoutBlockId =
+      componentNodes?.[components.findIndex(isLayoutComponent)]?.blockId ?? blockId;
+    if (message.embeds?.length || message.poll) {
+      v.push(
+        "error",
+        "compatibility",
+        layoutBlockId,
+        triggerLabel,
+        "Layout blocks (text, section, gallery, separator, container) cannot be in the same message as an embed or a poll: Discord refuses it. Move what the embed says into a container, or remove the layout blocks.",
+      );
+    }
+    const size = layoutSize({
+      content: message.content,
+      components,
+      files: message.attachments?.length ?? 0,
+    });
+    if (size.components > DISCORD_LIMITS.MAX_LAYOUT_COMPONENTS) {
+      v.push(
+        "error",
+        "discord_limit",
+        layoutBlockId,
+        triggerLabel,
+        `Discord allows at most ${DISCORD_LIMITS.MAX_LAYOUT_COMPONENTS} components per message, counting its text, its files, each button and what containers and sections hold (${size.components}/${DISCORD_LIMITS.MAX_LAYOUT_COMPONENTS}).`,
+      );
+    }
+    if (size.characters > DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN) {
+      v.push(
+        "error",
+        "discord_limit",
+        layoutBlockId,
+        triggerLabel,
+        `The texts of one message can total at most ${DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN} characters (${size.characters}/${DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN}).`,
+      );
+    }
+  } else if (components.length > DISCORD_LIMITS.MAX_COMPONENT_ROWS) {
     const overflowNode = componentNodes?.[DISCORD_LIMITS.MAX_COMPONENT_ROWS];
     v.push(
       "error",
@@ -1124,233 +1519,9 @@ function validateComponents(
   }
 
   const seenIds = new Set<string>();
-  for (let r = 0; r < components.length; r += 1) {
-    const row = components[r];
-    const node = componentNodes?.[r];
-    const rowBlockId = node?.blockId ?? blockId;
-
-    if (row.type === "buttons") {
-      if (row.buttons.length === 0 || row.buttons.length > DISCORD_LIMITS.MAX_ROW_BUTTONS) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          `A button row must have 1 to ${DISCORD_LIMITS.MAX_ROW_BUTTONS} buttons.`,
-        );
-      }
-      for (let b = 0; b < row.buttons.length; b += 1) {
-        const btn = row.buttons[b];
-        const btnBlockId = node?.buttonBlockIds?.[b] ?? rowBlockId;
-        v.checkOptionalText(
-          btn.label,
-          DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN,
-          "Button label",
-          btnBlockId,
-          triggerLabel,
-        );
-        if (btn.emoji && !isEmojiOrTemplate(btn.emoji)) {
-          v.push(
-            "error",
-            "structure",
-            btnBlockId,
-            triggerLabel,
-            `"${btn.emoji}" is not a valid Discord emoji.`,
-          );
-        }
-        if (!btn.label?.trim() && !btn.emoji?.trim()) {
-          v.push(
-            "error",
-            "missing_value",
-            btnBlockId,
-            triggerLabel,
-            "A button needs a label or an emoji.",
-          );
-        }
-        if (btn.type === "action") {
-          if (!isValidComponentId(btn.id)) {
-            v.push(
-              "error",
-              "missing_value",
-              btnBlockId,
-              triggerLabel,
-              "Button ID must be 1–100 characters.",
-            );
-          } else if (seenIds.has(btn.id)) {
-            v.push(
-              "error",
-              "structure",
-              btnBlockId,
-              triggerLabel,
-              `Component ID "${btn.id}" is duplicated in this message.`,
-            );
-          } else {
-            seenIds.add(btn.id);
-          }
-        } else if (!isValidHttpUrl(btn.url, DISCORD_LIMITS.MAX_BUTTON_URL_LEN)) {
-          v.push(
-            "error",
-            "structure",
-            btnBlockId,
-            triggerLabel,
-            "Link button URL must start with http:// or https:// (max 512 chars).",
-          );
-        }
-      }
-    } else if (row.type === "select_menu") {
-      if (!isValidComponentId(row.id)) {
-        v.push(
-          "error",
-          "missing_value",
-          rowBlockId,
-          triggerLabel,
-          "Select menu ID must be 1–100 characters.",
-        );
-      } else if (seenIds.has(row.id)) {
-        v.push(
-          "error",
-          "structure",
-          rowBlockId,
-          triggerLabel,
-          `Component ID "${row.id}" is duplicated in this message.`,
-        );
-      } else {
-        seenIds.add(row.id);
-      }
-      v.checkOptionalText(
-        row.placeholder,
-        DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
-        "Select placeholder",
-        rowBlockId,
-        triggerLabel,
-      );
-
-      if (row.options.length === 0 || row.options.length > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          `A select menu needs 1 to ${DISCORD_LIMITS.MAX_SELECT_OPTIONS} options.`,
-        );
-      }
-      const min = row.min_values ?? 1;
-      const max = row.max_values ?? 1;
-      if (
-        min === 0 ||
-        max === 0 ||
-        min > max ||
-        (row.options.length > 0 && max > row.options.length)
-      ) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          `Select min/max choices (${min}..${max}) must fit within 1..${Math.max(1, row.options.length)}.`,
-        );
-      }
-      const seenValues = new Set<string>();
-      let defaults = 0;
-      for (let o = 0; o < row.options.length; o += 1) {
-        const option = row.options[o];
-        const optBlockId = node?.optionBlockIds?.[o] ?? rowBlockId;
-        v.checkRequiredText(
-          option.label,
-          DISCORD_LIMITS.MAX_SELECT_OPTION_LABEL_LEN,
-          "Select option label",
-          optBlockId,
-          triggerLabel,
-        );
-        v.checkRequiredText(
-          option.value,
-          DISCORD_LIMITS.MAX_SELECT_OPTION_VALUE_LEN,
-          "Select option value",
-          optBlockId,
-          triggerLabel,
-        );
-        if (option.value.trim()) {
-          if (seenValues.has(option.value)) {
-            v.push(
-              "error",
-              "structure",
-              optBlockId,
-              triggerLabel,
-              `Select option value "${option.value}" is duplicated.`,
-            );
-          } else {
-            seenValues.add(option.value);
-          }
-        }
-        v.checkOptionalText(
-          option.description,
-          DISCORD_LIMITS.MAX_SELECT_OPTION_DESCRIPTION_LEN,
-          "Select option description",
-          optBlockId,
-          triggerLabel,
-        );
-        if (option.emoji && !isEmojiOrTemplate(option.emoji)) {
-          v.push(
-            "error",
-            "structure",
-            optBlockId,
-            triggerLabel,
-            `"${option.emoji}" is not a valid Discord emoji.`,
-          );
-        }
-        if (option.default) {
-          defaults += 1;
-        }
-      }
-      if (defaults > max) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          "More select options are marked default than max choices allow.",
-        );
-      }
-    } else if (row.type === "entity_select_menu") {
-      if (!isValidComponentId(row.id)) {
-        v.push(
-          "error",
-          "missing_value",
-          rowBlockId,
-          triggerLabel,
-          "Entity select menu ID must be 1–100 characters.",
-        );
-      } else if (seenIds.has(row.id)) {
-        v.push(
-          "error",
-          "structure",
-          rowBlockId,
-          triggerLabel,
-          `Component ID "${row.id}" is duplicated in this message.`,
-        );
-      } else {
-        seenIds.add(row.id);
-      }
-      v.checkOptionalText(
-        row.placeholder,
-        DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
-        "Select placeholder",
-        rowBlockId,
-        triggerLabel,
-      );
-      const min = row.min_values ?? 1;
-      const max = row.max_values ?? 1;
-      if (min === 0 || max === 0 || min > max || max > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          `Entity select min/max (${min}..${max}) must be within 1..25.`,
-        );
-      }
-    }
-  }
+  components.forEach((component, index) => {
+    validateComponent(v, component, componentNodes?.[index], blockId, seenIds, triggerLabel);
+  });
 }
 
 function validatePoll(
@@ -2623,14 +2794,15 @@ function validateStatementList(
           triggerLabel,
         );
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validateComponents(v, stmt, node, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
         validateAttachments(v, stmt.attachments, node, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
           !stmt.poll &&
-          !stmt.attachments?.length
+          !stmt.attachments?.length &&
+          !isLayout(stmt.components)
         ) {
           v.push(
             "error",
@@ -2663,14 +2835,15 @@ function validateStatementList(
           triggerLabel,
         );
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validateComponents(v, stmt, node, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
         validateAttachments(v, stmt.attachments, node, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
           !stmt.poll &&
-          !stmt.attachments?.length
+          !stmt.attachments?.length &&
+          !isLayout(stmt.components)
         ) {
           v.push(
             "error",
@@ -2703,14 +2876,15 @@ function validateStatementList(
           triggerLabel,
         );
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validateComponents(v, stmt, node, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
         validateAttachments(v, stmt.attachments, node, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
           !stmt.poll &&
-          !stmt.attachments?.length
+          !stmt.attachments?.length &&
+          !isLayout(stmt.components)
         ) {
           v.push(
             "error",
@@ -2793,7 +2967,7 @@ function validateStatementList(
           triggerLabel,
         );
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validateComponents(v, stmt, node, triggerLabel);
         if (!stmt.content.trim() && !stmt.embeds?.length && !stmt.components?.length) {
           v.push(
             "error",
@@ -2826,7 +3000,7 @@ function validateStatementList(
             triggerLabel,
           );
           validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-          validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+          validateComponents(v, stmt, node, triggerLabel);
           if (!stmt.content.trim() && !stmt.embeds?.length && !stmt.components?.length) {
             v.push(
               "error",

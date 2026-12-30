@@ -79,14 +79,14 @@ export function DiscordPreview({
   error: string | null;
   embedded?: boolean;
   onFocusBlock?: (blockId: string) => void;
-  /** The watermark the bot's plan adds to its embeds. */
+  /** The watermark the bot's plan adds to its embeds and layouts. */
   watermark?: Watermark | null;
   onUpgrade?: () => void;
 }) {
   const text = useI18n().copy.editor.discordPreview;
   const messages = program ? getPreviewMessages(program, programMap, watermark) : [];
   const watermarkNote =
-    watermark && !error && messages.some((message) => isWatermarked(message.embeds)) ? (
+    watermark && !error && messages.some((message) => isWatermarked(message)) ? (
       <WatermarkNote onUpgrade={onUpgrade} />
     ) : null;
 
@@ -144,7 +144,7 @@ export function DiscordPreview({
   );
 }
 
-/** Why a Free bot's embeds without a footer end with "Made with Disblock", and how to remove it. */
+/** Why a Free bot's layouts, and embeds without a footer, end with "Made with Disblock", and how to remove it. */
 function WatermarkNote({ onUpgrade }: { onUpgrade?: () => void }) {
   const { copy } = useI18n();
   return (

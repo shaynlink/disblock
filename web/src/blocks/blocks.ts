@@ -56,7 +56,7 @@ export function sanitizeName(value: string): string {
 export interface BlockStructure {
   type: string;
   tooltip: string;
-  previousStatement?: string | null;
+  previousStatement?: string | readonly string[] | null;
   [property: string]: unknown;
 }
 

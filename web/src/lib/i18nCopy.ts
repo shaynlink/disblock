@@ -2159,7 +2159,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `This bot is in ${servers.toLocaleString("en")} servers and its plan allows ${limit.toLocaleString("en")}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.`,
       presenceLocked:
         "Free bots show “Made by Disblock” in their bio, and as their status when they have one. A custom status and activity need Pro, Ultra or Max.",
-      watermarkNote: "Free bots add “Made with Disblock” under their last embed.",
+      watermarkNote: "Free bots add “Made with Disblock” at the end of their embeds and layouts.",
       removeWatermark: "Remove it",
     },
     templates: {
@@ -3493,7 +3493,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         `Ce bot est sur ${servers.toLocaleString("fr")} serveurs et son offre en autorise ${limit.toLocaleString("fr")}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs.`,
       presenceLocked:
         "Les bots Free affichent « Made by Disblock » dans leur bio, et comme statut quand ils en ont un. Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
-      watermarkNote: "Les bots Free ajoutent « Made with Disblock » sous leur dernier embed.",
+      watermarkNote:
+        "Les bots Free ajoutent « Made with Disblock » à la fin de leurs embeds et de leurs mises en page.",
       removeWatermark: "Le retirer",
     },
     templates: {

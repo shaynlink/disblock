@@ -1331,6 +1331,7 @@ fn plans_original_interaction_response_actions() {
                     components: vec![],
                     poll: None,
                     attachments: vec![],
+                    layout: false,
                 },
             },
             Effect::DeleteOriginalInteractionResponse,

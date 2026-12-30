@@ -43,13 +43,13 @@ pub use model::{
 };
 pub use run::{
     ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind, Execution,
-    InviteTarget, MessagePayload, Random, RenderedAttachment, RenderedButton, RenderedComponentRow,
-    RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField, RenderedEmbedFooter,
-    RenderedModalInput, RenderedPoll, RenderedPollAnswer, RenderedSelectOption, RoleTarget,
-    RunError, SavedVariables, ScheduledEventTarget, StickerTarget, Suggestion, Suggestions,
-    TaskTarget, VariableWrite, WebhookTarget,
+    InviteTarget, MessagePayload, Random, RenderedAccessory, RenderedAttachment, RenderedButton,
+    RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
+    RenderedEmbedFooter, RenderedImage, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
+    RenderedSelectOption, RoleTarget, RunError, SavedVariables, ScheduledEventTarget,
+    StickerTarget, Suggestion, Suggestions, TaskTarget, VariableWrite, WebhookTarget,
 };
 pub use schema::json_schema;
 pub use template::{Context, MAX_MESSAGE_LEN, PLACEHOLDERS};
 pub use value::Value;
-pub use watermark::{WATERMARK_TEXT, apply_watermark};
+pub use watermark::{LAYOUT_WATERMARK, WATERMARK_TEXT, apply_layout_watermark, apply_watermark};

@@ -186,6 +186,15 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   select_option: "Un choix d'un menu déroulant. Sa valeur devient {selected} quand il est choisi.",
   component_new_row:
     "Commence une nouvelle ligne de boutons sous les précédents (5 lignes par message au maximum).",
+  layout_text:
+    "Un texte placé parmi les autres composants, avec la mise en forme de Discord (# pour un titre). Comme tous les blocs de mise en page, il transforme le message : ses éléments s'affichent dans l'ordre, sans embed ni sondage.",
+  layout_section: "Un texte avec une image ou un bouton à sa droite.",
+  layout_image:
+    "Une image pour une galerie ou une section (http:// ou https://). L'URL accepte des variables comme {user.avatar} ; une image dont l'URL est vide à l'envoi est laissée de côté.",
+  layout_gallery: "Affiche de 1 à 10 images ensemble.",
+  layout_separator: "Un espace entre deux composants, avec ou sans trait.",
+  layout_container:
+    "Un cadre autour de textes, sections, galeries, séparateurs, boutons et menus, avec une couleur sur le côté. Il ne contient pas d'autre conteneur. Un message a 40 composants au maximum en tout.",
   show_modal:
     "Ouvre un formulaire (ce doit être la première réponse à une commande, un bouton ou un menu). Gérez l'envoi avec « quand le formulaire … est envoyé ».",
   modal_text_input:
