@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.2.0",
+    "en": {
+      "title": "RSS and Atom alerts for Discord",
+      "summary": "Use eight new blocks to announce new posts in Discord, manage WebSub subscriptions and convert XML to and from objects.",
+      "changes": [
+        "With Pro, connect a public RSS or Atom feed to a new item event. The bot skips existing posts and can send each new title and link to a Discord channel.",
+        "Pause and resume a subscription from a flow. When you resume, the bot skips posts published during the pause.",
+        "Receive signed WebSub notifications from compatible hubs. The bot also checks the feed every minute. A separate block lets you notify a hub when you publish.",
+        "Read a feed on demand and send the result to a custom event, or parse RSS and Atom directly from XML. Try the new item event in the simulator with sample XML.",
+        "Convert XML to an object and back while keeping attributes and the order of text and child elements."
+      ]
+    },
+    "fr": {
+      "title": "Alertes RSS et Atom sur Discord",
+      "summary": "Huit nouveaux blocs pour annoncer les articles sur Discord, gérer les abonnements WebSub et convertir du XML en objet et inversement.",
+      "changes": [
+        "Avec Pro, associez un flux RSS ou Atom public à l’événement de nouvel article. Le bot ignore les anciens articles et peut envoyer le titre et le lien de chaque nouveauté dans un salon Discord.",
+        "Suspendez et reprenez un abonnement depuis un flux. À la reprise, le bot ignore les articles publiés pendant la pause.",
+        "Recevez les notifications signées des hubs WebSub compatibles. Le bot vérifie aussi le flux chaque minute. Un bloc dédié permet de prévenir un hub lors d’une publication.",
+        "Lisez un flux à la demande et transmettez le résultat à un événement personnalisé, ou analysez directement du XML RSS et Atom. Testez le déclencheur avec un exemple XML dans le simulateur.",
+        "Convertissez du XML en objet et inversement en conservant les attributs et l’ordre du texte et des éléments enfants."
+      ]
+    }
+  },
+  {
     "version": "0.1.0",
     "en": {
       "title": "Temporary voice channels and moderation warnings",
