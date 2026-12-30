@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.3.1",
+    "en": {
+      "title": "Custom status for command-only paid bots",
+      "summary": "Paid bots that only use commands now connect to Discord’s gateway to show the status and activity you choose.",
+      "changes": [
+        "A bot on a paid plan with only commands now connects to Discord’s gateway to show the custom status and activity chosen by its owner, and disconnects once cleared.",
+        "The bot’s status and activity also stay up to date when Discord starts or resumes a gateway session."
+      ]
+    },
+    "fr": {
+      "title": "Statut personnalisé des bots payants sans événement",
+      "summary": "Les bots payants qui n’utilisent que des commandes se connectent désormais à la gateway pour afficher le statut et l’activité choisis.",
+      "changes": [
+        "Un bot payant qui n’a que des commandes se connecte désormais à la gateway Discord pour afficher le statut et l’activité choisis par son propriétaire, et s’en déconnecte lorsqu’ils sont retirés.",
+        "Le statut et l’activité du bot restent également à jour lorsque Discord démarre ou reprend une session gateway."
+      ]
+    }
+  },
+  {
     "version": "0.3.0",
     "en": {
       "title": "31 languages, an image editor and bilingual errors",

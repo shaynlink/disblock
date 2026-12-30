@@ -6,11 +6,16 @@ record which versions passed production checks.
 
 ## [Unreleased]
 
-- A bot with a paid plan and only commands now shows the status and activity
-  its owner chose: it connects to the gateway to show them. The presence also
-  stays current when Discord starts a new gateway session.
-
 <!-- releases:start -->
+
+## [0.3.1]
+
+### Custom status for command-only paid bots
+
+Paid bots that only use commands now connect to Discord’s gateway to show the status and activity you choose.
+
+- A bot on a paid plan with only commands now connects to Discord’s gateway to show the custom status and activity chosen by its owner, and disconnects once cleared.
+- The bot’s status and activity also stay up to date when Discord starts or resumes a gateway session.
 
 ## [0.3.0]
 

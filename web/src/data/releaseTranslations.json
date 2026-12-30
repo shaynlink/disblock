@@ -1,4 +1,238 @@
 {
+  "0.3.1": {
+    "id": {
+      "title": "Status kustom untuk bot berbayar khusus perintah",
+      "summary": "Bot berbayar yang hanya memakai perintah kini terhubung ke gateway Discord untuk menampilkan status dan aktivitas pilihan Anda.",
+      "changes": [
+        "Bot paket berbayar yang hanya memiliki perintah kini terhubung ke gateway Discord untuk menampilkan status dan aktivitas pilihan pemiliknya, lalu terputus saat dihapus.",
+        "Status dan aktivitas bot juga tetap mutakhir saat Discord memulai atau melanjutkan sesi gateway."
+      ]
+    },
+    "da": {
+      "title": "Brugerdefineret status for betalte kommandobots",
+      "summary": "Betalte bots, der kun bruger kommandoer, opretter nu forbindelse til Discords gateway for at vise den valgte status og aktivitet.",
+      "changes": [
+        "En bot på en betalt plan, der kun har kommandoer, forbinder nu til Discords gateway for at vise ejerens valgte status og aktivitet og afbryder, når den ryddes.",
+        "Bottens status og aktivitet forbliver også opdateret, når Discord starter eller genoptager en gateway-session."
+      ]
+    },
+    "de": {
+      "title": "Eigener Status für bezahlte Befehls-Bots",
+      "summary": "Bezahlte Bots, die nur Befehle nutzen, verbinden sich nun mit Discords Gateway, um den gewählten Status und die Aktivität anzuzeigen.",
+      "changes": [
+        "Ein Bot mit bezahltem Tarif und nur Befehlen verbindet sich jetzt mit dem Discord-Gateway, um den gewählten Status und die Aktivität anzuzeigen, und trennt die Verbindung wieder, sobald sie entfernt werden.",
+        "Status und Aktivität des Bots bleiben auch aktuell, wenn Discord eine Gateway-Sitzung startet oder fortsetzt."
+      ]
+    },
+    "es-ES": {
+      "title": "Estado personalizado para bots de pago de comandos",
+      "summary": "Los bots de pago que solo usan comandos ahora se conectan a la pasarela de Discord para mostrar el estado y la actividad elegidos.",
+      "changes": [
+        "Un bot con plan de pago que solo tiene comandos ahora se conecta al gateway de Discord para mostrar el estado y la actividad elegidos por su propietario, y se desconecta al borrarlos.",
+        "El estado y la actividad del bot también se mantienen al día cuando Discord inicia o reanuda una sesión del gateway."
+      ]
+    },
+    "es-419": {
+      "title": "Estado personalizado para bots de pago de comandos",
+      "summary": "Los bots de pago que solo usan comandos ahora se conectan al gateway de Discord para mostrar el estado y la actividad que elijas.",
+      "changes": [
+        "Un bot con plan de pago que solo tiene comandos ahora se conecta al gateway de Discord para mostrar el estado y la actividad elegidos por su dueño, y se desconecta al quitarlos.",
+        "El estado y la actividad del bot también se mantienen actualizados cuando Discord inicia o reanuda una sesión del gateway."
+      ]
+    },
+    "hr": {
+      "title": "Prilagođeni status za plaćene botove s naredbama",
+      "summary": "Plaćeni botovi koji koriste samo naredbe sada se povezuju na Discord gateway kako bi prikazali odabrani status i aktivnost.",
+      "changes": [
+        "Bot na plaćenom planu koji ima samo naredbe sada se povezuje na Discord gateway kako bi prikazao status i aktivnost vlasnika te se odspaja kada se uklone.",
+        "Status i aktivnost bota također ostaju ažurni kada Discord pokrene ili nastavi gateway sesiju."
+      ]
+    },
+    "it": {
+      "title": "Stato personalizzato per bot a pagamento di comandi",
+      "summary": "I bot a pagamento che usano solo comandi ora si connettono al gateway di Discord per mostrare stato e attività scelti.",
+      "changes": [
+        "Un bot con piano a pagamento e solo comandi ora si connette al gateway di Discord per mostrare lo stato e l’attività scelti dal proprietario e si disconnette quando vengono rimossi.",
+        "Lo stato e l’attività del bot restano aggiornati anche quando Discord avvia o riprende una sessione del gateway."
+      ]
+    },
+    "lt": {
+      "title": "Pasirinktinė mokamų komandų botų būsena",
+      "summary": "Mokami botai, naudojantys tik komandas, dabar jungiasi prie Discord šliuzo, kad rodytų pasirinktą būseną ir veiklą.",
+      "changes": [
+        "Mokamo plano botas, turintis tik komandas, dabar prisijungia prie Discord šliuzo, kad rodytų savininko pasirinktą būseną ir veiklą, ir atsijungia jas išvalius.",
+        "Boto būsena ir veikla taip pat išlieka aktualios, kai Discord pradeda arba atnaujina šliuzo sesiją."
+      ]
+    },
+    "hu": {
+      "title": "Egyéni állapot fizetős parancsbotoknál",
+      "summary": "A csak parancsokat használó fizetős botok mostantól csatlakoznak a Discord gateway-hez a választott állapot és tevékenység megjelenítéséhez.",
+      "changes": [
+        "A fizetős csomagban lévő, csak parancsokat tartalmazó bot mostantól csatlakozik a Discord gateway-hez a tulajdonos által választott állapot és tevékenység megjelenítéséhez, és törléskor lecsatlakozik.",
+        "A bot állapota és tevékenysége akkor is naprakész marad, amikor a Discord újraindít vagy folytat egy gateway-munkamenetet."
+      ]
+    },
+    "nl": {
+      "title": "Aangepaste status voor betaalde commandobots",
+      "summary": "Betaalde bots met alleen commando’s verbinden nu met de Discord-gateway om de gekozen status en activiteit te tonen.",
+      "changes": [
+        "Een bot met een betaald abonnement en alleen commando’s verbindt nu met de Discord-gateway om de gekozen status en activiteit te tonen en verbreekt de verbinding zodra deze worden gewist.",
+        "De status en activiteit van de bot blijven ook actueel wanneer Discord een gateway-sessie start of hervat."
+      ]
+    },
+    "no": {
+      "title": "Egendefinert status for betalte kommandoboter",
+      "summary": "Betalte boter som bare bruker kommandoer kobler nå til Discords gateway for å vise valgt status og aktivitet.",
+      "changes": [
+        "En bot med betalt abonnement og bare kommandoer kobler nå til Discords gateway for å vise eierens valgte status og aktivitet, og kobler fra når den fjernes.",
+        "Botens status og aktivitet holder seg også oppdatert når Discord starter eller gjenopptar en gateway-økt."
+      ]
+    },
+    "pl": {
+      "title": "Własny status płatnych botów z samymi poleceniami",
+      "summary": "Płatne boty korzystające wyłącznie z poleceń łączą się teraz z bramą Discorda, aby pokazywać wybrany status i aktywność.",
+      "changes": [
+        "Bot w płatnym planie obsługujący tylko polecenia łączy się teraz z bramą Discorda, aby wyświetlać status i aktywność wybrane przez właściciela, i rozłącza się po ich wyczyszczeniu.",
+        "Status i aktywność bota pozostają aktualne także wtedy, gdy Discord uruchamia lub wznawia sesję bramy."
+      ]
+    },
+    "pt-BR": {
+      "title": "Status personalizado para bots pagos de comandos",
+      "summary": "Bots pagos que usam apenas comandos agora se conectam ao gateway do Discord para exibir o status e a atividade escolhidos.",
+      "changes": [
+        "Um bot em plano pago com apenas comandos agora se conecta ao gateway do Discord para mostrar o status e a atividade escolhidos pelo dono e se desconecta quando são removidos.",
+        "O status e a atividade do bot também permanecem atualizados quando o Discord inicia ou retoma uma sessão do gateway."
+      ]
+    },
+    "ro": {
+      "title": "Status personalizat pentru boții plătiți cu comenzi",
+      "summary": "Boții plătiți care folosesc doar comenzi se conectează acum la gateway-ul Discord pentru a afișa statusul și activitatea alese.",
+      "changes": [
+        "Un bot cu plan plătit care are doar comenzi se conectează acum la gateway-ul Discord pentru a afișa statusul și activitatea alese de proprietar și se deconectează când sunt șterse.",
+        "Statusul și activitatea botului rămân actualizate și când Discord pornește sau reia o sesiune gateway."
+      ]
+    },
+    "fi": {
+      "title": "Mukautettu tila maksullisille komentoboteille",
+      "summary": "Vain komentoja käyttävät maksulliset botit yhdistävät nyt Discordin gateway-palveluun näyttääkseen valitun tilan ja toiminnan.",
+      "changes": [
+        "Maksullisella tilauksella oleva pelkkiä komentoja käyttävä botti yhdistää nyt Discordin gatewayhin näyttääkseen omistajan valitseman tilan ja toiminnan ja katkaisee yhteyden, kun ne tyhjennetään.",
+        "Botin tila ja toiminta pysyvät ajan tasalla myös silloin, kun Discord aloittaa tai jatkaa gateway-istuntoa."
+      ]
+    },
+    "sv-SE": {
+      "title": "Anpassad status för betalda kommandobottar",
+      "summary": "Betalda bottar som bara använder kommandon ansluter nu till Discords gateway för att visa vald status och aktivitet.",
+      "changes": [
+        "En bot med betalplan som bara har kommandon ansluter nu till Discords gateway för att visa ägarens valda status och aktivitet och kopplar ned när de rensas.",
+        "Botens status och aktivitet hålls också uppdaterade när Discord startar eller återupptar en gateway-session."
+      ]
+    },
+    "vi": {
+      "title": "Trạng thái tùy chỉnh cho bot trả phí chỉ có lệnh",
+      "summary": "Bot trả phí chỉ dùng lệnh nay kết nối tới gateway của Discord để hiển thị trạng thái và hoạt động bạn chọn.",
+      "changes": [
+        "Bot thuộc gói trả phí chỉ có lệnh nay kết nối tới gateway Discord để hiển thị trạng thái và hoạt động do chủ sở hữu chọn và ngắt kết nối khi xóa.",
+        "Trạng thái và hoạt động của bot cũng luôn được cập nhật khi Discord bắt đầu hoặc khôi phục phiên gateway."
+      ]
+    },
+    "tr": {
+      "title": "Yalnızca komutlu ücretli botlar için özel durum",
+      "summary": "Yalnızca komut kullanan ücretli botlar artık seçtiğiniz durum ve etkinliği göstermek için Discord ağ geçidine bağlanıyor.",
+      "changes": [
+        "Ücretli planda yalnızca komutlara sahip bir bot artık sahibinin seçtiği durum ve etkinliği göstermek için Discord ağ geçidine bağlanır ve temizlendiğinde bağlantıyı keser.",
+        "Discord bir ağ geçidi oturumu başlattığında veya sürdürdüğünde botun durumu ve etkinliği de güncel kalır."
+      ]
+    },
+    "cs": {
+      "title": "Vlastní stav pro placené boty jen s příkazy",
+      "summary": "Placení boti využívající jen příkazy se nyní připojují k bráně Discordu, aby zobrazovali zvolený stav a aktivitu.",
+      "changes": [
+        "Bot na placeném tarifu pouze s příkazy se nyní připojí k bráně Discordu, aby ukázal stav a aktivitu zvolené majitelem, a po jejich vymazání se odpojí.",
+        "Stav a aktivita bota zůstávají aktuální i tehdy, když Discord spustí nebo obnoví relaci brány."
+      ]
+    },
+    "el": {
+      "title": "Προσαρμοσμένη κατάσταση για επί πληρωμή bot εντολών",
+      "summary": "Τα επί πληρωμή bot που χρησιμοποιούν μόνο εντολές συνδέονται πλέον στο gateway του Discord για να δείχνουν την κατάσταση και τη δραστηριότητά σας.",
+      "changes": [
+        "Ένα bot σε επί πληρωμή πρόγραμμα με μόνο εντολές συνδέεται πλέον στο gateway του Discord για να εμφανίζει την κατάσταση και τη δραστηριότητα του κατόχου και αποσυνδέεται μόλις διαγραφούν.",
+        "Η κατάσταση και η δραστηριότητα του bot παραμένουν ενημερωμένες και όταν το Discord ξεκινά ή συνεχίζει μια συνεδρία gateway."
+      ]
+    },
+    "bg": {
+      "title": "Персонализиран статус за платени ботове с команди",
+      "summary": "Платените ботове, които използват само команди, вече се свързват с gateway на Discord, за да показват избрания статус и активност.",
+      "changes": [
+        "Бот на платен план само с команди вече се свързва с gateway на Discord, за да показва статуса и активността на собственика, и прекъсва връзката при изчистване.",
+        "Статусът и активността на бота остават актуални и когато Discord стартира или възобнови gateway сесия."
+      ]
+    },
+    "ru": {
+      "title": "Свой статус для платных ботов только с командами",
+      "summary": "Платные боты, использующие только команды, теперь подключаются к шлюзу Discord, чтобы показывать выбранные статус и активность.",
+      "changes": [
+        "Бот на платном тарифе только с командами теперь подключается к шлюзу Discord, чтобы показывать статус и активность владельца, и отключается после их очистки.",
+        "Статус и активность бота также остаются актуальными, когда Discord запускает или возобновляет сессию шлюза."
+      ]
+    },
+    "uk": {
+      "title": "Власний статус для платних ботів лише з командами",
+      "summary": "Платні боти, що використовують лише команди, тепер підключаються до шлюзу Discord, щоб показувати вибрані статус і активність.",
+      "changes": [
+        "Бот на платному тарифі лише з командами тепер підключається до шлюзу Discord, щоб показувати статус і активність власника, і відключається після очищення.",
+        "Статус і активність бота також залишаються актуальними, коли Discord запускає або відновлює сесію шлюзу."
+      ]
+    },
+    "hi": {
+      "title": "केवल कमांड वाले पेड बॉट के लिए कस्टम स्थिति",
+      "summary": "केवल कमांड उपयोग करने वाले पेड बॉट अब आपकी चुनी गई स्थिति और गतिविधि दिखाने के लिए Discord गेटवे से जुड़ते हैं।",
+      "changes": [
+        "केवल कमांड वाला पेड प्लान बॉट अब मालिक द्वारा चुनी गई स्थिति और गतिविधि दिखाने के लिए Discord गेटवे से जुड़ता है और हटाने पर डिस्कनेक्ट हो जाता है।",
+        "जब Discord कोई गेटवे सत्र शुरू या फिर से शुरू करता है, तब भी बॉट की स्थिति और गतिविधि अद्यतन रहती है।"
+      ]
+    },
+    "th": {
+      "title": "สถานะกำหนดเองสำหรับบอทแบบชำระเงินที่ใช้เฉพาะคำสั่ง",
+      "summary": "บอทแบบชำระเงินที่ใช้เฉพาะคำสั่งจะเชื่อมต่อกับเกตเวย์ของ Discord เพื่อแสดงสถานะและกิจกรรมที่คุณเลือก",
+      "changes": [
+        "บอทแพ็กเกจแบบชำระเงินที่มีเฉพาะคำสั่งจะเชื่อมต่อกับเกตเวย์ Discord เพื่อแสดงสถานะและกิจกรรมที่เจ้าของเลือก และตัดการเชื่อมต่อเมื่อล้างค่า",
+        "สถานะและกิจกรรมของบอทยังคงอัปเดตเสมอเมื่อ Discord เริ่มหรือเชื่อมต่อเซสชันเกตเวย์ต่อ"
+      ]
+    },
+    "zh-CN": {
+      "title": "仅含命令的付费机器人自定义状态",
+      "summary": "仅使用命令的付费机器人现在会连接到 Discord 网关，以显示你选择的状态和活动。",
+      "changes": [
+        "付费方案中仅包含命令的机器人现在会连接到 Discord 网关以显示所有者设置的状态和活动，并在清除后断开连接。",
+        "当 Discord 启动或恢复网关会话时，机器人的状态和活动也会保持最新。"
+      ]
+    },
+    "ja": {
+      "title": "コマンドのみの有料ボットのカスタムステータス",
+      "summary": "コマンドのみを使う有料ボットが Discord のゲートウェイに接続し、設定したステータスとアクティビティを表示するようになりました。",
+      "changes": [
+        "有料プランでコマンドのみのボットが所有者の選んだステータスとアクティビティを表示するために Discord ゲートウェイへ接続し、削除すると切断します。",
+        "Discord がゲートウェイセッションを開始・再開した際にも、ボットのステータスとアクティビティが最新の状態に保たれます。"
+      ]
+    },
+    "zh-TW": {
+      "title": "僅含指令的付費機器人自訂狀態",
+      "summary": "僅使用指令的付費機器人現在會連線到 Discord 閘道，以顯示你選擇的狀態與活動。",
+      "changes": [
+        "付費方案中僅包含指令的機器人現在會連線到 Discord 閘道以顯示擁有者設定的狀態與活動，並在清除後中斷連線。",
+        "當 Discord 啟動或恢復閘道工作階段時，機器人的狀態與活動也會保持最新。"
+      ]
+    },
+    "ko": {
+      "title": "명령어 전용 유료 봇의 사용자 지정 상태",
+      "summary": "명령어만 사용하는 유료 봇이 이제 Discord 게이트웨이에 연결해 선택한 상태와 활동을 표시합니다.",
+      "changes": [
+        "명령어만 있는 유료 플랜 봇이 소유자가 선택한 상태와 활동을 표시하도록 Discord 게이트웨이에 연결되며, 해제하면 연결을 끊습니다.",
+        "Discord가 게이트웨이 세션을 시작하거나 재개할 때도 봇의 상태와 활동이 최신 상태로 유지됩니다."
+      ]
+    }
+  },
   "0.3.0": {
     "id": {
       "title": "31 bahasa, editor gambar, dan pesan error dwibahasa",
