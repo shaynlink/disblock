@@ -1,7 +1,9 @@
 /** Les huit articles de lancement du blog en français : chargés uniquement sur les pages du blog en français. */
+import { releasePosts } from "./releasePosts.ts";
 import type { BlogPosts } from "./blogData.ts";
 
 export const BLOG_POSTS_FR: BlogPosts = {
+  ...releasePosts("fr", __RELEASES_FR__),
   "welcome-bot-without-code": {
     title: "Créer un bot de bienvenue Discord sans code",
     summary:

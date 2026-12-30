@@ -1,7 +1,10 @@
+import { latestRelease } from "../data/releasePosts.ts";
+import { ReleaseBell } from "./ReleaseBell.tsx";
 import { useId } from "react";
 import { ArrowRight, Menu } from "lucide-react";
 import { Link } from "react-router";
 import {
+  blogTagPageKind,
   LOCALE_META,
   type Locale,
   type PublicPageKind,
@@ -77,6 +80,7 @@ export function SiteHeader({
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <ReleaseBell locale={locale} />
           <CommunityLink
             locale={locale}
             source="site_header"
@@ -105,7 +109,7 @@ export function SiteHeader({
             className={siteButtonClass("line", "sm", "xl:hidden")}
           >
             <Menu aria-hidden="true" />
-            <span className="max-[359px]:sr-only">{a11y.menuButton}</span>
+            <span className="max-[419px]:sr-only">{a11y.menuButton}</span>
           </button>
         </div>
       </div>
@@ -166,6 +170,14 @@ export function SiteFooter({ locale, page }: { locale: Locale; page: PublicPageK
         { to: publicRoutePath(locale, "help"), label: help.helpCenter },
         { to: publicRoutePath(locale, "tools"), label: nav.tools },
         { to: publicRoutePath(locale, "blog"), label: nav.blog },
+        ...(latestRelease
+          ? [
+              {
+                to: publicRoutePath(locale, blogTagPageKind("changelog")),
+                label: locale === "fr" ? "Notes de version" : "Release notes",
+              },
+            ]
+          : []),
         ...(STATUS_PAGE_URL ? [{ href: STATUS_PAGE_URL, label: help.status }] : []),
       ],
     },

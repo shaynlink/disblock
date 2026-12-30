@@ -1,3 +1,4 @@
+import { releases, type ReleaseSlug } from "./releasePosts.ts";
 import type { TemplateId } from "../blocks/templateCatalog.ts";
 import type { DocSlug } from "./docsMeta.ts";
 import type { ToolSlug } from "./toolsMeta.ts";
@@ -7,6 +8,7 @@ import type { ToolSlug } from "./toolsMeta.ts";
  * sitemap, RSS and navigation import this, and only blog pages load the post text.
  */
 export const BLOG_SLUGS = [
+  ...releases.map((entry) => entry.slug),
   "welcome-bot-without-code",
   "reaction-roles-vs-select-menu-roles",
   "discord-levels-system",
@@ -25,6 +27,7 @@ export function isBlogSlug(value: string): value is BlogSlug {
 }
 
 export const BLOG_TAGS = [
+  ...(releases.length ? (["changelog"] as const) : []),
   "onboarding",
   "no-code",
   "roles",
@@ -49,6 +52,12 @@ export interface BlogPostMeta {
 }
 
 export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
+  ...(Object.fromEntries(
+    releases.map(({ slug, published }) => [
+      slug,
+      { published, updated: published, tags: ["changelog"] },
+    ]),
+  ) as Record<ReleaseSlug, BlogPostMeta>),
   "welcome-bot-without-code": {
     published: "2026-11-30",
     updated: "2026-12-28",
@@ -128,6 +137,9 @@ export interface BlogRelated {
 
 /** Templates, tools, docs and comparison/pricing pages each post leads to. */
 export const BLOG_RELATED: Record<BlogSlug, BlogRelated> = {
+  ...(Object.fromEntries(
+    releases.map(({ slug }) => [slug, { templates: [], tools: [], docs: [] }]),
+  ) as Record<ReleaseSlug, BlogRelated>),
   "welcome-bot-without-code": {
     templates: ["welcome", "verification_gate"],
     tools: ["discord-embed-builder", "discord-timestamp-generator", "discord-text-formatting"],

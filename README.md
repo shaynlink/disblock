@@ -212,7 +212,8 @@ Apart from drafts, nothing in it is sent to the server.
 | --- | --- |
 | [docs/api-access.md](docs/api-access.md) | OAuth server, personal tokens, permissions, the public API, the `disblock` command, the MCP server and its plugin, the editor's tools for the browser's assistant (WebMCP) |
 | [ROADMAP.md](ROADMAP.md) | What is done, what is next, and the order of the work. |
-| [CHANGELOG.md](CHANGELOG.md) | Notable changes, in the Keep a Changelog format. |
+| [CHANGELOG.md](CHANGELOG.md) | Version notes and the V1 development history. |
+| [docs/releases.md](docs/releases.md) | Prepare a product version and publish verified release notes to GitHub and the blog. |
 | [docs/v1-blueprint.md](docs/v1-blueprint.md) | The V1 definition, plans and prices, workstreams A to I and their status, and the release checklist. |
 | [docs/operations.md](docs/operations.md) | CI/CD, staging, billing setup, public site delivery, cost guards, Sentry, backups, restore drills and incidents. |
 

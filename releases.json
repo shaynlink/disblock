@@ -1,0 +1,25 @@
+[
+  {
+    "version": "0.1.0",
+    "en": {
+      "title": "Temporary voice channels and moderation warnings",
+      "summary": "Let members open their own voice channels, track warnings and ask for confirmation before a command runs.",
+      "changes": [
+        "Choose a lobby in the Temporary Voice Channels template. When a member joins it, the bot moves them to a new channel and deletes it when everyone leaves.",
+        "Use the Moderation template to record warnings with /warn, review them with /warnings and remove one with /unwarn. A third warning triggers a timeout.",
+        "Ask the person who ran a command to confirm or cancel it. Only that person can answer, and the buttons expire after 15 minutes.",
+        "Open the bell on the site or in your workspace to read the latest release notes."
+      ]
+    },
+    "fr": {
+      "title": "Salons vocaux et modération",
+      "summary": "Laissez les membres ouvrir leur salon vocal, suivez les avertissements et demandez une confirmation avant d’exécuter une commande.",
+      "changes": [
+        "Choisissez un salon d’accueil dans le modèle de salons vocaux temporaires. Quand un membre le rejoint, le bot le déplace dans un nouveau salon et supprime celui-ci une fois vide.",
+        "Avec le modèle de modération, enregistrez un avertissement avec /warn, consultez la liste avec /warnings et retirez-en un avec /unwarn. Au troisième avertissement, le bot exclut temporairement le membre.",
+        "Demandez à la personne qui a lancé une commande de la confirmer ou de l’annuler. Elle seule peut répondre et les boutons expirent après 15 minutes.",
+        "Ouvrez la cloche sur le site ou dans votre espace de travail pour lire les dernières notes de version."
+      ]
+    }
+  }
+]

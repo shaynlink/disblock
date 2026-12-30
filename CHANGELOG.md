@@ -1,11 +1,29 @@
 # Changelog
 
-Notable changes to Disblock. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Disblock has no
-tagged release yet: everything below ships with the V1 described in
-[docs/v1-blueprint.md](docs/v1-blueprint.md).
+The [release guide](docs/releases.md) explains how to prepare a version.
+The [published releases](https://github.com/shaynlink/disblock/releases)
+record which versions passed production checks.
 
 ## [Unreleased]
+
+<!-- releases:start -->
+
+## [0.1.0]
+
+### Temporary voice channels and moderation warnings
+
+Let members open their own voice channels, track warnings and ask for confirmation before a command runs.
+
+- Choose a lobby in the Temporary Voice Channels template. When a member joins it, the bot moves them to a new channel and deletes it when everyone leaves.
+- Use the Moderation template to record warnings with /warn, review them with /warnings and remove one with /unwarn. A third warning triggers a timeout.
+- Ask the person who ran a command to confirm or cancel it. Only that person can answer, and the buttons expire after 15 minutes.
+- Open the bell on the site or in your workspace to read the latest release notes.
+
+<!-- releases:end -->
+
+## V1 development history
+
+Detailed changes recorded before the first versioned deployment.
 
 ### Added
 
