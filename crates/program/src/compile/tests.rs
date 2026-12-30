@@ -1052,6 +1052,7 @@ fn compiles_unfiltered_message_and_update_triggers() {
     assert_eq!(
         compiled.gateway_needs(),
         GatewayNeeds {
+            servers: true,
             messages: true,
             ..GatewayNeeds::default()
         }
@@ -1793,6 +1794,7 @@ fn compiles_and_validates_webhooks_stage_audit_and_channel_updates() {
     assert_eq!(
         valid.gateway_needs(),
         GatewayNeeds {
+            servers: true,
             moderation: true,
             webhooks: true,
             expressions: true,

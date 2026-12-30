@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 use disblock_core::crypto::TokenCipher;
 use disblock_core::guards::{RateWindow, Settings};
 use disblock_core::test_support::bot_with_environments;
+use disblock_program::CompiledProgram;
 use sqlx::PgPool;
 use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::net::{TcpListener, TcpStream};
@@ -14,8 +15,9 @@ use tokio::task::JoinHandle;
 use twilight_model::id::Id;
 use uuid::Uuid;
 
+use crate::commands::GuildTargets;
 use crate::log::ExecutionLog;
-use crate::{BotContext, GuardShared, outbound};
+use crate::{BotContext, BotPresence, GuardShared, Loaded, outbound};
 
 /// What the bot sent to Discord: `METHOD /path` and the JSON body.
 pub(crate) type Requests = Arc<Mutex<Vec<(String, serde_json::Value)>>>;
@@ -76,6 +78,24 @@ async fn answer(stream: TcpStream, requests: Requests, answers: Answers) -> std:
             .as_bytes(),
         )
         .await
+}
+
+/// A paid bot loaded with `program`, without temporary voice channels.
+pub(crate) fn loaded(program: CompiledProgram) -> Loaded {
+    Loaded {
+        environment_id: Uuid::nil(),
+        bot_id: Uuid::nil(),
+        application_id: Id::new(1),
+        token: String::new(),
+        program,
+        guild_targets: GuildTargets::default(),
+        presence: BotPresence::default(),
+        over_server_limit: false,
+        paid: true,
+        watermark: false,
+        held: None,
+        has_temporary_channels: false,
+    }
 }
 
 pub(crate) struct Harness {

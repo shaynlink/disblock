@@ -4,6 +4,7 @@
 mod attribution;
 pub mod commands;
 pub mod dispatch;
+mod gateway_events;
 pub mod interaction_ack;
 pub mod interaction_keys;
 pub mod log;
@@ -39,7 +40,7 @@ use tokio_util::sync::CancellationToken;
 
 use twilight_gateway::queue::InMemoryQueue;
 use twilight_gateway::{
-    CloseFrame, ConfigBuilder, EventTypeFlags, Intents, Session, Shard, ShardState, StreamExt as _,
+    CloseFrame, ConfigBuilder, EventTypeFlags, Intents, Session, Shard, ShardState,
 };
 use twilight_http::error::ErrorType;
 use twilight_http::request::Request;
@@ -74,6 +75,8 @@ use voice::VoiceChange;
 
 /// Events the runtime reacts to. Everything else is skipped before parsing.
 const EVENTS: EventTypeFlags = EventTypeFlags::READY
+    .union(EventTypeFlags::RESUMED)
+    .union(EventTypeFlags::GATEWAY_INVALIDATE_SESSION)
     .union(EventTypeFlags::INTERACTION_CREATE)
     .union(EventTypeFlags::MEMBER_ADD)
     .union(EventTypeFlags::MEMBER_REMOVE)
@@ -87,12 +90,21 @@ const EVENTS: EventTypeFlags = EventTypeFlags::READY
     .union(EventTypeFlags::REACTION_REMOVE)
     .union(EventTypeFlags::THREAD_CREATE)
     .union(EventTypeFlags::CHANNEL_CREATE)
+    .union(EventTypeFlags::CHANNEL_UPDATE)
     .union(EventTypeFlags::CHANNEL_DELETE)
     .union(EventTypeFlags::ROLE_CREATE)
+    .union(EventTypeFlags::ROLE_UPDATE)
     .union(EventTypeFlags::ROLE_DELETE)
     .union(EventTypeFlags::INVITE_CREATE)
     .union(EventTypeFlags::INVITE_DELETE)
     .union(EventTypeFlags::GUILD_SCHEDULED_EVENTS)
+    .union(EventTypeFlags::GUILD_AUDIT_LOG_ENTRY_CREATE)
+    .union(EventTypeFlags::STAGE_INSTANCE_CREATE)
+    .union(EventTypeFlags::STAGE_INSTANCE_UPDATE)
+    .union(EventTypeFlags::STAGE_INSTANCE_DELETE)
+    .union(EventTypeFlags::WEBHOOKS_UPDATE)
+    .union(EventTypeFlags::GUILD_EMOJIS_UPDATE)
+    .union(EventTypeFlags::GUILD_STICKERS_UPDATE)
     .union(EventTypeFlags::AUTO_MODERATION_ACTION_EXECUTION)
     .union(EventTypeFlags::MESSAGE_POLL_VOTE_ADD)
     .union(EventTypeFlags::MESSAGE_POLL_VOTE_REMOVE)
@@ -2396,7 +2408,7 @@ async fn run_shard(
                 }
                 continue;
             }
-            item = shard.next_event(events) => item,
+            item = gateway_events::next_event(&mut shard, events) => item,
         };
 
         match item {
@@ -2547,20 +2559,7 @@ mod tests {
             "actions": [{"type": "reply", "content": "pong"}],
         }]}))
         .expect("program");
-        let mut loaded = Loaded {
-            environment_id: Uuid::nil(),
-            bot_id: Uuid::nil(),
-            application_id: Id::new(1),
-            token: String::new(),
-            program: program.compile().expect("compiles"),
-            guild_targets: GuildTargets::default(),
-            presence: BotPresence::default(),
-            over_server_limit: false,
-            paid: true,
-            watermark: false,
-            held: None,
-            has_temporary_channels: false,
-        };
+        let mut loaded = test_support::loaded(program.compile().expect("compiles"));
         assert!(!loaded.needs_gateway_worker());
         loaded.has_temporary_channels = true;
         assert!(loaded.needs_gateway_worker());
