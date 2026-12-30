@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO executions\n               (bot_id, environment_id, trigger, success, error, error_fr, duration_ms, guild_id)\n           SELECT r.bot_id, r.environment_id, r.trigger, r.success, r.error, r.error_fr,\n                  r.duration_ms, r.guild_id\n           FROM UNNEST($1::uuid[], $2::uuid[], $3::text[], $4::bool[], $5::text[], $6::text[],\n                       $7::int4[], $8::int8[])\n                AS r (bot_id, environment_id, trigger, success, error, error_fr, duration_ms,\n                      guild_id)\n           JOIN bot_environments e ON e.id = r.environment_id AND e.bot_id = r.bot_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray",
+        "TextArray",
+        "BoolArray",
+        "TextArray",
+        "TextArray",
+        "Int4Array",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "83b4f49472bf9c80f9809654f8606d4a8ba62a062114a10362ac39ee07e755b0"
+}

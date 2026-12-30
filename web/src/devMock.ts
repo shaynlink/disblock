@@ -23,6 +23,9 @@ import type {
   BotIntents,
   BotPresence,
   BotResources,
+  BotServer,
+  BotServerDetails,
+  BotServerPage,
   BotVersionDetail,
   BotVersionSummary,
   BotWebhookSummary,
@@ -357,6 +360,87 @@ export function createDevMockHandler(
     ],
   };
 
+  // Two pages as the server cuts them, so the page's "load more" can be tried.
+  const serverPages: BotServer[][] = [
+    [
+      {
+        id: "111222333444555666",
+        name: "Disblock Dev Guild",
+        icon: null,
+        members: 1284,
+        online: 312,
+        permissions: "8",
+        runs: 1840,
+      },
+      {
+        id: "613425648685547541",
+        name: "Pixel Arcade",
+        icon: null,
+        members: 18450,
+        online: 4021,
+        permissions: "68608",
+        runs: 326,
+      },
+      {
+        id: "902144365812334592",
+        name: "Study Hall",
+        icon: null,
+        members: 96,
+        online: 11,
+        permissions: "268520512",
+        runs: 0,
+      },
+    ],
+    [
+      {
+        id: "1184203377421836288",
+        name: "Night Owls",
+        icon: null,
+        members: 730,
+        online: 158,
+        permissions: "268520512",
+        runs: 52,
+      },
+    ],
+  ];
+  const serverDetails = (server: BotServer): BotServerDetails => ({
+    id: server.id,
+    description:
+      server.permissions === "8" ? "Where Disblock bots are tried before release." : null,
+    owner_id: "444555666777888999",
+    owner_name: "Alice",
+    bot: {
+      nickname: server.permissions === "8" ? "Helper" : null,
+      joined_at: hoursAgo(24 * 40),
+      roles:
+        server.runs === 0
+          ? []
+          : [
+              { id: "333444555666777888", name: "Moderator", color: 0x3b82f6, managed: false },
+              { id: "333444555666777890", name: "Disblock Demo Bot", color: 0, managed: true },
+            ],
+    },
+    preferred_locale: "en-US",
+    boosts: 7,
+    boost_level: 2,
+    roles: 14,
+    channels: 32,
+    activity: {
+      days: 30,
+      runs: server.runs,
+      failed_runs: Math.round(server.runs / 50),
+      avg_duration_ms: server.runs === 0 ? 0 : 84,
+      last_run_at: server.runs === 0 ? null : hoursAgo(0.4),
+      top_triggers:
+        server.runs === 0
+          ? []
+          : [
+              { trigger: "/ticket", runs: Math.round(server.runs * 0.6) },
+              { trigger: "member join", runs: Math.round(server.runs * 0.3) },
+            ],
+    },
+  });
+
   const executions: ExecutionEntry[] = [
     {
       id: 6,
@@ -670,6 +754,29 @@ export function createDevMockHandler(
       }
       if (method === "GET" && path === `/bots/${bot.id}/resources`) {
         return resources as T;
+      }
+      const serversPath = `/bots/${bot.id}/servers`;
+      if (method === "GET" && path.startsWith(serversPath)) {
+        const [address, search] = path.split("?");
+        const params = new URLSearchParams(search);
+        const inTest = params.get("environment") === "test";
+        if (address === serversPath) {
+          const index = params.has("after") ? 1 : 0;
+          const servers = inTest ? serverPages[0].slice(0, 1) : serverPages[index];
+          const page: BotServerPage = {
+            servers,
+            next: inTest || index === 1 ? null : servers[servers.length - 1].id,
+            days: 30,
+          };
+          return page as T;
+        }
+        const server = serverPages
+          .flat()
+          .find((candidate) => address === `${serversPath}/${candidate.id}`);
+        if (!server) {
+          throw new Error("Discord did not return this server");
+        }
+        return serverDetails(server) as T;
       }
       if (method === "GET" && path === `/bots/${bot.id}/capabilities`) {
         const { discordCapabilityRegistry } = await import("./blocks/discordCapabilities.ts");

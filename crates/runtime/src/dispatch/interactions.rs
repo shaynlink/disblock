@@ -470,7 +470,7 @@ pub(super) async fn run_interaction(
         Ok(minute) => minute,
         Err(error) => {
             reply.finish(bot, Some(Notice::RateLimit)).await;
-            record_failure(bot, trigger_label, error);
+            record_failure(bot, event.context.guild_id, trigger_label, error);
             return;
         }
     };
@@ -479,7 +479,7 @@ pub(super) async fn run_interaction(
         Ok(executions) => executions,
         Err(error) => {
             reply.finish(bot, Some(Notice::Failure)).await;
-            record_failure(bot, trigger_label, error);
+            record_failure(bot, event.context.guild_id, trigger_label, error);
             return;
         }
     };

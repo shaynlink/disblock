@@ -1202,6 +1202,61 @@ export interface BotResources {
   guilds: BotGuildResources[];
 }
 
+/** A Discord server the bot is in, as Discord lists it. */
+export interface BotServer {
+  id: string;
+  name: string;
+  icon: string | null;
+  members: number | null;
+  online: number | null;
+  /** The bitfield of what the bot's roles allow it there. */
+  permissions: string;
+  /** Runs there over the days the page covers. */
+  runs: number;
+}
+
+export interface BotServerPage {
+  servers: BotServer[];
+  /** How many days of runs the bot's plan keeps, which `runs` covers. */
+  days: number;
+  /** What to ask the next page after; `null` on the last one. */
+  next: string | null;
+}
+
+/** What Discord only tells about one server at a time; `null` for what it refused to. */
+export interface BotServerDetails {
+  id: string;
+  description: string | null;
+  owner_id: string;
+  owner_name: string | null;
+  /** The bot as a member of the server. */
+  bot: BotMembership | null;
+  preferred_locale: string;
+  boosts: number;
+  boost_level: number;
+  roles: number;
+  /** Channels, without the categories. */
+  channels: number | null;
+  activity: BotServerActivity;
+}
+
+export interface BotMembership {
+  nickname: string | null;
+  joined_at: string | null;
+  /** Highest first, without the one everyone has. */
+  roles: BotRoleResource[];
+}
+
+/** What the bot ran in one server over the `days` its plan keeps. */
+export interface BotServerActivity {
+  days: number;
+  runs: number;
+  failed_runs: number;
+  avg_duration_ms: number;
+  last_run_at: string | null;
+  top_triggers: Array<{ trigger: string; runs: number }>;
+}
+
 export interface StepRef {
   index: number;
   branch?: "then" | "else";

@@ -12,6 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Rocket,
+  Server,
   Settings,
   Sun,
   UserRound,
@@ -121,6 +122,7 @@ function Sidebar({
         { to: `/bots/${botId}/blocks`, label: copy.nav.blocks, icon: <Blocks /> },
         { to: `/bots/${botId}/environments`, label: copy.nav.environments, icon: <Rocket /> },
         { to: `/bots/${botId}/activity`, label: copy.nav.activity, icon: <Activity /> },
+        { to: `/bots/${botId}/servers`, label: copy.nav.servers, icon: <Server /> },
         { to: `/bots/${botId}/settings`, label: copy.nav.settings, icon: <Settings /> },
         { to: `/bots/${botId}/billing`, label: copy.nav.billing, icon: <CreditCard /> },
       ]

@@ -13,6 +13,14 @@ record which versions passed production checks.
   overwritten for 35 days, and for a year for the first one of each month. The
   restore drill checks what it restores, then erases it.
 
+- Each bot has a Servers page that lists every Discord server it is in, with
+  member and online counts, search and sorting. Open a server to see its owner,
+  creation date, the day the bot joined, channels, roles and boosts.
+- A server's card also shows the bot's roles and permissions there, warns when
+  a permission the program needs may be missing, and counts the bot's runs in
+  that server: total, failures, average duration, last run and top triggers.
+  Runs are counted per server from this version on.
+
 <!-- releases:start -->
 
 ## [0.3.1]

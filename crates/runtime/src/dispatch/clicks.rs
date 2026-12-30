@@ -320,7 +320,12 @@ impl Click<'_> {
             Ok(minute) => minute,
             Err(error) => {
                 reply.finish(bot, Some(Notice::RateLimit)).await;
-                record_failure(bot, "confirmation", error);
+                record_failure(
+                    bot,
+                    self.interaction.guild_id.map(Id::get),
+                    "confirmation",
+                    error,
+                );
                 return;
             }
         };
@@ -390,7 +395,12 @@ impl Click<'_> {
             }
             Err(error) => {
                 reply.finish(bot, Some(Notice::Failure)).await;
-                record_failure(bot, "confirmation", error);
+                record_failure(
+                    bot,
+                    self.interaction.guild_id.map(Id::get),
+                    "confirmation",
+                    error,
+                );
             }
         }
     }
