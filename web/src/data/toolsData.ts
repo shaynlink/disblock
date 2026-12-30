@@ -18,7 +18,7 @@ import type {
   ButtonStyle,
   ChannelFilter,
   CommandPermission,
-  ComponentRow,
+  ActionRowSpec,
   EntitySelectKind,
 } from "../types.ts";
 import type { DocArticleSection } from "./docsData.ts";
@@ -226,7 +226,7 @@ export interface ComponentsToolUi {
   adjustmentsNote: string;
   adjustments: Record<ComponentEditorAdjustment, string>;
   sampleContent: string;
-  sampleRows: ComponentRow[];
+  sampleRows: ActionRowSpec[];
 }
 
 export interface SnowflakeToolUi {
@@ -371,6 +371,7 @@ export interface ToolsCopy {
     toolLabel: (name: string) => string;
     faqHeading: string;
     relatedHeading: string;
+    relatedTools: string;
     relatedDocs: string;
     relatedTemplates: string;
     allTools: string;

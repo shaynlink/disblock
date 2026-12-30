@@ -53,6 +53,34 @@ impl French for HandlerError {
             Self::InvalidContextName => {
                 "le nom d'une commande de menu doit faire 1 à 32 caractères".to_owned()
             }
+            Self::UnknownAutocompleteCommand(name) => {
+                format!("aucune commande slash de ce bot ne s'appelle `/{name}`")
+            }
+            Self::UnknownAutocompleteOption { command, option } => {
+                format!("`/{command}` n'a pas d'option nommée `{option}`")
+            }
+            Self::AutocompleteAlreadyListed(option) => format!(
+                "l'option `{option}` a déjà une liste de choix ou de suggestions : retirez-la, ou retirez son déclencheur"
+            ),
+            Self::DuplicateAutocomplete(option) => {
+                format!("l'option `{option}` a déjà un déclencheur pour ses suggestions")
+            }
+            Self::InvalidCalendarTime => {
+                "un déclencheur de calendrier a besoin d'une heure entre 00:00 et 23:59".to_owned()
+            }
+            Self::InvalidCalendarTimezone(name) => {
+                format!("`{name}` n'est pas un fuseau horaire : utilisez un nom comme Europe/Paris")
+            }
+            Self::NoCalendarWeekday => {
+                "un déclencheur de calendrier a besoin d'au moins un jour de la semaine".to_owned()
+            }
+            Self::InvalidCalendarDay => {
+                "un déclencheur de calendrier a besoin d'un jour du mois entre 1 et 31".to_owned()
+            }
+            Self::DuplicateOnError => {
+                "un programme ne peut avoir qu'un déclencheur pour les exécutions échouées"
+                    .to_owned()
+            }
             Self::EmptyCommandContexts => {
                 "une commande doit avoir au moins un contexte Discord".to_owned()
             }
@@ -108,8 +136,15 @@ impl French for HandlerError {
                 word(kind)
             ),
             Self::InvalidComponentId(id) => format!(
-                "`{id}` n'est pas un ID de composant valide : utilisez 1 à {MAX_CUSTOM_ID_LEN} caractères"
+                "`{id}` n'est pas un ID de composant valide : utilisez 1 à {MAX_CUSTOM_ID_LEN} caractères, sans `disblock:` au début"
             ),
+            Self::InvalidFeed => {
+                "un abonnement RSS demande une URL de flux HTTPS publique, fixe et unique"
+                    .to_owned()
+            }
+            Self::InvalidVoiceChannelId(id) => {
+                format!("`{id}` n'est pas un ID de salon vocal valide")
+            }
             Self::DuplicateButton(id) => format!("le bouton `{id}` est défini deux fois"),
             Self::DuplicateSelectMenu(id) => {
                 format!("le menu de choix `{id}` est défini deux fois")
@@ -203,6 +238,21 @@ impl French for HandlerError {
 impl French for StepError {
     fn french(&self) -> String {
         match self {
+            Self::InvalidVoiceUserLimit => format!(
+                "un salon vocal accepte 1 à {MAX_VOICE_USER_LIMIT} membres, ou un nombre illimité"
+            ),
+            Self::UnknownFeed => {
+                "ajoutez d'abord un déclencheur de nouvel article RSS pour ce flux".to_owned()
+            }
+            Self::ConfirmNotLast => {
+                "l'exécution s'arrête quand elle demande une confirmation : mettez la suite dans la branche oui ou non".to_owned()
+            }
+            Self::InvalidPageItems => {
+                format!("une page peut contenir 1 à {MAX_PAGE_ITEMS} éléments")
+            }
+            Self::SuggestionsOnlyRead => {
+                "les suggestions sont calculées pendant que le membre écrit : seules la logique, les valeurs, les variables de cette exécution et la lecture des variables enregistrées sont possibles".to_owned()
+            }
             Self::EmptyMessage => {
                 "un message doit avoir un texte, un embed, un sondage ou un fichier".to_owned()
             }
@@ -378,11 +428,26 @@ impl French for StepError {
             Self::TooManyComponentRows => format!(
                 "un message peut avoir au plus {MAX_COMPONENT_ROWS} rangées de composants"
             ),
+            Self::LayoutWithEmbedsOrPoll => {
+                "un message avec des textes, sections, galeries, séparateurs ou conteneurs ne peut pas avoir d'embed ni de sondage".to_owned()
+            }
+            Self::TooManyLayoutComponents => format!(
+                "un message peut avoir au plus {MAX_LAYOUT_COMPONENTS} composants, en comptant son texte, ses fichiers, chaque bouton et ce que contiennent les conteneurs et les sections"
+            ),
+            Self::LayoutTextTooLong => format!(
+                "les textes d'un message font au plus {MAX_LAYOUT_TEXT_LEN} caractères au total"
+            ),
+            Self::InvalidContainer => {
+                "un conteneur a besoin d'au moins un composant, et ne peut pas contenir un autre conteneur".to_owned()
+            }
+            Self::InvalidGallery => {
+                format!("une galerie a besoin de 1 à {MAX_GALLERY_IMAGES} images")
+            }
             Self::InvalidRowButtons => {
                 format!("une rangée doit avoir 1 à {MAX_ROW_BUTTONS} boutons")
             }
             Self::InvalidComponentId(id) => format!(
-                "`{id}` n'est pas un ID de composant valide : utilisez 1 à {MAX_CUSTOM_ID_LEN} caractères"
+                "`{id}` n'est pas un ID de composant valide : utilisez 1 à {MAX_CUSTOM_ID_LEN} caractères, sans `disblock:` au début"
             ),
             Self::DuplicateComponentId(id) => {
                 format!("l'ID de composant `{id}` est utilisé plusieurs fois dans ce message")
@@ -495,6 +560,9 @@ impl French for StepError {
             }
             Self::ReturnOutsideSubflow => {
                 "renvoyer une valeur ne s'utilise que dans un sous-flux".to_owned()
+            }
+            Self::InvalidWhileTurns => {
+                format!("une boucle « tant que » peut faire entre 1 et {MAX_REPEAT_COUNT} tours")
             }
             Self::InvalidSeparator => {
                 "le séparateur d'une liste doit faire 1 à 16 caractères".to_owned()

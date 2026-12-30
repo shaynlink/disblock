@@ -18,6 +18,8 @@ export interface LegalDocumentCopy {
 export interface LegalCopy {
   /** Names the links between the three documents. */
   documentsNav: string;
+  /** The privacy policy's last section, shown with the contact address once there is one. */
+  privacyContact: { heading: string; text: string };
   legal: LegalDocumentCopy;
   privacy: LegalDocumentCopy;
   terms: LegalDocumentCopy;
@@ -25,21 +27,24 @@ export interface LegalCopy {
 
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
-  legal: "2026-12-14",
-  privacy: "2026-12-16",
-  terms: "2026-12-03",
+  legal: "2026-12-28",
+  privacy: "2026-12-29",
+  terms: "2026-12-28",
 };
 
 export const LEGAL_COPY: SourceCopy<LegalCopy> = {
   en: {
     documentsNav: "Legal documents",
+    privacyContact: {
+      heading: "6. Contact",
+      text: "To access, correct, delete or move your data, or to object to its use, write to us:",
+    },
     legal: {
       seoTitle: "Legal Notice — Disblock",
       seoDescription: "Publisher and hosting information for Disblock.",
       title: "Legal Notice",
-      updatedLabel: "Last updated December 14, 2026",
-      intro:
-        "This page identifies the publisher and technical hosts of Disblock. The highlighted publisher fields are deployment configuration and must be completed before the service is publicly offered.",
+      updatedLabel: "Last updated December 28, 2026",
+      intro: "This page identifies the publisher and technical hosts of Disblock.",
       sections: [
         {
           heading: "Service and intellectual property",
@@ -54,7 +59,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
       seoDescription:
         "How Disblock handles Discord sign-in data, encrypted bot tokens, execution logs, and bot variables.",
       title: "Privacy Policy",
-      updatedLabel: "Beta notice — Last updated November 27, 2026",
+      updatedLabel: "Beta notice — Last updated December 29, 2026",
       intro:
         "Disblock stores only the minimum data needed to authenticate your Discord account, host your Discord bots, and execute the block programs you configure.",
       sections: [
@@ -66,8 +71,10 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
           bullets: [
             "Discord account identity (identify scope only): your Discord user ID, username, and avatar hash.",
             "Session authentication: an HTTP-only session cookie (disblock_session) valid for 30 days. Only a SHA-256 hash of the session token is stored in our database.",
+            "API access: the personal tokens you create and the applications you authorize, with their permissions, the bots they reach, and when they were last used. Only SHA-256 hashes of the tokens are stored.",
+            "Outgoing webhooks: the addresses you ask us to call, their encrypted signing secret, and what was sent to them, kept for 30 days. What an event contains, including error messages of your bot, goes to the address you chose.",
             "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, the draft of changes you have not saved yet, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
-            "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks.",
+            "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks. When your bot warns a member: the Discord IDs of the server, of the member and of the moderator, the reason they wrote and the date. While a question to confirm or a list in pages waits for a click: the Discord ID of the person who ran the command, and what that command needs to go on (its options, its target, the content of the list). When your blocks react to voice: the Discord IDs of the members connected to voice and of their channels. When they create a temporary voice channel: its Discord ID, and its name until Discord confirms that it exists.",
           ],
         },
         {
@@ -79,7 +86,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
         {
           heading: "3. Retention and deletion",
           paragraphs: [
-            "Expired sessions and bot execution history older than 30 days are automatically deleted. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database.",
+            "Expired sessions and bot execution history older than 30 days are automatically deleted. What waits for a click can no longer be used after 15 minutes, and is then deleted within a few hours. Who is in voice is replaced as members move, and deleted about a day after your bot stops. The record of a temporary voice channel is deleted with the channel. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, its stored variables and the warnings given through it from our database. Warnings are kept until then, or until your blocks erase them.",
           ],
         },
         {
@@ -103,7 +110,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
       seoDescription:
         "Terms governing your use of Disblock's visual Discord bot builder and 24/7 beta hosting.",
       title: "Terms of Service and Sale",
-      updatedLabel: "Beta notice — Last updated December 3, 2026",
+      updatedLabel: "Beta notice — Last updated December 28, 2026",
       intro:
         "By signing in to Disblock and connecting a Discord bot, you agree to the terms below covering the beta service.",
       sections: [
@@ -139,7 +146,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
           heading: "5. Paid plans, credits, price, and cancellation",
           paragraphs: [
             "Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
-            "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, to the footer of the last embed of each message they send; messages without embeds are not changed. Pro, Ultra and Max remove it for as long as the bot's subscription is active.",
+            "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, as the footer of the last embed of each message they send, unless that embed has a footer of its own, and as a last line of small text, without the icon, in each message made with layout blocks; other messages are not changed. Disblock also adds “Made by Disblock”, with a link to disblock.org, to the description of their Discord application, which Discord shows as the bot's bio, and sets it as their status. Pro, Ultra and Max remove these mentions for as long as the bot's subscription is active.",
             "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes its monthly runs, 1,000 runs at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",
             "Consumer rights, including withdrawal rights where applicable, are not limited by these terms.",
           ],
@@ -149,13 +156,16 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
   },
   fr: {
     documentsNav: "Documents légaux",
+    privacyContact: {
+      heading: "6. Contact",
+      text: "Pour consulter, corriger, supprimer ou transférer vos données, ou vous opposer à leur utilisation, écrivez-nous :",
+    },
     legal: {
       seoTitle: "Mentions légales — Disblock",
       seoDescription: "Éditeur et hébergement de Disblock.",
       title: "Mentions légales",
-      updatedLabel: "Dernière mise à jour le 14 décembre 2026",
-      intro:
-        "Cette page identifie l'éditeur et les hébergeurs techniques de Disblock. Les champs d'identité mis en évidence sont configurés au déploiement et doivent être renseignés avant toute mise à disposition publique.",
+      updatedLabel: "Dernière mise à jour le 28 décembre 2026",
+      intro: "Cette page identifie l'éditeur et les hébergeurs techniques de Disblock.",
       sections: [
         {
           heading: "Service et propriété intellectuelle",
@@ -170,7 +180,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
       seoDescription:
         "Comment Disblock traite les données de connexion Discord, les tokens chiffrés, les journaux d'exécution et les variables des bots.",
       title: "Politique de confidentialité",
-      updatedLabel: "Version bêta — Dernière mise à jour le 27 novembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 29 décembre 2026",
       intro:
         "Disblock ne conserve que les données strictement nécessaires pour authentifier votre compte Discord, héberger vos bots et exécuter les programmes que vous assemblez en blocs.",
       sections: [
@@ -182,8 +192,10 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
           bullets: [
             "Identité Discord (scope identify uniquement) : identifiant Discord, nom d'utilisateur et hash d'avatar.",
             "Session d'authentification : cookie HTTP-only (disblock_session) valable 30 jours. Seule l'empreinte SHA-256 du jeton de session est enregistrée en base.",
+            "Accès à l'API : les jetons personnels que vous créez et les applications que vous autorisez, avec leurs permissions, les bots concernés et leur dernière utilisation. Seules les empreintes SHA-256 des jetons sont enregistrées.",
+            "Webhooks sortants : les adresses que vous nous demandez d'appeler, leur secret de signature chiffré et ce qui leur a été envoyé, gardé 30 jours. Le contenu d'un événement, dont les messages d'erreur de votre bot, part vers l'adresse que vous avez choisie.",
             "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, brouillon des modifications pas encore enregistrées, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot.",
-            "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs.",
+            "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs. Quand votre bot avertit un membre : les identifiants Discord du serveur, du membre et du modérateur, la raison écrite et la date. Tant qu'une question à confirmer ou une liste par pages attend un clic : l'identifiant Discord de la personne qui a lancé la commande, et ce qu'il faut pour la poursuivre (ses options, sa cible, le contenu de la liste). Quand vos blocs réagissent au vocal : les identifiants Discord des membres connectés en vocal et de leurs salons. Quand ils créent un salon vocal temporaire : son identifiant Discord, et son nom jusqu'à ce que Discord confirme qu'il existe.",
           ],
         },
         {
@@ -195,7 +207,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
         {
           heading: "3. Durée de conservation et suppression",
           paragraphs: [
-            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base.",
+            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. Ce qui attend un clic n'est plus utilisable après 15 minutes, puis est supprimé dans les heures qui suivent. La liste des membres en vocal est remplacée au fil de leurs mouvements, et supprimée environ un jour après l'arrêt de votre bot. La trace d'un salon vocal temporaire est supprimée avec le salon. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux, ses variables et les avertissements donnés avec lui de notre base. Les avertissements sont gardés jusque-là, ou jusqu'à ce que vos blocs les effacent.",
           ],
         },
         {
@@ -219,7 +231,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
       seoDescription:
         "Conditions applicables à l'utilisation de l'éditeur visuel de bots Discord Disblock et de l'hébergement bêta 24/7.",
       title: "CGU et CGV",
-      updatedLabel: "Version bêta — Dernière mise à jour le 3 décembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 28 décembre 2026",
       intro:
         "En vous connectant à Disblock et en reliant un bot Discord, vous acceptez les présentes conditions liées au service en bêta.",
       sections: [
@@ -255,7 +267,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
           heading: "5. Offres payantes, crédits, prix et résiliation",
           paragraphs: [
             "Les offres Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée.",
-            "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, au pied du dernier embed de chaque message qu'ils envoient ; les messages sans embed ne sont pas modifiés. Pro, Ultra et Max le retirent tant que l'abonnement du bot est actif.",
+            "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, en pied du dernier embed de chaque message qu'ils envoient, sauf si cet embed a son propre pied, et en dernière ligne en petit texte, sans l'icône, de chaque message fait avec des blocs de mise en page ; les autres messages ne sont pas modifiés. Disblock ajoute aussi « Made by Disblock », avec un lien vers disblock.org, à la description de leur application Discord, que Discord affiche comme bio du bot, et en fait leur statut. Pro, Ultra et Max retirent ces mentions tant que l'abonnement du bot est actif.",
             "Les crédits sont des recharges prépayées de 5 €, 10 € ou 20 € achetées via Stripe Checkout pour votre compte. Ils ne sont utilisés que lorsqu'un de vos bots dépasse ses exécutions mensuelles, par tranches de 1 000 exécutions, au prix affiché sur la page des tarifs. Rien n'est facturé après coup : sans crédits, un bot s'arrête à sa limite jusqu'au mois suivant.",
             "Les droits du consommateur, y compris le droit de rétractation lorsqu'il est applicable, ne sont pas limités par les présentes conditions.",
           ],

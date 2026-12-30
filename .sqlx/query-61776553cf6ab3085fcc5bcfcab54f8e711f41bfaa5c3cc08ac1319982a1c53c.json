@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT seen, paused FROM bot_feed_cursors WHERE environment_id=$1 AND feed_key=$2 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seen",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "bot_feed_cursors",
+            "name": "seen"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "paused",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "bot_feed_cursors",
+            "name": "paused"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "61776553cf6ab3085fcc5bcfcab54f8e711f41bfaa5c3cc08ac1319982a1c53c"
+}

@@ -27,7 +27,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Options of a command", fr: "Options d'une commande" },
-          blocks: ["command_option", "command_option_choice"],
+          blocks: ["command_option", "command_option_choice", "autocomplete", "suggest_choices"],
         },
         {
           name: { en: "Buttons, menus and forms", fr: "Boutons, menus et formulaires" },
@@ -49,22 +49,19 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Members", fr: "Membres" },
-          blocks: [
-            "member_join",
-            "member_leave",
-            "member_update",
-            "member_ban",
-            "member_unban",
-            "voice_state_update",
-          ],
+          blocks: ["member_join", "member_leave", "member_update", "member_ban", "member_unban"],
+        },
+        {
+          name: { en: "Voice", fr: "Vocal" },
+          blocks: ["voice_join", "voice_leave", "voice_move", "voice_state_update"],
         },
         {
           name: { en: "Time", fr: "Temps" },
-          blocks: ["schedule", "at_time"],
+          blocks: ["schedule", "calendar", "at_time"],
         },
         {
           name: { en: "Your own events", fr: "Vos propres événements" },
-          blocks: ["custom_event", "webhook_received"],
+          blocks: ["rss_item", "custom_event", "webhook_received", "on_error"],
         },
         {
           name: { en: "Channels and threads", fr: "Salons et fils" },
@@ -145,6 +142,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           name: { en: "Loops", fr: "Boucles" },
           blocks: [
             "flow_repeat",
+            "flow_while",
             "flow_for_each_value",
             "flow_for_each",
             "flow_break",
@@ -406,6 +404,10 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           blocks: ["value_object_keys", "value_object_values", "value_object_entries"],
         },
         {
+          name: { en: "XML", fr: "XML" },
+          blocks: ["value_xml_parse", "value_xml_stringify"],
+        },
+        {
           name: { en: "JSON", fr: "JSON" },
           blocks: ["value_json_parse", "value_json_path", "value_json_stringify"],
         },
@@ -467,6 +469,10 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
             "edit_original_interaction_response",
             "delete_original_interaction_response",
           ],
+        },
+        {
+          name: { en: "Questions and lists", fr: "Questions et listes" },
+          blocks: ["ask_confirmation", "show_pages"],
         },
         {
           name: { en: "Send", fr: "Envoyer" },
@@ -536,6 +542,17 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           blocks: ["component_select_menu", "select_option", "component_entity_select_menu"],
         },
         {
+          name: { en: "Layout", fr: "Mise en page" },
+          blocks: [
+            "layout_text",
+            "layout_section",
+            "layout_image",
+            "layout_gallery",
+            "layout_separator",
+            "layout_container",
+          ],
+        },
+        {
           name: { en: "Forms", fr: "Formulaires" },
           blocks: ["show_modal", "modal_text_input"],
         },
@@ -547,7 +564,13 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
       groups: [
         {
           name: { en: "Channels", fr: "Salons" },
-          blocks: ["create_channel", "update_channel", "delete_channel", "set_channel_permission"],
+          blocks: [
+            "create_channel",
+            "create_temporary_voice",
+            "update_channel",
+            "delete_channel",
+            "set_channel_permission",
+          ],
         },
         {
           name: { en: "Threads", fr: "Fils" },
@@ -619,6 +642,16 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           ],
         },
         {
+          name: { en: "Warnings", fr: "Avertissements" },
+          blocks: [
+            "warn_member",
+            "warning_count",
+            "warning_list",
+            "remove_warning",
+            "clear_warnings",
+          ],
+        },
+        {
           name: { en: "Messages", fr: "Messages" },
           blocks: ["bulk_delete_messages"],
         },
@@ -659,6 +692,16 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         {
           name: { en: "Call a service", fr: "Appeler un service" },
           blocks: ["flow_http_request", "flow_http_json_request"],
+        },
+        {
+          name: { en: "RSS, Atom and WebSub", fr: "RSS, Atom et WebSub" },
+          blocks: [
+            "rss_read",
+            "rss_subscription",
+            "value_rss_field",
+            "value_rss_parse",
+            "websub_publish",
+          ],
         },
         {
           name: { en: "Received webhook", fr: "Webhook reçu" },

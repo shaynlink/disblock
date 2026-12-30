@@ -18,6 +18,7 @@ import {
   type BlogTag,
   blogPostsForTag,
 } from "../data/blogMeta.ts";
+import { changelogFeedPath } from "../data/changelogFeed.ts";
 import { readingMinutes } from "../data/docsData.ts";
 import {
   type PublicPageKind,
@@ -43,6 +44,7 @@ export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPagePr
   const page: PublicPageKind = tag ? blogTagPageKind(tag) : "blog";
   const slugs = tag ? blogPostsForTag(tag) : BLOG_SLUGS_BY_DATE;
   const tagName = tag ? copy.tags[tag] : null;
+  const changelog = tag === "changelog" ? copy.changelogRss : null;
   const rssHref = `${LOCALE_META[locale].routePrefix}/blog/rss.xml`;
 
   const seoTitle = tagName ? copy.tagPage.seoTitle(tagName) : copy.index.seo.title;
@@ -68,8 +70,11 @@ export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPagePr
     <PublicLayout locale={locale} page={page} signedIn={signedIn} section="blog">
       <PublicHero
         tone="pink"
-        title={tagName ? copy.tagPage.title(tagName) : copy.index.hero.title}
-        subtitle={tagName ? copy.tagPage.subtitle(tagName, slugs.length) : copy.index.hero.subtitle}
+        title={changelog?.title ?? (tagName ? copy.tagPage.title(tagName) : copy.index.hero.title)}
+        subtitle={
+          changelog?.description ??
+          (tagName ? copy.tagPage.subtitle(tagName, slugs.length) : copy.index.hero.subtitle)
+        }
         before={
           <Breadcrumbs
             locale={locale}
@@ -94,10 +99,18 @@ export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPagePr
               {copy.tagPage.allPosts}
             </Link>
           )}
-          <a href={rssHref} className={siteButtonClass("line", "sm")}>
-            <Rss aria-hidden="true" />
-            <span>{copy.index.rssLabel}</span>
-          </a>
+          {!changelog && (
+            <a href={rssHref} className={siteButtonClass("line", "sm")}>
+              <Rss aria-hidden="true" />
+              <span>{copy.index.rssLabel}</span>
+            </a>
+          )}
+          {(!tag || changelog) && (
+            <a href={changelogFeedPath(locale)} className={siteButtonClass("line", "sm")}>
+              <Rss aria-hidden="true" />
+              <span>{copy.changelogRss.label}</span>
+            </a>
+          )}
           <CommunityLink
             locale={locale}
             source="blog_index"

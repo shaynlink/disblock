@@ -52,7 +52,7 @@ describe("block reference routes", () => {
     expect(docSlugOf("docs/blocks/flow")).toBeNull();
     expect(docSlugOf(docPageKind("triggers"))).toBe("triggers");
     expect(blockDocsPath("fr", "interactions", "slash_command")).toBe(
-      "/fr/docs/blocks/interactions#slash_command",
+      "/fr/docs/blocks/interactions/#slash_command",
     );
   });
 });
@@ -84,7 +84,7 @@ describe("block reference pages", () => {
   it("lists every category on the index with its block count", async () => {
     const html = await renderPublicPageHtml("docs/blocks", "en");
     for (const slug of BLOCK_CATEGORY_SLUG_LIST) {
-      expect(html).toContain(`href="/docs/blocks/${slug}"`);
+      expect(html).toContain(`href="/docs/blocks/${slug}/"`);
     }
     expect(html).toContain(`${blocksOfCategory("flow").length} blocks`);
   });
@@ -92,7 +92,7 @@ describe("block reference pages", () => {
   it("links the block reference from every docs page and the help center", async () => {
     for (const page of [docPageKind("triggers"), "help"] as const) {
       const html = await renderPublicPageHtml(page, "en");
-      expect(html, page).toContain('href="/docs/blocks"');
+      expect(html, page).toContain('href="/docs/blocks/"');
     }
   });
 });

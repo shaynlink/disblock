@@ -10,6 +10,7 @@ export interface DiscordMessageCopy {
   timestamp: string;
   thumbnailAlt: string;
   imageAlt: string;
+  layoutImageAlt: string;
   buttonFallback: string;
   previewOnly: (label: string) => string;
   simulateClick: (customId: string) => string;
@@ -27,6 +28,7 @@ export interface DiscordMessageCopy {
   userTypesHere: string;
   submitModal: (modalId: string) => string;
   submitUnnamedModal: string;
+  spoiler: string;
   revealSpoiler: string;
   hideSpoiler: string;
 }
@@ -38,6 +40,7 @@ export const DISCORD_MESSAGE_COPY: SourceCopy<DiscordMessageCopy> = {
     timestamp: "Today at 12:00",
     thumbnailAlt: "Embed thumbnail",
     imageAlt: "Embed image",
+    layoutImageAlt: "Image",
     buttonFallback: "Button",
     previewOnly: message.en("{label}, preview only", "label"),
     simulateClick: message.en('Simulate click on button "{customId}"', "customId"),
@@ -60,6 +63,7 @@ export const DISCORD_MESSAGE_COPY: SourceCopy<DiscordMessageCopy> = {
     userTypesHere: "User types here…",
     submitModal: message.en("Submit modal ({modalId})", "modalId"),
     submitUnnamedModal: "Submit modal (modal)",
+    spoiler: "Spoiler",
     revealSpoiler: "Click to reveal spoiler",
     hideSpoiler: "Click to hide spoiler",
   },
@@ -69,6 +73,7 @@ export const DISCORD_MESSAGE_COPY: SourceCopy<DiscordMessageCopy> = {
     timestamp: "Aujourd'hui à 12:00",
     thumbnailAlt: "Miniature de l'embed",
     imageAlt: "Image de l'embed",
+    layoutImageAlt: "Image",
     buttonFallback: "Bouton",
     previewOnly: message.fr("{label}, aperçu seulement", "label"),
     simulateClick: message.fr("Simuler un clic sur le bouton « {customId} »", "customId"),
@@ -91,6 +96,7 @@ export const DISCORD_MESSAGE_COPY: SourceCopy<DiscordMessageCopy> = {
     userTypesHere: "Le membre écrit ici…",
     submitModal: message.fr("Envoyer le formulaire ({modalId})", "modalId"),
     submitUnnamedModal: "Envoyer le formulaire (formulaire)",
+    spoiler: "Spoiler",
     revealSpoiler: "Cliquez pour révéler le spoiler",
     hideSpoiler: "Cliquez pour masquer le spoiler",
   },

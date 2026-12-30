@@ -27,7 +27,7 @@ export interface FaqItem {
 }
 
 /** Blocks in the editor: `landing.test.tsx` checks it against the block reference. */
-export const BLOCK_COUNT = 327;
+export const BLOCK_COUNT = 356;
 
 const TEMPLATE_COUNT = TEMPLATE_IDS.length;
 const FREE_VERSIONS = gridLimits("free").versions ?? 0;
@@ -47,6 +47,12 @@ export interface LandingCopy {
     description: string;
     ogImageAlt: string;
   };
+  /** What kind of software Disblock is, for search engines and assistants. */
+  category: string;
+  /** What it does, one fact each, for them too. */
+  features: string[];
+  /** What tells it apart from the older bot of the same name. */
+  identity: string;
   hero: {
     title: string;
     subtitle: string;
@@ -149,6 +155,19 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         "Disblock is a free Discord bot maker for no-code and low-code Discord bots. Build Scratch-style bot logic with visual blocks, then host it 24/7.",
       ogImageAlt: "Free no-code Discord bot maker with Scratch-style visual blocks",
     },
+    category: "No-code Discord bot builder",
+    features: [
+      `Visual editor with ${BLOCK_COUNT} blocks, in the browser`,
+      "Hosting included, 24/7, without a server to rent",
+      "Slash commands, buttons, select menus and modals on every plan",
+      "Gateway events and scheduled tasks on Pro, Ultra and Max",
+      "Saved variables per member and per server",
+      "Simulator to test a bot before it goes live",
+      `${TEMPLATE_COUNT} ready-made bot templates`,
+      "Version history on every plan",
+    ],
+    identity:
+      "Disblock (disblock.org) is a web app for building and hosting your own Discord bots. It is not the former Disblock bot of disblock.xyz, a separate project that shut down on 31 July 2025.",
     hero: {
       title: "Make free Discord bots by snapping blocks together",
       subtitle:
@@ -246,7 +265,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         {
           id: "moderation_commands",
           name: "Moderation",
-          text: "/warn, /mute and /kick for your moderators, each one written to a log.",
+          text: "/warn, /mute and /kick for your moderators, with a log and warnings that add up.",
           blocks: [
             { kind: "trigger", label: "when /", detail: "warn" },
             { kind: "option", label: "option", detail: "member", indent: 1 },
@@ -374,6 +393,11 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
       title: "Questions people ask first",
       items: [
         {
+          question: "What is Disblock?",
+          answer:
+            "Disblock is a free, no-code Discord bot maker that runs in your browser. You snap blocks together to build slash commands, buttons, menus and automations, and Disblock hosts the bot 24/7. The bot is your own Discord application, with its own name and picture.",
+        },
+        {
           question: "Do I need to know how to code or rent a VPS?",
           answer:
             "No. You assemble your bot visually using Disblock's block editor in your browser, and Disblock runs and hosts the bot 24/7 for you.",
@@ -396,12 +420,17 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         {
           question: "Can my bot remember points, levels, or counters per member?",
           answer:
-            "Yes. Variables support three scopes: this run only (local), per member, and per server. Member and server variables persist across runs and can be used inside messages with {member:NAME} or {server:NAME}.",
+            "Yes. A variable is saved per member, user, channel, message or server, or for the whole bot, and keeps its value between runs. Read it in a message with {member:NAME} or {guild:NAME}.",
         },
         {
           question: "How much does Disblock cost?",
           answer:
             "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Pro (€6 a month), Ultra (€20) or Max (€50), chosen per bot. Prepaid credits cover extra runs.",
+        },
+        {
+          question: "Is this the same Disblock as the old Discord bot?",
+          answer:
+            "No. Another project named Disblock, a single Discord bot at disblock.xyz, shut down on 31 July 2025. Disblock at disblock.org is a different service, online today, where you build and host bots of your own.",
         },
       ],
       help: "Search the help center",
@@ -417,11 +446,24 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
   },
   fr: {
     seo: {
-      title: "Disblock — Créez des bots Discord gratuits sans code (hébergés 24/7)",
+      title: "Disblock — Créer un bot Discord gratuit, sans code",
       description:
-        "Disblock est un créateur de bots Discord gratuit, no-code et low-code. Assemblez une logique en blocs visuels, inspirée de Scratch, puis hébergez votre bot 24/7.",
+        "Disblock est un créateur de bots Discord gratuit, no-code et low-code. Assemblez des blocs visuels, comme dans Scratch, puis hébergez votre bot 24/7.",
       ogImageAlt: "Créateur gratuit de bots Discord no-code avec éditeur visuel en blocs",
     },
+    category: "Créateur de bots Discord sans code",
+    features: [
+      `Éditeur visuel de ${BLOCK_COUNT} blocs, dans le navigateur`,
+      "Hébergement inclus, 24/7, sans serveur à louer",
+      "Commandes slash, boutons, menus et modales avec toutes les offres",
+      "Événements gateway et tâches planifiées avec Pro, Ultra et Max",
+      "Variables sauvegardées par membre et par serveur",
+      "Simulateur pour tester un bot avant sa mise en ligne",
+      `${TEMPLATE_COUNT} modèles de bots prêts à l'emploi`,
+      "Historique des versions avec toutes les offres",
+    ],
+    identity:
+      "Disblock (disblock.org) est une application web pour créer et héberger ses propres bots Discord. Ce n'est pas l'ancien bot Disblock de disblock.xyz, un projet distinct qui a fermé le 31 juillet 2025.",
     hero: {
       title: "Créez des bots Discord gratuits en emboîtant des blocs",
       subtitle:
@@ -521,7 +563,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         {
           id: "moderation_commands",
           name: "Modération",
-          text: "/warn, /mute et /kick pour vos modérateurs, chaque action notée dans un journal.",
+          text: "/warn, /mute et /kick pour vos modérateurs, avec un journal et des avertissements comptés.",
           blocks: [
             { kind: "trigger", label: "quand /", detail: "warn" },
             { kind: "option", label: "option", detail: "membre", indent: 1 },
@@ -650,6 +692,11 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
       title: "Les premières questions qu'on nous pose",
       items: [
         {
+          question: "Qu'est-ce que Disblock ?",
+          answer:
+            "Disblock est un créateur de bots Discord gratuit et sans code, dans votre navigateur. Vous emboîtez des blocs pour créer des commandes slash, des boutons, des menus et des automatisations, et Disblock héberge le bot 24/7. Le bot est votre propre application Discord, avec son nom et son image.",
+        },
+        {
           question: "Faut-il savoir coder ou louer un VPS ?",
           answer:
             "Non. Vous assemblez le comportement de votre bot dans l'éditeur visuel depuis votre navigateur, et Disblock l'héberge en continu 24/7.",
@@ -672,12 +719,17 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         {
           question: "Mon bot peut-il mémoriser des points, niveaux ou compteurs ?",
           answer:
-            "Oui. Les variables proposent trois portées : exécution courante (local), par membre et par serveur. Les valeurs par membre et par serveur sont conservées entre les exécutions et utilisables via {member:NOM} ou {server:NOM}.",
+            "Oui. Une variable se sauvegarde par membre, utilisateur, salon, message ou serveur, ou pour tout le bot, et garde sa valeur entre les exécutions. Lisez-la dans un message avec {member:NOM} ou {guild:NOM}.",
         },
         {
           question: "Combien coûte Disblock ?",
           answer:
             "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
+        },
+        {
+          question: "Est-ce le même Disblock que l'ancien bot Discord ?",
+          answer:
+            "Non. Un autre projet nommé Disblock, un bot Discord unique sur disblock.xyz, a fermé le 31 juillet 2025. Disblock sur disblock.org est un service différent, en ligne aujourd'hui, où vous créez et hébergez vos propres bots.",
         },
       ],
       help: "Chercher dans le centre d'aide",

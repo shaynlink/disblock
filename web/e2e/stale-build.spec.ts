@@ -41,4 +41,12 @@ test.describe("a page whose file a deploy removed", () => {
     await expect(page.getByText("This page could not load.")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
+
+  test("covers the page where applications ask for access", async ({ page }) => {
+    await page.route(/\/AuthorizePage\.tsx/, (route) => route.fulfill({ status: 404 }));
+    await page.goto("/oauth/authorize?client_id=demo");
+
+    await expect(page.getByRole("heading", { name: "This page could not load." })).toBeVisible();
+    await expect(page).toHaveURL(/\/oauth\/authorize\?client_id=demo$/);
+  });
 });

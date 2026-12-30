@@ -16,7 +16,7 @@ export type Pair = Readonly<Record<SourceLocale, string>>;
 const FILES = import.meta.glob<Catalog>(["./*/*.json", "!./source/*.json"], { import: "default" });
 
 /** The long reads, loaded with the page that shows them rather than with the language. */
-export const PAGE_DOMAINS = ["docs", "blog", "tools"] as const;
+export const PAGE_DOMAINS = ["docs", "blog", "tools", "templates"] as const;
 
 const LOADED = new Map<string, Catalog>();
 const READY = new Set<Locale>(["en", "fr"]);

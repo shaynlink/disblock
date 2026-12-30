@@ -2,7 +2,7 @@ import type {
   ButtonSpec,
   ButtonStyle,
   ChannelFilter,
-  ComponentRow,
+  ActionRowSpec,
   Embed,
   EntitySelectKind,
   SelectOption,
@@ -212,7 +212,7 @@ function optionToJson(option: SelectOption) {
 }
 
 /** Disblock's component rows as Discord's action rows. */
-export function componentRowsToJson(rows: ComponentRow[]): DiscordActionRowJson[] {
+export function componentRowsToJson(rows: ActionRowSpec[]): DiscordActionRowJson[] {
   return rows.map((row) => {
     switch (row.type) {
       case "buttons":
@@ -251,7 +251,7 @@ export function componentRowsToJson(rows: ComponentRow[]): DiscordActionRowJson[
 
 /** A whole message, as a bot or a webhook sends it. Empty parts are left out. */
 export function messageToJson(
-  message: { content: string; embeds?: Embed[]; components?: ComponentRow[] },
+  message: { content: string; embeds?: Embed[]; components?: ActionRowSpec[] },
   sentAt: Date,
 ): DiscordMessageJson {
   const json: DiscordMessageJson = {};
@@ -365,11 +365,11 @@ function buttonFromJson(json: JsonObject): ButtonSpec | null {
  * Discord's action rows as Disblock's rows: buttons and text select menus. Rows Disblock
  * cannot express, such as premium buttons, are dropped.
  */
-export function componentRowsFromJson(json: unknown): ComponentRow[] {
+export function componentRowsFromJson(json: unknown): ActionRowSpec[] {
   if (!Array.isArray(json)) {
     return [];
   }
-  const rows: ComponentRow[] = [];
+  const rows: ActionRowSpec[] = [];
   for (const row of json) {
     if (!isObject(row) || !Array.isArray(row.components)) {
       continue;
@@ -441,7 +441,7 @@ export function componentRowsFromJson(json: unknown): ComponentRow[] {
 export function messageFromJson(source: string): {
   content: string;
   embeds: Embed[];
-  components: ComponentRow[];
+  components: ActionRowSpec[];
 } {
   let json: unknown;
   try {

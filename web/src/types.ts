@@ -18,6 +18,24 @@ export interface Handler {
   actions: Statement[];
 }
 
+export type Weekday =
+  | "monday"
+  | "tuesday"
+  | "wednesday"
+  | "thursday"
+  | "friday"
+  | "saturday"
+  | "sunday";
+
+/** The days a calendar trigger runs on. */
+/** What each item of a list of warnings is: a line ready to show, or its details. */
+export type WarningFormat = "lines" | "details";
+
+export type CalendarRepeat =
+  | { type: "daily" }
+  | { type: "weekly"; days: Weekday[] }
+  | { type: "monthly"; day: number };
+
 export type ScheduleUnit = "minutes" | "hours" | "days";
 
 export type ScheduledEventKind = "create" | "update" | "delete" | "user_add" | "user_remove";
@@ -77,6 +95,13 @@ export type Trigger =
       description: string;
       options: CommandOption[];
     })
+  | {
+      type: "autocomplete";
+      command: string;
+      group?: string;
+      subcommand?: string;
+      option: string;
+    }
   | (CommandTrigger & { type: "user_command"; name: string })
   | (CommandTrigger & { type: "message_command"; name: string })
   | { type: "modal_submit"; id: string }
@@ -109,11 +134,23 @@ export type Trigger =
   | { type: "poll_vote_add" }
   | { type: "poll_vote_remove" }
   | { type: "voice_state_update" }
+  | { type: "voice_join"; channel_id?: string }
+  | { type: "voice_leave"; channel_id?: string }
+  | { type: "voice_move"; channel_id?: string }
   | { type: "button_click"; id: string }
   | { type: "select_menu"; id: string }
   | { type: "schedule"; interval: number; unit: ScheduleUnit }
   | { type: "at_time"; timestamp: number }
+  | {
+      type: "calendar";
+      hour: number;
+      minute: number;
+      timezone: string;
+      repeat: CalendarRepeat;
+    }
+  | { type: "rss_item"; url: string; websub: boolean }
   | { type: "custom_event"; name: string }
+  | { type: "on_error" }
   | {
       type: "webhook_received";
       name: string;
@@ -296,7 +333,8 @@ export type ChannelFilter =
   | "category"
   | "media";
 
-export type ComponentRow =
+/** A row of buttons or a menu, which any message can have below its text. */
+export type ActionRowSpec =
   | { type: "buttons"; buttons: ButtonSpec[] }
   | {
       type: "select_menu";
@@ -317,6 +355,27 @@ export type ComponentRow =
       disabled: boolean;
       channel_types?: ChannelFilter[];
     };
+
+/** An image by its address. Left out of the message when its variables are empty. */
+export interface ImageSpec {
+  url: string;
+  description?: string;
+  spoiler: boolean;
+}
+
+export type SectionAccessory =
+  | { type: "image"; image: ImageSpec }
+  | { type: "button"; button: ButtonSpec };
+
+/** A component that turns its whole message into a layout. */
+export type LayoutComponent =
+  | { type: "text"; content: string }
+  | { type: "section"; content: string; accessory: SectionAccessory }
+  | { type: "gallery"; images: ImageSpec[] }
+  | { type: "separator"; line: boolean; large: boolean }
+  | { type: "container"; color?: string; spoiler: boolean; components: ComponentRow[] };
+
+export type ComponentRow = ActionRowSpec | LayoutComponent;
 
 export type TextInputStyle = "short" | "paragraph";
 
@@ -465,6 +524,12 @@ export type Statement =
       slowmode_seconds?: number;
     }
   | {
+      type: "create_temporary_voice";
+      name: string;
+      category_id?: string;
+      user_limit?: number;
+    }
+  | {
       type: "delete_channel";
       channel_id: string;
       reason?: string;
@@ -496,6 +561,9 @@ export type Statement =
   | { type: "ban"; member_id: string; reason: string }
   | { type: "unban"; user_id: string; reason?: string }
   | { type: "remove_timeout"; member_id: string; reason?: string }
+  | { type: "warn_member"; member_id: string; reason: string }
+  | { type: "remove_warning"; member_id: string; number: Expr }
+  | { type: "clear_warnings"; member_id: string }
   | { type: "set_nickname"; member_id: string; nickname?: string; reason?: string }
   | {
       type: "moderate_voice";
@@ -735,10 +803,26 @@ export type Statement =
   | { type: "wait"; seconds: number }
   | { type: "wait_until"; timestamp: Expr }
   | { type: "call_subflow"; name: string; arguments?: Expr[] }
+  | { type: "rss_subscription"; url: string; enabled: boolean }
+  | { type: "rss_read"; url: string; event_name: string }
+  | { type: "websub_publish"; hub: string; url: string }
   | { type: "emit_custom_event"; name: string; payload: Expr }
   | { type: "return"; value?: Expr }
   | { type: "stop" }
+  | { type: "suggest"; list: Expr; only_matching: boolean }
+  | {
+      type: "confirm";
+      content: string;
+      ephemeral: boolean;
+      yes_label: string;
+      no_label: string;
+      style: ButtonStyle;
+      then: Statement[];
+      else: Statement[];
+    }
+  | { type: "paginate"; title: string; list: Expr; per_page: number; ephemeral: boolean }
   | { type: "repeat"; count: Expr; index_var?: string; do: Statement[] }
+  | { type: "while"; condition: Expr; max_turns: number; do: Statement[] }
   | { type: "for_each"; list: Expr; separator: string; item_var: string; do: Statement[] }
   | {
       type: "for_each_value";
@@ -832,6 +916,8 @@ export type Expr =
   | { type: "stored_variable"; scope: Scope; name: Expr }
   | { type: "score"; scope: Scope; name: string; participant: Expr }
   | { type: "scoreboard"; scope: Scope; name: string; limit: number }
+  | { type: "warning_count"; member_id: string }
+  | { type: "warnings"; member_id: string; format: WarningFormat }
   | { type: "option"; name: string }
   | { type: "selected" }
   | { type: "modal_field"; id: string }
@@ -918,6 +1004,13 @@ export type Expr =
   | { type: "list_concat"; left: Expr; right: Expr }
   | { type: "list_remove_value"; list: Expr; item: Expr }
   | { type: "list_remove_at"; list: Expr; index: Expr }
+  | {
+      type: "rss_field";
+      path: "title" | "link" | "description" | "published" | "author" | "id" | "feed";
+    }
+  | { type: "rss_parse"; value: Expr }
+  | { type: "xml_parse"; value: Expr }
+  | { type: "xml_stringify"; value: Expr }
   | { type: "json_parse"; value: Expr }
   | { type: "json_stringify"; value: Expr }
   | { type: "json_path"; value: Expr; path: Expr }
@@ -1040,6 +1133,16 @@ export interface BotDetail extends Bot {
   workspace: object;
   program_version: number;
   program: Program;
+  /** The version a save starts from. */
+  latest_version: number | null;
+  /** The latest version when it was saved without blocks: `workspace` is older than it. */
+  unopened_version: UnopenedVersion | null;
+}
+
+export interface UnopenedVersion {
+  program: Program;
+  /** The environment the editor saves to runs it already. */
+  online: boolean;
 }
 
 export interface CapabilityRequirement {
@@ -1121,6 +1224,8 @@ export interface EmbedLocation {
 
 export interface ComponentLocation {
   row: number;
+  /** The component inside the container at `row`. */
+  child?: number;
   button?: number;
   option?: number;
 }
@@ -1154,11 +1259,13 @@ export interface BotVersionSummary {
   summary: string;
   handler_count: number;
   subflow_count: number;
+  /** Not when it was saved through the public API. */
+  has_blocks: boolean;
   created_at: string;
 }
 
 export interface BotVersionDetail extends BotVersionSummary {
-  workspace: object;
+  workspace: object | null;
   program: Program;
 }
 
@@ -1238,10 +1345,11 @@ export type DeployedEnvironment = "production" | "test";
 
 export interface SavedProgram {
   environment: DeployedEnvironment;
+  version: number;
 }
 
 export interface RestoredProgram {
-  workspace: object;
+  workspace: object | null;
   program: Program;
   version: BotVersionSummary;
   environment: DeployedEnvironment;
@@ -1296,3 +1404,127 @@ export interface BotSecretSummary {
   name: string;
   updated_at: string;
 }
+
+/** What a token of the public API may do (`crates/server/src/access.rs`). */
+export type ApiScope =
+  | "bots:read"
+  | "logs:read"
+  | "programs:write"
+  | "webhooks:manage"
+  | "deploy:test"
+  | "deploy:production";
+
+export const API_SCOPES: readonly ApiScope[] = [
+  "bots:read",
+  "logs:read",
+  "programs:write",
+  "webhooks:manage",
+  "deploy:test",
+  "deploy:production",
+];
+
+/** The permissions and bots given to a token or an application. */
+export interface GivenAccess {
+  scopes: ApiScope[];
+  /** `null` for every bot of the account. */
+  bot_ids: string[] | null;
+}
+
+export interface PersonalToken extends GivenAccess {
+  id: string;
+  name: string;
+  /** The token's last characters. */
+  hint: string;
+  created_at: string;
+  expires_at: string | null;
+  last_used_at: string | null;
+}
+
+export interface CreatedPersonalToken extends PersonalToken {
+  /** The token itself, only in the answer to its creation. */
+  token: string;
+}
+
+export interface NewPersonalToken extends GivenAccess {
+  name: string;
+  /** `null` for a token that does not expire. */
+  expires_in_days: number | null;
+}
+
+/** What an outgoing webhook can be told, in the server's order. */
+export type WebhookEvent =
+  | "deployment.succeeded"
+  | "deployment.failed"
+  | "runs.failed"
+  | "token.rejected"
+  | "quota.reached"
+  | "bot.suspended";
+
+export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
+  "deployment.succeeded",
+  "deployment.failed",
+  "runs.failed",
+  "token.rejected",
+  "quota.reached",
+  "bot.suspended",
+];
+
+export interface NewOutgoingWebhook {
+  url: string;
+  events: WebhookEvent[];
+}
+
+/** An address Disblock calls when something happens to the bot. */
+export interface OutgoingWebhook extends NewOutgoingWebhook {
+  id: string;
+  enabled: boolean;
+  /** On, but past what the bot's plan has: it receives nothing. */
+  over_limit: boolean;
+  /** When Disblock turned it off, because its address kept failing. */
+  gave_up_at: string | null;
+  /** The first failure since a delivery last got through. */
+  failing_since: string | null;
+  created_at: string;
+}
+
+export interface OutgoingWebhookWithSecret extends OutgoingWebhook {
+  /** The signing secret, only in the answer to its creation. */
+  secret: string;
+}
+
+export type WebhookDeliveryStatus = "pending" | "delivered" | "failed";
+
+export interface WebhookDelivery {
+  id: string;
+  event: WebhookEvent | "webhook.test";
+  status: WebhookDeliveryStatus;
+  attempts: number;
+  /** `null` when the address did not answer. */
+  response_status: number | null;
+  error: string | null;
+  created_at: string;
+  /** `null` once it is over. */
+  next_attempt_at: string | null;
+}
+
+/** An application the account authorized. */
+export interface AppConnection extends GivenAccess {
+  id: string;
+  client_name: string;
+  client_host: string | null;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+/** What an application asks for, before the account answers. */
+export interface AuthorizationReview {
+  client_name: string;
+  /** The site that vouches for the application, if one does. */
+  client_host: string | null;
+  /** Where the answer goes; `null` for a program on this computer. */
+  returns_to: string | null;
+  scopes: ApiScope[];
+  username: string;
+}
+
+export type AuthorizationDecision = { approved: false } | ({ approved: true } & GivenAccess);

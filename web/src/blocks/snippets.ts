@@ -15,6 +15,27 @@ export interface BlockSnippet {
   state: Blockly.serialization.blocks.State;
 }
 
+/** Sets who can use the channel the snippet just created, then goes on with `rest`. */
+function channelAccess(
+  targetKind: "role" | "member",
+  targetId: string,
+  preset: "allow_view_send" | "deny_view",
+  rest: Pick<Blockly.serialization.blocks.State, "next">,
+): { block: Blockly.serialization.blocks.State } {
+  return {
+    block: {
+      type: "set_channel_permission",
+      fields: {
+        CHANNEL_ID: "{created.channel.id}",
+        TARGET_KIND: targetKind,
+        TARGET_ID: targetId,
+        PRESET: preset,
+      },
+      ...rest,
+    },
+  };
+}
+
 function buildSnippets(locale: Locale): readonly BlockSnippet[] {
   const say = sayIn(locale);
   return [
@@ -199,8 +220,8 @@ function buildSnippets(locale: Locale): readonly BlockSnippet[] {
       category: "channels-and-threads",
       colour: "#0f7f78",
       description: say(
-        "Create a private channel, grant the user access, and post a welcome message.",
-        "Crée un salon privé, y donne accès à l'utilisateur et poste un message d'accueil.",
+        "Create a channel hidden from everyone but the user, your staff and the bot, and post a welcome message. Choose a role your bot has, then your staff role.",
+        "Crée un salon caché à tous sauf à l'utilisateur, à votre staff et au bot, et poste un message d'accueil. Choisissez un rôle que votre bot possède, puis celui de votre staff.",
       ),
       searchText: say(
         "ticket channel create_channel set_channel_permission created.channel",
@@ -215,29 +236,29 @@ function buildSnippets(locale: Locale): readonly BlockSnippet[] {
           TOPIC: say("Support request for {user.name}", "Demande d'aide de {user.name}"),
           SLOWMODE_SECONDS: 0,
         },
-        next: {
-          block: {
-            type: "set_channel_permission",
-            fields: {
-              CHANNEL_ID: "{created.channel.id}",
-              TARGET_KIND: "member",
-              TARGET_ID: "{user.id}",
-              PRESET: "allow_view_send",
-            },
-            next: {
-              block: {
-                type: "send_message",
-                fields: {
-                  CHANNEL_ID: "{created.channel.id}",
-                  CONTENT: say(
-                    "Welcome {user}! Staff will help you here shortly.",
-                    "Bienvenue {user} ! Le staff va bientôt vous répondre.",
-                  ),
+        // The bot comes first: hiding the channel from @everyone hides it from the bot too. Its
+        // role and the staff's are left empty, so that the editor asks for them.
+        next: channelAccess("role", "", "allow_view_send", {
+          // The ID of the @everyone role is the server's.
+          next: channelAccess("role", "{server.id}", "deny_view", {
+            next: channelAccess("member", "{user.id}", "allow_view_send", {
+              next: channelAccess("role", "", "allow_view_send", {
+                next: {
+                  block: {
+                    type: "send_message",
+                    fields: {
+                      CHANNEL_ID: "{created.channel.id}",
+                      CONTENT: say(
+                        "Welcome {user}! Staff will help you here shortly.",
+                        "Bienvenue {user} ! Le staff va bientôt vous répondre.",
+                      ),
+                    },
+                  },
                 },
-              },
-            },
-          },
-        },
+              }),
+            }),
+          }),
+        }),
       },
     },
     {

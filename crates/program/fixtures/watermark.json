@@ -1,5 +1,5 @@
 {
-  "about": "Cases for the Free plan's embed footer watermark, shared by crates/program/src/watermark.rs and web/src/blocks/watermark.test.ts so the editor preview matches what the runtime sends. A text is a string, or a list of strings and [string, count] repeats joined together.",
+  "about": "Cases for the Free plan's watermark, in the footer of embeds and at the end of layouts, shared by crates/program/src/watermark.rs and web/src/blocks/watermark.test.ts so the editor preview matches what the runtime sends. A text is a string, or a list of strings and [string, count] repeats joined together.",
   "cases": [
     {
       "name": "a message without embeds is unchanged",
@@ -28,39 +28,53 @@
       "expected": [{ "title": "Welcome", "footer": { "text": "Made with Disblock" } }]
     },
     {
-      "name": "a footer keeps its text and gains the icon",
+      "name": "a footer of its own replaces the mark",
       "icon_url": "https://disblock.org/disblock-icon.png",
       "embeds": [{ "description": "Read the rules", "footer": { "text": "Server rules" } }],
+      "expected": [{ "description": "Read the rules", "footer": { "text": "Server rules" } }]
+    },
+    {
+      "name": "a footer of its own keeps its icon",
+      "icon_url": "https://disblock.org/disblock-icon.png",
+      "embeds": [
+        { "footer": { "text": "Rules", "icon_url": "https://example.com/server.png" } }
+      ],
+      "expected": [
+        { "footer": { "text": "Rules", "icon_url": "https://example.com/server.png" } }
+      ]
+    },
+    {
+      "name": "a footer with a blank text gets the mark",
+      "icon_url": "https://disblock.org/disblock-icon.png",
+      "embeds": [{ "title": "Welcome", "footer": { "text": "   " } }],
       "expected": [
         {
-          "description": "Read the rules",
+          "title": "Welcome",
           "footer": {
-            "text": "Server rules · Made with Disblock",
+            "text": "Made with Disblock",
             "icon_url": "https://disblock.org/disblock-icon.png"
           }
         }
       ]
     },
     {
-      "name": "a footer keeps its own icon",
+      "name": "a footer with a blank text keeps its own icon",
       "icon_url": "https://disblock.org/disblock-icon.png",
       "embeds": [
-        { "footer": { "text": "Rules", "icon_url": "https://example.com/server.png" } }
+        {
+          "title": "Welcome",
+          "footer": { "text": "", "icon_url": "https://example.com/server.png" }
+        }
       ],
       "expected": [
         {
+          "title": "Welcome",
           "footer": {
-            "text": "Rules · Made with Disblock",
+            "text": "Made with Disblock",
             "icon_url": "https://example.com/server.png"
           }
         }
       ]
-    },
-    {
-      "name": "trailing spaces of a footer are dropped before the mark",
-      "icon_url": null,
-      "embeds": [{ "footer": { "text": "Rules   " } }],
-      "expected": [{ "footer": { "text": "Rules · Made with Disblock" } }]
     },
     {
       "name": "only the last embed of a message gets the mark",
@@ -82,49 +96,66 @@
       ]
     },
     {
-      "name": "a footer at Discord's 2,048 characters is cut to fit the mark",
-      "icon_url": null,
-      "embeds": [{ "footer": { "text": [["a", 2048]] } }],
-      "expected": [{ "footer": { "text": [["a", 2027], " · Made with Disblock"] } }]
-    },
-    {
-      "name": "the cut never splits a character",
+      "name": "a footer at Discord's 2,048 characters is unchanged",
       "icon_url": null,
       "embeds": [{ "footer": { "text": [["🎉", 2048]] } }],
-      "expected": [{ "footer": { "text": [["🎉", 2027], " · Made with Disblock"] } }]
+      "expected": [{ "footer": { "text": [["🎉", 2048]] } }]
     },
     {
-      "name": "a message near 6,000 characters cuts the footer to fit the mark",
+      "name": "the mark fills a message up to 6,000 characters",
       "icon_url": null,
-      "embeds": [
-        { "description": [["d", 4096]] },
-        { "description": [["d", 1880]], "footer": { "text": [["f", 10]] } }
-      ],
+      "embeds": [{ "description": [["d", 4096]] }, { "description": [["d", 1886]] }],
       "expected": [
         { "description": [["d", 4096]] },
-        {
-          "description": [["d", 1880]],
-          "footer": { "text": ["fff · Made with Disblock"] }
-        }
-      ]
-    },
-    {
-      "name": "with room for the mark alone the footer text gives way",
-      "icon_url": null,
-      "embeds": [
-        { "description": [["d", 4096]] },
-        { "description": [["d", 1884]], "footer": { "text": "Rules" } }
-      ],
-      "expected": [
-        { "description": [["d", 4096]] },
-        { "description": [["d", 1884]], "footer": { "text": "Made with Disblock" } }
+        { "description": [["d", 1886]], "footer": { "text": "Made with Disblock" } }
       ]
     },
     {
       "name": "without room for the mark the message is unchanged",
       "icon_url": "https://disblock.org/disblock-icon.png",
-      "embeds": [{ "description": [["d", 4096]] }, { "description": [["d", 1890]] }],
-      "expected": [{ "description": [["d", 4096]] }, { "description": [["d", 1890]] }]
+      "embeds": [{ "description": [["d", 4096]] }, { "description": [["d", 1887]] }],
+      "expected": [{ "description": [["d", 4096]] }, { "description": [["d", 1887]] }]
+    }
+  ],
+  "layouts": [
+    {
+      "name": "a layout gets the mark in small text",
+      "content": "Welcome",
+      "texts": ["Read the rules"],
+      "marked": true
+    },
+    { "name": "a layout without texts gets it too", "separators": 1, "marked": true },
+    {
+      "name": "the mark can be the 40th component",
+      "content": "Welcome",
+      "files": 2,
+      "separators": 36,
+      "marked": true
+    },
+    {
+      "name": "a 41st component would be refused",
+      "content": "Welcome",
+      "files": 2,
+      "separators": 37,
+      "marked": false
+    },
+    {
+      "name": "a container and what it holds count",
+      "separators": 39,
+      "in_container": true,
+      "marked": false
+    },
+    {
+      "name": "the mark fills a layout up to 4,000 characters",
+      "content": [["c", 1979]],
+      "texts": [[["t", 2000]]],
+      "marked": true
+    },
+    {
+      "name": "without room for the mark the layout is unchanged",
+      "content": [["c", 1980]],
+      "texts": [[["t", 2000]]],
+      "marked": false
     }
   ]
 }

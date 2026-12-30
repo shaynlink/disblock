@@ -1,8 +1,11 @@
+import { latestRelease } from "../data/releasePosts.ts";
+import { ReleaseBell } from "./ReleaseBell.tsx";
+import { sayIn } from "../lib/say.ts";
 import { useId } from "react";
 import { ArrowRight, Globe } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
-import { type PublicPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { type PublicPageKind, blogTagPageKind, publicRoutePath } from "../data/publicRoutes.ts";
 import { LOCALE_META, type Locale, SUPPORTED_LOCALES, isLocale } from "../i18n/locales.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
 import { STATUS_PAGE_URL } from "../data/supportLinks.ts";
@@ -112,6 +115,7 @@ export function PublicSiteHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <ReleaseBell locale={locale} className="max-lg:hidden" />
           <CommunityLink
             locale={locale}
             source="public_header"
@@ -140,6 +144,7 @@ export function PublicSiteHeader({
         aria-label={landing.a11y.primaryNav}
         className="flex gap-1 overflow-x-auto border-t border-line px-2 py-1.5 lg:hidden"
       >
+        <ReleaseBell locale={locale} />
         {links.map((link) => (
           <Link
             key={link.id}
@@ -178,6 +183,14 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
     { to: publicRoutePath(locale, "compare/botghost"), label: landing.nav.compare },
     { to: publicRoutePath(locale, "tools"), label: landing.nav.tools },
     { to: publicRoutePath(locale, "blog"), label: landing.nav.blog },
+    ...(latestRelease
+      ? [
+          {
+            to: publicRoutePath(locale, blogTagPageKind("changelog")),
+            label: sayIn(locale)("Release notes", "Notes de version"),
+          },
+        ]
+      : []),
     { to: publicRoutePath(locale, "help"), label: help.nav.helpCenter },
     { to: publicRoutePath(locale, "docs/getting-started"), label: help.nav.docs },
     { to: publicRoutePath(locale, "legal"), label: landing.nav.legal },

@@ -20,12 +20,14 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::crypto::Sealed;
-use crate::error::ApiError;
-use crate::guards::{self, Suspension};
-use crate::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
-use crate::runtime::commands::{self, CommandKey, GuildTargets, Installation};
-use crate::runtime::{
+use disblock_core::crypto::Sealed;
+use disblock_core::error::ApiError;
+use disblock_core::events;
+use disblock_core::guards;
+use disblock_core::plans::{self, BotPlan, FREE_BOTS_PER_ACCOUNT, Plan};
+use disblock_core::suspension::Suspension;
+use disblock_runtime::commands::{self, CommandKey, GuildTargets, Installation};
+use disblock_runtime::{
     BotIntents, BotPresence, BotResources, RuntimeError, bot_client, is_unauthorized,
     load_guild_targets, program_commands,
 };
@@ -175,11 +177,23 @@ impl From<BotSummaryRow> for BotSummary {
 struct BotDetail {
     #[serde(flatten)]
     summary: BotSummary,
-    /// The draft the editor saved last.
+    /// The blocks the editor saved last.
     workspace: serde_json::Value,
     program_version: u8,
     /// The program production runs.
     program: Program,
+    /// The version a save starts from.
+    latest_version: Option<i32>,
+    /// The latest version when it has no blocks yet: `workspace` is then older
+    /// than it.
+    unopened_version: Option<UnopenedVersion>,
+}
+
+#[derive(Serialize)]
+struct UnopenedVersion {
+    program: Program,
+    /// The environment the editor saves to runs it already.
+    online: bool,
 }
 
 async fn list(
@@ -241,10 +255,20 @@ async fn get(
                   b.presence_status, b.presence_activity_type, b.presence_activity_text,
                   b.created_at, b.interactions_verified_at, b.suspended_at,
                   b.suspension_reason, b.suspension_note, b.workspace,
-                  v.program AS "program?: DbJson<Program>"
+                  v.program AS "program?: DbJson<Program>",
+                  latest.version AS "latest_version?",
+                  CASE WHEN latest.workspace IS NULL THEN latest.program END
+                    AS "unopened_program: DbJson<Program>",
+                  CASE WHEN t.id IS NULL THEN e.deployed_version_id ELSE t.deployed_version_id END
+                    = latest.id AS online
            FROM bots b
            JOIN bot_environments e ON e.bot_id = b.id AND e.slug = 'production'
+           LEFT JOIN bot_environments t ON t.bot_id = b.id AND t.slug = 'test'
            LEFT JOIN bot_versions v ON v.id = e.deployed_version_id
+           LEFT JOIN LATERAL (
+             SELECT id, version, workspace, program FROM bot_versions
+             WHERE bot_id = b.id ORDER BY version DESC LIMIT 1
+           ) latest ON true
            WHERE b.id = $1 AND b.owner_id = $2"#,
         id,
         user.id,
@@ -280,6 +304,11 @@ async fn get(
         workspace: row.workspace,
         program_version: PROGRAM_VERSION,
         program: row.program.map(|program| program.0).unwrap_or_default(),
+        latest_version: row.latest_version,
+        unopened_version: row.unopened_program.map(|program| UnopenedVersion {
+            program: program.0,
+            online: row.online.unwrap_or_default(),
+        }),
     }))
 }
 
@@ -747,6 +776,9 @@ struct SaveProgram {
     program: Program,
     #[serde(default)]
     source_template: Option<String>,
+    /// The version the blocks were opened from; saving over a later one fails.
+    #[serde(default)]
+    base_version: Option<i32>,
 }
 
 fn sanitize_template_slug(raw: Option<&str>) -> Option<String> {
@@ -762,28 +794,36 @@ fn sanitize_template_slug(raw: Option<&str>) -> Option<String> {
     Some(trimmed)
 }
 
-#[derive(Serialize)]
-struct BotVersionSummary {
+#[derive(Debug, Serialize)]
+pub struct BotVersionSummary {
     id: i64,
-    version: i32,
-    summary: String,
+    pub version: i32,
+    pub summary: String,
     handler_count: i32,
     subflow_count: i32,
+    /// Not when it was saved through the public API.
+    has_blocks: bool,
     #[serde(with = "time::serde::rfc3339")]
-    created_at: OffsetDateTime,
+    pub created_at: OffsetDateTime,
 }
 
 #[derive(Serialize)]
 struct BotVersionDetail {
     #[serde(flatten)]
     summary: BotVersionSummary,
-    workspace: serde_json::Value,
+    workspace: Option<serde_json::Value>,
     program: Program,
+}
+
+/// The blocks the editor made for a version that has none.
+#[derive(Deserialize)]
+struct RestoreVersion {
+    workspace: serde_json::Map<String, serde_json::Value>,
 }
 
 #[derive(Serialize)]
 struct RestoredProgram {
-    workspace: serde_json::Value,
+    workspace: Option<serde_json::Value>,
     program: Program,
     version: BotVersionSummary,
     /// The environment the restored version was deployed to.
@@ -794,6 +834,7 @@ struct RestoredProgram {
 struct SavedProgram {
     /// The environment the saved version was deployed to.
     environment: &'static str,
+    version: i32,
 }
 
 #[derive(Deserialize)]
@@ -969,7 +1010,7 @@ impl EnvironmentQuery {
     }
 }
 
-async fn environment_id(
+pub async fn environment_id(
     db: &PgPool,
     bot_id: Uuid,
     owner_id: Uuid,
@@ -1082,7 +1123,7 @@ async fn promote_test(
 /// leaves the environment as it was and records a failed deployment. A row
 /// lock would deadlock here: the runtime writes the environment's status while
 /// it applies the version.
-async fn deploy_version_id(
+pub async fn deploy_version_id(
     state: &AppState,
     owner_id: Uuid,
     bot_id: Uuid,
@@ -1090,8 +1131,7 @@ async fn deploy_version_id(
     version_id: i64,
 ) -> Result<StatusCode, ApiError> {
     let environment_id = environment_id(&state.db, bot_id, owner_id, slug).await?;
-    let mut tx = state.db.begin().await?;
-    lock_environment(&mut tx, environment_id).await?;
+    let mut locked = state.environments.lock(&state.db, environment_id).await?;
     // Holding the version keeps history retention from pruning it mid-deploy.
     let program = sqlx::query_scalar!(
         r#"SELECT program AS "program: DbJson<Program>" FROM bot_versions
@@ -1099,7 +1139,7 @@ async fn deploy_version_id(
         version_id,
         bot_id,
     )
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut *locked.tx)
     .await?
     .ok_or(ApiError::NotFound)?
     .0;
@@ -1113,7 +1153,7 @@ async fn deploy_version_id(
         // Commands the version cannot register where they are targeted.
         Err(error) => {
             record_deployment(
-                &mut tx,
+                &mut locked.tx,
                 environment_id,
                 version_id,
                 owner_id,
@@ -1121,12 +1161,12 @@ async fn deploy_version_id(
                 &serde_json::json!({}),
             )
             .await?;
-            tx.commit().await?;
+            locked.tx.commit().await?;
             return Err(runtime_error(error));
         }
     };
     let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", bot_id)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *locked.tx)
         .await?;
 
     if let Err(error) = state
@@ -1135,7 +1175,7 @@ async fn deploy_version_id(
         .await
     {
         record_deployment(
-            &mut tx,
+            &mut locked.tx,
             environment_id,
             version_id,
             owner_id,
@@ -1143,7 +1183,7 @@ async fn deploy_version_id(
             &payload,
         )
         .await?;
-        tx.commit().await?;
+        locked.tx.commit().await?;
         return Err(runtime_error(error));
     }
 
@@ -1154,10 +1194,10 @@ async fn deploy_version_id(
             environment_id,
             version_id,
         )
-        .execute(&mut *tx)
+        .execute(&mut *locked.tx)
         .await?;
         record_deployment(
-            &mut tx,
+            &mut locked.tx,
             environment_id,
             version_id,
             owner_id,
@@ -1165,7 +1205,7 @@ async fn deploy_version_id(
             &payload,
         )
         .await?;
-        tx.commit().await
+        locked.tx.commit().await
     }
     .await;
     if let Err(error) = recorded {
@@ -1335,9 +1375,8 @@ async fn set_command_targets(
     Json(body): Json<CommandTargetsBody>,
 ) -> Result<Json<Vec<CommandTargets>>, ApiError> {
     let environment_id = environment_id(&state.db, bot_id, user.id, &slug).await?;
-    let mut tx = state.db.begin().await?;
-    lock_environment(&mut tx, environment_id).await?;
-    let program = deployed_program(&mut *tx, environment_id)
+    let mut locked = state.environments.lock(&state.db, environment_id).await?;
+    let program = deployed_program(&mut *locked.tx, environment_id)
         .await?
         .ok_or_else(|| {
             ApiError::Conflict(Bilingual::new(
@@ -1348,7 +1387,7 @@ async fn set_command_targets(
     let registered = program_commands(&program).map_err(runtime_error)?;
     let targets = parse_targets(&body.targets, &registered)?;
     let enabled = sqlx::query_scalar!("SELECT enabled FROM bots WHERE id = $1", bot_id)
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *locked.tx)
         .await?;
 
     state
@@ -1372,7 +1411,7 @@ async fn set_command_targets(
             &kinds as &[&str],
             &names,
         )
-        .execute(&mut *tx)
+        .execute(&mut *locked.tx)
         .await?;
         for (key, guilds) in &targets {
             let guild_ids: Vec<String> = guilds.iter().map(ToString::to_string).collect();
@@ -1385,10 +1424,10 @@ async fn set_command_targets(
                 key.name,
                 &guild_ids,
             )
-            .execute(&mut *tx)
+            .execute(&mut *locked.tx)
             .await?;
         }
-        tx.commit().await
+        locked.tx.commit().await
     }
     .await;
     if let Err(error) = stored {
@@ -1479,35 +1518,19 @@ async fn set_installation(
     Json(wanted): Json<Installation>,
 ) -> Result<Json<EnvironmentInstallation>, ApiError> {
     let environment_id = environment_id(&state.db, id, user.id, &slug).await?;
-    let mut tx = state.db.begin().await?;
-    lock_environment(&mut tx, environment_id).await?;
-    let required = required_installation(&mut *tx, environment_id).await?;
+    let mut locked = state.environments.lock(&state.db, environment_id).await?;
+    let required = required_installation(&mut *locked.tx, environment_id).await?;
     check_wanted_installation(wanted, required)?;
     let application = state
         .runtime
         .set_installation(environment_id, wanted)
         .await
         .map_err(runtime_error)?;
-    tx.commit().await?;
+    locked.tx.commit().await?;
     Ok(Json(EnvironmentInstallation {
         application,
         required,
     }))
-}
-
-/// Serialize the changes to an environment's runtime with the rest of the
-/// transaction.
-async fn lock_environment(
-    tx: &mut Transaction<'_, Postgres>,
-    environment_id: Uuid,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
-        environment_id.to_string(),
-    )
-    .execute(&mut **tx)
-    .await
-    .map(drop)
 }
 
 async fn record_deployment(
@@ -1515,10 +1538,10 @@ async fn record_deployment(
     environment_id: Uuid,
     version_id: i64,
     deployed_by: Uuid,
-    outcome: Result<(), &Bilingual>,
+    result: Result<(), &Bilingual>,
     payload: &serde_json::Value,
 ) -> Result<(), sqlx::Error> {
-    let (outcome, detail) = match outcome {
+    let (outcome, detail) = match result {
         Ok(()) => ("succeeded", None),
         Err(detail) => ("failed", Some(detail)),
     };
@@ -1535,8 +1558,14 @@ async fn record_deployment(
         payload,
     )
     .execute(&mut **tx)
+    .await?;
+    events::deployment(
+        tx,
+        environment_id,
+        version_id,
+        result.map_err(|detail| detail.en.as_str()),
+    )
     .await
-    .map(drop)
 }
 
 fn summarize_program(program: &Program) -> String {
@@ -1595,7 +1624,7 @@ fn summarize_program(program: &Program) -> String {
 }
 
 /// Check a program before it is saved, and return the bot's plan.
-async fn validate_program_for_bot(
+pub async fn validate_program_for_bot(
     state: &AppState,
     bot_id: Uuid,
     owner_id: Uuid,
@@ -1626,11 +1655,51 @@ async fn validate_program_for_bot(
 }
 
 struct ProgramSnapshot<'a> {
-    workspace: &'a serde_json::Value,
+    /// Without blocks, the bot keeps its last ones and its draft.
+    workspace: Option<&'a serde_json::Value>,
     program: &'a Program,
     summary: &'a str,
     max_versions: Option<i64>,
     source_template: Option<&'a str>,
+    /// The version the program was made from, 0 for none. Saving fails when a
+    /// later one exists; `None` skips the check.
+    base_version: Option<i32>,
+}
+
+/// Save a program made outside the editor, and put it online nowhere.
+pub async fn save_without_blocks(
+    state: &AppState,
+    bot_id: Uuid,
+    owner_id: Uuid,
+    program: &Program,
+    base_version: i32,
+) -> Result<BotVersionSummary, ApiError> {
+    let bot_plan = validate_program_for_bot(state, bot_id, owner_id, program).await?;
+    let (_, version) = persist_program_version(
+        &state.db,
+        bot_id,
+        owner_id,
+        ProgramSnapshot {
+            workspace: None,
+            program,
+            summary: &summarize_program(program),
+            max_versions: bot_plan.plan.limits().versions,
+            source_template: None,
+            base_version: Some(base_version),
+        },
+    )
+    .await?;
+    state.posthog.capture(
+        "program_saved",
+        owner_id,
+        serde_json::json!({
+            "bot_id": bot_id,
+            "version": version.version,
+            "handler_count": version.handler_count,
+            "source": "api",
+        }),
+    );
+    Ok(version)
 }
 
 async fn persist_program_version(
@@ -1643,7 +1712,7 @@ async fn persist_program_version(
 
     let enabled = sqlx::query_scalar!(
         "UPDATE bots
-         SET workspace = $3,
+         SET workspace = COALESCE($3, workspace),
              source_template = COALESCE($4, source_template),
              updated_at = now()
          WHERE id = $1 AND owner_id = $2
@@ -1657,10 +1726,25 @@ async fn persist_program_version(
     .await?
     .ok_or(ApiError::NotFound)?;
 
-    // The saved program replaces whatever was drafted before it.
-    sqlx::query!("DELETE FROM bot_drafts WHERE bot_id = $1", bot_id)
-        .execute(&mut *tx)
+    // The bot's row, locked above, makes the saves of a bot follow each other.
+    if let Some(base) = snapshot.base_version {
+        let latest = sqlx::query_scalar!(
+            r#"SELECT COALESCE(MAX(version), 0) AS "latest!" FROM bot_versions WHERE bot_id = $1"#,
+            bot_id,
+        )
+        .fetch_one(&mut *tx)
         .await?;
+        if latest != base {
+            return Err(ApiError::VersionConflict { latest });
+        }
+    }
+
+    // The saved blocks replace whatever was drafted before them.
+    if snapshot.workspace.is_some() {
+        sqlx::query!("DELETE FROM bot_drafts WHERE bot_id = $1", bot_id)
+            .execute(&mut *tx)
+            .await?;
+    }
 
     let handler_count = i32::try_from(snapshot.program.handlers.len()).unwrap_or(i32::MAX);
     let subflow_count = i32::try_from(snapshot.program.subflows.len()).unwrap_or(i32::MAX);
@@ -1671,7 +1755,8 @@ async fn persist_program_version(
            SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3, $4, $5, $6
            FROM bot_versions
            WHERE bot_id = $1
-           RETURNING id, version, summary, handler_count, subflow_count, created_at"#,
+           RETURNING id, version, summary, handler_count, subflow_count,
+                     workspace IS NOT NULL AS "has_blocks!", created_at"#,
         bot_id,
         snapshot.summary,
         handler_count,
@@ -1729,11 +1814,12 @@ async fn save_program(
         id,
         user.id,
         ProgramSnapshot {
-            workspace: &body.workspace,
+            workspace: Some(&body.workspace),
             program: &body.program,
             summary: &summary,
             max_versions: bot_plan.plan.limits().versions,
             source_template: source_template.as_deref(),
+            base_version: body.base_version,
         },
     )
     .await?;
@@ -1748,9 +1834,28 @@ async fn save_program(
             "source_template": source_template,
         }),
     );
-    let environment = save_target(&state.db, id).await?;
-    deploy_version_id(&state, user.id, id, environment, version.id).await?;
-    Ok(Json(SavedProgram { environment }))
+    let environment = put_online(&state, user.id, id, &version).await?;
+    Ok(Json(SavedProgram {
+        environment,
+        version: version.version,
+    }))
+}
+
+/// Deploy the version the editor just saved, and say where.
+async fn put_online(
+    state: &AppState,
+    owner_id: Uuid,
+    bot_id: Uuid,
+    version: &BotVersionSummary,
+) -> Result<&'static str, ApiError> {
+    let environment = save_target(&state.db, bot_id).await?;
+    deploy_version_id(state, owner_id, bot_id, environment, version.id)
+        .await
+        .map_err(|reason| ApiError::NotOnline {
+            version: version.version,
+            reason: Box::new(reason),
+        })?;
+    Ok(environment)
 }
 
 /// Where the editor's saves go: the test environment once the owner set one
@@ -1778,11 +1883,12 @@ async fn list_versions(
 
     let versions = sqlx::query_as!(
         BotVersionSummary,
-        "SELECT id, version, summary, handler_count, subflow_count, created_at
-         FROM bot_versions
-         WHERE bot_id = $1
-         ORDER BY version DESC
-         LIMIT $2",
+        r#"SELECT id, version, summary, handler_count, subflow_count,
+                  workspace IS NOT NULL AS "has_blocks!", created_at
+           FROM bot_versions
+           WHERE bot_id = $1
+           ORDER BY version DESC
+           LIMIT $2"#,
         id,
         bot_plan.plan.limits().versions,
     )
@@ -1817,6 +1923,7 @@ async fn get_version(
             summary: row.summary,
             handler_count: row.handler_count,
             subflow_count: row.subflow_count,
+            has_blocks: row.workspace.is_some(),
             created_at: row.created_at,
         },
         workspace: row.workspace,
@@ -1828,6 +1935,7 @@ async fn restore_version(
     State(state): State<AppState>,
     user: CurrentUser,
     Path((id, version_id)): Path<(Uuid, i64)>,
+    made: Option<Json<RestoreVersion>>,
 ) -> Result<Json<RestoredProgram>, ApiError> {
     let target = sqlx::query!(
         r#"SELECT v.version, v.workspace, v.program AS "program: DbJson<Program>"
@@ -1843,6 +1951,9 @@ async fn restore_version(
     .ok_or(ApiError::NotFound)?;
 
     let program = target.program.0;
+    let workspace = target
+        .workspace
+        .or_else(|| made.map(|Json(made)| serde_json::Value::Object(made.workspace)));
     let bot_plan = validate_program_for_bot(&state, id, user.id, &program).await?;
 
     let summary = format!("Restored from v{}", target.version);
@@ -1851,20 +1962,20 @@ async fn restore_version(
         id,
         user.id,
         ProgramSnapshot {
-            workspace: &target.workspace,
+            workspace: workspace.as_ref(),
             program: &program,
             summary: &summary,
             max_versions: bot_plan.plan.limits().versions,
             source_template: None,
+            base_version: None,
         },
     )
     .await?;
     // A restore is a save of an older version: it goes live the same way.
-    let environment = save_target(&state.db, id).await?;
-    deploy_version_id(&state, user.id, id, environment, version.id).await?;
+    let environment = put_online(&state, user.id, id, &version).await?;
 
     Ok(Json(RestoredProgram {
-        workspace: target.workspace,
+        workspace,
         program,
         version,
         environment,
@@ -1977,8 +2088,9 @@ struct TriggerUsageStat {
     avg_duration_ms: i32,
 }
 
+/// Also part of the public API (`public_api`): fields may be added, not changed.
 #[derive(Debug, Serialize)]
-struct BotUsageStats {
+pub struct BotUsageStats {
     days: i32,
     total_runs: i64,
     success_runs: i64,
@@ -2293,7 +2405,7 @@ async fn delete_webhook_secret(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn compute_bot_usage_stats(
+pub async fn compute_bot_usage_stats(
     db: &PgPool,
     environment_id: Uuid,
     days: i32,
@@ -2422,7 +2534,7 @@ fn runtime_error(error: RuntimeError) -> ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::intents_from_flags;
+    use disblock_runtime::intents_from_flags;
     use twilight_model::oauth::ApplicationFlags;
 
     fn deployed_commands() -> Vec<Command> {
@@ -2719,11 +2831,12 @@ mod tests {
             bot,
             owner,
             ProgramSnapshot {
-                workspace: &serde_json::json!({"v": 1}),
+                workspace: Some(&serde_json::json!({"v": 1})),
                 program: &p1,
                 summary: &summarize_program(&p1),
                 max_versions: Some(2),
                 source_template: None,
+                base_version: None,
             },
         )
         .await
@@ -2743,11 +2856,12 @@ mod tests {
             bot,
             owner,
             ProgramSnapshot {
-                workspace: &serde_json::json!({"v": 2}),
+                workspace: Some(&serde_json::json!({"v": 2})),
                 program: &p2,
                 summary: &summarize_program(&p2),
                 max_versions: Some(2),
                 source_template: None,
+                base_version: None,
             },
         )
         .await
@@ -2768,11 +2882,12 @@ mod tests {
             bot,
             owner,
             ProgramSnapshot {
-                workspace: &serde_json::json!({"v": 3}),
+                workspace: Some(&serde_json::json!({"v": 3})),
                 program: &p3,
                 summary: &summarize_program(&p3),
                 max_versions: Some(2),
                 source_template: None,
+                base_version: None,
             },
         )
         .await
@@ -2802,11 +2917,12 @@ mod tests {
             bot,
             owner,
             ProgramSnapshot {
-                workspace: &serde_json::json!({"v": 4}),
+                workspace: Some(&serde_json::json!({"v": 4})),
                 program: &p1,
                 summary: &summarize_program(&p1),
                 max_versions: None,
                 source_template: None,
+                base_version: None,
             },
         )
         .await
@@ -2847,11 +2963,12 @@ mod tests {
             bot,
             owner,
             ProgramSnapshot {
-                workspace: &serde_json::json!({}),
+                workspace: Some(&serde_json::json!({})),
                 program: &program,
                 summary: "production",
                 max_versions: Some(1),
                 source_template: None,
+                base_version: None,
             },
         )
         .await
@@ -2867,11 +2984,12 @@ mod tests {
             bot,
             owner,
             ProgramSnapshot {
-                workspace: &serde_json::json!({"test": true}),
+                workspace: Some(&serde_json::json!({"test": true})),
                 program: &program,
                 summary: "test",
                 max_versions: Some(1),
                 source_template: None,
+                base_version: None,
             },
         )
         .await
@@ -2887,11 +3005,12 @@ mod tests {
             bot,
             owner,
             ProgramSnapshot {
-                workspace: &serde_json::json!({"next": true}),
+                workspace: Some(&serde_json::json!({"next": true})),
                 program: &program,
                 summary: "next",
                 max_versions: Some(1),
                 source_template: None,
+                base_version: None,
             },
         )
         .await
@@ -2921,11 +3040,12 @@ mod tests {
             bot,
             owner,
             ProgramSnapshot {
-                workspace: &serde_json::json!({ "v": n }),
+                workspace: Some(&serde_json::json!({ "v": n })),
                 program: &program,
                 summary: "save",
                 max_versions: Some(1),
                 source_template: None,
+                base_version: None,
             },
         )
         .await
@@ -2967,7 +3087,7 @@ mod tests {
         .expect("user");
 
         let bot = Uuid::new_v4();
-        let cipher = crate::crypto::TokenCipher::new(&[7; 32]);
+        let cipher = disblock_core::crypto::TokenCipher::new(&[7; 32]);
         let verified = VerifiedBotToken {
             token: "bot-token".to_owned(),
             application_id: "200000000000000001".to_owned(),
@@ -3052,7 +3172,10 @@ mod tests {
 
     /// An owner with a bot added the way `create` adds one, its token sealed
     /// with `cipher`.
-    async fn insert_owned_bot(db: &PgPool, cipher: &crate::crypto::TokenCipher) -> (Uuid, Uuid) {
+    async fn insert_owned_bot(
+        db: &PgPool,
+        cipher: &disblock_core::crypto::TokenCipher,
+    ) -> (Uuid, Uuid) {
         let owner = Uuid::new_v4();
         sqlx::query!(
             "INSERT INTO users (id, discord_id, username) VALUES ($1, $2, 'tester')",
@@ -3079,7 +3202,7 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn bots_report_their_production_status(db: PgPool) {
-        let cipher = crate::crypto::TokenCipher::new(&[7; 32]);
+        let cipher = disblock_core::crypto::TokenCipher::new(&[7; 32]);
         let (owner, bot) = insert_owned_bot(&db, &cipher).await;
         let summary = bot_summary(&db, bot, owner)
             .await
@@ -3183,10 +3306,10 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn stores_secrets_encrypted_per_environment_and_cascades_on_bot_delete(db: PgPool) {
-        let fixture = crate::test_support::bot_with_environments(&db).await;
+        let fixture = disblock_core::test_support::bot_with_environments(&db).await;
 
         let plaintext = "never-store-this-plaintext";
-        let cipher = crate::crypto::TokenCipher::new(&[9; 32]);
+        let cipher = disblock_core::crypto::TokenCipher::new(&[9; 32]);
         let sealed = cipher
             .seal_bot_secret(fixture.test, "weather_api", plaintext)
             .expect("seal secret");
@@ -3259,7 +3382,7 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn aggregates_usage_stats_by_day_and_trigger(db: PgPool) {
-        let fixture = crate::test_support::bot_with_environments(&db).await;
+        let fixture = disblock_core::test_support::bot_with_environments(&db).await;
 
         sqlx::query!(
             "INSERT INTO executions (bot_id, environment_id, trigger, success, error, duration_ms, created_at)
@@ -3301,8 +3424,8 @@ mod tests {
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn refuses_an_execution_filed_under_another_bot_s_environment(db: PgPool) {
-        let first = crate::test_support::bot_with_environments(&db).await;
-        let second = crate::test_support::bot_with_environments(&db).await;
+        let first = disblock_core::test_support::bot_with_environments(&db).await;
+        let second = disblock_core::test_support::bot_with_environments(&db).await;
 
         let refused = sqlx::query!(
             "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms)

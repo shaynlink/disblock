@@ -1,21 +1,38 @@
 import { drawCanvas } from "../canvas/resolve.ts";
+import { FeedError, SAMPLE_FEED, parseFeed, parseXml, stringifyXml } from "./feeds.ts";
+import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
 import type {
   AttachmentSpec,
+  ButtonSpec,
+  CommandOption,
   CommandPermission,
   ComponentRow,
   Embed,
   Expr,
+  ImageSpec,
   ModalInputSpec,
   PollSpec,
   Program,
   Scope,
   Statement,
+  Trigger,
 } from "../types.ts";
 import type { Locale } from "../i18n/locales.ts";
+import { commandOptions } from "./autocomplete.ts";
+import { serverTriggerLabel } from "./activity.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
+import { type ListPages, answerButtons, listPage, pageItems } from "./ownButtons.ts";
 import { statementBranches } from "./nestedStatements.ts";
 import { type PreviewAttachment, type PreviewMessage, triggerLabel } from "./preview.ts";
-import { type Watermark, applyWatermark } from "./watermark.ts";
+import {
+  type SimWarning,
+  type SimWarnings,
+  warnedMember,
+  warningDetails,
+  warningLine,
+  withWarning,
+} from "./simulateWarnings.ts";
+import { type Watermark, applyLayoutWatermark, applyWatermark } from "./watermark.ts";
 import {
   actionWord,
   channelKindWord,
@@ -25,6 +42,7 @@ import {
   targetKindWord,
 } from "./wording.ts";
 import { type Pair, pairText } from "../i18n/catalog.ts";
+import { isLayout } from "../discord/layout.ts";
 
 const COMMAND_PERMISSION_LABELS: Readonly<Record<CommandPermission, Pair>> = {
   everyone: { en: "Everyone", fr: "Tout le monde" },
@@ -52,6 +70,30 @@ export function hasSimulatedPermission(
 }
 
 const MAX_SIMULATED_EFFECTS = 50;
+/** What `{error.message}` shows outside of a failed run, in the words the bot would use. */
+function sampleFailure(): string {
+  return say(
+    "could not ban the member: the bot is missing a permission, or its role is below the role it manages",
+    "impossible de bannir le membre : il manque une permission au bot, ou son rôle est sous le rôle qu'il gère",
+  );
+}
+
+/** The triggers whose run has someone, or a message, to reply to. */
+const ANSWERABLE_TRIGGERS: ReadonlySet<Trigger["type"]> = new Set<Trigger["type"]>([
+  "slash_command",
+  "slash_subcommand",
+  "user_command",
+  "message_command",
+  "modal_submit",
+  "button_click",
+  "select_menu",
+  "message_contains",
+  "message_create",
+  "message_edit",
+  "reaction_add",
+  "reaction_remove",
+]);
+
 const MAX_SUBFLOW_DEPTH = 8;
 const MAX_CUSTOM_EVENT_DEPTH = 8;
 
@@ -84,9 +126,12 @@ export interface SimulationInput {
   reactionEmojiId?: string;
   options: Record<string, string>;
   variables: Record<string, SimValue>;
+  /** The warnings that members have before the run. */
+  warnings?: SimWarnings;
   selected?: string;
   /** The bot's plan adds "Made with Disblock" to its embeds. */
   watermark?: Watermark | null;
+  feedXml?: string;
   httpResponse?: {
     status: number;
     ok?: boolean;
@@ -94,6 +139,8 @@ export interface SimulationInput {
     json?: unknown;
     headers?: Record<string, string>;
   };
+  /** The run that a "when a run fails" trigger follows. */
+  failedRun?: { message: string; trigger: string; answerable: boolean };
   webhook?: {
     name?: string;
     method?: string;
@@ -127,13 +174,30 @@ export interface SimulationResult {
   messages: PreviewMessage[];
   actions: SimulatedAction[];
   variableWrites: SimulatedVariableWrite[];
+  /** The warnings that members have after the run. */
+  warnings: SimWarnings;
   trace: SimulatedTraceStep[];
   webhookResponse?: {
     status: number;
     headers: Array<[string, string]>;
     body?: string;
   };
+  /** What goes on once the person answers the question this run ended with. */
+  waiting?: WaitingRun;
   error: string | null;
+}
+
+interface Branch {
+  statements: Statement[];
+  nodes?: StatementNode[];
+}
+
+export interface WaitingRun {
+  handlerIndex: number;
+  input: SimulationInput;
+  state: SimState;
+  confirmed: Branch;
+  declined: Branch;
 }
 
 interface SimState {
@@ -142,6 +206,8 @@ interface SimState {
   locals: Map<string, SimValue>;
   persistentVars: Map<Exclude<Scope, "local">, Map<string, SimValue>>;
   writes: Map<string, SimulatedVariableWrite>;
+  /** Replaced at each change, never modified. */
+  warnings: SimWarnings;
   createdChannelId?: string;
   createdChannelName?: string;
   createdRoleId?: string;
@@ -156,11 +222,15 @@ interface SimState {
   returning: boolean;
   returnValue?: SimValue;
   stopped: boolean;
+  /** The names of the choices suggested so far. */
+  suggestions: Set<string>;
   loopSignal?: "break" | "continue";
   cooldownRemaining?: number;
   cooldownUntil?: number;
   httpRequests: number;
   mutexSequence: number;
+  /** Work done so far, as the bot counts it: see `MAX_RUN_WORK`. */
+  work: number;
   httpResponse?: {
     status: number;
     ok: boolean;
@@ -543,6 +613,59 @@ function decodeNativeValue(value: SimValue): unknown {
   }
 }
 
+interface Choice {
+  name: string;
+  value: string;
+}
+
+/** The choices a list offers, or null when the value is no list. */
+function suggestedItems(value: SimValue): Choice[] | null {
+  const choice = (name: unknown, sent: unknown = name): Choice => ({
+    name: Array.from(String(nativeItem(name) ?? "").trim())
+      .slice(0, 100)
+      .join(""),
+    value: String(nativeItem(sent) ?? ""),
+  });
+  const decoded = decodeNativeValue(value);
+  if (Array.isArray(decoded)) {
+    return decoded.map((item: unknown) => {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        const fields = item as Record<string, unknown>;
+        return choice(fields.name, fields.value);
+      }
+      return choice(item);
+    });
+  }
+  if (value === null) return [];
+  return typeof value === "string" && !(decoded && typeof decoded === "object")
+    ? value.split(",").map((item) => choice(item.trim()))
+    : null;
+}
+
+/** The texts of a list, as the bot writes them, or null when the value is no list. */
+function listedTexts(value: SimValue): string[] | null {
+  const decoded = decodeNativeValue(value);
+  if (Array.isArray(decoded)) {
+    return decoded.map((item: unknown) => String(nativeItem(item) ?? ""));
+  }
+  if (value === null) return [];
+  return typeof value === "string" && !(decoded && typeof decoded === "object")
+    ? value.split(",")
+    : null;
+}
+
+/** Whether Discord takes this value for an option of that kind. */
+function fitsOption(kind: CommandOption["kind"] | null | undefined, value: string): boolean {
+  switch (kind) {
+    case "integer":
+      return Number.isSafeInteger(Number(value)) && /^[+-]?\d+$/.test(value);
+    case "number":
+      return value.trim() !== "" && Math.abs(Number(value)) <= 2 ** 53;
+    default:
+      return value !== "" && Array.from(value).length <= 100;
+  }
+}
+
 function readNativeJsonPath(value: unknown, path: string): unknown {
   let current = value;
   let rest = path.trim().replace(/^\$/, "");
@@ -613,7 +736,25 @@ function hasVar(state: SimState, scope: Scope, name: string): boolean {
   return state.persistentVars.get(scope)?.has(name) ?? false;
 }
 
+/** Bytes a run may store for the work of one step. */
+const BYTES_PER_WORK = 1_000;
+
+function tooMuchWork(): string {
+  return say(
+    "This run does too much: its loops run too many blocks or its values get too big.",
+    "Cette exécution en fait trop : ses boucles exécutent trop de blocs ou ses valeurs deviennent trop grandes.",
+  );
+}
+
+/** The warnings of the member that a rendered text names. */
+function warningsOf(state: SimState, member: string): readonly SimWarning[] {
+  return state.warnings[warnedMember(member)] ?? [];
+}
+
 function setVar(state: SimState, scope: Scope, name: string, value: SimValue): void {
+  if (typeof value === "string") {
+    state.work += Math.floor(value.length / BYTES_PER_WORK);
+  }
   if (scope === "local") {
     state.locals.set(name, value);
   } else {
@@ -680,6 +821,14 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           .map((entry, index) => ({ ...entry, rank: index + 1 })),
       );
     }
+    case "warning_count":
+      return warningsOf(state, renderSimText(expr.member_id, input, state)).length;
+    case "warnings":
+      return encodeNative(
+        warningsOf(state, renderSimText(expr.member_id, input, state)).map((warning) =>
+          expr.format === "lines" ? warningLine(warning) : warningDetails(warning),
+        ),
+      );
     case "option":
       return input.options[expr.name] ?? "";
     case "selected":
@@ -1238,6 +1387,14 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       if (index < list.length) list.splice(index, 1);
       return encodeNative(list);
     }
+    case "xml_parse":
+      return encodeNative(parseXml(String(evalExpr(expr.value, input, state))));
+    case "xml_stringify":
+      return stringifyXml(decodeNativeValue(evalExpr(expr.value, input, state)));
+    case "rss_parse":
+      return encodeNative(parseFeed(String(evalExpr(expr.value, input, state))));
+    case "rss_field":
+      return nativeItem(readNativeJsonPath(state.customEventPayload, expr.path));
     case "json_parse": {
       try {
         return encodeNative(JSON.parse(String(evalExpr(expr.value, input, state))));
@@ -1673,6 +1830,10 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return say("Violation of server rules", "Non-respect du règlement");
       case "stage.topic":
         return say("Community Town Hall", "Assemblée de la communauté");
+      case "voice.previous_channel":
+        return "#Lobby";
+      case "voice.previous_channel_id":
+        return "123456789012345685";
       case "expression.count":
         return "42";
       case "now.unix":
@@ -1690,6 +1851,10 @@ export function renderSimText(template: string, input: SimulationInput, state: S
         return state.httpResponse ? String(state.httpResponse.ok) : full;
       case "http.body":
         return state.httpResponse ? state.httpResponse.body.slice(0, 1900) : full;
+      case "error.message":
+        return input.failedRun?.message ?? sampleFailure();
+      case "error.trigger":
+        return input.failedRun?.trigger ?? "/ban";
       case "webhook.name":
         return input.webhook?.name ?? "webhook";
       case "webhook.method":
@@ -1909,41 +2074,140 @@ function renderAttachment(
   };
 }
 
-function renderComponents(
-  components: ComponentRow[] | undefined,
+/** An image as it is sent, or nothing when its variables left its URL empty. */
+function renderImage(image: ImageSpec, input: SimulationInput, state: SimState): ImageSpec[] {
+  const url = renderSimText(image.url, input, state).trim();
+  if (!url) {
+    return [];
+  }
+  return [
+    {
+      ...image,
+      url,
+      ...(image.description ? { description: renderSimText(image.description, input, state) } : {}),
+    },
+  ];
+}
+
+function renderButton(button: ButtonSpec, input: SimulationInput, state: SimState): ButtonSpec {
+  return {
+    ...button,
+    ...(button.label ? { label: renderSimText(button.label, input, state) } : {}),
+    ...(button.emoji ? { emoji: renderSimText(button.emoji, input, state) } : {}),
+  };
+}
+
+/** A component as it is sent, without what variables left empty, as the runtime does. */
+function renderComponent(
+  component: ComponentRow,
   input: SimulationInput,
   state: SimState,
-): ComponentRow[] | undefined {
-  if (!components || components.length === 0) {
-    return undefined;
-  }
-  return components.map((row) =>
-    row.type === "buttons"
-      ? {
+): ComponentRow[] {
+  switch (component.type) {
+    case "text": {
+      const content = renderSimText(component.content, input, state);
+      return content.trim() ? [{ type: "text", content }] : [];
+    }
+    case "section": {
+      const content = renderSimText(component.content, input, state);
+      const { accessory } = component;
+      if (accessory.type === "button") {
+        const button = renderButton(accessory.button, input, state);
+        return [{ type: "section", content, accessory: { type: "button", button } }];
+      }
+      const [image] = renderImage(accessory.image, input, state);
+      return image
+        ? [{ type: "section", content, accessory: { type: "image", image } }]
+        : [{ type: "text", content }];
+    }
+    case "gallery": {
+      const images = component.images.flatMap((image) => renderImage(image, input, state));
+      return images.length > 0 ? [{ type: "gallery", images }] : [];
+    }
+    case "separator":
+      return [component];
+    case "container": {
+      const components = component.components.flatMap((child) =>
+        renderComponent(child, input, state),
+      );
+      return components.length > 0 ? [{ ...component, components }] : [];
+    }
+    case "buttons":
+      return [
+        {
           type: "buttons",
-          buttons: row.buttons.map((button) => ({
-            ...button,
-            ...(button.label ? { label: renderSimText(button.label, input, state) } : {}),
-            ...(button.emoji ? { emoji: renderSimText(button.emoji, input, state) } : {}),
-          })),
-        }
-      : row.type === "select_menu"
-        ? {
-            ...row,
-            ...(row.placeholder
-              ? { placeholder: renderSimText(row.placeholder, input, state) }
+          buttons: component.buttons.map((button) => renderButton(button, input, state)),
+        },
+      ];
+    case "select_menu":
+      return [
+        {
+          ...component,
+          ...(component.placeholder
+            ? { placeholder: renderSimText(component.placeholder, input, state) }
+            : {}),
+          options: component.options.map((option) => ({
+            ...option,
+            label: renderSimText(option.label, input, state),
+            ...(option.description
+              ? { description: renderSimText(option.description, input, state) }
               : {}),
-            options: row.options.map((option) => ({
-              ...option,
-              label: renderSimText(option.label, input, state),
-              ...(option.description
-                ? { description: renderSimText(option.description, input, state) }
-                : {}),
-              ...(option.emoji ? { emoji: renderSimText(option.emoji, input, state) } : {}),
-            })),
-          }
-        : row,
-  );
+            ...(option.emoji ? { emoji: renderSimText(option.emoji, input, state) } : {}),
+          })),
+        },
+      ];
+    case "entity_select_menu":
+      return [component];
+  }
+}
+
+/** The images of a layout, wherever they are. */
+function imagesOf(component: ComponentRow): ImageSpec[] {
+  switch (component.type) {
+    case "section":
+      return component.accessory.type === "image" ? [component.accessory.image] : [];
+    case "gallery":
+      return component.images;
+    case "container":
+      return component.components.flatMap(imagesOf);
+    default:
+      return [];
+  }
+}
+
+/**
+ * The components of a message as they are sent, with the mark of a Free bot when they make a
+ * layout, or the reason why Discord would not get them.
+ */
+function renderComponents(
+  components: ComponentRow[] | undefined,
+  message: { content: string; files: number },
+  input: SimulationInput,
+  state: SimState,
+): { components?: ComponentRow[]; error?: string } {
+  if (!components || components.length === 0) {
+    return {};
+  }
+  const rendered = components.flatMap((component) => renderComponent(component, input, state));
+  if (!isLayout(components)) {
+    return { components: rendered };
+  }
+  const broken = rendered
+    .flatMap(imagesOf)
+    .find(({ url }) => !/^https?:\/\//.test(url) && !url.includes("{"));
+  if (broken) {
+    return {
+      error: `"${broken.url}" is not the address of an image: it must start with http:// or https://`,
+    };
+  }
+  if (rendered.length === 0 && message.files === 0 && !message.content.trim()) {
+    return { error: "a message ended up empty after replacing placeholders" };
+  }
+  return {
+    components: input.watermark
+      ? applyLayoutWatermark({ ...message, components: rendered })
+      : rendered,
+  };
 }
 
 function renderPoll(
@@ -1986,6 +2250,7 @@ export function simulateHandler(
   handlerIndex: number,
   input: SimulationInput,
   map?: ProgramMap | null,
+  resumed?: Branch & { state: SimState },
 ): SimulationResult {
   const handler = program.handlers[handlerIndex];
   if (!handler) {
@@ -1994,12 +2259,18 @@ export function simulateHandler(
       messages: [],
       actions: [],
       variableWrites: [],
+      warnings: input.warnings ?? {},
       trace: [],
       error: say("No handler found at the selected index.", "Aucun déclencheur à l'indice choisi."),
     };
   }
 
   const trigger = triggerLabel(handler.trigger);
+  const completed = handler.trigger.type === "autocomplete" ? handler.trigger : null;
+  const suggestedKind =
+    completed &&
+    commandOptions(program.handlers, completed)?.find((option) => option.name === completed.option)
+      ?.kind;
   const subflowsByName = new Map((program.subflows ?? []).map((item) => [item.name, item]));
   const subflowNodesByName = new Map(
     (program.subflows ?? []).map((item, idx) => [item.name, map?.subflows?.[idx]?.actions]),
@@ -2015,7 +2286,7 @@ export function simulateHandler(
     handlers.push({ actions: item.actions, nodes: map?.handlers?.[index]?.actions });
     customEventHandlers.set(item.trigger.name, handlers);
   }
-  const state: SimState = {
+  const state: SimState = resumed?.state ?? {
     roles: new Set(input.roleIds),
     permissions: new Set(input.memberPermissions ?? []),
     locals: new Map(),
@@ -2029,14 +2300,17 @@ export function simulateHandler(
       ["server", new Map()],
     ]),
     writes: new Map(),
+    warnings: input.warnings ?? {},
     subflowDepth: 0,
     customEventDepth: 0,
     returning: false,
     stopped: false,
+    suggestions: new Set(),
     httpRequests: 0,
     mutexSequence: 0,
+    work: 0,
   };
-  for (const [key, value] of Object.entries(input.variables)) {
+  for (const [key, value] of resumed ? [] : Object.entries(input.variables)) {
     const separator = key.indexOf(":");
     const scope = key.slice(0, separator) as Scope;
     if (separator > 0 && scope !== "local" && state.persistentVars.has(scope)) {
@@ -2050,6 +2324,7 @@ export function simulateHandler(
   const actions: SimulatedAction[] = [];
   const trace: SimulatedTraceStep[] = [];
   let effectCount = 0;
+  let waiting: WaitingRun | undefined;
 
   const trackEffect = (): boolean => {
     effectCount += 1;
@@ -2076,6 +2351,11 @@ export function simulateHandler(
       const blockId = node?.blockId;
       if (state.stopped || state.loopSignal) {
         return null;
+      }
+      state.work += 1;
+      if (state.work > DISCORD_LIMITS.MAX_RUN_WORK) {
+        pushTrace(blockId, stmt.type, "error", tooMuchWork());
+        return tooMuchWork();
       }
       switch (stmt.type) {
         case "if": {
@@ -2124,6 +2404,7 @@ export function simulateHandler(
             );
             break;
           }
+          if (tryError === tooMuchWork()) return tryError;
           setVar(state, "local", stmt.error_var, tryError);
           pushTrace(
             blockId,
@@ -2279,11 +2560,13 @@ export function simulateHandler(
             [...state.persistentVars].map(([scope, values]) => [scope, new Map(values)]),
           );
           const writes = new Map(state.writes);
+          const warnings = state.warnings;
           const transactionError = runStatements(stmt.actions, node?.then);
           if (transactionError) {
             state.locals = locals;
             state.persistentVars = persistentVars;
             state.writes = writes;
+            state.warnings = warnings;
             pushTrace(
               blockId,
               stmt.type,
@@ -2359,6 +2642,48 @@ export function simulateHandler(
               ),
             );
           }
+          break;
+        }
+        case "warn_member": {
+          const member = warnedMember(renderSimText(stmt.member_id, input, state));
+          const added = withWarning(warningsOf(state, member), {
+            moderatorId: member === input.userId ? "" : input.userId,
+            reason: renderSimText(stmt.reason, input, state),
+            createdAt: Math.floor(Date.now() / 1000),
+          });
+          if (typeof added === "string") {
+            pushTrace(blockId, stmt.type, "error", added);
+            return added;
+          }
+          state.warnings = { ...state.warnings, [member]: added };
+          state.work += added.length;
+          const summary = say("Warned {member}: warning number {number}.", "{member} a reçu l'avertissement numéro {number}.", { member, number: added.at(-1)!.number });
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "remove_warning": {
+          const member = warnedMember(renderSimText(stmt.member_id, input, state));
+          const number = asNumber(evalExpr(stmt.number, input, state));
+          const before = warningsOf(state, member);
+          const kept = before.filter((warning) => warning.number !== number);
+          if (kept.length === before.length) {
+            const missing = say("The member has no warning number {number}.", "Le membre n'a pas d'avertissement numéro {number}.", { number: String(number) });
+            pushTrace(blockId, stmt.type, "error", missing);
+            return missing;
+          }
+          state.warnings = { ...state.warnings, [member]: kept };
+          const summary = say("Erased warning number {number} of {member}.", "Avertissement numéro {number} de {member} effacé.", { number: String(number), member });
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "clear_warnings": {
+          const member = warnedMember(renderSimText(stmt.member_id, input, state));
+          state.warnings = { ...state.warnings, [member]: [] };
+          const summary = say("Erased every warning of {member}.", "Tous les avertissements de {member} sont effacés.", { member });
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "set_score": {
@@ -2475,7 +2800,44 @@ export function simulateHandler(
           }
           break;
         }
+        case "rss_subscription": {
+          if (!trackEffect()) return say(
+                "Reached simulated effect cap.",
+                "Nombre maximum d'actions simulées atteint.",
+              );
+          const summary = stmt.enabled
+            ? say("Simulated enabling RSS subscription to {url}", "Activation simulée de l'abonnement RSS à {url}", { url: stmt.url })
+            : say("Simulated pausing RSS subscription to {url}", "Pause simulée de l'abonnement RSS à {url}", { url: stmt.url });
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "websub_publish":
+        case "rss_read":
         case "emit_custom_event": {
+          if (stmt.type !== "emit_custom_event") {
+            if (state.httpRequests++ >= 3)
+              return say("At most 3 HTTP requests can run in a single trigger.", "Un déclencheur peut faire au plus 3 requêtes HTTP.");
+            if (!trackEffect()) return say(
+                "Reached simulated effect cap.",
+                "Nombre maximum d'actions simulées atteint.",
+              );
+            const url = renderSimText(stmt.url, input, state);
+            if (
+              !url.startsWith("https://") ||
+              (stmt.type === "websub_publish" &&
+                !renderSimText(stmt.hub, input, state).startsWith("https://"))
+            )
+              return say("Expected HTTPS.", "Une adresse HTTPS est attendue.");
+            const summary =
+              stmt.type === "websub_publish"
+                ? say("Simulated WebSub publication of {url}", "Publication WebSub simulée de {url}", { url })
+                : say("Simulated RSS read of {url}", "Lecture RSS simulée de {url}", { url });
+            actions.push({ type: stmt.type, summary });
+            pushTrace(blockId, stmt.type, "ran", summary);
+            if (stmt.type === "websub_publish") break;
+          }
+          const name = stmt.type === "rss_read" ? stmt.event_name : stmt.name;
           if (state.customEventDepth >= MAX_CUSTOM_EVENT_DEPTH) {
             pushTrace(
               blockId,
@@ -2493,7 +2855,7 @@ export function simulateHandler(
               { max_custom_event_depth: MAX_CUSTOM_EVENT_DEPTH },
             );
           }
-          const handlers = customEventHandlers.get(stmt.name);
+          const handlers = customEventHandlers.get(name);
           if (!handlers?.length) {
             pushTrace(
               blockId,
@@ -2502,24 +2864,28 @@ export function simulateHandler(
               say(
                 'Unknown custom event "{stmtName}"',
                 "Événement personnalisé « {stmtName} » inconnu",
-                { stmtName: stmt.name },
+                { stmtName: name },
               ),
             );
             return say(
               'No custom event named "{stmtName}" is defined.',
               "Aucun événement personnalisé nommé « {stmtName} » n'est défini.",
-              { stmtName: stmt.name },
+              { stmtName: name },
             );
           }
           const previousPayload = state.customEventPayload;
-          state.customEventPayload = decodeNativeValue(evalExpr(stmt.payload, input, state));
+          if (stmt.type === "rss_read") {
+            const feed = parseFeed(input.feedXml ?? SAMPLE_FEED);
+            feed.topic ||= renderSimText(stmt.url, input, state);
+            state.customEventPayload = feed;
+          } else state.customEventPayload = decodeNativeValue(evalExpr(stmt.payload, input, state));
           state.customEventDepth += 1;
           pushTrace(
             blockId,
             stmt.type,
             "subflow",
             say('Emit custom event "{stmtName}"', "Événement personnalisé « {stmtName} » envoyé", {
-              stmtName: stmt.name,
+              stmtName: name,
             }),
           );
           for (const customHandler of handlers) {
@@ -2574,6 +2940,99 @@ export function simulateHandler(
             say("Returned from reusable helper", "Retour du sous-flux"),
           );
           return null;
+        case "suggest": {
+          const listed = suggestedItems(evalExpr(stmt.list, input, state));
+          if (!listed) {
+            const message = say(
+              "Suggestions need a list, or a text with commas.",
+              "Les suggestions ont besoin d'une liste, ou d'un texte avec des virgules.",
+            );
+            pushTrace(blockId, "suggest", "error", message);
+            return message;
+          }
+          const typed =
+            stmt.only_matching && completed
+              ? (input.options[completed.option] ?? "").trim().toLowerCase()
+              : "";
+          for (const { name, value } of listed) {
+            if (state.suggestions.size === DISCORD_LIMITS.MAX_CHOICES) break;
+            if (name && name.toLowerCase().includes(typed) && fitsOption(suggestedKind, value)) {
+              state.suggestions.add(name);
+            }
+          }
+          pushTrace(
+            blockId,
+            "suggest",
+            "ran",
+            say(
+              "{count, plural, one {# choice suggested} other {# choices suggested}}",
+              "{count, plural, one {# choix proposé} other {# choix proposés}}",
+              { count: state.suggestions.size },
+            ),
+          );
+          break;
+        }
+        case "confirm": {
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const label = (template: string) =>
+            Array.from(renderSimText(template, input, state))
+              .slice(0, DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN)
+              .join("");
+          const question = renderSimText(stmt.content, input, state);
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind: "reply",
+            content: question,
+            components: answerButtons(label(stmt.yes_label), label(stmt.no_label), stmt.style),
+            ephemeral: stmt.ephemeral,
+          });
+          waiting = {
+            handlerIndex,
+            input,
+            state: structuredClone(state),
+            confirmed: { statements: stmt.then, nodes: node?.then },
+            declined: { statements: stmt.else, nodes: node?.else },
+          };
+          state.stopped = true;
+          pushTrace(blockId, "confirm", "stopped", say("Asked: {question}", "Question posée : {question}", { question: question.slice(0, 40) }));
+          return null;
+        }
+        case "paginate": {
+          const listed = listedTexts(evalExpr(stmt.list, input, state));
+          if (!listed) {
+            const message = say("Pages need a list, or a text with commas.", "Les pages ont besoin d'une liste, ou d'un texte avec des virgules.");
+            pushTrace(blockId, "paginate", "error", message);
+            return message;
+          }
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const pages: ListPages = {
+            title: renderSimText(stmt.title, input, state),
+            items: pageItems(listed, stmt.per_page),
+            perPage: stmt.per_page,
+          };
+          messages.push({
+            handlerIndex,
+            ...(blockId ? { blockId } : {}),
+            trigger,
+            kind: "reply",
+            content: "",
+            ...shownPage(pages, messages.length, 0, input.watermark),
+            pages,
+            ephemeral: stmt.ephemeral,
+          });
+          pushTrace(blockId, "paginate", "ran", say("{count, plural, one {Showed a list of # item} other {Showed a list of # items}}", "{count, plural, one {Liste de # élément affichée} other {Liste de # éléments affichée}}", { count: pages.items.length }));
+          break;
+        }
         case "stop":
           state.stopped = true;
           actions.push({
@@ -2625,6 +3084,38 @@ export function simulateHandler(
               state.loopSignal = undefined;
             }
           }
+          break;
+        }
+        case "while": {
+          let turns = 0;
+          while (isTruthy(evalExpr(stmt.condition, input, state))) {
+            if (turns === stmt.max_turns) {
+              const message = say(
+                "The while loop was not over after {turns, plural, one {# turn} other {# turns}}.",
+                "La boucle « tant que » n'était pas terminée après {turns, plural, one {# tour} other {# tours}}.",
+                { turns },
+              );
+              pushTrace(blockId, "while", "error", message);
+              return message;
+            }
+            turns += 1;
+            const err = runStatements(stmt.do, node?.then);
+            if (err) return err;
+            if (state.stopped || state.returning) return null;
+            const signal = state.loopSignal;
+            state.loopSignal = undefined;
+            if (signal === "break") break;
+          }
+          pushTrace(
+            blockId,
+            "while",
+            "ran",
+            say(
+              "Ran {turns, plural, one {# turn} other {# turns}}",
+              "{turns, plural, one {# tour exécuté} other {# tours exécutés}}",
+              { turns },
+            ),
+          );
           break;
         }
         case "for_each": {
@@ -3346,6 +3837,18 @@ export function simulateHandler(
         case "send_temporary_message":
         case "update_message":
         case "edit_message": {
+          if (stmt.type === "reply" && input.failedRun?.answerable === false) {
+            pushTrace(
+              blockId,
+              "reply",
+              "ran",
+              say(
+                "Skipped: the failed run has nobody to answer",
+                "Ignoré : l'exécution échouée n'a personne à qui répondre",
+              ),
+            );
+            break;
+          }
           if (!trackEffect())
             return say(
               "Reached simulated effect cap.",
@@ -3362,6 +3865,19 @@ export function simulateHandler(
                     ? "temporary message"
                     : "updated message";
           const rendered = renderSimText(stmt.content, input, state);
+          const { components, error: componentError } = renderComponents(
+            "components" in stmt ? stmt.components : undefined,
+            {
+              content: rendered,
+              files: "attachments" in stmt ? (stmt.attachments?.length ?? 0) : 0,
+            },
+            input,
+            state,
+          );
+          if (componentError) {
+            pushTrace(blockId, stmt.type, "error", componentError);
+            return componentError;
+          }
           messages.push({
             handlerIndex,
             ...(blockId ? { blockId } : {}),
@@ -3369,11 +3885,7 @@ export function simulateHandler(
             kind,
             content: rendered,
             embeds: renderEmbeds("embeds" in stmt ? stmt.embeds : undefined, input, state),
-            components: renderComponents(
-              "components" in stmt ? stmt.components : undefined,
-              input,
-              state,
-            ),
+            components,
             ...("poll" in stmt && stmt.poll ? { poll: renderPoll(stmt.poll, input, state) } : {}),
             ...("attachments" in stmt && stmt.attachments
               ? {
@@ -3604,6 +4116,28 @@ export function simulateHandler(
               kind: channelKindWord(stmt.kind),
               renderedName,
               createdChannelId: state.createdChannelId,
+            },
+          );
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "create_temporary_voice": {
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const name = renderSimText(stmt.name, input, state);
+          state.createdChannelId = "123456789012345680";
+          state.createdChannelName = name;
+          const summary = say(
+            "Created temporary voice channel #{name} ({createdChannelId}) and moved {member} in it. It is deleted once empty.",
+            "Salon vocal temporaire #{name} ({createdChannelId}) créé, et {member} y a été déplacé. Il est supprimé une fois vide.",
+            {
+              name,
+              createdChannelId: state.createdChannelId,
+              member: input.userName || "SampleUser",
             },
           );
           actions.push({ type: stmt.type, summary });
@@ -4161,14 +4695,123 @@ export function simulateHandler(
     return null;
   };
 
-  const error = runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
+  let error: string | null;
+  try {
+    if (!resumed && handler.trigger.type === "rss_item") {
+      const item = parseFeed(input.feedXml ?? SAMPLE_FEED).items[0];
+      if (!item) throw new FeedError(say("Add one item to the simulated feed.", "Ajoutez un article au flux simulé."));
+      state.customEventPayload = { ...item, feed: handler.trigger.url };
+    }
+    error = resumed
+      ? runStatements(resumed.statements, resumed.nodes)
+      : runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
+  } catch (reason) {
+    if (!(reason instanceof FeedError)) throw reason;
+    error = reason.message;
+  }
+  if (completed) {
+    const names = [...state.suggestions];
+    actions.push({
+      type: "suggest",
+      summary: 
+        names.length > 0
+          ? say("Suggested: {names}", "Suggestions : {names}", { names: names.join(", ") })
+          : say("Nothing to suggest.", "Rien à suggérer."),
+    });
+  }
+  const writes = new Map(state.writes);
+  let warnings = state.warnings;
+  const onError = program.handlers.findIndex((item) => item.trigger.type === "on_error");
+  if (error && onError >= 0 && onError !== handlerIndex && !completed) {
+    const saved = [...writes].filter(([, write]) => write.scope !== "local");
+    const followed = simulateHandler(
+      program,
+      onError,
+      {
+        ...input,
+        variables: {
+          ...input.variables,
+          ...Object.fromEntries(saved.map(([key, write]) => [key, write.value])),
+        },
+        warnings,
+        failedRun: {
+          message: error,
+          trigger: serverTriggerLabel(handler.trigger),
+          answerable: ANSWERABLE_TRIGGERS.has(handler.trigger.type),
+        },
+      },
+      map,
+    );
+    messages.push(...followed.messages);
+    actions.push(...followed.actions);
+    trace.push(...followed.trace);
+    warnings = followed.warnings;
+    for (const write of followed.variableWrites) {
+      writes.set(`${write.scope}:${write.name}`, write);
+    }
+  }
   return {
     trigger,
     messages,
     actions,
-    variableWrites: Array.from(state.writes.values()),
+    variableWrites: [...writes.values()],
+    warnings,
     trace,
     ...(state.webhookResponse ? { webhookResponse: state.webhookResponse } : {}),
+    ...(waiting ? { waiting } : {}),
     error,
+  };
+}
+
+/** Run what is under the button the person clicked, with what the run knew when it asked. */
+export function answerConfirmation(
+  program: Program,
+  waiting: WaitingRun,
+  confirmed: boolean,
+  map?: ProgramMap | null,
+): SimulationResult {
+  const state = structuredClone(waiting.state);
+  return simulateHandler(program, waiting.handlerIndex, waiting.input, map, {
+    ...(confirmed ? waiting.confirmed : waiting.declined),
+    state: {
+      ...state,
+      writes: new Map(),
+      subflowDepth: 0,
+      customEventDepth: 0,
+      returning: false,
+      stopped: false,
+      httpRequests: 0,
+      work: 0,
+    },
+  });
+}
+
+/** Show another page of the list in one of the messages. Nothing runs. */
+export function turnPage(
+  result: SimulationResult,
+  messageIndex: number,
+  page: number,
+  watermark?: Watermark | null,
+): SimulationResult {
+  return {
+    ...result,
+    messages: result.messages.map((message, index) =>
+      index === messageIndex && message.pages
+        ? { ...message, ...shownPage(message.pages, index, page, watermark) }
+        : message,
+    ),
+  };
+}
+
+function shownPage(
+  pages: ListPages,
+  messageIndex: number,
+  page: number,
+  watermark: Watermark | null | undefined,
+): Pick<PreviewMessage, "embeds" | "components"> {
+  const { embeds, components } = listPage(pages, messageIndex, page);
+  return {
+    embeds: watermark ? applyWatermark(embeds, watermark.iconUrl) : embeds,
+    components,
   };
 }

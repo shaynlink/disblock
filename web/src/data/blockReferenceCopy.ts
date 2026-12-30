@@ -42,7 +42,7 @@ export const BLOCK_REFERENCE_COPY: SourceCopy<BlockReferenceCopy> = {
     seo: {
       indexTitle: "Block reference — every Disblock block, by category",
       indexDescription:
-        "Every block of the Disblock editor: triggers, options, logic, values, variables, messages, embeds, components, server actions, moderation and flow, with the plan and Discord intents each one needs.",
+        "Every block of the Disblock editor: triggers, logic, variables, messages, embeds, moderation and flow, with the plan and Discord intents each needs.",
       categoryTitle: message.en("{category} blocks — Disblock block reference", "category"),
       categoryDescription: message.en(
         "The {count} {category} blocks of the Disblock editor: what each one does, the plan it needs, and its Discord intents and permissions.",
@@ -178,8 +178,8 @@ export const BLOCK_REFERENCE_COPY: SourceCopy<BlockReferenceCopy> = {
     seo: {
       indexTitle: "Référence des blocs — tous les blocs Disblock, par catégorie",
       indexDescription:
-        "Tous les blocs de l'éditeur Disblock : déclencheurs, options, logique, valeurs, variables, messages, embeds, composants, actions serveur, modération et flux, avec le plan et les intents Discord nécessaires à chacun.",
-      categoryTitle: message.fr("Blocs {category} — référence des blocs Disblock", "category"),
+        "Tous les blocs de l'éditeur Disblock : déclencheurs, logique, variables, messages, modération et flux, avec l'offre et les intents nécessaires.",
+      categoryTitle: message.fr("Blocs {category} | Disblock", "category"),
       categoryDescription: message.fr(
         "Les {count} blocs {category} de l'éditeur Disblock : ce que fait chacun, le plan nécessaire, et ses intents et permissions Discord.",
         "category",

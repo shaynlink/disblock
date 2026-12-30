@@ -120,7 +120,7 @@ describe("landing page i18n and SSR", () => {
       const jsonLd = buildJsonLd("https://disblock.org/", locale, "landing") as {
         "@graph": Array<Record<string, unknown>>;
       };
-      const [softwareApp, faqPage] = jsonLd["@graph"];
+      const [, , softwareApp, faqPage] = jsonLd["@graph"];
 
       expect(softwareApp?.["@type"]).toBe("SoftwareApplication");
       expect(softwareApp?.url).toBe(localeUrl("https://disblock.org", locale, "landing"));

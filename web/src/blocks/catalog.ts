@@ -206,6 +206,12 @@ function blockSummaries(
         unit: field("UNIT"),
       }),
     at_time: (field) => say("On date {name}", "À la date {name}", named(field, "TIMESTAMP")),
+    calendar: (field) =>
+      say("Calendar: {time}", "Calendrier : {time}", {
+        time: `${field("HOUR")}:${field("MINUTE").padStart(2, "0")}`,
+      }),
+    rss_item: (field) =>
+      say("New RSS item · {url}", "Nouvel article RSS · {url}", { url: field("URL") }),
     custom_event: (field) =>
       say("Custom event: {name}", "Événement personnalisé : {name}", named(field, "NAME")),
     webhook_received: (field) => say("Webhook: {name}", "Webhook : {name}", named(field, "NAME")),
@@ -231,6 +237,10 @@ function summarizeWorkspaceBlock(block: Blockly.Block): string {
   }
   if (type === "slash_subcommand") {
     return `/${[field("COMMAND"), field("GROUP"), field("SUBCOMMAND")].filter(Boolean).join(" ")}`;
+  }
+  if (type === "autocomplete") {
+    const command = [field("COMMAND"), field("GROUP"), field("SUBCOMMAND")].filter(Boolean);
+    return `/${command.join(" ")} : ${field("OPTION") || "…"}`;
   }
   const summary = blockSummaries(locale)[type];
   if (summary) {

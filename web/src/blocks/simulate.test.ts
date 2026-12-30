@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Program } from "../types.ts";
+import type { Program, Statement, Trigger } from "../types.ts";
 import { type SimValue, simulateHandler } from "./simulate.ts";
 
 describe("flow simulator", () => {
@@ -2463,7 +2463,7 @@ describe("flow simulator", () => {
     });
   });
 
-  it("renders placeholders in a footer before adding a Free bot's watermark", () => {
+  it("keeps a Free bot's own footer, and adds the watermark once its placeholders are empty", () => {
     const program: Program = {
       handlers: [
         {
@@ -2496,7 +2496,14 @@ describe("flow simulator", () => {
     expect(
       simulateHandler(program, 0, { ...input, watermark: { iconUrl: null } }).messages[0]
         ?.embeds?.[0]?.footer,
-    ).toEqual({ text: "For ada · Made with Disblock" });
+    ).toEqual({ text: "For ada" });
+
+    const reply = program.handlers[0]!.actions[0] as Extract<Statement, { type: "reply" }>;
+    reply.embeds![0]!.footer = { text: "{option.note}" };
+    expect(
+      simulateHandler(program, 0, { ...input, options: { note: "" }, watermark: { iconUrl: null } })
+        .messages[0]?.embeds?.[0]?.footer,
+    ).toEqual({ text: "Made with Disblock" });
   });
 
   it("simulates native iteration, isolated parallel leaves, wrappers, and delayed debounce", () => {
@@ -2649,5 +2656,100 @@ describe("flow simulator", () => {
     expect(blocksRun("one")).toEqual(["a", "b"]);
     expect(blocksRun("two")).toEqual(["c"]);
     expect(blocksRun("other")).toEqual(["d"]);
+  });
+
+  it("runs the trigger for failed runs after a handler that fails", () => {
+    const failing = (trigger: Trigger): Program => ({
+      handlers: [
+        {
+          trigger,
+          actions: [
+            {
+              type: "set_variable",
+              scope: "member",
+              name: "tries",
+              value: { type: "number", value: 2 },
+            },
+            { type: "throw", message: { type: "text", value: "no luck" } },
+          ],
+        },
+        {
+          trigger: { type: "on_error" },
+          actions: [
+            { type: "reply", content: "{error.trigger}: {error.message}", ephemeral: true },
+            { type: "debug_log", message: "{member:tries}" },
+            { type: "throw", message: { type: "text", value: "again" } },
+          ],
+        },
+      ],
+    });
+    const run = (trigger: Trigger) =>
+      simulateHandler(failing(trigger), 0, {
+        userName: "ada",
+        userId: "420000000000000042",
+        channelId: "111",
+        channelName: "general",
+        roleIds: [],
+        options: {},
+        variables: {},
+      });
+
+    const command = run({ type: "slash_command", name: "try", description: "Try", options: [] });
+    expect(command.error).toContain("no luck");
+    expect(command.messages.map((message) => message.content)).toEqual([`/try: ${command.error}`]);
+    expect(command.actions.at(-1)?.summary).toBe("Debug: 2");
+    // Its own failure does not run it again.
+    expect(command.trace.filter((step) => step.outcome === "error")).toHaveLength(2);
+
+    // Nobody waits for the answer of a scheduled task.
+    const scheduled = run({ type: "schedule", interval: 1, unit: "hours" });
+    expect(scheduled.messages).toEqual([]);
+    expect(scheduled.actions.at(-1)?.summary).toBe("Debug: 2");
+  });
+
+  const input = {
+    userName: "ada",
+    userId: "420000000000000042",
+    channelId: "111",
+    channelName: "general",
+    roleIds: [],
+    options: {},
+    variables: {},
+  };
+  const count = (goal: number, turns: number): Statement => ({
+    type: "while",
+    condition: {
+      type: "compare",
+      op: "less",
+      left: { type: "variable", scope: "local", name: "n" },
+      right: { type: "number", value: goal },
+    },
+    max_turns: turns,
+    do: [{ type: "change_variable", scope: "local", name: "n", by: { type: "number", value: 1 } }],
+  });
+  const looping = (...actions: Statement[]) =>
+    simulateHandler({ handlers: [{ trigger: { type: "member_join" }, actions }] }, 0, input);
+
+  it("runs a while loop until its condition is false, and fails after its last turn", () => {
+    const done = looping(count(3, 5), { type: "debug_log", message: "{var:n}" });
+    expect(done.error).toBeFalsy();
+    expect(done.actions.at(-1)?.summary).toContain("3");
+    expect(looping(count(6, 5)).error).toBe("The while loop was not over after 5 turns.");
+  });
+
+  it("ends nested loops that do too much, as the bot does", () => {
+    let nested: Statement = {
+      type: "change_variable",
+      scope: "local",
+      name: "n",
+      by: { type: "number", value: 1 },
+    };
+    for (let depth = 0; depth < 5; depth += 1) {
+      nested = { type: "repeat", count: { type: "number", value: 25 }, do: [nested] };
+    }
+    expect(looping(nested).error).toContain("does too much");
+    expect(
+      looping({ type: "try_catch", try: [nested], catch: [], error_var: "error" }).error,
+    ).toContain("does too much");
   });
 });

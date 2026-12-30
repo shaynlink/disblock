@@ -3,6 +3,7 @@ import type { Locale } from "../i18n/locales.ts";
 import { registerBotCanvases } from "./botCanvases.ts";
 import { registerBotLanguages } from "./botLanguages.ts";
 import { registerCanvasBlock } from "./canvasBlock.ts";
+import { registerCalendar } from "./calendarDays.ts";
 import { registerChoicesField } from "./choicesField.ts";
 import { registerColorField } from "./colorField.ts";
 import { registerCollections } from "./collections.ts";
@@ -61,7 +62,7 @@ export function sanitizeName(value: string): string {
 export interface BlockStructure {
   type: string;
   tooltip: string;
-  previousStatement?: string | null;
+  previousStatement?: string | readonly string[] | null;
   [property: string]: unknown;
 }
 
@@ -105,20 +106,20 @@ function typedField(blockType: string, arg: BlockArg, locale: Locale): object {
       return {
         ...arg,
         type: use === null || use === "fixed" ? "field_typed_text" : "field_template_text",
-        hint: fieldHint(arg.type, name, locale),
+        hint: fieldHint(blockType, arg.type, name, locale),
         symbol: symbolOf(name),
       };
     }
     case "field_discord_resource":
       return {
         ...arg,
-        hint: fieldHint(arg.type, name, locale),
+        hint: fieldHint(blockType, arg.type, name, locale),
         symbol: symbolOf(name),
       };
     case "field_hex_color":
     case "field_multiline_text":
     case "field_optional_number":
-      return { ...arg, hint: fieldHint(arg.type, name, locale), locale };
+      return { ...arg, hint: fieldHint(blockType, arg.type, name, locale), locale };
     default:
       return arg;
   }
@@ -237,6 +238,7 @@ function registerParts(): void {
   registerTextFields();
   registerChoicesField();
   registerOptionKinds();
+  registerCalendar();
   registerTranslationsField();
   registerBotLanguages();
   registerCanvasBlock();

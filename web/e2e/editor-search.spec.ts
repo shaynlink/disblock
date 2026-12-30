@@ -14,7 +14,9 @@ test.describe("Editor search, graph checks and rename (mock mode)", () => {
     await expect(dialog.getByText("Searches by meaning too")).toBeVisible();
     await dialog.getByRole("combobox").fill("when someone joins the server");
     await expect(
-      dialog.getByRole("group", { name: "Blocks" }).getByRole("option", { name: /member joins/ }),
+      dialog
+        .getByRole("group", { name: "Blocks" })
+        .getByRole("option", { name: /^when a member joins/ }),
     ).toBeVisible();
 
     await dialog.getByRole("combobox").fill("welcome new members");
@@ -82,4 +84,25 @@ test.describe("Editor search, graph checks and rename (mock mode)", () => {
     await expect(outline.getByText("member:coins_total")).toBeVisible();
     errors.assertClean();
   });
+});
+
+test("the editor offers RSS subscriptions, WebSub and XML conversions", async ({ page }) => {
+  const errors = watchPageErrors(page);
+  await page.goto(EDITOR);
+  await expect(page.locator(".blocklySvg").first()).toBeVisible();
+  await page.getByRole("button", { name: /Find block/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  const search = dialog.getByRole("combobox");
+  const blocks = dialog.getByRole("group", { name: "Blocks" });
+  await search.fill("RSS");
+  await expect(
+    blocks.getByRole("option", { name: /when a new item appears in RSS/ }),
+  ).toBeVisible();
+  await expect(blocks.getByRole("option", { name: /set RSS subscription/ })).toBeVisible();
+  await search.fill("WebSub");
+  await expect(blocks.getByRole("option", { name: /publish feed/ })).toBeVisible();
+  await search.fill("XML");
+  await expect(blocks.getByRole("option", { name: /convert XML/ })).toBeVisible();
+  await expect(blocks.getByRole("option", { name: /convert object/ })).toBeVisible();
+  errors.assertClean();
 });

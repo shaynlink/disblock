@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM gateway_sessions WHERE updated_at < now() - interval '1 day'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "103fcb13e3988a86168944d15d40d0ca4c33b9745b40687c3e8945a52ae1ef58"
+}

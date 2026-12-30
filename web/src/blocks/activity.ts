@@ -11,6 +11,8 @@ import type { Locale } from "../i18n/locales.ts";
 import { triggerLabel } from "./preview.ts";
 import { loggedTriggerName } from "./triggerNames.ts";
 import { sayIn } from "../lib/say.ts";
+import { autocompleteLabel } from "./autocomplete.ts";
+import { calendarLabel } from "./calendar.ts";
 
 export type ExecutionStatusFilter = "all" | "success" | "failed";
 
@@ -108,7 +110,7 @@ function normalizeLabel(value: string): string {
     .replace(/\s+/g, " ");
 }
 
-function serverTriggerLabel(trigger: Trigger): string {
+export function serverTriggerLabel(trigger: Trigger): string {
   switch (trigger.type) {
     case "slash_command":
       return `/${trigger.name}`;
@@ -180,6 +182,12 @@ function serverTriggerLabel(trigger: Trigger): string {
       return "poll vote removed";
     case "voice_state_update":
       return "voice state update";
+    case "voice_join":
+      return trigger.channel_id ? `voice join ${trigger.channel_id}` : "voice join";
+    case "voice_leave":
+      return trigger.channel_id ? `voice leave ${trigger.channel_id}` : "voice leave";
+    case "voice_move":
+      return trigger.channel_id ? `voice move ${trigger.channel_id}` : "voice move";
     case "button_click":
       return `button ${trigger.id}`;
     case "select_menu":
@@ -188,8 +196,16 @@ function serverTriggerLabel(trigger: Trigger): string {
       return `every ${trigger.interval} ${trigger.unit}`;
     case "at_time":
       return `at ${trigger.timestamp}`;
+    case "calendar":
+      return calendarLabel(trigger);
+    case "rss_item":
+      return `RSS item · ${trigger.url}`;
     case "custom_event":
       return `custom event ${trigger.name}`;
+    case "autocomplete":
+      return autocompleteLabel(trigger);
+    case "on_error":
+      return "failed run";
     case "webhook_received":
       return `webhook ${trigger.name}`;
   }
@@ -211,6 +227,7 @@ export function findHandlerIndexByTriggerLabel(
   for (let i = 0; i < program.handlers.length; i += 1) {
     const trigger = program.handlers[i]!.trigger;
     if (
+      (trigger.type === "rss_item" && target === `rss item #${i + 1}`) ||
       normalizeLabel(serverTriggerLabel(trigger)) === target ||
       normalizeLabel(triggerLabel(trigger, "en")) === target
     ) {

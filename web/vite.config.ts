@@ -1,3 +1,5 @@
+import { CHANGELOG_FEEDS } from "./src/data/changelogFeed.ts";
+import releases from "../releases.json" with { type: "json" };
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -6,7 +8,24 @@ import react from "@vitejs/plugin-react";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { type Plugin, createServer, defineConfig, lazyPlugins } from "vite-plus";
 
-/** `src/seo/build.ts`, `llms.ts`, `ogImage.ts` and `appLoader.ts`, loaded through Vite's SSR loader. */
+// The prerenderer and the browser must see exactly the same published versions.
+const dates: Record<string, string> = JSON.parse(process.env.DISBLOCK_RELEASE_DATES ?? "{}");
+const preview = process.env.DISBLOCK_PREVIEW_RELEASES === "1";
+const visible = releases.filter(({ version }) => preview || dates[version]);
+const releaseVersion = visible[0]?.version ?? "none";
+const releaseDefines = {
+  __RELEASES__: JSON.stringify(
+    visible.map(({ version }) => ({
+      version,
+      slug: `release-${version.replaceAll(".", "-")}`,
+      publishedAt: dates[version] ?? new Date().toISOString(),
+    })),
+  ),
+  __RELEASES_EN__: JSON.stringify(visible.map((entry) => entry.en)),
+  __RELEASES_FR__: JSON.stringify(visible.map((entry) => entry.fr)),
+};
+
+/** The modules of `src/seo` the build runs, loaded through Vite's SSR loader. */
 interface SeoModules {
   publicPageEntries: () => Array<{ page: string; locale: string }>;
   pageFilePath: (locale: string, page: string) => string;
@@ -21,13 +40,35 @@ interface SeoModules {
       fontUrl: (file: string) => string;
     },
   ) => Promise<string>;
+  notFoundFilePath: (locale: string) => string;
+  notFoundDocument: (
+    indexHtml: string,
+    locale: string,
+    assets: {
+      chunksOf: (source: string) => readonly string[];
+      fontUrl: (file: string) => string;
+    },
+  ) => Promise<string>;
   sitemapXml: (siteUrl: string) => string;
   SUPPORTED_LOCALES: readonly string[];
-  rssFilePath: (locale: string) => string;
-  rssXml: (siteUrl: string, locale: string) => string;
+  CHANGELOG_FEEDS: Readonly<Record<string, string>>;
+  rssFilePath: (locale: string, feed?: "changelog") => string;
+  rssXml: (siteUrl: string, locale: string, feed?: "changelog") => string;
   robotsTxt: (siteUrl: string) => string;
   llmsTxt: (siteUrl: string) => string;
   llmsFullTxt: (siteUrl: string) => string;
+  markdownFilePath: (locale: string, page: string) => string;
+  pageMarkdown: (html: string, siteUrl: string, locale: string, page: string) => string;
+  siteSearchIndexPath: (locale: string) => string;
+  siteSearchIndex: (locale: string, markdownOf: (locale: string, page: string) => string) => string;
+  apiCatalog: (siteUrl: string) => string;
+  aiCatalog: (siteUrl: string) => string;
+  authMd: (siteUrl: string) => string;
+  skillPath: (name: string) => string;
+  agentSkillsIndex: (
+    siteUrl: string,
+    skills: Array<{ name: string; source: string }>,
+  ) => Promise<string>;
   OG_FONT_FILES: readonly string[];
   appLoaderScript: () => string;
   securityHeadersRule: (sources: {
@@ -35,6 +76,8 @@ interface SeoModules {
     posthogHost?: string;
     sentryDsn?: string;
   }) => Promise<string>;
+  securityTxt: (siteUrl: string, email: string, builtAt: Date) => string;
+  contactEmail: (value: string | undefined) => string | null;
   createOgRenderer: (
     fonts: Uint8Array[],
   ) => Promise<(locale: string, page: string) => Promise<Uint8Array>>;
@@ -73,6 +116,18 @@ function headersForEveryPath(rules: string): Array<[string, string]> {
   return headers;
 }
 
+/** The skills of the plugin for assistants, which the site publishes too. */
+async function pluginSkills(rootDir: string): Promise<Array<{ name: string; source: string }>> {
+  const folder = path.resolve(rootDir, "../plugins/disblock/skills");
+  const names = (await fs.readdir(folder)).sort();
+  return Promise.all(
+    names.map(async (name) => ({
+      name,
+      source: await fs.readFile(path.join(folder, name, "SKILL.md"), "utf8"),
+    })),
+  );
+}
+
 function disblockSeoPlugin(): Plugin {
   let isBuild = false;
   let rootDir = process.cwd();
@@ -106,6 +161,32 @@ function disblockSeoPlugin(): Plugin {
           assetFiles.push(output.fileName);
         }
       }
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const pathname = request.url?.split("?")[0] ?? "";
+        if (!pathname.endsWith("/rss.xml")) return next();
+        Promise.all([
+          server.ssrLoadModule("/src/seo/rss.ts"),
+          server.ssrLoadModule("/src/i18n/locales.ts"),
+        ])
+          .then(([{ rssFilePath, rssXml }, { SUPPORTED_LOCALES }]) => {
+            for (const locale of SUPPORTED_LOCALES) {
+              for (const feed of ["blog", "changelog"]) {
+                if (pathname === `/${rssFilePath(locale, feed)}`) {
+                  if (feed === "changelog") {
+                    response.setHeader("X-Disblock-Version", releaseVersion);
+                  }
+                  response.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
+                  response.end(rssXml(siteUrl, locale, feed));
+                  return;
+                }
+              }
+            }
+            next();
+          })
+          .catch(next);
+      });
     },
     // `vp preview` answers `.txt` files without a charset, like Cloudflare's static
     // assets: say they are UTF-8, as the Worker does in production. It also sends the
@@ -150,6 +231,7 @@ function disblockSeoPlugin(): Plugin {
       const server = await createServer({
         root: rootDir,
         configFile: false,
+        define: releaseDefines,
         plugins: [react()],
         appType: "custom",
         logLevel: "silent",
@@ -160,10 +242,16 @@ function disblockSeoPlugin(): Plugin {
         const seo = {
           ...(await server.ssrLoadModule("/src/seo/build.ts")),
           ...(await server.ssrLoadModule("/src/seo/llms.ts")),
+          ...(await server.ssrLoadModule("/src/seo/markdown.ts")),
+          ...(await server.ssrLoadModule("/src/seo/agents.ts")),
+          ...(await server.ssrLoadModule("/src/search/siteSearch.ts")),
           ...(await server.ssrLoadModule("/src/seo/ogImage.ts")),
           ...(await server.ssrLoadModule("/src/seo/appLoader.ts")),
           ...(await server.ssrLoadModule("/src/seo/securityHeaders.ts")),
           ...(await server.ssrLoadModule("/src/i18n/locales.ts")),
+          ...(await server.ssrLoadModule("/src/seo/securityTxt.ts")),
+          ...(await server.ssrLoadModule("/src/data/supportLinks.ts")),
+          ...(await server.ssrLoadModule("/src/data/changelogFeed.ts")),
         } as SeoModules;
         const indexHtml = await fs.readFile(path.join(outDir, "index.html"), "utf8");
         /** The URLs of the chunk holding `source` and of every chunk it imports statically. */
@@ -214,11 +302,17 @@ function disblockSeoPlugin(): Plugin {
           await fs.writeFile(target, data);
         };
 
+        const markdown = new Map<string, string>();
         for (const { page, locale } of seo.publicPageEntries()) {
-          await write(
-            seo.pageFilePath(locale, page),
-            await seo.pageDocument(indexHtml, siteUrl, locale, page, { chunksOf, fontUrl }),
-          );
+          const html = await seo.pageDocument(indexHtml, siteUrl, locale, page, {
+            chunksOf,
+            fontUrl,
+          });
+          await write(seo.pageFilePath(locale, page), html);
+          const markdownFile = seo.markdownFilePath(locale, page);
+          const text = seo.pageMarkdown(html, siteUrl, locale, page);
+          markdown.set(markdownFile, text);
+          await write(markdownFile, text);
           const ogImagePath = seo.generatedOgImagePath(locale, page);
           if (ogImagePath) {
             await write(ogImagePath, await renderOgImage(locale, page));
@@ -228,10 +322,42 @@ function disblockSeoPlugin(): Plugin {
         await write("robots.txt", seo.robotsTxt(siteUrl));
         await write("sitemap.xml", seo.sitemapXml(siteUrl));
         for (const locale of seo.SUPPORTED_LOCALES) {
+          await write(
+            seo.notFoundFilePath(locale),
+            await seo.notFoundDocument(indexHtml, locale, { chunksOf, fontUrl }),
+          );
           await write(seo.rssFilePath(locale), seo.rssXml(siteUrl, locale));
+          await write(
+            seo.siteSearchIndexPath(locale),
+            seo.siteSearchIndex(
+              locale,
+              (language, page) => markdown.get(seo.markdownFilePath(language, page)) ?? "",
+            ),
+          );
+        }
+        for (const locale of Object.keys(seo.CHANGELOG_FEEDS)) {
+          await write(
+            seo.rssFilePath(locale, "changelog"),
+            seo.rssXml(siteUrl, locale, "changelog"),
+          );
         }
         await write("llms.txt", seo.llmsTxt(siteUrl));
         await write("llms-full.txt", seo.llmsFullTxt(siteUrl));
+        await write("auth.md", seo.authMd(siteUrl));
+        await write(".well-known/api-catalog", seo.apiCatalog(siteUrl));
+        await write(".well-known/ai-catalog.json", seo.aiCatalog(siteUrl));
+        const email = seo.contactEmail(appEnv.VITE_LEGAL_EMAIL);
+        if (email) {
+          await write(".well-known/security.txt", seo.securityTxt(siteUrl, email, new Date()));
+        }
+        const skills = await pluginSkills(rootDir);
+        for (const skill of skills) {
+          await write(seo.skillPath(skill.name), skill.source);
+        }
+        await write(
+          ".well-known/agent-skills/index.json",
+          await seo.agentSkillsIndex(siteUrl, skills),
+        );
 
         // Every page starts the app with the one script the policy allows by hash.
         const appLoaderScript = seo.appLoaderScript();
@@ -245,9 +371,13 @@ function disblockSeoPlugin(): Plugin {
         }
         const posthogKey = appEnv.VITE_POSTHOG_KEY?.trim();
         const headers = await fs.readFile(path.join(outDir, "_headers"), "utf8");
+        // A visible tab can check the current version without downloading the archive.
+        const releaseHeaders = Object.values(CHANGELOG_FEEDS)
+          .map((path) => `${path}\n  X-Disblock-Version: ${releaseVersion}`)
+          .join("\n\n");
         await write(
           "_headers",
-          `${headers.trimEnd()}\n\n${await seo.securityHeadersRule({
+          `${headers.trimEnd()}\n\n${releaseHeaders}\n\n${await seo.securityHeadersRule({
             appLoaderScript,
             posthogHost: posthogKey
               ? appEnv.VITE_POSTHOG_HOST?.trim() || "https://eu.i.posthog.com"
@@ -309,8 +439,9 @@ function blocklyReloadPlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: releaseDefines,
   test: {
-    include: ["src/**/*.test.{ts,tsx}", "worker/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "worker/**/*.test.ts", "scripts/**/*.test.ts"],
   },
   fmt: {
     ignorePatterns: ["worker/worker-configuration.d.ts"],
@@ -408,6 +539,8 @@ export default defineConfig({
     proxy: {
       "/api": process.env.API_ORIGIN ?? "http://localhost:8080",
       "/interactions": process.env.API_ORIGIN ?? "http://localhost:8080",
+      "^/mcp$": process.env.API_ORIGIN ?? "http://localhost:8080",
+      "/.well-known/oauth-": process.env.API_ORIGIN ?? "http://localhost:8080",
     },
   },
 });

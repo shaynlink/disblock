@@ -4,9 +4,13 @@ import App from "./App.tsx";
 import { RouteError } from "./components/RouteError.tsx";
 import { PUBLIC_PAGE_KINDS, publicRoutePath } from "./data/publicRoutes.ts";
 import { DEFAULT_LOCALE, LOCALE_META, SUPPORTED_LOCALES } from "./i18n/locales.ts";
+import { AUTHORIZE_PATH } from "./lib/pendingAuthorization.ts";
 
 const loadBotsPage = () =>
   import("./pages/BotsPage.tsx").then((mod) => ({ default: mod.BotsPage }));
+
+const loadNotFoundPage = () =>
+  import("./pages/NotFoundPage.tsx").then((mod) => ({ default: mod.NotFoundPage }));
 
 /**
  * Starts fetching the bots list, the first page a returning signed-in visitor sees. A failure
@@ -18,7 +22,7 @@ export function preloadBotsPage(): void {
 
 const publicRoutes: RouteObject[] = SUPPORTED_LOCALES.flatMap((locale) =>
   PUBLIC_PAGE_KINDS.filter((page) => page !== "landing" || locale !== DEFAULT_LOCALE).map(
-    (page) => ({ path: publicRoutePath(locale, page).replace(/^\//, ""), element: null }),
+    (page) => ({ path: publicRoutePath(locale, page).replace(/^\/|\/$/g, ""), element: null }),
   ),
 );
 
@@ -35,6 +39,14 @@ const docsIndexRoutes: RouteObject[] = SUPPORTED_LOCALES.map((locale) => ({
  */
 export const appRoutes: RouteObject[] = [
   ...docsIndexRoutes,
+  {
+    // Where applications send their users: outside the app's shell, signed in or not.
+    path: AUTHORIZE_PATH,
+    ErrorBoundary: RouteError,
+    lazy: async () => ({
+      Component: (await import("./pages/AuthorizePage.tsx")).AuthorizePage,
+    }),
+  },
   {
     path: "/",
     element: <App />,
@@ -53,6 +65,12 @@ export const appRoutes: RouteObject[] = [
         path: "account/billing",
         lazy: async () => ({
           Component: (await import("./pages/AccountBillingPage.tsx")).AccountBillingPage,
+        }),
+      },
+      {
+        path: "account/api",
+        lazy: async () => ({
+          Component: (await import("./pages/AccountApiPage.tsx")).AccountApiPage,
         }),
       },
       ...publicRoutes,
@@ -94,7 +112,7 @@ export const appRoutes: RouteObject[] = [
             }),
           },
           {
-            // General settings, or one section: `discord` or `integrations`.
+            // General settings, or one section: `discord`, `integrations` or `webhooks`.
             path: "settings/:section?",
             lazy: async () => ({
               Component: (await import("./pages/bot/SettingsPage.tsx")).SettingsPage,
@@ -102,7 +120,13 @@ export const appRoutes: RouteObject[] = [
           },
         ],
       },
-      { path: "*", element: <Navigate to="/" replace /> },
     ],
+  },
+  {
+    // An address that names nothing, which the Worker answers with a 404 and this same page.
+    path: "*",
+    // Component-level, like the bots list: the build prerenders this page.
+    Component: lazy(loadNotFoundPage),
+    ErrorBoundary: RouteError,
   },
 ];

@@ -9,9 +9,14 @@ import {
 } from "../blocks/templateCatalog.ts";
 import { botTemplates } from "../blocks/templates.ts";
 import { BLOG_SLUGS, BLOG_TAGS, isBlogTagIndexable } from "../data/blogMeta.ts";
+import { releases } from "../data/releasePosts.ts";
+import { CHANGELOG_FEEDS } from "../data/changelogFeed.ts";
 import { blogPostsIn } from "../data/blogPostsAll.ts";
 import { docsIn } from "../data/docsCopy.ts";
 import { DOC_SLUGS } from "../data/docsMeta.ts";
+import { COMPARE_COPY } from "../data/compareData.ts";
+import { PRICING_COPY } from "../data/pricingData.ts";
+import { templateTextsIn } from "../data/templateTextAll.ts";
 import { LANDING_COPY } from "../data/landingData.ts";
 import {
   PUBLIC_PAGE_KINDS,
@@ -38,12 +43,15 @@ import {
   escapeHtml,
   generatedOgImagePath,
   isIndexablePage,
+  notFoundDocument,
+  notFoundFilePath,
   ogImageFilePath,
   pageDocument,
   publicPageEntries,
   rssFilePath,
   rssXml,
   seoHead,
+  robotsTxt,
   sitemapXml,
 } from "./build.ts";
 import { llmsFullTxt, llmsTxt } from "./llms.ts";
@@ -141,9 +149,14 @@ describe("public pages", () => {
       const known =
         href === "/" ||
         href.startsWith("/api/auth/") ||
-        href === `${LOCALE_META[locale].routePrefix}/blog/rss.xml` ||
+        href === `/${rssFilePath(locale)}` ||
+        href === `/${rssFilePath(locale, "changelog")}` ||
         publicRouteFromPath(href);
       expect(known, `${page} (${locale}) links to ${href}`).toBeTruthy();
+      if (publicRouteFromPath(href)) {
+        // Without the slash, Cloudflare answers with a redirect.
+        expect(href, `${page} (${locale}) links through a redirect`).toMatch(/\/$/);
+      }
     }
   });
 
@@ -154,14 +167,15 @@ describe("public pages", () => {
     );
     expect(html).toContain("Utiliser ce modèle");
     expect(html).toContain("Ce que vous configurez");
-    expect(html).toContain("Un choix pour ajouter, un autre pour retirer");
-    expect(html).toContain('href="/fr/templates/reaction-roles"');
+    expect(html).toContain("Un choix pour ajouter, le même pour enlever");
+    expect(html).toContain("Faut-il un bot payant pour les rôles en libre-service ?");
+    expect(html).toContain('href="/fr/templates/reaction-roles/"');
   });
 
   it("links a Pro template to its Free version", async () => {
     const html = await renderPublicPageHtml(templatePageKind("reaction-roles"), "en");
     expect(html).toContain("On a Free bot, use its Free version: Role Menu");
-    expect(html).toContain('href="/templates/role-menu"');
+    expect(html).toContain('href="/templates/role-menu/"');
   });
 
   it("lists every plan's prices in the pricing table", async () => {
@@ -278,7 +292,14 @@ describe("document head", () => {
     ]);
     expect(jsonLdTypes(buildJsonLd(SITE, "fr", templatePageKind("role-menu")))).toEqual([
       "HowTo",
+      "FAQPage",
       "BreadcrumbList",
+    ]);
+    expect(jsonLdTypes(buildJsonLd(SITE, "en", "landing"))).toEqual([
+      "Organization",
+      "WebSite",
+      "SoftwareApplication",
+      "FAQPage",
     ]);
     expect(jsonLdTypes(buildJsonLd(SITE, "en", "compare/botghost"))).toEqual([
       "WebPage",
@@ -353,6 +374,62 @@ describe("document head", () => {
     );
   });
 
+  it.each(SUPPORTED_LOCALES)(
+    "keeps every %s title and description short enough to be shown whole, and unique",
+    (locale) => {
+      const seen = new Set<string>();
+      for (const page of PUBLIC_PAGE_KINDS) {
+        const { title, description } = publicPageSeo(locale, page);
+        expect(title.length, `${page}: ${title}`).toBeLessThanOrEqual(60);
+        expect(description.length, `${page}: ${description}`).toBeLessThanOrEqual(160);
+        expect(seen.has(title), `${page}: ${title}`).toBe(false);
+        seen.add(title);
+      }
+    },
+  );
+
+  it("tells Disblock apart from the older bot of the same name", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const [organization] = buildJsonLd(SITE, locale, "landing")["@graph"] as Array<
+        Record<string, unknown>
+      >;
+      expect(organization!["@id"]).toBe(`${SITE}/#organization`);
+      expect(organization!.disambiguatingDescription).toContain("disblock.xyz");
+      expect(organization!.sameAs).toContain("https://github.com/shaynlink/disblock");
+    }
+    expect(llmsTxt(SITE)).toContain(LANDING_COPY.en.identity);
+  });
+
+  it("writes no inline syntax in the structured data", () => {
+    for (const { page, locale } of publicPageEntries()) {
+      const text = JSON.stringify(buildJsonLd(SITE, locale, page));
+      expect(text, `${page} (${locale})`).not.toMatch(/\*\*|\[\[|\]\(/);
+    }
+  });
+
+  it("dates a blog post for the previews of a shared link", () => {
+    const head = seoHead(SITE, "en", blogPostPageKind("make-a-discord-bot-without-coding"));
+    expect(head).toContain('<meta property="article:published_time" content="2026-12-27" />');
+    expect(head).toContain('<meta property="article:modified_time" content="2026-12-28" />');
+    expect(seoHead(SITE, "en", "pricing")).not.toContain("article:");
+  });
+
+  it("answers a missing address with a page of its own, kept out of the index", async () => {
+    for (const [locale, path, title] of [
+      ["en", "/404", "This page does not exist"],
+      ["fr", "/fr/404", "Cette page n&#x27;existe pas"],
+    ] as const) {
+      expect(notFoundFilePath(locale)).toBe(`${path.slice(1)}.html`);
+      const html = await notFoundDocument(INDEX_HTML, locale, assets);
+      expect(html).toContain(`<html lang="${locale}"`);
+      expect(html).toContain('<meta name="robots" content="noindex" />');
+      expect(html).not.toContain('rel="canonical"');
+      expect(html).toContain(`<div id="root" data-prerendered="${path}">`);
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      expect(html).toContain(title);
+    }
+  });
+
   it("fills in the title, description and language of the built page", async () => {
     const html = await pageDocument(INDEX_HTML, SITE, "fr", "pricing", assets);
     const seo = publicPageSeo("fr", "pricing");
@@ -416,8 +493,8 @@ describe("sitemap", () => {
       expect(publicPageLastModified(page)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     for (const tag of BLOG_TAGS) {
-      expect(isBlogTagIndexable(tag)).toBe(false);
-      expect(xml).not.toContain(localeUrl(SITE, "en", blogTagPageKind(tag)));
+      const url = localeUrl(SITE, "en", blogTagPageKind(tag));
+      expect(xml.includes(`<loc>${url}</loc>`), tag).toBe(isBlogTagIndexable(tag));
     }
     for (const slug of BLOG_SLUGS) {
       expect(xml).toContain(`<loc>${localeUrl(SITE, "en", blogPostPageKind(slug))}</loc>`);
@@ -427,6 +504,21 @@ describe("sitemap", () => {
   it("dates the landing with the latest change of any page", () => {
     const latest = PUBLIC_PAGE_KINDS.map(publicPageLastModified).sort().at(-1);
     expect(publicPageLastModified("landing")).toBe(latest);
+  });
+});
+
+describe("robots.txt", () => {
+  it("opens the public pages to every crawler, in one group, with its content signals", () => {
+    const lines = robotsTxt(SITE).split("\n");
+    expect(lines.filter((line) => /^user-agent:/i.test(line))).toEqual(["User-agent: *"]);
+    expect(lines).toContain("Content-Signal: search=yes, ai-input=yes, ai-train=yes");
+    expect(lines).toContain("Allow: /");
+    expect(lines.filter((line) => line.startsWith("Disallow:"))).toEqual([
+      "Disallow: /api/",
+      "Disallow: /bots/",
+      "Disallow: /oauth/",
+    ]);
+    expect(lines).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   });
 });
 
@@ -448,6 +540,29 @@ describe("llms.txt", () => {
     ] as const;
     for (const page of pages) {
       expect(text).toContain(`](${localeUrl(SITE, "en", page)})`);
+    }
+  });
+
+  it("tells assistants how to reach the bots of an account", () => {
+    for (const text of [llmsTxt(SITE), llmsFullTxt(SITE)]) {
+      expect(text).toContain(`${SITE}/auth.md`);
+      expect(text).toContain(`\`${SITE}/mcp\``);
+      expect(text).toContain(`\`${SITE}/api/v1\``);
+    }
+  });
+
+  it("answers the questions of the site, and compares it", () => {
+    const text = llmsFullTxt(SITE);
+    for (const { question } of [...LANDING_COPY.en.faq.items, ...PRICING_COPY.en.faq.items]) {
+      expect(text).toContain(`**${question}**`);
+    }
+    for (const row of COMPARE_COPY.en.rows) {
+      expect(text).toContain(`| ${row.topic} | ${row.disblock} | ${row.botghost} |`);
+    }
+    for (const template of templateCatalog("en")) {
+      for (const { label } of Object.values(templateTextsIn("en")[template.id].fields)) {
+        expect(text).toContain(`- ${label}: `);
+      }
     }
   });
 
@@ -514,7 +629,56 @@ describe("social cards", () => {
 });
 
 describe("RSS feeds", () => {
-  it.each(SUPPORTED_LOCALES)("generates valid RSS 2.0 with 8 items for %s", (locale) => {
+  it("sends every language to the feed of the notes it reads", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const path = locale === "fr" ? CHANGELOG_FEEDS.fr : CHANGELOG_FEEDS.en;
+      expect(seoHead(SITE, locale, "blog"), locale).toContain(`href="${SITE}${path}"`);
+    }
+  });
+
+  it.each(["en", "fr"] as const)(
+    "publishes only full, verified release notes with WebSub in %s",
+    (locale) => {
+      const xml = rssXml(SITE + "/", locale, "changelog");
+      const doc = new DOMParser().parseFromString(xml, "text/xml");
+      expect(doc.querySelector("parsererror")).toBeNull();
+      const channel = doc.querySelector("rss > channel")!;
+      const path = `${LOCALE_META[locale].routePrefix}/blog/changelog/rss.xml`;
+      expect(channel.querySelector('link[rel="self"]')?.getAttribute("href")).toBe(SITE + path);
+      expect(channel.querySelector('link[rel="hub"]')?.getAttribute("href")).toBe(
+        "https://pubsubhubbub.appspot.com/",
+      );
+      expect(channel.querySelector("ttl")?.textContent).toBe("1");
+      expect(seoHead(SITE, locale, "blog")).toContain(`href="${SITE}${path}"`);
+      const items = [...channel.querySelectorAll("item")];
+      expect(items).toHaveLength(releases.length);
+      expect(channel.querySelector("lastBuildDate")?.textContent).toBe(
+        items[0]?.querySelector("pubDate")?.textContent,
+      );
+      for (const [index, item] of items.entries()) {
+        const { slug, publishedAt } = releases[index]!;
+        const post = blogPostsIn(locale)[slug];
+        const url = localeUrl(SITE, locale, blogPostPageKind(slug));
+        expect(item.querySelector("title")?.textContent).toBe(post.title);
+        expect(item.querySelector("guid")?.textContent).toBe(url);
+        expect(item.querySelector("link")?.textContent).toBe(url);
+        expect(item.querySelector("pubDate")?.textContent).toBe(
+          new Date(publishedAt).toUTCString(),
+        );
+        const html = new DOMParser().parseFromString(
+          item.querySelector("description")!.textContent,
+          "text/html",
+        );
+        expect(html.querySelector("p")?.textContent).toBe(post.summary);
+        const notes = locale === "fr" ? __RELEASES_FR__ : __RELEASES_EN__;
+        expect(Array.from(html.querySelectorAll("li"), (li) => li.textContent)).toEqual(
+          notes[index]!.changes,
+        );
+      }
+    },
+  );
+
+  it.each(SUPPORTED_LOCALES)("generates valid RSS 2.0 with every post for %s", (locale) => {
     const xml = rssXml(SITE, locale);
     const doc = new DOMParser().parseFromString(xml, "text/xml");
     expect(doc.querySelector("parsererror")).toBeNull();
@@ -527,7 +691,7 @@ describe("RSS feeds", () => {
     expect(selfLink?.getAttribute("href")).toBe(`${SITE}/${rssFilePath(locale)}`);
 
     const items = [...channel!.querySelectorAll("item")];
-    expect(items).toHaveLength(8);
+    expect(items).toHaveLength(BLOG_SLUGS.length);
     for (const item of items) {
       const link = item.querySelector("link")?.textContent ?? "";
       const guid = item.querySelector("guid")?.textContent ?? "";

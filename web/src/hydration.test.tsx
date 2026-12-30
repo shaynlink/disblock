@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   PUBLIC_PAGE_KINDS,
   type PublicPageKind,
-  publicCanonicalPath,
+  publicRoutePath,
   toolPageKind,
 } from "./data/publicRoutes.ts";
 import { type Locale, SUPPORTED_LOCALES } from "./i18n/locales.ts";
@@ -91,7 +91,7 @@ async function hydratePrerendered(locale: Locale, page: PublicPageKind) {
   const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
   const recoverableErrors: unknown[] = [];
   const router = createMemoryRouter(appRoutes, {
-    initialEntries: [publicCanonicalPath(locale, page)],
+    initialEntries: [publicRoutePath(locale, page)],
   });
 
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;

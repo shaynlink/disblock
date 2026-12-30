@@ -1,5 +1,6 @@
 import {
   NAME_EXTENSION,
+  CALENDAR_EXTENSION,
   OPTION_KIND_EXTENSION,
   SUBCOMMAND_EXTENSION,
   COMMAND_PERMISSION_OPTIONS,
@@ -8,6 +9,7 @@ import {
   TRANSLATIONS_MUTATOR,
   TRANSLATIONS_SUMMARY_EXTENSION,
 } from "./shared.ts";
+import { WEEKDAYS, weekdayField } from "../calendar.ts";
 
 /** Events, commands and their options. */
 export const triggerBlocks = [
@@ -49,6 +51,18 @@ export const triggerBlocks = [
     mutator: TRANSLATIONS_MUTATOR,
     tooltip:
       "A slash subcommand (leave group blank for /command subcommand, or set group for /command group subcommand).",
+  },
+  {
+    type: "autocomplete",
+    args0: [{ type: "field_input", name: "OPTION", text: "item" }],
+    args1: [
+      { type: "field_input", name: "COMMAND", text: "buy" },
+      { type: "field_input", name: "GROUP", text: "" },
+      { type: "field_input", name: "SUBCOMMAND", text: "" },
+    ],
+    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs each time someone types in this option of a slash command, to suggest choices with “suggest the choices”. Read the typed text and the other options with “option”, and saved lists with “variable”. It can use logic, values and this run's own variables, but no action and no change to a saved variable. It does not count as an execution.",
   },
   {
     type: "user_command",
@@ -285,7 +299,28 @@ export const triggerBlocks = [
     type: "voice_state_update",
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     tooltip:
-      "Runs when a member joins, leaves, or switches a voice channel. Use {user} and {channel}.",
+      "Runs at any change of a member in voice: they join, leave or switch channel, but also mute themselves or turn their camera on. Use {user} and {channel}.",
+  },
+  {
+    type: "voice_join",
+    args0: [{ type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" }],
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs when a member connects to voice. With a channel, runs when they enter it, even from another channel. Muting does not run it. Use {user} and {channel}.",
+  },
+  {
+    type: "voice_leave",
+    args0: [{ type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" }],
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs when a member disconnects from voice. With a channel, runs when they leave it, even for another channel. {channel} is the channel they left.",
+  },
+  {
+    type: "voice_move",
+    args0: [{ type: "field_discord_resource", name: "CHANNEL_ID", text: "", resource: "channel" }],
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs when a member goes from one voice channel to another: the one you choose, or any. Use {user}, {voice.previous_channel} and {channel}.",
   },
   {
     type: "button_click",
@@ -316,7 +351,7 @@ export const triggerBlocks = [
     ],
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     tooltip:
-      "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days).",
+      "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days). Restarting the bot does not start the interval over.",
   },
   {
     type: "at_time",
@@ -328,12 +363,56 @@ export const triggerBlocks = [
       "Runs once at this UTC Unix timestamp while the bot runtime is online. Past timestamps are not replayed.",
   },
   {
+    type: "calendar",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "REPEAT",
+        options: [
+          ["every day", "daily"],
+          ["every week", "weekly"],
+          ["every month", "monthly"],
+        ],
+      },
+      { type: "field_number", name: "HOUR", value: 9, min: 0, max: 23, precision: 1 },
+      { type: "field_number", name: "MINUTE", value: 0, min: 0, max: 59, precision: 1 },
+    ],
+    args1: WEEKDAYS.map((day) => ({
+      type: "field_checkbox",
+      name: weekdayField(day),
+      checked: day === "monday",
+    })),
+    args2: [{ type: "field_number", name: "DAY", value: 1, min: 1, max: 31, precision: 1 }],
+    args3: [{ type: "field_input", name: "TIMEZONE", text: "Europe/Paris" }],
+    args4: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    extensions: [CALENDAR_EXTENSION],
+    tooltip:
+      "Runs at this local time every day, on the days of the week you tick, or on one day of the month (the last day of shorter months). The time zone, such as Europe/Paris or UTC, follows daylight-saving changes. If the bot was offline at that time, it runs when it comes back within the hour.",
+  },
+  {
+    type: "rss_item",
+    args0: [
+      { type: "field_input", name: "URL", text: "https://disblock.org/blog/changelog/rss.xml" },
+    ],
+    args1: [{ type: "field_checkbox", name: "WEBSUB", checked: true }],
+    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Subscribe to public RSS or Atom. After the first read, each new item starts a run. Check every minute and use WebSub when the feed advertises a hub.",
+  },
+  {
     type: "custom_event",
     args0: [{ type: "field_input", name: "NAME", text: "member_verified" }],
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
     extensions: [NAME_EXTENSION],
     tooltip:
       "Runs synchronously when another handler emits this custom event. Read the supplied value with “data received with the custom event”.",
+  },
+  {
+    type: "on_error",
+    args0: [],
+    args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Runs once after another trigger's actions fail, for example when Discord refuses a ban. Read what happened with {error.message} and {error.trigger}; {user}, {channel} and the other variables are those of the run that failed. A reply replaces “Something went wrong”, and is skipped when there is nobody to answer. It counts as an execution, and its own failure does not run it again.",
   },
   {
     type: "webhook_received",

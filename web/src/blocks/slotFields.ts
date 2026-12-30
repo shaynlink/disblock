@@ -4,6 +4,7 @@
  * shared or generated without them get them as they are loaded.
  */
 import * as Blockly from "blockly";
+import { showAllCalendarDays } from "./calendarDays.ts";
 import { collectionSlots } from "./collectionSlots.ts";
 import { showAllOptionLimits } from "./optionKinds.ts";
 import { slotDefault } from "./slotDefaults.ts";
@@ -49,13 +50,20 @@ export function withSlotFields(saved: BlockState): BlockState {
   };
 }
 
-/** Loads a whole program, replacing what the workspace holds. */
-export function loadProgram(state: object, workspace: Blockly.Workspace): void {
+/**
+ * Loads a whole program, replacing what the workspace holds. With `recordUndo`, undoing once
+ * brings back what it held.
+ */
+export function loadProgram(
+  state: object,
+  workspace: Blockly.Workspace,
+  { recordUndo = false }: { recordUndo?: boolean } = {},
+): void {
   const { blocks } = state as { blocks?: { blocks?: BlockState[] } };
   const complete = Array.isArray(blocks?.blocks)
     ? { ...state, blocks: { ...blocks, blocks: blocks.blocks.map(withSlotFields) } }
     : state;
-  Blockly.serialization.workspaces.load(complete, workspace);
+  Blockly.serialization.workspaces.load(complete, workspace, { recordUndo });
 }
 
 /** Adds one block, with what it holds, to the workspace. */
@@ -79,6 +87,7 @@ export function redrawProgram(workspace: Blockly.WorkspaceSvg): void {
   try {
     Blockly.serialization.workspaces.load(state, workspace);
     showAllOptionLimits(workspace);
+    showAllCalendarDays(workspace);
   } finally {
     Blockly.Events.enable();
   }

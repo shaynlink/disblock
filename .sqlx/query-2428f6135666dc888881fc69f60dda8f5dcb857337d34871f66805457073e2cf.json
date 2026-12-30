@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_feed_cursors(environment_id,feed_key,seen,paused) VALUES($1,$2,'{}',TRUE) ON CONFLICT(environment_id,feed_key) DO UPDATE SET paused=TRUE",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2428f6135666dc888881fc69f60dda8f5dcb857337d34871f66805457073e2cf"
+}

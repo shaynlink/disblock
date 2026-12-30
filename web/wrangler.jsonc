@@ -10,9 +10,34 @@
     // /bots/:id with index.html, and a file of a previous build with a 404. The
     // "single-page-application" mode would answer both with index.html.
     "not_found_handling": "none",
-    // /api and Discord's interaction webhooks go through the worker, and so do the
-    // text files, which it marks as UTF-8; other static files are served directly.
-    "run_worker_first": ["/api/*", "/interactions/*", "/robots.txt", "/llms.txt", "/llms-full.txt"],
+    // These go through the worker first: it chooses between a page's HTML and its Markdown,
+    // forwards the API's paths and completes the headers of text files. The files of the build
+    // are served directly. Never name them here, not even to exclude them: a missing one would
+    // skip the worker too, and `_headers` would have browsers keep that 404 for a year.
+    "run_worker_first": [
+      "/",
+      "/fr*",
+      "/blog*",
+      "/compare*",
+      "/docs*",
+      "/help*",
+      "/legal*",
+      "/pricing*",
+      "/privacy*",
+      "/templates*",
+      "/terms*",
+      "/tools*",
+      "/index.md",
+      "/auth.md",
+      "/robots.txt",
+      "/llms.txt",
+      "/llms-full.txt",
+      "/.well-known/*",
+      "/api/*",
+      "/interactions/*",
+      "/mcp",
+      "/mcp/*",
+    ],
   },
   "vars": {
     // The Fly.io app running crates/server.

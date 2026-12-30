@@ -5,6 +5,7 @@ import { platform } from "node:os";
 import { REPO_ROOT, TARGET_APPS, loadAdminEnv, normalizeTarget } from "./lib/adminEnv.mjs";
 import {
   ensureAdminDependencies,
+  keepFlyAppAwake,
   openBrowser,
   pickFreePort,
   signalChild,
@@ -18,7 +19,8 @@ if (args.includes("-h") || args.includes("--help")) {
 
 Opens the local Disblock admin app (127.0.0.1:5174).
 - local (default): proxies /admin directly to http://127.0.0.1:\${ADMIN_PORT:-8081}
-- staging: starts \`fly proxy <port>:8081 -a disblock-api-staging\` over WireGuard
+- staging: starts \`fly proxy <port>:8081 -a disblock-api-staging\` over WireGuard,
+  after waking the machine, which sleeps when idle
 - production: starts \`fly proxy <port>:8081 -a disblock-api\` over WireGuard`);
   process.exit(0);
 }
@@ -55,10 +57,12 @@ if (!Number.isInteger(remoteAdminPort) || remoteAdminPort <= 0) {
 
 const children = [];
 let shuttingDown = false;
+let stopKeepingAwake = () => {};
 
 function shutdown(code = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
+  stopKeepingAwake();
   for (const child of children) {
     signalChild(child, "SIGTERM");
   }
@@ -85,6 +89,10 @@ try {
   let proxyPort = remoteAdminPort;
   const flyApp = TARGET_APPS[target];
   if (flyApp) {
+    if (target === "staging") {
+      console.log(`[admin] Waking ${flyApp}…`);
+      stopKeepingAwake = await keepFlyAppAwake(flyApp);
+    }
     proxyPort = await pickFreePort(remoteAdminPort);
     console.log(
       `[admin] Opening WireGuard tunnel: fly proxy ${proxyPort}:${remoteAdminPort} -a ${flyApp}`,

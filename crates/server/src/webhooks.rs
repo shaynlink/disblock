@@ -21,9 +21,9 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::error::ApiError;
-use crate::runtime::RuntimeError;
-use crate::runtime::dispatch::{
+use disblock_core::error::ApiError;
+use disblock_runtime::RuntimeError;
+use disblock_runtime::dispatch::{
     IncomingWebhookRequest, WebhookExecutionOutcome, handle_incoming_webhook,
 };
 
@@ -36,7 +36,65 @@ const MAX_STORED_HEADER_LEN: usize = 2_000;
 const MAX_STORED_QUERY_PARAMS: usize = 50;
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/webhooks/{id}/{name}", routing::post(handle))
+    Router::new()
+        .route("/webhooks/{id}/{name}", routing::post(handle))
+        .route(
+            "/webhooks/websub/feed/{id}",
+            routing::get(verify_feed).post(deliver_feed).layer(
+                axum::extract::DefaultBodyLimit::max(disblock_program::feeds::MAX_BYTES),
+            ),
+        )
+}
+
+#[derive(serde::Deserialize)]
+struct HubChallenge {
+    #[serde(rename = "hub.topic")]
+    topic: String,
+    #[serde(rename = "hub.mode")]
+    mode: String,
+    #[serde(rename = "hub.challenge")]
+    challenge: String,
+    #[serde(rename = "hub.lease_seconds")]
+    seconds: Option<u64>,
+}
+
+async fn verify_feed(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    uri: Uri,
+    headers: HeaderMap,
+    axum::extract::Query(query): axum::extract::Query<HubChallenge>,
+) -> Result<String, StatusCode> {
+    if !is_webhook_host(&state.config.webhook.authority, &headers, &uri)
+        || query.challenge.is_empty()
+        || query.challenge.len() > 4096
+        || !state
+            .runtime
+            .verify_feed(id, &query.topic, &query.mode, query.seconds)
+            .await
+    {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    Ok(query.challenge)
+}
+
+async fn deliver_feed(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> StatusCode {
+    let signature = headers
+        .get("x-hub-signature")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default();
+    if !is_webhook_host(&state.config.webhook.authority, &headers, &uri)
+        || !state.runtime.wake_feed(id, signature, &body).await
+    {
+        return StatusCode::NOT_FOUND;
+    }
+    StatusCode::NO_CONTENT
 }
 
 async fn handle(
@@ -391,7 +449,7 @@ fn runtime_error(error: RuntimeError) -> ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::runtime::dispatch::WebhookHttpResponse;
+    use disblock_runtime::dispatch::WebhookHttpResponse;
 
     #[test]
     fn verifies_hmac_sha256_hex_with_or_without_prefix() {
@@ -621,10 +679,10 @@ mod tests {
     #[sqlx::test(migrations = "../../migrations")]
     async fn handles_signed_incoming_webhook_and_returns_custom_response(db: sqlx::PgPool) {
         use crate::config::{Config, WebhookOrigin};
-        use crate::crypto::TokenCipher;
         use crate::ratelimit::RateLimits;
-        use crate::runtime::Runtime;
-        use crate::runtime::log::ExecutionLog;
+        use disblock_core::crypto::TokenCipher;
+        use disblock_runtime::Runtime;
+        use disblock_runtime::log::ExecutionLog;
         use std::sync::Arc;
 
         let owner = Uuid::new_v4();
@@ -730,6 +788,7 @@ mod tests {
                 stripe: None,
                 sentry: None,
                 origin_secret: None,
+                private_origin: false,
                 port: 8080,
                 admin_host: "127.0.0.1".to_owned(),
                 admin_port: None,
@@ -740,6 +799,7 @@ mod tests {
             cipher,
             runtime,
             limits: Arc::new(RateLimits::new(None)),
+            environments: Arc::new(crate::environment_locks::EnvironmentLocks::new(&db)),
             posthog: crate::analytics::PosthogClient::disabled(),
         };
 

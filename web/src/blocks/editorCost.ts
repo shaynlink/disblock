@@ -36,6 +36,10 @@ const NO_DISCORD_REQUEST = new Set<Statement["type"]>([
   "release_mutex",
   "set_score",
   "change_score",
+  "warn_member",
+  "remove_warning",
+  "clear_warnings",
+  "rss_subscription",
   "schedule_task",
   "cancel_task",
   "wait",
@@ -44,7 +48,9 @@ const NO_DISCORD_REQUEST = new Set<Statement["type"]>([
   "emit_custom_event",
   "return",
   "stop",
+  "suggest",
   "repeat",
+  "while",
   "for_each",
   "for_each_value",
   "break",
@@ -59,7 +65,11 @@ const NO_DISCORD_REQUEST = new Set<Statement["type"]>([
 
 function visit(statements: readonly Statement[], estimate: EditorCostEstimate): void {
   for (const statement of statements) {
-    if (statement.type === "http_request") {
+    if (
+      statement.type === "http_request" ||
+      statement.type === "rss_read" ||
+      statement.type === "websub_publish"
+    ) {
       estimate.httpRequests += 1;
       continue;
     }
@@ -87,7 +97,12 @@ export function estimateEditorCost(program: Program | null): EditorCostEstimate 
 }
 
 export function costLabelForBlock(type: string): string | null {
-  if (type === "flow_http_request" || type === "flow_http_json_request") {
+  if (
+    type === "rss_read" ||
+    type === "websub_publish" ||
+    type === "flow_http_request" ||
+    type === "flow_http_json_request"
+  ) {
     return say(
       "1 HTTP request · maximum {http_limit_per_run} per run",
       "1 requête HTTP · {http_limit_per_run} au maximum par exécution",

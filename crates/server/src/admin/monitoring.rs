@@ -11,9 +11,9 @@ use time::OffsetDateTime;
 
 use super::AdminUser;
 use crate::AppState;
-use crate::error::ApiError;
 use crate::providers::{self, ProviderReport};
-use crate::runtime::RuntimeSnapshot;
+use disblock_core::error::ApiError;
+use disblock_runtime::RuntimeSnapshot;
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/admin/monitoring", routing::get(get_monitoring))
@@ -140,7 +140,7 @@ async fn load_database_telemetry(db: &PgPool) -> Result<DatabaseTelemetry, sqlx:
              AND c.relkind = 'r'
              AND c.relname IN (
                'users', 'bots', 'executions', 'bot_variables',
-               'bot_scheduled_tasks', 'sessions', 'credit_ledger', 'admin_audit'
+               'bot_scheduled_tasks', 'pending_interactions', 'member_warnings', 'temporary_channels', 'sessions', 'credit_ledger', 'admin_audit'
              )
            ORDER BY pg_total_relation_size(c.oid) DESC"#,
     )

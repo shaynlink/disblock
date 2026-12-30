@@ -1,6 +1,7 @@
 import { blockDescriptionSources, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
 import { blogPostSources, loadBlogPosts } from "../data/blogData.ts";
 import { docArticleSources, loadDocArticles } from "../data/docsArticles.ts";
+import { loadTemplateTexts, templateTextSources } from "../data/templateText.ts";
 import { loadToolsCopy, toolsCopySources } from "../data/toolsData.ts";
 import {
   type PublicPageKind,
@@ -106,6 +107,11 @@ function readsToolsCopy(page: PublicPageKind): boolean {
   return page === "tools" || toolSlugOf(page) !== null;
 }
 
+/** The templates' index and every template read the templates' text. */
+function readsTemplateTexts(page: PublicPageKind): boolean {
+  return page === "templates" || templateSlugOf(page) !== null;
+}
+
 /** A block category page shows the blocks' descriptions in its language. */
 function readsBlockDescriptions(page: PublicPageKind): boolean {
   return blockCategoryOf(page) !== null;
@@ -125,6 +131,9 @@ export function publicPageSources(locale: Locale, page: PublicPageKind): string[
   if (readsToolsCopy(page)) {
     sources.push(...toolsCopySources(locale));
   }
+  if (readsTemplateTexts(page)) {
+    sources.push(...templateTextSources(locale));
+  }
   if (readsBlogPosts(page)) {
     sources.push(...blogPostSources(locale));
   }
@@ -141,6 +150,7 @@ export async function loadPublicPage(locale: Locale, page: PublicPageKind): Prom
     readsDocArticles(page) ? loadDocArticles(locale) : null,
     readsBlockDescriptions(page) ? loadBlockDescriptions(locale) : null,
     readsToolsCopy(page) ? loadToolsCopy(locale) : null,
+    readsTemplateTexts(page) ? loadTemplateTexts(locale) : null,
     readsBlogPosts(page) ? loadBlogPosts(locale) : null,
   ]);
 }

@@ -42,14 +42,63 @@ import {
 import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
 import { PRICING_COPY, PRICING_UPDATED } from "../data/pricingData.ts";
+import { templateTextsIn } from "../data/templateTextAll.ts";
 import { TEMPLATE_PAGES_COPY, TEMPLATES_UPDATED } from "../data/templatePagesData.ts";
 import { toolsCopyIn } from "../data/toolsCopyAll.ts";
 import { TOOL_SLUGS, TOOL_UPDATED } from "../data/toolsMeta.ts";
+import { SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { ogImageFilePath } from "./build.ts";
 import { sayIn } from "../lib/say.ts";
 import { translated } from "../i18n/catalog.ts";
 
 type JsonLd = Record<string, unknown>;
+
+/** Where Disblock's own accounts are: they tell it apart from anything of the same name. */
+const SOURCE_REPOSITORY = "https://github.com/shaynlink/disblock";
+
+function rootUrl(siteUrl: string): string {
+  return siteUrl.replace(/\/+$/, "");
+}
+
+/** Disblock as the publisher of a page: the whole description is on the home page. */
+function publisher(siteUrl: string): JsonLd {
+  return {
+    "@type": "Organization",
+    "@id": `${rootUrl(siteUrl)}/#organization`,
+    name: "Disblock",
+    url: localeUrl(siteUrl, "en"),
+  };
+}
+
+/**
+ * Who Disblock is, for search engines and assistants. An older Discord bot had the same name
+ * and is still cited in their answers: the description says that it is another project.
+ */
+function organization(siteUrl: string, locale: Locale): JsonLd {
+  const root = rootUrl(siteUrl);
+  return {
+    ...publisher(siteUrl),
+    description: translated(LANDING_COPY, "landing", locale).seo.description,
+    disambiguatingDescription: translated(LANDING_COPY, "landing", locale).identity,
+    logo: {
+      "@type": "ImageObject",
+      url: `${root}/disblock-icon.png`,
+    },
+    sameAs: [SOURCE_REPOSITORY, ...(SUPPORT_DISCORD_URL ? [SUPPORT_DISCORD_URL] : [])],
+  };
+}
+
+function website(siteUrl: string, locale: Locale): JsonLd {
+  return {
+    "@type": "WebSite",
+    "@id": `${rootUrl(siteUrl)}/#website`,
+    name: "Disblock",
+    alternateName: "disblock.org",
+    url: localeUrl(siteUrl, "en"),
+    inLanguage: LOCALE_META[locale].htmlLang,
+    publisher: { "@id": `${rootUrl(siteUrl)}/#organization` },
+  };
+}
 
 /** The template of a `templates/<slug>` page, in `locale`. */
 export function templateOfPage(page: PublicPageKind, locale: Locale): TemplateInfo {
@@ -116,11 +165,8 @@ export function publicPageSeo(
     return withAlt({ title: templates.indexTitle, description: templates.indexDescription });
   }
   if (templateSlugOf(page)) {
-    const template = templateOfPage(page, locale);
-    return withAlt({
-      title: templates.pageTitle(template.name),
-      description: templates.pageDescription(template.summary.replaceAll("`", ""), template.plan),
-    });
+    const text = templateTextsIn(locale)[templateOfPage(page, locale).id];
+    return withAlt({ title: text.seoTitle, description: text.seoDescription });
   }
   if (isBlockReferencePageKind(page)) {
     return withAlt(blockReferenceSeo(locale, blockCategoryOf(page)));
@@ -206,8 +252,8 @@ function faqPage(locale: Locale, items: Array<{ question: string; answer: string
     inLanguage: LOCALE_META[locale].htmlLang,
     mainEntity: items.map((item) => ({
       "@type": "Question",
-      name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer },
+      name: stripInline(item.question),
+      acceptedAnswer: { "@type": "Answer", text: stripInline(item.answer) },
     })),
   };
 }
@@ -261,16 +307,29 @@ function euros(cents: number): string {
   return (cents / 100).toFixed(2);
 }
 
-/** Disblock with one offer per plan, its monthly and yearly prices included. */
-function softwareApplication(siteUrl: string, locale: Locale, url: string): JsonLd {
+/** Disblock as a product: what it is and does, without its prices. */
+function product(siteUrl: string, locale: Locale): JsonLd {
+  const landing = translated(LANDING_COPY, "landing", locale);
   return {
     "@type": "SoftwareApplication",
+    "@id": `${rootUrl(siteUrl)}/#software`,
     name: "Disblock",
     applicationCategory: "DeveloperApplication",
+    applicationSubCategory: landing.category,
     operatingSystem: "Web",
     inLanguage: LOCALE_META[locale].htmlLang,
     url: localeUrl(siteUrl, locale),
-    description: translated(LANDING_COPY, "landing", locale).seo.description,
+    description: landing.seo.description,
+    featureList: landing.features,
+    screenshot: `${rootUrl(siteUrl)}/og-image.png`,
+    publisher: { "@id": `${rootUrl(siteUrl)}/#organization` },
+  };
+}
+
+/** Disblock with one offer per plan, its monthly and yearly prices included. */
+function softwareApplication(siteUrl: string, locale: Locale, url: string): JsonLd {
+  return {
+    ...product(siteUrl, locale),
     offers: PLAN_GRID.plans.map(({ plan, limits }) => ({
       "@type": "Offer",
       name: PLAN_NAMES[plan],
@@ -421,7 +480,7 @@ export function buildJsonLd(
           browserRequirements: sayIn(locale)("Requires JavaScript", "Nécessite JavaScript"),
           isAccessibleForFree: true,
           offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
-          publisher: { "@type": "Organization", name: "Disblock", url: home.url },
+          publisher: publisher(siteUrl),
           inLanguage,
           url,
           dateModified,
@@ -435,7 +494,7 @@ export function buildJsonLd(
 
   const blogCopy = translated(BLOG_COPY, "blogPage", locale);
   const blogIndex = { name: blogCopy.breadcrumb, url: localeUrl(siteUrl, locale, "blog") };
-  const blogPublisher = { "@type": "Organization", name: blogCopy.author, url: home.url };
+  const blogPublisher = publisher(siteUrl);
 
   if (page === "blog") {
     const posts = blogPostsIn(locale);
@@ -545,7 +604,7 @@ export function buildJsonLd(
             itemListElement: templateCatalog(locale).map((template, index) => ({
               "@type": "ListItem",
               position: index + 1,
-              name: template.name,
+              name: templateTextsIn(locale)[template.id].name,
               url: localeUrl(siteUrl, locale, templatePageKind(templateSlug(template.id))),
             })),
           },
@@ -556,17 +615,14 @@ export function buildJsonLd(
   }
 
   if (templateSlugOf(page)) {
-    const template = templateOfPage(page, locale);
+    const text = templateTextsIn(locale)[templateOfPage(page, locale).id];
     return {
       "@context": "https://schema.org",
       "@graph": [
         {
           "@type": "HowTo",
-          name: templatesCopy.howTo.name(template.name),
-          description: templatesCopy.seo.pageDescription(
-            template.summary.replaceAll("`", ""),
-            template.plan,
-          ),
+          name: templatesCopy.howTo.name(text.name),
+          description: text.seoDescription,
           inLanguage,
           url,
           dateModified,
@@ -577,7 +633,8 @@ export function buildJsonLd(
             text: step.text,
           })),
         },
-        breadcrumbs([home, templatesIndex, { name: template.name, url }]),
+        faqPage(locale, text.faq),
+        breadcrumbs([home, templatesIndex, { name: text.name, url }]),
       ],
     };
   }
@@ -627,6 +684,8 @@ export function buildJsonLd(
           inLanguage,
           url,
           dateModified,
+          author: publisher(siteUrl),
+          publisher: publisher(siteUrl),
           isPartOf: { "@type": "CollectionPage", url: reference.url },
         },
         breadcrumbs([helpCenter, reference, { name: blocks.categories[category].name, url }]),
@@ -647,6 +706,8 @@ export function buildJsonLd(
           inLanguage,
           url,
           dateModified,
+          author: publisher(siteUrl),
+          publisher: publisher(siteUrl),
           isPartOf: { "@type": "CollectionPage", url: helpCenter.url },
         },
         ...articleHowTo(article, inLanguage, url),
@@ -661,14 +722,10 @@ export function buildJsonLd(
   return {
     "@context": "https://schema.org",
     "@graph": [
+      organization(siteUrl, locale),
+      website(siteUrl, locale),
       {
-        "@type": "SoftwareApplication",
-        name: "Disblock",
-        applicationCategory: "DeveloperApplication",
-        operatingSystem: "Web",
-        inLanguage,
-        url,
-        description: copy.seo.description,
+        ...product(siteUrl, locale),
         offers: {
           "@type": "AggregateOffer",
           lowPrice: euros(Math.min(...prices)),

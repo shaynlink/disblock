@@ -146,6 +146,7 @@ function BlockEntry({
         </BlockShape>
         <a
           href={`#${block.type}`}
+          data-markdown="skip"
           aria-label={copy.anchor(blockReferenceLabel(block, locale))}
           className="text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
         >

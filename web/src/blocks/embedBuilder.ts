@@ -2,7 +2,7 @@ import type * as Blockly from "blockly";
 import type { PendingComponentsSpec } from "../discord/components.ts";
 import type { PendingCommandSpec } from "../discord/slashCommand.ts";
 import { type DiscordTimestampStyle, discordTimestampToken } from "../discord/snowflake.ts";
-import type { ButtonStyle, CommandOption, ComponentRow, Embed } from "../types.ts";
+import type { ButtonStyle, CommandOption, ActionRowSpec, Embed } from "../types.ts";
 
 import type { Say } from "../lib/say.ts";
 export { type DiscordTimestampStyle, discordTimestampToken };
@@ -111,7 +111,7 @@ export function draftMessage(
 ): {
   content: string;
   embeds: Embed[];
-  components?: ComponentRow[];
+  components?: ActionRowSpec[];
 } {
   const authorName = trimmed(spec.authorName);
   const footerText = trimmed(spec.footerText);
@@ -164,7 +164,7 @@ export function draftMessage(
  */
 export function draftFromMessage(
   base: EmbedDraftSpec,
-  message: { content: string; embeds: Embed[]; components: ComponentRow[] },
+  message: { content: string; embeds: Embed[]; components: ActionRowSpec[] },
 ): EmbedDraftSpec {
   const embed = message.embeds[0];
   const buttons = message.components
@@ -316,7 +316,7 @@ export function buildRichMessageBlockState(
   };
 }
 
-function componentRowsToBlockStates(rows: ComponentRow[]): Blockly.serialization.blocks.State[] {
+function componentRowsToBlockStates(rows: ActionRowSpec[]): Blockly.serialization.blocks.State[] {
   const blocks: Blockly.serialization.blocks.State[] = [];
   rows.forEach((row, index) => {
     if (row.type === "buttons") {
@@ -383,8 +383,7 @@ function componentRowsToBlockStates(rows: ComponentRow[]): Blockly.serialization
         KIND: row.kind,
         ID: row.id,
         PLACEHOLDER: row.placeholder ?? "",
-        CHANNEL_FILTER:
-          row.kind === "channel" && row.channel_types?.[0] ? row.channel_types[0] : "any",
+        CHANNEL_FILTER: row.kind === "channel" ? (row.channel_types ?? []).join(", ") : "",
         MIN: Math.max(1, row.min_values ?? 1),
         MAX: Math.max(1, row.max_values ?? 1),
         DISABLED: row.disabled,

@@ -12,6 +12,8 @@ const NAMED_USES: Readonly<Record<Exclude<TextUse, "id">, Readonly<Record<string
   message: {
     reply: "CONTENT",
     reply_rich: "CONTENT",
+    ask_confirmation: "CONTENT YES_LABEL NO_LABEL",
+    show_pages: "TITLE",
     followup_interaction: "CONTENT",
     send_message: "CONTENT",
     send_rich_message: "CONTENT",
@@ -22,6 +24,9 @@ const NAMED_USES: Readonly<Record<Exclude<TextUse, "id">, Readonly<Record<string
     execute_webhook: "CONTENT",
     direct_message_member: "CONTENT",
     message_attachment: "CONTENT",
+    layout_text: "CONTENT",
+    layout_section: "CONTENT",
+    layout_image: "URL DESCRIPTION",
     embed: "TITLE DESCRIPTION",
     embed_field: "NAME VALUE",
     embed_author: "NAME",
@@ -40,6 +45,7 @@ const NAMED_USES: Readonly<Record<Exclude<TextUse, "id">, Readonly<Record<string
     create_stage_instance: "TOPIC",
     update_stage_instance: "TOPIC",
     create_channel: "NAME TOPIC",
+    create_temporary_voice: "NAME",
     update_channel: "NAME TOPIC",
     create_thread: "NAME",
     create_thread_from_message: "NAME",
@@ -120,6 +126,9 @@ const TRIGGER_FIELDS = new Set([
   "reaction_add",
   "reaction_remove",
   "automod_execution",
+  "voice_join",
+  "voice_leave",
+  "voice_move",
   "button_click",
   "select_menu_trigger",
   "modal_submit",
@@ -152,7 +161,8 @@ export function showsMarkdown(type: string, field: string): boolean {
     (textUse(type, field) === "message" &&
       (field === "CONTENT" || field === "DESCRIPTION" || type === "embed_field") &&
       field !== "NAME" &&
-      type !== "message_attachment") ||
+      type !== "message_attachment" &&
+      type !== "layout_image") ||
     (type === "create_forum_post" && field === "CONTENT")
   );
 }

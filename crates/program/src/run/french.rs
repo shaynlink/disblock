@@ -6,6 +6,26 @@ use crate::french::{French, invalid_emoji, word};
 impl French for RunError {
     fn french(&self) -> String {
         match self {
+            Self::InvalidXml => "XML non valide, ou trop gros".to_owned(),
+            Self::InvalidFeed => "un flux RSS 2.0 ou Atom est attendu".to_owned(),
+            Self::InvalidPages => {
+                "les pages ont besoin d'une liste, ou d'un texte avec des virgules".to_owned()
+            }
+            Self::WarningsWithoutServer => {
+                "les avertissements n'existent que sur un serveur".to_owned()
+            }
+            Self::WarnedMemberNotNamed => {
+                "seuls les avertissements d'un membre nommé par l'événement peuvent servir : son auteur, sa cible, ou un membre saisi ou choisi".to_owned()
+            }
+            Self::TooManyWarnings => format!(
+                "un membre peut avoir au plus {MAX_WARNINGS_PER_MEMBER} avertissements sur un serveur"
+            ),
+            Self::UnknownWarning(number) => {
+                format!("le membre n'a pas d'avertissement numéro {number}")
+            }
+            Self::InvalidSuggestions => {
+                "les suggestions ont besoin d'une liste, ou d'un texte avec des virgules".to_owned()
+            }
             Self::CustomEventDepth => format!(
                 "les événements personnalisés peuvent s'enchaîner au plus {MAX_CUSTOM_EVENT_DEPTH} fois"
             ),
@@ -34,11 +54,18 @@ impl French for RunError {
             Self::TooManyEffects => {
                 format!("une exécution peut faire au plus {MAX_EFFECTS} actions")
             }
+            Self::TooMuchWork => "cette exécution en fait trop : ses boucles exécutent trop de blocs ou ses valeurs deviennent trop grandes".to_owned(),
+            Self::WhileNotOver(turns) => {
+                format!("la boucle « tant que » n'était pas terminée après {turns} tours")
+            }
             Self::TooMuchWaiting => format!(
                 "une exécution peut attendre au plus {MAX_TOTAL_WAIT_SECONDS} secondes au total"
             ),
             Self::WaitUntilTooFar => format!(
                 "la date à attendre doit être dans moins de {MAX_WAIT_SECONDS} secondes"
+            ),
+            Self::LayoutTextTooLong => format!(
+                "les textes du message dépassent {MAX_LAYOUT_TEXT_LEN} caractères une fois les variables remplacées"
             ),
             Self::EmptyMessage => {
                 "un message est vide une fois les placeholders remplacés".to_owned()

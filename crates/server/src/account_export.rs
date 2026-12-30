@@ -19,7 +19,7 @@ use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::CurrentUser;
-use crate::error::ApiError;
+use disblock_core::error::ApiError;
 
 /// Rows read per query.
 const PAGE: i64 = 1_000;
@@ -159,6 +159,14 @@ async fn write_export(
              'status_detail', pe.status_detail,
              'status_detail_fr', pe.status_detail_fr, 'workspace', b.workspace, 'draft', d.workspace,
              'program', pv.program,
+             'monthly_credit_cap_cents', b.monthly_credit_cap_cents,
+             'outgoing_webhooks', COALESCE((
+               SELECT jsonb_agg(jsonb_build_object(
+                 'url', w.url, 'events', w.events, 'enabled', w.enabled,
+                 'created_at', w.created_at
+               ) ORDER BY w.created_at, w.id)
+               FROM outgoing_webhooks w WHERE w.bot_id = b.id
+             ), '[]'),
              'created_at', b.created_at, 'updated_at', b.updated_at
            ) AS "bot!: Json<Map<String, Value>>"
            FROM bots b
@@ -180,6 +188,10 @@ async fn write_export(
         write_executions(db, bot.id, out).await?;
         out.raw(r#"],"variables":["#).await?;
         write_variables(db, bot.id, out).await?;
+        out.raw(r#"],"warnings":["#).await?;
+        write_warnings(db, bot.id, out).await?;
+        out.raw(r#"],"pending_interactions":["#).await?;
+        write_pending_interactions(db, bot.id, out).await?;
         out.raw("]}").await?;
     }
     let balance = sqlx::query_scalar!(
@@ -194,7 +206,9 @@ async fn write_export(
     ))
     .await?;
     write_ledger(db, user_id, out).await?;
-    out.raw("]}}").await?;
+    out.raw(r#"]},"api_access":"#).await?;
+    out.value(&api_access(db, user_id).await?).await?;
+    out.raw("}").await?;
     out.flush().await
 }
 
@@ -283,6 +297,87 @@ async fn write_variables(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result<
     }
 }
 
+/// The warnings given through the bot. `json_build_object` keeps the texts that `jsonb`
+/// refuses.
+async fn write_warnings(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result<(), Stopped> {
+    let mut after = (Uuid::nil(), i64::MIN, i64::MIN, 0);
+    let mut first = true;
+    loop {
+        let page = sqlx::query!(
+            r#"SELECT w.environment_id, w.guild_id, w.member_id, w.number, json_build_object(
+                 'environment', env.slug, 'guild_id', w.guild_id, 'member_id', w.member_id,
+                 'number', w.number, 'moderator_id', w.moderator_id, 'reason', w.reason,
+                 'created_at', w.created_at
+               ) AS "row!"
+               FROM member_warnings w
+               JOIN bot_environments env ON env.id = w.environment_id
+               WHERE env.bot_id = $1
+                 AND (w.environment_id, w.guild_id, w.member_id, w.number) > ($2, $3, $4, $5)
+               ORDER BY w.environment_id, w.guild_id, w.member_id, w.number
+               LIMIT $6"#,
+            bot_id,
+            after.0,
+            after.1,
+            after.2,
+            after.3,
+            PAGE,
+        )
+        .fetch_all(db)
+        .await?;
+        for row in &page {
+            write_item(out, &mut first, &row.row).await?;
+        }
+        match page.last() {
+            Some(last) if is_full(page.len()) => {
+                after = (
+                    last.environment_id,
+                    last.guild_id,
+                    last.member_id,
+                    last.number,
+                );
+            }
+            _ => return Ok(()),
+        }
+    }
+}
+
+/// What waits for a click. `json_build_object` keeps the texts that `jsonb` refuses.
+async fn write_pending_interactions(
+    db: &PgPool,
+    bot_id: Uuid,
+    out: &mut Writer,
+) -> Result<(), Stopped> {
+    let mut after = (FIRST_TIME, Uuid::nil());
+    let mut first = true;
+    loop {
+        let page = sqlx::query!(
+            r#"SELECT p.id, p.created_at, json_build_object(
+                 'environment', env.slug, 'user_id', p.user_id, 'kind', p.kind,
+                 'state', p.state, 'created_at', p.created_at, 'expires_at', p.expires_at
+               ) AS "row!"
+               FROM pending_interactions p
+               JOIN bot_environments env ON env.id = p.environment_id
+               WHERE env.bot_id = $1 AND p.expires_at > now()
+                 AND (p.created_at, p.id) > ($2, $3)
+               ORDER BY p.created_at, p.id
+               LIMIT $4"#,
+            bot_id,
+            after.0,
+            after.1,
+            PAGE,
+        )
+        .fetch_all(db)
+        .await?;
+        for row in &page {
+            write_item(out, &mut first, &row.row).await?;
+        }
+        match page.last() {
+            Some(last) if is_full(page.len()) => after = (last.created_at, last.id),
+            _ => return Ok(()),
+        }
+    }
+}
+
 async fn write_ledger(db: &PgPool, user_id: Uuid, out: &mut Writer) -> Result<(), Stopped> {
     let mut after = (FIRST_TIME, 0_i64);
     let mut first = true;
@@ -311,6 +406,34 @@ async fn write_ledger(db: &PgPool, user_id: Uuid, out: &mut Writer) -> Result<()
             _ => return Ok(()),
         }
     }
+}
+
+/// The account's personal tokens and the applications it authorized, without
+/// anything that could open the API.
+async fn api_access(db: &PgPool, user_id: Uuid) -> Result<Value, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT jsonb_build_object(
+             'tokens', (
+               SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                 'name', t.name, 'scopes', t.scopes, 'bot_ids', t.bot_ids,
+                 'created_at', t.created_at, 'expires_at', t.expires_at,
+                 'last_used_at', t.last_used_at
+               ) ORDER BY t.created_at, t.id), '[]'::jsonb)
+               FROM personal_access_tokens t WHERE t.user_id = $1
+             ),
+             'applications', (
+               SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                 'client_id', c.id, 'name', c.name, 'scopes', g.scopes, 'bot_ids', g.bot_ids,
+                 'created_at', g.created_at, 'last_used_at', g.last_used_at
+               ) ORDER BY g.created_at, g.id), '[]'::jsonb)
+               FROM oauth_grants g JOIN oauth_clients c ON c.id = g.client_id
+               WHERE g.user_id = $1
+             )
+           ) AS "access!""#,
+        user_id,
+    )
+    .fetch_one(db)
+    .await
 }
 
 /// Whether a page holds as many rows as asked for, so another may follow.
@@ -409,6 +532,26 @@ mod tests {
         .await
         .expect("variables");
         sqlx::query!(
+            "INSERT INTO member_warnings
+                 (environment_id, guild_id, member_id, number, moderator_id, reason)
+             SELECT $1, 10, n % 3, n, 42, 'reason ' || n
+             FROM generate_series(1, 1500) AS n",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("warnings");
+        sqlx::query!(
+            r#"INSERT INTO pending_interactions (id, environment_id, user_id, kind, state, expires_at)
+             SELECT gen_random_uuid(), $1, 42, 'pages', '{"title": "nul \u0000"}',
+                    now() + (n * 2 - 3) * interval '1 minute'
+             FROM generate_series(1, 2) AS n"#,
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("pending interactions");
+        sqlx::query!(
             "INSERT INTO credit_wallets (user_id, balance_cents) VALUES ($1, 250)",
             user,
         )
@@ -424,8 +567,51 @@ mod tests {
         .execute(&db)
         .await
         .expect("ledger");
+        sqlx::query!(
+            "INSERT INTO personal_access_tokens (id, user_id, name, token_hash, hint, scopes)
+             VALUES ($1, $1, 'CI', 'secret-hash', 'abcd', ARRAY['bots:read'])",
+            user,
+        )
+        .execute(&db)
+        .await
+        .expect("token");
+        sqlx::query!(
+            "INSERT INTO oauth_clients (id, name, redirect_uris)
+             VALUES ('app', 'Assistant', ARRAY['http://localhost/'])"
+        )
+        .execute(&db)
+        .await
+        .expect("application");
+        sqlx::query!(
+            "INSERT INTO oauth_grants (id, user_id, client_id, scopes, resource)
+             VALUES ($1, $1, 'app', ARRAY['logs:read'], 'https://disblock.test/api/v1')",
+            user,
+        )
+        .execute(&db)
+        .await
+        .expect("grant");
+
+        disblock_core::test_support::outgoing_webhook(
+            &db,
+            bot,
+            "https://example.com/hook",
+            &[disblock_core::events::EventKind::RunsFailed],
+        )
+        .await;
 
         let document = exported(&db, user).await;
+        let webhook = &document["bots"][0]["outgoing_webhooks"][0];
+        assert_eq!(webhook["url"], "https://example.com/hook");
+        assert_eq!(webhook["events"][0], "runs.failed");
+        assert!(!document.to_string().contains("secret_ciphertext"));
+        assert_eq!(
+            document["bots"][1]["outgoing_webhooks"],
+            Value::Array(Vec::new())
+        );
+        let access = &document["api_access"];
+        assert_eq!(access["tokens"][0]["name"], "CI");
+        assert_eq!(access["applications"][0]["name"], "Assistant");
+        assert!(!document.to_string().contains("secret-hash"));
         assert_eq!(document["format"], "disblock-account-export-v1");
         assert_eq!(document["account"]["username"], "tester");
         let bots = document["bots"].as_array().expect("bots");
@@ -452,6 +638,15 @@ mod tests {
                 .count(),
             500
         );
+        let warnings = bots[0]["warnings"].as_array().expect("warnings");
+        assert_eq!(warnings.len(), 1500, "every warning once");
+        assert_eq!(warnings[0]["reason"], "reason 3");
+        assert_eq!(warnings[0]["moderator_id"], 42);
+        assert_eq!(bots[1]["warnings"], Value::Array(Vec::new()));
+        let pending = bots[0]["pending_interactions"].as_array().expect("pending");
+        assert_eq!(pending.len(), 1, "the expired one is about to be deleted");
+        assert_eq!(pending[0]["state"]["title"], "nul \0");
+        assert_eq!(bots[1]["pending_interactions"], Value::Array(Vec::new()));
         assert_eq!(bots[1]["executions"], Value::Array(Vec::new()));
         assert_eq!(bots[1]["variables"], Value::Array(Vec::new()));
         assert_eq!(document["credits"]["balance_cents"], 250);
@@ -478,5 +673,9 @@ mod tests {
         assert_eq!(document["bots"], Value::Array(Vec::new()));
         assert_eq!(document["credits"]["balance_cents"], 0);
         assert_eq!(document["credits"]["ledger"], Value::Array(Vec::new()));
+        assert_eq!(
+            document["api_access"],
+            serde_json::json!({ "tokens": [], "applications": [] })
+        );
     }
 }

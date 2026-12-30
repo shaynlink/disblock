@@ -3,8 +3,9 @@
  * the sitemap and robots.txt. `disblock-seo-prerender` in `vite.config.ts`
  * loads this module and writes its output to `dist/`.
  */
+import { latestRelease } from "../data/releasePosts.ts";
 import { BLOG_COPY } from "../data/blogData.ts";
-import { isBlogTagIndexable } from "../data/blogMeta.ts";
+import { BLOG_META, isBlogTagIndexable } from "../data/blogMeta.ts";
 import {
   PUBLIC_PAGE_KINDS,
   type PublicPageKind,
@@ -14,13 +15,15 @@ import {
   isBlogPageKind,
   isBlockReferencePageKind,
   localeUrl,
-  publicCanonicalPath,
+  publicRoutePath,
   templateSlugOf,
   toolSlugOf,
 } from "../data/publicRoutes.ts";
+import { NOT_FOUND_COPY } from "../data/notFoundCopy.ts";
 import { DEFAULT_LOCALE, LOCALE_META, type Locale, SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import { publicPageSources } from "../pages/publicPageModules.ts";
-import { renderPublicPageHtml } from "../prerender.ts";
+import { notFoundPath, renderNotFoundHtml, renderPublicPageHtml } from "../prerender.ts";
+import { agentSearchMeta } from "./agents.ts";
 import { withAppLoader } from "./appLoader.ts";
 import { buildJsonLd, publicPageLastModified, publicPageSeo } from "./pages.ts";
 import { rssFilePath, rssUrl, rssXml } from "./rss.ts";
@@ -46,7 +49,7 @@ export function isIndexablePage(page: PublicPageKind): boolean {
 
 /** Where the build writes a page, relative to `dist/`: `fr/pricing/index.html`. */
 export function pageFilePath(locale: Locale, page: PublicPageKind): string {
-  return `${publicCanonicalPath(locale, page).replace(/^\/+/, "")}index.html`;
+  return `${publicRoutePath(locale, page).replace(/^\/+/, "")}index.html`;
 }
 
 /** The social card the build draws for a page, relative to `dist/`; null for the landing. */
@@ -124,18 +127,31 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
         `<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
       ]
     : [`<meta name="robots" content="noindex, follow" />`];
+  const blogSlug = blogSlugOf(page);
+  const releasePage = blogTagOf(page) === "changelog" || blogSlug?.startsWith("release-");
   const rss = isBlogPageKind(page)
     ? [
         `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(translated(BLOG_COPY, "blogPage", locale).rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
+        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(translated(BLOG_COPY, "blogPage", locale).changelogRss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale, "changelog"))}" />`,
+      ]
+    : [];
+  if (releasePage) rss.reverse();
+  const articleDates = blogSlug
+    ? [
+        `<meta property="article:published_time" content="${BLOG_META[blogSlug].published}" />`,
+        `<meta property="article:modified_time" content="${BLOG_META[blogSlug].updated}" />`,
       ]
     : [];
 
   return [
     `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+    `<meta name="disblock-revision" content="${escapeHtml(import.meta.env.VITE_RELEASE_VERSION ?? "local")}" />`,
+    `<meta name="disblock-version" content="${latestRelease?.version ?? ""}" />`,
     ...robots,
     ...rss,
     ...alternates(siteUrl, page, "link"),
-    `<meta property="og:type" content="${docSlugOf(page) || blogSlugOf(page) ? "article" : "website"}" />`,
+    `<meta property="og:type" content="${docSlugOf(page) || blogSlug ? "article" : "website"}" />`,
+    ...articleDates,
     `<meta property="og:site_name" content="Disblock" />`,
     `<meta property="og:locale" content="${escapeHtml(LOCALE_META[locale].ogLocale)}" />`,
     ...otherLocales,
@@ -152,6 +168,9 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     `<meta name="twitter:description" content="${escapeHtml(seo.description)}" />`,
     `<meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />`,
     `<meta name="twitter:image:alt" content="${escapeHtml(seo.ogImageAlt)}" />`,
+    ...agentSearchMeta(siteUrl, locale).map(
+      ([name, content]) => `<meta name="${name}" content="${escapeHtml(content)}" />`,
+    ),
     `<script type="application/ld+json">${jsonLd}</script>`,
   ]
     .map((line) => `    ${line}`)
@@ -198,11 +217,52 @@ function fontPreloads(markup: string, fontUrl: (file: string) => string): string
     .join("");
 }
 
+/** What sets one document of the build apart from the others. */
+interface DocumentParts {
+  locale: Locale;
+  title: string;
+  description: string;
+  /** What replaces the head's SEO block. */
+  head: string;
+  markup: string;
+  /** The path the markup was rendered for. */
+  path: string;
+  preloads: readonly string[];
+  appForSignedIn: boolean;
+}
+
 /**
- * The built `index.html` turned into a page's document, its markup prerendered. `#root`
+ * The built `index.html` turned into a document of its own, its markup prerendered. `#root`
  * names the path it was rendered for: `main.tsx` hydrates it only on that URL. The head
  * preloads the page's fonts, and the app's loader the chunks the page renders from.
  */
+function prerenderedDocument(indexHtml: string, assets: BuiltAssets, parts: DocumentParts): string {
+  if (!STYLESHEET.test(indexHtml)) {
+    throw new Error("The built index.html has no stylesheet");
+  }
+  const template = withAppLoader(indexHtml, {
+    preloads: parts.preloads,
+    appForSignedIn: parts.appForSignedIn,
+  });
+  return template
+    .replace(/<html lang="[^"]*"/, `<html lang="${escapeHtml(LOCALE_META[parts.locale].htmlLang)}"`)
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(parts.title)}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+      `<meta name="description" content="${escapeHtml(parts.description)}" />`,
+    )
+    .replace(/[ \t]*<!--SEO_HEAD_START-->[\s\S]*?<!--SEO_HEAD_END-->/, parts.head)
+    .replace(
+      STYLESHEET,
+      (stylesheet) => `${fontPreloads(parts.markup, assets.fontUrl)}${stylesheet}`,
+    )
+    .replace(
+      '<div id="root"></div>',
+      `<div id="root" data-prerendered="${escapeHtml(parts.path)}">${parts.markup}</div>`,
+    );
+}
+
+/** The document of a public page. */
 export async function pageDocument(
   indexHtml: string,
   siteUrl: string,
@@ -210,32 +270,42 @@ export async function pageDocument(
   page: PublicPageKind,
   assets: BuiltAssets,
 ): Promise<string> {
-  if (!STYLESHEET.test(indexHtml)) {
-    throw new Error("The built index.html has no stylesheet");
-  }
   const seo = publicPageSeo(locale, page);
-  const markup = await renderPublicPageHtml(page, locale);
-  const template = withAppLoader(indexHtml, {
+  return prerenderedDocument(indexHtml, assets, {
+    locale,
+    title: seo.title,
+    description: seo.description,
+    head: seoHead(siteUrl, locale, page),
+    markup: await renderPublicPageHtml(page, locale),
+    path: publicRoutePath(locale, page),
     preloads: [...new Set(publicPageSources(locale, page).flatMap(assets.chunksOf))],
     // The app's own home replaces the landing for a signed-in visitor: see `rendersPublicPageFirst`.
     appForSignedIn: page === "landing" && locale === DEFAULT_LOCALE,
   });
-  return template
-    .replace(/<html lang="[^"]*"/, `<html lang="${escapeHtml(LOCALE_META[locale].htmlLang)}"`)
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(seo.title)}</title>`)
-    .replace(
-      /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
-      `<meta name="description" content="${escapeHtml(seo.description)}" />`,
-    )
-    .replace(
-      /[ \t]*<!--SEO_HEAD_START-->[\s\S]*?<!--SEO_HEAD_END-->/,
-      seoHead(siteUrl, locale, page),
-    )
-    .replace(STYLESHEET, (stylesheet) => `${fontPreloads(markup, assets.fontUrl)}${stylesheet}`)
-    .replace(
-      '<div id="root"></div>',
-      `<div id="root" data-prerendered="${escapeHtml(publicCanonicalPath(locale, page))}">${markup}</div>`,
-    );
+}
+
+/** Where the build writes the page of a missing address, which the Worker sends with a 404. */
+export function notFoundFilePath(locale: Locale): string {
+  return `${notFoundPath(locale).slice(1)}.html`;
+}
+
+/** The document the Worker answers an address that names nothing with. */
+export async function notFoundDocument(
+  indexHtml: string,
+  locale: Locale,
+  assets: BuiltAssets,
+): Promise<string> {
+  const copy = translated(NOT_FOUND_COPY, "notFound", locale);
+  return prerenderedDocument(indexHtml, assets, {
+    locale,
+    title: copy.seoTitle,
+    description: copy.text,
+    head: `    <meta name="robots" content="noindex" />`,
+    markup: await renderNotFoundHtml(locale),
+    path: notFoundPath(locale),
+    preloads: assets.chunksOf("src/pages/NotFoundPage.tsx"),
+    appForSignedIn: false,
+  });
 }
 
 export function sitemapXml(siteUrl: string): string {
@@ -264,12 +334,19 @@ export function sitemapXml(siteUrl: string): string {
   ].join("\n");
 }
 
+/**
+ * One group for every crawler: a group naming a bot would replace this one for it, `Disallow`
+ * lines included. The content signals (https://contentsignals.org) let search engines index
+ * the site, and AI assistants cite it and learn from it: being known by them brings visitors.
+ */
 export function robotsTxt(siteUrl: string): string {
   return [
     `User-agent: *`,
+    `Content-Signal: search=yes, ai-input=yes, ai-train=yes`,
     `Allow: /`,
     `Disallow: /api/`,
     `Disallow: /bots/`,
+    `Disallow: /oauth/`,
     ``,
     `Sitemap: ${siteUrl}/sitemap.xml`,
     ``,

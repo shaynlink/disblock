@@ -5,6 +5,8 @@
  */
 import type * as Blockly from "blockly";
 import type { Scope } from "../types.ts";
+import { collectionBranches } from "./collectionSlots.ts";
+import { completedCommand } from "./completedCommand.ts";
 
 /** `ready`: always filled at that point. `sometimes`: only on some paths, or for some events. */
 export type Availability = "ready" | "sometimes";
@@ -74,7 +76,7 @@ function without(scope: VariableScope, names: readonly string[]): VariableScope 
 const ALWAYS = ["now.unix", "event.timestamp", "scope:local"];
 
 /** Runs on a timer belong to no server, and read no saved variable. */
-const TIMERS = new Set(["schedule", "at_time"]);
+const TIMERS = new Set(["schedule", "at_time", "calendar"]);
 
 const USER_ID = ["user", "user.mention", "user.id", "user.created_timestamp", "scope:user"];
 const USER_NAMES = [...USER_ID, "user.name", "user.tag", "user.avatar"];
@@ -93,6 +95,7 @@ const MESSAGE = [
   "message.author.tag",
   "message.author.avatar",
 ];
+const PREVIOUS_CHANNEL = ["voice.previous_channel", "voice.previous_channel_id"];
 const REACTION = ["emoji", "reaction.emoji"];
 const REACTION_DETAILS = ["reaction.emoji.name", "reaction.emoji.id"];
 
@@ -126,6 +129,7 @@ const component = inOrder(interaction, scopeOf(MESSAGE));
 const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
   slash_command: command,
   slash_subcommand: command,
+  autocomplete: command,
   user_command: inOrder(
     interaction,
     scopeOf(["target", "target.mention", "target.id", "target.name"]),
@@ -183,10 +187,24 @@ const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
   poll_vote_remove: pollEvent,
   voice_state_update: scopeOf(
     [...USER_ID, ...MEMBER],
-    ["user.name", "user.tag", "user.avatar", ...CHANNEL],
+    ["user.name", "user.tag", "user.avatar", ...CHANNEL, ...PREVIOUS_CHANNEL],
+  ),
+  voice_join: scopeOf(
+    [...USER_ID, ...MEMBER, ...CHANNEL],
+    ["user.name", "user.tag", "user.avatar", ...PREVIOUS_CHANNEL],
+  ),
+  voice_leave: scopeOf(
+    [...USER_ID, ...MEMBER, ...CHANNEL],
+    ["user.name", "user.tag", "user.avatar"],
+  ),
+  voice_move: scopeOf(
+    [...USER_ID, ...MEMBER, ...CHANNEL, ...PREVIOUS_CHANNEL],
+    ["user.name", "user.tag", "user.avatar"],
   ),
   schedule: NOTHING,
+  rss_item: NOTHING,
   at_time: NOTHING,
+  calendar: NOTHING,
   webhook_received: scopeOf([
     "webhook.name",
     "webhook.method",
@@ -197,12 +215,20 @@ const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
   ]),
 };
 
+/** The triggers whose failed run a "when a run fails" trigger follows. */
+const FAILING_ROOTS: ReadonlySet<string> = new Set([
+  // Nobody waits for failed suggestions: no other trigger follows them.
+  ...Object.keys(TRIGGER_VARIABLES).filter((type) => type !== "autocomplete"),
+  "custom_event",
+]);
+
 /** Events a member subscribes to only name the event by its ID. */
 const SUBSCRIBER_KINDS = new Set(["user_add", "user_remove"]);
 
 /** The blocks that fill variables for what comes after them. */
 export const PRODUCERS: Readonly<Record<string, readonly string[]>> = {
   create_channel: ["created.channel", "created.channel.id"],
+  create_temporary_voice: ["created.channel", "created.channel.id"],
   create_role: ["created.role", "created.role.id"],
   create_invite: ["created.invite.code", "created.invite.url"],
   create_scheduled_event: ["created.event.id"],
@@ -399,10 +425,19 @@ export class VariableFlow {
         this.before(block),
       );
       const later =
-        this.named(["flow_schedule_task"], "NAME", name).length > 0 ||
+        this.named(["flow_schedule_task", "rss_read"], "NAME", name).length > 0 ||
         this.named(["flow_debounce"], "EVENT", name).length > 0;
       const runs = later ? [...emitters, scopeOf([...ALWAYS, "scope:bot"])] : emitters;
       return runs.length > 0 ? oneOf(runs) : ANYTHING;
+    }
+    if (root.type === "on_error") {
+      const failing = this.blocks
+        .filter((block) => FAILING_ROOTS.has(block.type))
+        .map((block) => this.entering(block));
+      return inOrder(
+        scopeOf([...ALWAYS, "scope:bot", "error.message", "error.trigger"]),
+        failing.length > 0 ? oneOf(failing) : NOTHING,
+      );
     }
     const given = TRIGGER_VARIABLES[root.type];
     if (!given) {
@@ -423,7 +458,8 @@ export class VariableFlow {
         scopeOf([...USER_ID, ...MEMBER]),
       );
     }
-    const contexts = fieldText(root, "CONTEXTS");
+    const command = root.type === "autocomplete" ? completedCommand(root) : root;
+    const contexts = command ? fieldText(command, "CONTEXTS") : "";
     if (contexts === "" || contexts === "guild") {
       return given;
     }
@@ -440,6 +476,18 @@ export class VariableFlow {
             fields.map((field) => `modal.${fieldText(field, "ID")}`),
           )
         : scopeOf(["modal.ID"]);
+    }
+    if (root.type === "autocomplete") {
+      // The command is half written: only the text being typed is sure to be there.
+      const typed = `option.${fieldText(root, "OPTION")}`;
+      const command = completedCommand(root);
+      const names = command
+        ? statementsIn(command, "OPTIONS").map((option) => `option.${fieldText(option, "NAME")}`)
+        : [];
+      return scopeOf(
+        [typed],
+        names.filter((name) => name !== typed),
+      );
     }
     const ready: string[] = [];
     const sometimes: string[] = [];
@@ -460,6 +508,7 @@ export class VariableFlow {
   private inside(block: Blockly.Block, input: string): VariableScope {
     switch (block.type) {
       case "flow_repeat":
+      case "flow_while":
       case "flow_for_each":
       case "flow_for_each_value":
         return inOrder(scopeOf(locals(localResults(block))), perhaps(this.through(block, input)));
@@ -494,7 +543,9 @@ export class VariableFlow {
         return oneOf(["THEN1", "THEN2", "ELSE"].map((input) => this.through(block, input)));
       case "logic_switch_three":
         return oneOf(
-          ["THEN1", "THEN2", "THEN3", "DEFAULT"].map((input) => this.through(block, input)),
+          [...collectionBranches(block.type, block.saveExtraState?.()), "DEFAULT"].map((input) =>
+            this.through(block, input),
+          ),
         );
       case "logic_if_only":
         return perhaps(this.through(block, "THEN"));
@@ -504,6 +555,7 @@ export class VariableFlow {
       case "flow_throttle":
         return perhaps(this.through(block, "ON_COOLDOWN"));
       case "flow_repeat":
+      case "flow_while":
       case "flow_for_each":
       case "flow_for_each_value":
         return perhaps(inOrder(own, this.through(block, "DO")));

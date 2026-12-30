@@ -27,12 +27,14 @@ type ContainerType<Candidate extends Statement = Statement> = Candidate extends 
 export function nestedStatements(statement: Statement): readonly Statement[][] {
   switch (statement.type) {
     case "if":
+    case "confirm":
       return [statement.then, statement.else];
     case "try_catch":
       return [statement.try, statement.catch];
     case "switch":
       return [...statement.cases.map((entry) => entry.then), statement.default];
     case "repeat":
+    case "while":
     case "for_each":
     case "for_each_value":
       return [statement.do];

@@ -29,6 +29,9 @@ import { DOCS_EN } from "../data/docsArticles.en.ts";
 import { DOCS_FR } from "../data/docsArticles.fr.ts";
 import { BLOG_POSTS_EN } from "../data/blogPosts.en.ts";
 import { BLOG_POSTS_FR } from "../data/blogPosts.fr.ts";
+import { NOT_FOUND_COPY } from "../data/notFoundCopy.ts";
+import { TEMPLATE_TEXT_EN } from "../data/templateText.en.ts";
+import { TEMPLATE_TEXT_FR } from "../data/templateText.fr.ts";
 import { TOOLS_EN } from "../data/toolsCopy.en.ts";
 import { TOOLS_FR } from "../data/toolsCopy.fr.ts";
 // The word tables are made as their modules load.
@@ -69,6 +72,8 @@ export const COPY_DOMAINS: Readonly<Record<string, SourceCopy<unknown>>> = {
   docs: { en: DOCS_EN, fr: DOCS_FR },
   blog: { en: BLOG_POSTS_EN, fr: BLOG_POSTS_FR },
   tools: { en: TOOLS_EN, fr: TOOLS_FR },
+  templates: { en: TEMPLATE_TEXT_EN, fr: TEMPLATE_TEXT_FR },
+  notFound: NOT_FOUND_COPY,
 };
 
 /** Keys whose one-word values the code reads rather than people: identifiers, anchors, kinds. */

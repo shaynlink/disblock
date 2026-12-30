@@ -90,6 +90,11 @@ pub(crate) fn word(english: &'static str) -> &'static str {
         "select menu" => "menu de choix",
         "scheduled task" => "tâche programmée",
         "custom event" => "événement personnalisé",
+        "RSS item" => "article RSS",
+        "RSS item field" => "champ d'article RSS",
+        "feed URLs cannot contain secrets or fragments" => {
+            "l'URL d'un flux ne peut contenir ni secret ni fragment"
+        }
         "incoming webhook" => "webhook entrant",
         "subflow" => "sous-flux",
         "create AutoMod rule" => "créer une règle AutoMod",
@@ -212,11 +217,15 @@ pub(crate) fn word(english: &'static str) -> &'static str {
         "embed field value" => "valeur d'un champ de l'embed",
         "embed footer" => "pied de page de l'embed",
         "embed title" => "titre de l'embed",
+        "image address" => "adresse d'une image",
+        "image description" => "description d'une image",
         "poll answer" => "réponse du sondage",
         "poll question" => "question du sondage",
+        "section text" => "texte d'une section",
         "select menu placeholder" => "indication du menu de choix",
         "select option description" => "description d'une option de menu",
         "select option label" => "libellé d'une option de menu",
+        "text" => "texte",
         "invite code" => "code d'invitation",
         "persistent" => "conservée",
         "server" => "serveur",

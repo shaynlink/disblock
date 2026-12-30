@@ -23,6 +23,23 @@ impl Checker<'_> {
         result
     }
 
+    /// A member whose warnings the program reads or changes, on the server of the event.
+    pub(super) fn warned_member(
+        &mut self,
+        action: &'static str,
+        member_id: &str,
+    ) -> Result<String, StepError> {
+        if !self.trigger.has_guild() {
+            return Err(StepError::NotAvailable {
+                action,
+                trigger: self.trigger.name(),
+            });
+        }
+        self.warnings = true;
+        self.warned_members.extend(parse_id(member_id.trim()).ok());
+        self.member_id(member_id)
+    }
+
     pub(super) fn expr(&mut self, expr: &Expr, depth: usize) -> Result<Calc, StepError> {
         if depth > MAX_EXPR_DEPTH {
             return Err(StepError::ExpressionTooDeep);
@@ -99,12 +116,20 @@ impl Checker<'_> {
                 }
                 Calc::Scoreboard(*scope, self.variable(*scope, name)?, *limit)
             }
+            Expr::WarningCount { member_id } => {
+                Calc::WarningCount(self.warned_member("warning count", member_id)?)
+            }
+            Expr::Warnings { member_id, format } => {
+                Calc::Warnings(self.warned_member("warnings", member_id)?, *format)
+            }
             Expr::Option { name } => {
                 if !matches!(
                     self.trigger,
                     TriggerKind::Slash
                         | TriggerKind::SlashWithoutGuild
                         | TriggerKind::SlashSubcommand
+                        | TriggerKind::Autocomplete
+                        | TriggerKind::AutocompleteWithoutGuild
                         | TriggerKind::SubflowStandalone
                 ) {
                     return Err(StepError::NotAvailable {
@@ -166,7 +191,9 @@ impl Checker<'_> {
             Expr::CustomEventPayload { path } => {
                 if !matches!(
                     self.trigger,
-                    TriggerKind::CustomEvent | TriggerKind::SubflowStandalone
+                    TriggerKind::RssItem
+                        | TriggerKind::CustomEvent
+                        | TriggerKind::SubflowStandalone
                 ) {
                     return Err(StepError::NotAvailable {
                         action: "custom event payload",
@@ -457,6 +484,29 @@ impl Checker<'_> {
             }
             Expr::ListRemoveAt { list, index } => {
                 Calc::ListRemoveAt(self.boxed(0, list, next)?, self.boxed(1, index, next)?)
+            }
+            Expr::XmlParse { value } => Calc::XmlParse(self.boxed(0, value, next)?),
+            Expr::XmlStringify { value } => Calc::XmlStringify(self.boxed(0, value, next)?),
+            Expr::RssParse { value } => Calc::RssParse(self.boxed(0, value, next)?),
+            Expr::RssField { path } => {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::RssItem | TriggerKind::SubflowStandalone
+                ) {
+                    return Err(StepError::NotAvailable {
+                        action: "RSS item field",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::RssField(match path {
+                    crate::FeedField::Title => "title",
+                    crate::FeedField::Link => "link",
+                    crate::FeedField::Description => "description",
+                    crate::FeedField::Published => "published",
+                    crate::FeedField::Author => "author",
+                    crate::FeedField::Id => "id",
+                    crate::FeedField::Feed => "feed",
+                })
             }
             Expr::JsonParse { value } => Calc::JsonParse(self.boxed(0, value, next)?),
             Expr::JsonStringify { value } => Calc::JsonStringify(self.boxed(0, value, next)?),

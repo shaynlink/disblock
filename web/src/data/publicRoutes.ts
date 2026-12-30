@@ -157,20 +157,14 @@ export function blockDocsPath(locale: Locale, category: BlockCategorySlug, type:
   return `${publicRoutePath(locale, blockCategoryPageKind(category))}#${type}`;
 }
 
+/**
+ * The path of a page, for its links as for its canonical URL. It ends with a slash: the build
+ * writes each page as a directory's index.html, and Cloudflare answers the path without the
+ * slash with a redirect, a wasted request for every link a crawler follows.
+ */
 export function publicRoutePath(locale: Locale, page: PublicPageKind): string {
   const prefix = LOCALE_META[locale].routePrefix;
-  if (page === "landing") {
-    return prefix || "/";
-  }
-  return `${prefix}/${page}`;
-}
-
-export function publicCanonicalPath(locale: Locale, page: PublicPageKind): string {
-  const prefix = LOCALE_META[locale].routePrefix;
-  if (page === "landing") {
-    return prefix ? `${prefix}/` : "/";
-  }
-  return `${prefix}/${page}/`;
+  return page === "landing" ? `${prefix}/` : `${prefix}/${page}/`;
 }
 
 export function publicRouteFromPath(
@@ -204,5 +198,5 @@ export function localeUrl(
   page: PublicPageKind = "landing",
 ): string {
   const base = siteUrl.replace(/\/+$/, "");
-  return `${base}${publicCanonicalPath(locale, page)}`;
+  return `${base}${publicRoutePath(locale, page)}`;
 }

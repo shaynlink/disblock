@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_feed_cursors(environment_id,feed_key,seen) VALUES ($1,$2,'{}') ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6d9998c3ef15aaa3a9fd9a264c69c07f2b8c4d865ecd29d23b810723d8ae1455"
+}

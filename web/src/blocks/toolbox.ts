@@ -86,6 +86,10 @@ const startingStates = (say: Say): Readonly<Record<string, Omit<BlockState, "typ
   value_list_remove: { inputs: { ITEM: text("a"), LIST: text("a, b") } },
   value_list_split: { inputs: { TEXT: text("a,b,c") } },
   value_list_slice: { inputs: { LENGTH: number(3) } },
+  value_xml_parse: { inputs: { VALUE: text('<note lang="en">Hello</note>') } },
+  value_rss_parse: {
+    inputs: { VALUE: text("<rss><channel><item><title>Hello</title></item></channel></rss>") },
+  },
   value_json_parse: { inputs: { VALUE: text('{"points": 10}') } },
   value_json_path: { inputs: { PATH: text("user.name") } },
   value_list_of: {
@@ -121,6 +125,7 @@ const startingStates = (say: Say): Readonly<Record<string, Omit<BlockState, "typ
     fields: { SCOPE: "guild" },
     inputs: { PARTICIPANT: text("{user.id}"), BY: number(1) },
   },
+  remove_warning: { inputs: { NUMBER: number(1) } },
   storage_transaction: {
     inputs: {
       ACTIONS: {
@@ -158,6 +163,19 @@ const startingStates = (say: Say): Readonly<Record<string, Omit<BlockState, "typ
             },
           },
         },
+      },
+    },
+  },
+  layout_section: {
+    inputs: {
+      ACCESSORY: { block: { type: "layout_image", fields: { URL: "{user.avatar}" } } },
+    },
+  },
+  layout_gallery: { inputs: { IMAGES: { block: { type: "layout_image" } } } },
+  layout_container: {
+    inputs: {
+      COMPONENTS: {
+        block: { type: "layout_text", fields: { CONTENT: "# Title\nMessage text" } },
       },
     },
   },

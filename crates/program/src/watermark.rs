@@ -1,60 +1,69 @@
-//! The embed footer watermark of Free bots (docs/v1-blueprint.md, workstream D).
+//! The watermark of Free bots (docs/v1-blueprint.md, workstream D): the footer of
+//! the last embed, or a line in small text at the end of a layout.
 //!
 //! The runtime applies it to every message a Free bot sends, after the last
 //! placeholders are filled in; the editor's preview applies the same rule
 //! (`web/src/blocks/watermark.ts`), checked against the same fixtures.
 
-use crate::compile::{MAX_EMBED_FOOTER_TEXT_LEN, MAX_EMBED_TOTAL_LEN};
-use crate::run::{RenderedEmbed, RenderedEmbedFooter, truncate_chars};
+use crate::compile::{MAX_EMBED_TOTAL_LEN, MAX_LAYOUT_COMPONENTS, MAX_LAYOUT_TEXT_LEN};
+use crate::run::{MessagePayload, RenderedComponentRow, RenderedEmbed, RenderedEmbedFooter};
 
 /// The footer text that advertises Disblock.
 pub const WATERMARK_TEXT: &str = "Made with Disblock";
 
-/// Between a footer's own text and [`WATERMARK_TEXT`].
-const SEPARATOR: &str = " · ";
+/// The mark of a layout, which has no footer: a last line in Discord's small text.
+pub const LAYOUT_WATERMARK: &str = "-# Made with Disblock";
 
-/// Adds [`WATERMARK_TEXT`] to the footer of the last embed: as the footer,
-/// with `icon_url`, when it has none; after its text otherwise, keeping its
-/// own icon. The footer's own text is cut so the footer stays within 2,048
-/// characters and the message's embeds within 6,000. When even the bare mark
-/// does not fit, the embeds are left as they are: the watermark never makes a
-/// message fail.
+/// Adds [`LAYOUT_WATERMARK`] as the last component of a layout. When the message
+/// has no room left for it, the layout is left as it is: the watermark never makes
+/// a message fail.
+pub fn apply_layout_watermark(message: &mut MessagePayload) {
+    let content = message.content.as_deref();
+    let count = usize::from(content.is_some())
+        + message.attachments.len()
+        + message
+            .components
+            .iter()
+            .map(RenderedComponentRow::count)
+            .sum::<usize>();
+    let chars = content.map_or(0, |text| text.chars().count())
+        + message
+            .components
+            .iter()
+            .map(RenderedComponentRow::text_len)
+            .sum::<usize>();
+    if count < MAX_LAYOUT_COMPONENTS
+        && chars + LAYOUT_WATERMARK.chars().count() <= MAX_LAYOUT_TEXT_LEN
+    {
+        message
+            .components
+            .push(RenderedComponentRow::Text(LAYOUT_WATERMARK.to_owned()));
+    }
+}
+
+/// Adds [`WATERMARK_TEXT`], with `icon_url`, as the footer of the last embed.
+/// A footer with a text of its own replaces the mark and is left as it is; one
+/// whose text is blank gets the mark and keeps its own icon. When the mark does
+/// not fit in the message's 6,000 characters, the embeds are left as they are:
+/// the watermark never makes a message fail.
 pub fn apply_watermark(embeds: &mut [RenderedEmbed], icon_url: Option<&str>) {
-    let Some((last, others)) = embeds.split_last_mut() else {
+    let used = embeds.iter().map(rendered_embed_chars).sum::<usize>();
+    let Some(last) = embeds.last_mut() else {
         return;
     };
-    let footer_chars = last
-        .footer
-        .as_ref()
-        .map_or(0, |footer| footer.text.chars().count());
-    let used = others.iter().map(rendered_embed_chars).sum::<usize>() + rendered_embed_chars(last)
-        - footer_chars;
-    let budget = MAX_EMBED_TOTAL_LEN
-        .saturating_sub(used)
-        .min(MAX_EMBED_FOOTER_TEXT_LEN);
-    let mark = WATERMARK_TEXT.chars().count();
-    if budget < mark {
+    let blank = match &last.footer {
+        Some(footer) if !footer.text.trim().is_empty() => return,
+        Some(footer) => footer.text.chars().count(),
+        None => 0,
+    };
+    if used - blank + WATERMARK_TEXT.chars().count() > MAX_EMBED_TOTAL_LEN {
         return;
     }
-    let icon_url = icon_url.map(str::to_owned);
-    let Some(footer) = &mut last.footer else {
-        last.footer = Some(RenderedEmbedFooter {
-            text: WATERMARK_TEXT.to_owned(),
-            icon_url,
-        });
-        return;
-    };
-    let room = budget.saturating_sub(mark + SEPARATOR.chars().count());
-    let own = truncate_chars(footer.text.trim_end(), room);
-    let own = own.trim_end();
-    footer.text = if own.is_empty() {
-        WATERMARK_TEXT.to_owned()
-    } else {
-        format!("{own}{SEPARATOR}{WATERMARK_TEXT}")
-    };
-    if footer.icon_url.is_none() {
-        footer.icon_url = icon_url;
-    }
+    let own_icon = last.footer.take().and_then(|footer| footer.icon_url);
+    last.footer = Some(RenderedEmbedFooter {
+        text: WATERMARK_TEXT.to_owned(),
+        icon_url: own_icon.or_else(|| icon_url.map(str::to_owned)),
+    });
 }
 
 /// The characters Discord counts towards an embed's 6,000-character budget.
@@ -80,6 +89,7 @@ fn rendered_embed_chars(embed: &RenderedEmbed) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::compile::MAX_EMBED_FOOTER_TEXT_LEN;
     use crate::run::RenderedEmbedField;
     use serde_json::Value as Json;
 
@@ -150,6 +160,60 @@ mod tests {
                     "{name}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn matches_the_shared_layout_fixtures() {
+        let fixtures: Json = serde_json::from_str(FIXTURES).expect("valid fixtures");
+        let cases = fixtures["layouts"].as_array().expect("layouts");
+        assert!(cases.len() >= 7);
+        for case in cases {
+            let name = case["name"].as_str().expect("case name");
+            let number = |field: &str| {
+                usize::try_from(case.get(field).and_then(Json::as_u64).unwrap_or(0))
+                    .expect("small count")
+            };
+            let texts = case.get("texts").and_then(Json::as_array);
+            let mut components: Vec<_> = texts
+                .into_iter()
+                .flatten()
+                .map(|spec| RenderedComponentRow::Text(text(spec)))
+                .chain(std::iter::repeat_n(
+                    RenderedComponentRow::Separator {
+                        line: true,
+                        large: false,
+                    },
+                    number("separators"),
+                ))
+                .collect();
+            if case.get("in_container").and_then(Json::as_bool) == Some(true) {
+                components = vec![RenderedComponentRow::Container {
+                    color: None,
+                    spoiler: false,
+                    components,
+                }];
+            }
+            let file = crate::run::RenderedAttachment {
+                filename: "a.txt".to_owned(),
+                content: crate::run::AttachmentContent::Text("a".to_owned()),
+            };
+            let sent = MessagePayload {
+                content: case.get("content").map(text),
+                components,
+                attachments: vec![file; number("files")],
+                layout: true,
+                ..MessagePayload::default()
+            };
+            let mut marked = sent.clone();
+            apply_layout_watermark(&mut marked);
+            let mut expected = sent;
+            if case["marked"].as_bool().expect("marked") {
+                expected
+                    .components
+                    .push(RenderedComponentRow::Text(LAYOUT_WATERMARK.to_owned()));
+            }
+            assert_eq!(marked, expected, "{name}");
         }
     }
 

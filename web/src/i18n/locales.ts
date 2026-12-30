@@ -60,10 +60,6 @@ export interface LocaleMeta {
   intl: string;
   /** Route prefix inside React Router ("" for default locale, "/fr" for French). */
   routePrefix: string;
-  /** Landing route path inside React Router (without trailing slash except root). */
-  routePath: string;
-  /** Canonical pathname on disk / CDN (trailing slash on locale directories). */
-  canonicalPath: string;
 }
 
 function meta(
@@ -83,8 +79,6 @@ function meta(
     ogLocale,
     intl,
     routePrefix: segment ? `/${segment}` : "",
-    routePath: segment ? `/${segment}` : "/",
-    canonicalPath: segment ? `/${segment}/` : "/",
   };
 }
 
@@ -151,6 +145,13 @@ export function closestLocale(tag: string): Locale | null {
   return (
     SUPPORTED_LOCALES.find((locale) => locale.split("-")[0].toLowerCase() === language) ?? null
   );
+}
+
+const ENGLISH_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
+
+/** A language's name in English: `pt-BR` → `Brazilian Portuguese`. */
+export function englishName(locale: Locale): string {
+  return ENGLISH_NAMES.of(locale) ?? locale;
 }
 
 export function isLocale(value: string): value is Locale {

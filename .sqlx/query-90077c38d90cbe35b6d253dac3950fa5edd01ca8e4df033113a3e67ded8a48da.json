@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO webhook_deliveries (id, webhook_id, event, payload)\n                 SELECT gen_random_uuid(), $1, $2,\n                        jsonb_set($3, '{data,bot}', jsonb_build_object('id', b.id, 'name', b.name))\n                 FROM bots b WHERE b.id = $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "90077c38d90cbe35b6d253dac3950fa5edd01ca8e4df033113a3e67ded8a48da"
+}

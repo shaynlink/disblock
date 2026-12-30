@@ -25,10 +25,10 @@ test.describe("Docs and help", () => {
     const blocks = page.getByRole("list", { name: "Blocks" });
     await expect(blocks.getByRole("link").first()).toHaveAttribute(
       "href",
-      "/docs/blocks/flow#flow_cooldown",
+      "/docs/blocks/flow/#flow_cooldown",
     );
     await blocks.getByRole("link").first().click();
-    await expect(page).toHaveURL(/\/docs\/blocks\/flow#flow_cooldown$/);
+    await expect(page).toHaveURL(/\/docs\/blocks\/flow\/#flow_cooldown$/);
     await expect(page.getByRole("heading", { level: 1, name: "Control" })).toBeVisible();
 
     errors.assertClean();
@@ -39,7 +39,7 @@ test.describe("Docs and help", () => {
 
     await page.goto(`/bots/${DEMO_BOT_ID}?mock=1`);
     await page.getByRole("link", { name: "Docs & Help" }).click();
-    await expect(page).toHaveURL(/\/help$/);
+    await expect(page).toHaveURL(/\/help\/$/);
     await expect(page.getByRole("searchbox")).toBeVisible();
 
     errors.assertClean();

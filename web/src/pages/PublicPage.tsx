@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { templateBySlug } from "../blocks/templateCatalog.ts";
 import {
   type PublicPageKind,
@@ -12,6 +12,7 @@ import {
 } from "../data/publicRoutes.ts";
 import type { Locale } from "../i18n/locales.ts";
 import type { ToolSlug } from "../data/toolsMeta.ts";
+import { offerPageTools } from "../webmcp/pageTools.ts";
 import { PUBLIC_PAGE_MODULES } from "./publicPageModules.ts";
 
 const LandingPage = lazy(() =>
@@ -84,8 +85,20 @@ interface PublicPageProps {
  * A public page, its code loaded on demand. The build prerenders it whole, and hydration
  * keeps that HTML on screen until the page's chunk arrives. Moving to a page not loaded yet
  * keeps the current one: router navigations are transitions.
+ *
+ * An assistant built into the browser gets tools to search the site and read its pages.
  */
 export function PublicPage(props: PublicPageProps) {
+  const { locale } = props;
+  useEffect(() => {
+    const controller = new AbortController();
+    offerPageTools(async () => {
+      const { siteTools } = await import("../webmcp/siteTools.ts");
+      return siteTools(locale);
+    }, controller.signal);
+    return () => controller.abort();
+  }, [locale]);
+
   return (
     <Suspense fallback={null}>
       <PublicPageContent {...props} />

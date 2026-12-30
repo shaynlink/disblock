@@ -1017,6 +1017,7 @@ fn diagnoses_embed_and_component_locations() {
             embed: None,
             component: Some(ComponentLocation {
                 row: 0,
+                child: None,
                 button: None,
                 option: Some(1),
             }),
@@ -1110,6 +1111,7 @@ fn compiles_unfiltered_message_and_update_triggers() {
     assert_eq!(
         compiled.gateway_needs(),
         GatewayNeeds {
+            servers: true,
             messages: true,
             ..GatewayNeeds::default()
         }
@@ -1852,6 +1854,7 @@ fn compiles_and_validates_webhooks_stage_audit_and_channel_updates() {
     assert_eq!(
         valid.gateway_needs(),
         GatewayNeeds {
+            servers: true,
             moderation: true,
             webhooks: true,
             expressions: true,
@@ -2674,4 +2677,545 @@ fn refuses_canvas_uses_that_do_not_match() {
         too_many.error.to_string().contains("at most 4 images"),
         "{too_many}"
     );
+}
+
+#[test]
+fn a_program_has_one_handler_for_failed_runs() {
+    let handler =
+        |action: &str| format!(r#"{{"trigger":{{"type":"on_error"}},"actions":[{action}]}}"#);
+    let compile = |handlers: &[String]| {
+        serde_json::from_str::<Program>(&format!(r#"{{"handlers":[{}]}}"#, handlers.join(",")))
+            .expect("valid json")
+            .compile()
+    };
+    let reply = handler(r#"{"type":"reply","content":"{error.message}","ephemeral":true}"#);
+    let compiled = compile(std::slice::from_ref(&reply)).expect("compiles");
+    assert!(compiled.handles_errors());
+    // It needs no gateway session, so it stays available on Free.
+    assert_eq!(compiled.gateway_needs(), GatewayNeeds::default());
+
+    let twice = compile(&[reply.clone(), reply]).expect_err("only one");
+    assert!(
+        twice
+            .to_string()
+            .contains("only one trigger for failed runs")
+    );
+    // What answers the failed run may not be a first response anymore.
+    assert!(compile(&[handler(r#"{"type":"defer_interaction","ephemeral":true}"#)]).is_err());
+}
+
+#[test]
+fn checks_the_turns_of_a_while_loop() {
+    let compile = |turns: u32| {
+        serde_json::from_str::<Program>(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"member_join"}},"actions":[
+                {{"type":"while","condition":{{"type":"boolean","value":true}},"max_turns":{turns},"do":[{{"type":"break"}}]}}
+            ]}}]}}"#
+        ))
+        .expect("valid json")
+        .compile()
+    };
+    assert!(compile(1).is_ok());
+    assert!(compile(25).is_ok());
+    for turns in [0, 26] {
+        let error = compile(turns).expect_err("out of range").to_string();
+        assert!(error.contains("between 1 and 25 turns"), "{error}");
+    }
+}
+
+/// `/shop buy` with an option of each kind, and a handler with `trigger` and `actions`.
+fn with_suggestions(trigger: &str, actions: &str) -> Result<CompiledProgram, CompileError> {
+    program(&format!(
+        r#"{{"handlers":[
+            {{"trigger":{{"type":"autocomplete",{trigger}}},"actions":[{actions}]}},
+            {{"trigger":{{"type":"slash_subcommand","command":"shop","subcommand":"buy","description":"Buy","options":[
+                {{"name":"item","description":"Item","kind":"string"}},
+                {{"name":"color","description":"Color","kind":"string","autocomplete":["red"]}},
+                {{"name":"who","description":"Who","kind":"user"}}]}},
+             "actions":[{{"type":"reply","content":"Done"}}]}}]}}"#
+    ))
+}
+
+const ITEM: &str = r#""command":"shop","subcommand":"buy","option":"item""#;
+const SUGGEST: &str = r#"{"type":"suggest","list":{"type":"option","name":"item"}}"#;
+
+#[test]
+fn checks_the_option_an_autocomplete_trigger_names() {
+    let compiled = with_suggestions(ITEM, SUGGEST).expect("compiles");
+    let subcommand = &compiled.commands()[0].subcommands[0];
+    assert_eq!(Vec::from_iter(&subcommand.suggested), ["item"]);
+    assert_eq!(
+        compiled.handlers[0].label,
+        "suggestions for \"item\" of /shop buy"
+    );
+
+    let reason = |trigger: &str| match with_suggestions(trigger, SUGGEST) {
+        Err(CompileError::Handler { reason, .. }) => reason,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        reason(r#""command":"shop","option":"item""#),
+        HandlerError::UnknownAutocompleteCommand("shop".to_owned())
+    );
+    assert_eq!(
+        reason(r#""command":"shop","subcommand":"buy","option":"price""#),
+        HandlerError::UnknownAutocompleteOption {
+            command: "shop buy".to_owned(),
+            option: "price".to_owned(),
+        }
+    );
+    assert_eq!(
+        reason(r#""command":"shop","subcommand":"buy","option":"who""#),
+        HandlerError::ChoicesUnsupported("who".to_owned())
+    );
+    assert_eq!(
+        reason(r#""command":"shop","subcommand":"buy","option":"color""#),
+        HandlerError::AutocompleteAlreadyListed("color".to_owned())
+    );
+
+    let twice = program(&format!(
+        r#"{{"handlers":[
+            {{"trigger":{{"type":"slash_command","name":"buy","description":"Buy","options":[{{"name":"item","description":"Item","kind":"string"}}]}},"actions":[{{"type":"reply","content":"Done"}}]}},
+            {{"trigger":{{"type":"autocomplete","command":"buy","option":"item"}},"actions":[{SUGGEST}]}},
+            {{"trigger":{{"type":"autocomplete","command":"buy","option":"item"}},"actions":[{SUGGEST}]}}]}}"#
+    ));
+    assert!(matches!(
+        twice,
+        Err(CompileError::Handler { handler: 2, reason: HandlerError::DuplicateAutocomplete(option) }) if option == "item"
+    ));
+}
+
+#[test]
+fn suggestions_only_read() {
+    let step_error = |actions: &str| match with_suggestions(ITEM, actions) {
+        Err(CompileError::Handler {
+            reason: HandlerError::Step { reason, .. },
+            ..
+        }) => Some(reason),
+        Ok(_) => None,
+        other => panic!("{other:?}"),
+    };
+    for refused in [
+        r#"{"type":"reply","content":"Hi"}"#,
+        r#"{"type":"wait","seconds":1}"#,
+        r#"{"type":"set_variable","scope":"guild","name":"shop","value":{"type":"text","value":"a"}}"#,
+        r#"{"type":"if","condition":{"type":"boolean","value":true},"then":[{"type":"notify_owner","message":"typed"}]}"#,
+    ] {
+        assert_eq!(
+            step_error(refused),
+            Some(StepError::SuggestionsOnlyRead),
+            "{refused}"
+        );
+    }
+    assert_eq!(
+        step_error(&format!(
+            r#"{{"type":"set_variable","scope":"local","name":"shop","value":{{"type":"variable","scope":"guild","name":"shop"}}}},{SUGGEST}"#
+        )),
+        None
+    );
+
+    let elsewhere = program(
+        r#"{"handlers":[{"trigger":{"type":"member_join"},"actions":[{"type":"suggest","list":{"type":"text","value":"a"}}]}]}"#,
+    );
+    assert!(matches!(
+        elsewhere,
+        Err(CompileError::Handler {
+            reason: HandlerError::Step {
+                reason: StepError::NotAvailable {
+                    action: "suggest choices",
+                    ..
+                },
+                ..
+            },
+            ..
+        })
+    ));
+}
+
+fn calendar(trigger: &str) -> Result<CompiledProgram, CompileError> {
+    serde_json::from_str::<Program>(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"calendar",{trigger}}},"actions":[{{"type":"debug_log","message":"run"}}]}}]}}"#
+    ))
+    .expect("valid json")
+    .compile()
+}
+
+#[test]
+fn compiles_calendar_triggers() {
+    let labels = |trigger: &str| {
+        calendar(trigger)
+            .expect("compiles")
+            .calendars()
+            .into_iter()
+            .map(CalendarSpec::label)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        labels(r#""hour":9,"minute":5,"timezone":" Europe/Paris ","repeat":{"type":"daily"}"#),
+        ["every day at 09:05 (Europe/Paris)"]
+    );
+    assert_eq!(
+        labels(
+            r#""hour":0,"minute":0,"timezone":"UTC","repeat":{"type":"weekly","days":["friday","monday","friday"]}"#
+        ),
+        ["every Mon, Fri at 00:00 (UTC)"]
+    );
+    assert_eq!(
+        labels(r#""hour":23,"minute":59,"timezone":"UTC","repeat":{"type":"monthly","day":31}"#),
+        ["every month on day 31 at 23:59 (UTC)"]
+    );
+}
+
+#[test]
+fn refuses_calendar_triggers_that_never_run() {
+    for (trigger, reason) in [
+        (
+            r#""hour":24,"minute":0,"timezone":"UTC","repeat":{"type":"daily"}"#,
+            "between 00:00 and 23:59",
+        ),
+        (
+            r#""hour":9,"minute":60,"timezone":"UTC","repeat":{"type":"daily"}"#,
+            "between 00:00 and 23:59",
+        ),
+        (
+            r#""hour":9,"minute":0,"timezone":"Paris","repeat":{"type":"daily"}"#,
+            "`Paris` is not a time zone",
+        ),
+        (
+            r#""hour":9,"minute":0,"timezone":"UTC","repeat":{"type":"weekly","days":[]}"#,
+            "at least one day of the week",
+        ),
+        (
+            r#""hour":9,"minute":0,"timezone":"UTC","repeat":{"type":"monthly","day":32}"#,
+            "between 1 and 31",
+        ),
+    ] {
+        let error = calendar(trigger).expect_err("refused").to_string();
+        assert!(error.contains(reason), "{error}");
+    }
+}
+
+/// Compiles a reply of `/p` whose fields are `message`.
+fn reply_error(message: serde_json::Value) -> Option<CompileFailure> {
+    let mut reply = message;
+    reply["type"] = "reply".into();
+    serde_json::from_value::<Program>(serde_json::json!({"handlers": [{
+        "trigger": {"type": "slash_command", "name": "p", "description": "p"},
+        "actions": [reply],
+    }]}))
+    .expect("program")
+    .compile_diagnosed()
+    .err()
+}
+
+#[test]
+fn accepts_a_layout_without_content() {
+    let error = reply_error(serde_json::json!({"components": [
+        {"type": "container", "color": "#5865F2", "components": [
+            {"type": "text", "content": "# Rules"},
+            {"type": "separator"},
+            {"type": "section", "content": "Hello {user}", "accessory":
+                {"type": "image", "image": {"url": "{user.avatar}"}}},
+            {"type": "section", "content": "Read more", "accessory":
+                {"type": "button", "button": {"type": "link", "url": "https://disblock.org", "label": "Open"}}},
+            {"type": "buttons", "buttons": [{"type": "action", "id": "ok", "label": "OK", "style": "primary"}]},
+        ]},
+        {"type": "gallery", "images": [{"url": "https://disblock.org/a.png", "description": "A"}]},
+    ]}));
+    assert!(error.is_none(), "{error:?}");
+}
+
+#[test]
+fn refuses_what_discord_refuses_in_a_layout() {
+    let text = |length: usize| serde_json::json!({"type": "text", "content": "t".repeat(length)});
+    let separators = |count: usize| vec![serde_json::json!({"type": "separator"}); count];
+    let image = serde_json::json!({"url": "https://disblock.org/a.png"});
+    for (message, reason) in [
+        (
+            serde_json::json!({"components": [text(1)], "embeds": [{"title": "A"}]}),
+            StepError::LayoutWithEmbedsOrPoll,
+        ),
+        (
+            serde_json::json!({"components": [text(1)],
+                "poll": {"question": "Q", "answers": [{"text": "A"}, {"text": "B"}]}}),
+            StepError::LayoutWithEmbedsOrPoll,
+        ),
+        (
+            serde_json::json!({"components": separators(41)}),
+            StepError::TooManyLayoutComponents,
+        ),
+        (
+            serde_json::json!({"content": "c", "components": separators(40)}),
+            StepError::TooManyLayoutComponents,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "container", "components": separators(40)}]}),
+            StepError::TooManyLayoutComponents,
+        ),
+        (
+            serde_json::json!({"content": "c", "components": [text(2000), text(2000)]}),
+            StepError::LayoutTextTooLong,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "container", "components": []}]}),
+            StepError::InvalidContainer,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "gallery", "images": []}]}),
+            StepError::InvalidGallery,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "gallery", "images": vec![image; 11]}]}),
+            StepError::InvalidGallery,
+        ),
+        (
+            serde_json::json!({"components": [{"type": "gallery", "images": [{"url": "a.png"}]}]}),
+            StepError::InvalidUrl("a.png".to_owned()),
+        ),
+    ] {
+        let error = reply_error(message).expect("refused");
+        assert!(
+            error.error.to_string().contains(&reason.to_string()),
+            "{} instead of {reason}",
+            error.error
+        );
+    }
+    assert!(reply_error(serde_json::json!({"components": separators(40)})).is_none());
+}
+
+#[test]
+fn locates_an_error_inside_a_container() {
+    let error = reply_error(serde_json::json!({"components": [
+        {"type": "separator"},
+        {"type": "container", "components": [
+            {"type": "text", "content": "Pick"},
+            {"type": "container", "components": [{"type": "separator"}]},
+        ]},
+    ]}))
+    .expect("a container in a container");
+    assert_eq!(
+        error.location.component,
+        Some(ComponentLocation {
+            row: 1,
+            child: Some(1),
+            button: None,
+            option: None,
+        })
+    );
+    let duplicate = reply_error(serde_json::json!({"components": [
+        {"type": "buttons", "buttons": [{"type": "action", "id": "ok", "label": "OK", "style": "primary"}]},
+        {"type": "container", "components": [
+            {"type": "section", "content": "Again", "accessory":
+                {"type": "button", "button": {"type": "action", "id": "ok", "label": "OK", "style": "primary"}}},
+        ]},
+    ]}))
+    .expect("the same button id twice");
+    assert_eq!(
+        duplicate.location.component,
+        Some(ComponentLocation {
+            row: 1,
+            child: Some(0),
+            button: Some(0),
+            option: None,
+        })
+    );
+}
+
+const CONFIRM: &str = r#"{"type":"confirm","content":"Sure?","yes_label":"Yes","no_label":"No","style":"danger","then":[{"type":"reply","content":"Done"}]}"#;
+
+fn step_failure(trigger: &str, actions: &str) -> Option<(StepError, ErrorLocation)> {
+    let failure = serde_json::from_str::<Program>(&format!(
+        r#"{{"handlers":[{{"trigger":{trigger},"actions":[{actions}]}}]}}"#
+    ))
+    .expect("json")
+    .compile_diagnosed()
+    .err()?;
+    match failure.error {
+        CompileError::Handler {
+            reason: HandlerError::Step { reason, .. },
+            ..
+        } => Some((reason, *failure.location)),
+        error => panic!("{error:?}"),
+    }
+}
+
+#[test]
+fn a_confirmation_ends_its_block() {
+    let slash = r#"{"type":"slash_command","name":"ban","description":"Ban"}"#;
+    let error = |actions: &str| step_failure(slash, actions).map(|(error, _)| error);
+    assert_eq!(error(CONFIRM), None);
+    assert_eq!(
+        error(&format!(
+            r#"{CONFIRM},{{"type":"reply","content":"after"}}"#
+        )),
+        Some(StepError::ConfirmNotLast)
+    );
+    // The branches run after the loop, and after the first response.
+    let with_branch = |branch: &str| {
+        format!(
+            r#"{{"type":"repeat","count":{{"type":"number","value":2}},"do":[{{"type":"confirm","content":"Sure?","yes_label":"Yes","no_label":"No","style":"danger","else":[{branch}]}}]}}"#
+        )
+    };
+    assert_eq!(
+        error(&with_branch(r#"{"type":"reply","content":"ok"}"#)),
+        None
+    );
+    assert!(error(&with_branch(r#"{"type":"break"}"#)).is_some());
+    assert_eq!(
+        error(&with_branch(
+            r#"{"type":"show_modal","id":"m","title":"M","inputs":[]}"#
+        )),
+        Some(StepError::ModalNotFirstResponse)
+    );
+
+    let (_, location) = step_failure(
+        slash,
+        r#"{"type":"confirm","content":"Sure?","yes_label":"Yes","no_label":"No","style":"danger","else":[{"type":"reply","content":"ok"},{"type":"wait","seconds":0}]}"#,
+    )
+    .expect("fails");
+    assert_eq!(
+        location.steps,
+        [
+            StepRef {
+                index: 0,
+                branch: Some(Branch::Else),
+                case: None,
+            },
+            StepRef {
+                index: 1,
+                branch: None,
+                case: None,
+            }
+        ]
+    );
+}
+
+#[test]
+fn questions_and_pages_need_a_person_to_click() {
+    let pages = |per_page: u8| {
+        format!(
+            r#"{{"type":"paginate","title":"Top","list":{{"type":"text","value":"a"}},"per_page":{per_page}}}"#
+        )
+    };
+    for action in [CONFIRM, &pages(10)] {
+        assert!(matches!(
+            step_failure(r#"{"type":"member_join"}"#, action),
+            Some((StepError::NotAvailable { .. }, _))
+        ));
+        assert_eq!(
+            step_failure(r#"{"type":"button_click","id":"go"}"#, action),
+            None
+        );
+    }
+    for per_page in [0, 26] {
+        assert_eq!(
+            step_failure(r#"{"type":"button_click","id":"go"}"#, &pages(per_page))
+                .map(|(error, _)| error),
+            Some(StepError::InvalidPageItems)
+        );
+    }
+}
+
+#[test]
+fn the_ids_of_disblock_are_reserved() {
+    let reply = r#"{"type":"reply","content":"a","components":[{"type":"buttons","buttons":[{"type":"action","id":"disblock:x:yes","label":"A","style":"primary"}]}]}"#;
+    assert_eq!(
+        step_failure(r#"{"type":"button_click","id":"go"}"#, reply).map(|(error, _)| error),
+        Some(StepError::InvalidComponentId("disblock:x:yes".to_owned()))
+    );
+}
+
+#[test]
+fn a_task_scheduled_after_an_answer_is_known() {
+    let program = program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"ban","description":"Ban"}},"actions":[{}]}},
+            {{"trigger":{{"type":"custom_event","name":"later"}},"actions":[{{"type":"debug_log","message":"later"}}]}}]}}"#,
+        CONFIRM.replace(
+            r#"{"type":"reply","content":"Done"}"#,
+            r#"{"type":"schedule_task","timestamp":{"type":"number","value":9999999999},"event_name":"later","payload":{"type":"text","value":""},"result_scope":"guild","result_name":"task"}"#
+        )
+    ))
+    .expect("compiles");
+    assert!(program.dynamic_tasks);
+}
+
+#[test]
+fn a_voice_trigger_takes_a_channel_or_any() {
+    let compile = |channel: serde_json::Value| {
+        let program: Program = serde_json::from_value(serde_json::json!({"handlers": [{
+            "trigger": {"type": "voice_join", "channel_id": channel}, "actions": [{"type": "stop"}],
+        }]}))
+        .expect("program");
+        program.compile()
+    };
+    for channel in [
+        serde_json::Value::Null,
+        serde_json::json!(" "),
+        serde_json::json!("123456789012345678"),
+    ] {
+        let compiled = compile(channel).expect("compiles");
+        assert!(compiled.gateway_needs().voice_states);
+    }
+    let error = compile(serde_json::json!("general")).expect_err("not an ID");
+    assert!(
+        error
+            .to_string()
+            .contains("`general` is not a valid voice channel ID"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_temporary_voice_channel_needs_a_member_who_joins_voice() {
+    let compile = |trigger: serde_json::Value, user_limit: Option<u16>| {
+        let program: Program = serde_json::from_value(serde_json::json!({"handlers": [{
+            "trigger": trigger,
+            "actions": [{
+                "type": "create_temporary_voice", "name": "Room of {user.name}",
+                "user_limit": user_limit,
+            }],
+        }]}))
+        .expect("program");
+        program.compile().map_err(|error| error.to_string())
+    };
+    let join = || serde_json::json!({"type": "voice_join", "channel_id": "123456789012345678"});
+    compile(join(), None).expect("compiles");
+    compile(join(), Some(99)).expect("compiles");
+    for limit in [0, 100] {
+        let error = compile(join(), Some(limit)).expect_err("out of range");
+        assert!(error.contains("1 to 99 members"), "{error}");
+    }
+    for trigger in ["voice_move", "voice_leave", "member_join"] {
+        let error = compile(serde_json::json!({"type": trigger}), None).expect_err("not in voice");
+        assert!(error.contains("create temporary voice channel"), "{error}");
+    }
+}
+
+#[test]
+fn subscriptions_need_a_static_unique_trigger_and_reader_needs_a_result_handler() {
+    use serde_json::json;
+    let feed = |url: &str| json!({"trigger":{"type":"rss_item","url":url,"websub":true},"actions":[{"type":"debug_log","message":"news"}]});
+    let action = |step| json!({"trigger":{"type":"member_join"},"actions":[step]});
+    let url = "https://example.org/news.xml";
+    for handlers in [
+        vec![feed("http://example.org")],
+        vec![feed("https://localhost/feed")],
+        vec![feed("https://example.org/{var:url}")],
+        vec![feed(url), feed(url)],
+        vec![action(
+            json!({"type":"rss_subscription","url":url,"enabled":false}),
+        )],
+        vec![action(
+            json!({"type":"rss_read","url":url,"event_name":"missing"}),
+        )],
+        vec![action(
+            json!({"type":"websub_publish","url":url,"hub":"https://example.org/{secret:key}"}),
+        )],
+        vec![action(
+            json!({"type":"set_variable","scope":"local","name":"title","value":{"type":"rss_field","path":"title"}}),
+        )],
+    ] {
+        let program: Program = serde_json::from_value(json!({"handlers":handlers})).unwrap();
+        assert!(program.compile().is_err(), "{handlers:?}");
+    }
 }

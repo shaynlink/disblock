@@ -1,8 +1,9 @@
-import { longRead, longReadFiles, message, type SourceCopy } from "../i18n/catalog.ts";
-import type { BlogRelatedPage, BlogSlug, BlogTag } from "./blogMeta.ts";
+import { loadLocale, longRead, longReadFiles, message, type SourceCopy } from "../i18n/catalog.ts";
+import type { BlogArticleSlug, BlogRelatedPage, BlogSlug, BlogTag } from "./blogMeta.ts";
 import type { DocArticleSection } from "./docsData.ts";
 import type { DocSlug } from "./docsMeta.ts";
 import { LOCALE_META, type Locale } from "../i18n/locales.ts";
+import { type ReleaseNotes, releasePosts } from "./releasePosts.ts";
 import type { ToolSlug } from "./toolsMeta.ts";
 
 /**
@@ -17,6 +18,9 @@ export interface BlogPost {
   seoDescription: string;
   sections: DocArticleSection[];
 }
+
+/** The articles, without the releases. */
+export type BlogArticles = Record<BlogArticleSlug, BlogPost>;
 
 export type BlogPosts = Record<BlogSlug, BlogPost>;
 
@@ -64,6 +68,7 @@ export interface BlogCopy {
   toolTitles: Record<ToolSlug, string>;
   pageTitles: Record<BlogRelatedPage, string>;
   rss: { title: string; description: string };
+  changelogRss: { title: string; description: string; label: string };
 }
 
 export const BLOG_COPY: SourceCopy<BlogCopy> = {
@@ -138,6 +143,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
       hosting: "Hosting",
       comparison: "Comparisons",
       moderation: "Moderation",
+      changelog: "Release notes",
       support: "Support",
     },
     docTitles: {
@@ -166,6 +172,12 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
       pricing: "Plans and pricing",
       "compare/botghost": "Disblock vs BotGhost",
     },
+    changelogRss: {
+      title: "Disblock release notes",
+      description:
+        "Subscribe to the RSS feed to get the full release notes as soon as each new version goes live.",
+      label: "Release notes RSS",
+    },
     rss: {
       title: "Disblock Blog",
       description: "Practical guides to building and hosting Discord bots with visual blocks.",
@@ -176,7 +188,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
     author: "Disblock",
     index: {
       seo: {
-        title: "Blog Disblock — Guides, tutoriels et hébergement de bots Discord",
+        title: "Blog Disblock — Guides pour créer des bots Discord",
         description:
           "Guides pratiques pour créer des bots Discord sans code : accueil, menus de rôles, niveaux, commandes slash, modération, tickets et hébergement géré.",
       },
@@ -242,6 +254,7 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
       hosting: "Hébergement",
       comparison: "Comparatifs",
       moderation: "Modération",
+      changelog: "Notes de version",
       support: "Support",
     },
     docTitles: {
@@ -270,6 +283,12 @@ export const BLOG_COPY: SourceCopy<BlogCopy> = {
       pricing: "Tarifs et offres",
       "compare/botghost": "Disblock vs BotGhost",
     },
+    changelogRss: {
+      title: "Notes de version de Disblock",
+      description:
+        "Abonnez-vous au flux RSS pour recevoir la liste complète des changements dès la mise en ligne de chaque version.",
+      label: "Flux RSS des versions",
+    },
     rss: {
       title: "Blog Disblock",
       description:
@@ -287,8 +306,7 @@ export function formatBlogDate(iso: string, locale: Locale): string {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-/** Loads one language's blog posts once, read with `use` in React pages. */
-export const loadBlogPosts: (locale: Locale) => Promise<BlogPosts> = longRead(
+const loadArticles: (locale: Locale) => Promise<BlogArticles> = longRead(
   {
     en: () => import("./blogPosts.en.ts").then((mod) => mod.BLOG_POSTS_EN),
     fr: () => import("./blogPosts.fr.ts").then((mod) => mod.BLOG_POSTS_FR),
@@ -296,11 +314,41 @@ export const loadBlogPosts: (locale: Locale) => Promise<BlogPosts> = longRead(
   "blog",
 );
 
+function loadReleaseNotes(locale: Locale): Promise<ReleaseNotes[]> {
+  return locale === "fr"
+    ? import("./releaseNotes.fr.ts").then((mod) => mod.RELEASE_NOTES_FR)
+    : import("./releaseNotes.en.ts").then((mod) => mod.RELEASE_NOTES_EN);
+}
+
+async function loadPosts(locale: Locale): Promise<BlogPosts> {
+  const [articles, notes] = await Promise.all([
+    loadArticles(locale),
+    loadReleaseNotes(locale),
+    loadLocale(locale),
+  ]);
+  return { ...releasePosts(locale, notes), ...articles };
+}
+
+const LOADED = new Map<Locale, Promise<BlogPosts>>();
+
+/** Loads one language's blog posts once, read with `use` in React pages. */
+export function loadBlogPosts(locale: Locale): Promise<BlogPosts> {
+  let loading = LOADED.get(locale);
+  if (!loading) {
+    loading = loadPosts(locale);
+    LOADED.set(locale, loading);
+  }
+  return loading;
+}
+
 /** The files of a language's blog posts, as the bundle names a chunk's module. */
 export function blogPostSources(locale: Locale): string[] {
-  return longReadFiles(
-    { en: "src/data/blogPosts.en.ts", fr: "src/data/blogPosts.fr.ts" },
-    "blog",
-    locale,
-  );
+  return [
+    ...longReadFiles(
+      { en: "src/data/blogPosts.en.ts", fr: "src/data/blogPosts.fr.ts" },
+      "blog",
+      locale,
+    ),
+    locale === "fr" ? "src/data/releaseNotes.fr.ts" : "src/data/releaseNotes.en.ts",
+  ];
 }

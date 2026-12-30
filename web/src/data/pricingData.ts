@@ -6,7 +6,7 @@ import { PLAN_GRID } from "./planGrid.ts";
 import { filled, message, type SourceCopy } from "../i18n/catalog.ts";
 
 /** When the plans or this page last changed: the sitemap's `lastmod`. */
-export const PRICING_UPDATED = "2026-12-04";
+export const PRICING_UPDATED = "2026-12-27";
 
 /** What a row of the plan comparison table shows of each plan. */
 export type PricingValue =
@@ -18,6 +18,8 @@ export type PricingValue =
   | "servers"
   | "variables"
   | "history"
+  | "apiRequests"
+  | "outgoingWebhooks"
   | "versions"
   | "presence"
   | "watermark"
@@ -72,6 +74,10 @@ export function pricingValue(
       return limits.saved_variables === null
         ? words.unlimitedVariables
         : formatCount(limits.saved_variables, locale);
+    case "apiRequests":
+      return formatCount(limits.api_requests_per_minute, locale);
+    case "outgoingWebhooks":
+      return formatCount(limits.outgoing_webhooks, locale);
     case "history":
       return words.days(limits.history_days);
     case "versions":
@@ -128,7 +134,7 @@ const creditValues = {
 export const PRICING_COPY: SourceCopy<PricingCopy> = {
   en: {
     seo: {
-      title: "Disblock pricing — Free Discord bot hosting, Pro from €6 per bot",
+      title: "Disblock pricing — Free Discord bots, Pro from €6",
       description:
         "Compare Disblock's Free, Pro, Ultra and Max plans: price per bot, runs per month, servers, saved variables, event triggers, history and prepaid credits.",
     },
@@ -155,6 +161,8 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         { label: "Servers", value: "servers" },
         { label: "Saved variables", value: "variables" },
         { label: "Execution history", value: "history" },
+        { label: "API requests per minute", value: "apiRequests" },
+        { label: "Outgoing webhooks", value: "outgoingWebhooks" },
         { label: "Program versions kept", value: "versions" },
         { label: "Custom status", value: "presence" },
         { label: "“Made with Disblock” footer", value: "watermark" },
@@ -183,7 +191,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
     credits: {
       heading: "Prepaid credits",
       text: filled.en(
-        "Top up {amounts} for your account. When a bot passes its monthly runs, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month.",
+        "Top up {amounts} for your account. When a bot passes its monthly runs, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.",
         creditValues,
       ),
       exampleTitle: "Example",
@@ -198,7 +206,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         {
           question: "What happens when a bot reaches its monthly runs?",
           answer:
-            "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
+            "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, or once the bot spent the monthly cap you set for it, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
         },
         {
           question: "Is the price per bot or per account?",
@@ -236,9 +244,9 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
   },
   fr: {
     seo: {
-      title: "Tarifs Disblock — Hébergement de bot Discord gratuit, Pro dès 6 € par bot",
+      title: "Tarifs Disblock — Bots Discord gratuits, Pro dès 6 €",
       description:
-        "Comparez les offres Free, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables enregistrées, déclencheurs d'événements, historique et crédits prépayés.",
+        "Comparez les offres Free, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables, événements et crédits prépayés.",
     },
     breadcrumb: "Tarifs",
     hero: {
@@ -263,6 +271,8 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         { label: "Serveurs", value: "servers" },
         { label: "Variables enregistrées", value: "variables" },
         { label: "Historique des exécutions", value: "history" },
+        { label: "Requêtes API par minute", value: "apiRequests" },
+        { label: "Webhooks sortants", value: "outgoingWebhooks" },
         { label: "Versions du programme conservées", value: "versions" },
         { label: "Statut personnalisé", value: "presence" },
         { label: "Pied « Made with Disblock »", value: "watermark" },
@@ -291,7 +301,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
     credits: {
       heading: "Crédits prépayés",
       text: filled.fr(
-        "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant.",
+        "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.",
         creditValues,
       ),
       exampleTitle: "Exemple",
@@ -306,7 +316,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         {
           question: "Que se passe-t-il quand un bot atteint ses exécutions mensuelles ?",
           answer:
-            "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup.",
+            "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, ou une fois dépensé le plafond mensuel que vous avez fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup.",
         },
         {
           question: "Le prix est-il par bot ou par compte ?",

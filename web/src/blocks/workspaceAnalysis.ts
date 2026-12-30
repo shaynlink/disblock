@@ -1,4 +1,5 @@
 import * as Blockly from "blockly";
+import { autocompleteCommand } from "./autocomplete.ts";
 import { isTriggerBlock } from "./catalog.ts";
 import { generateProgramWithMap } from "./generate.ts";
 import { plainTriggerName } from "./triggerNames.ts";
@@ -138,10 +139,27 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
       });
     case "at_time":
       return say("at timestamp {value}", "date Unix {value}", { value: field("TIMESTAMP") || "…" });
+    case "calendar":
+      return say("calendar at {time}", "calendrier à {time}", {
+        time: `${field("HOUR")}:${field("MINUTE").padStart(2, "0")}`,
+      });
+    case "rss_item":
+      return say("RSS item · {url}", "article RSS · {url}", { url: field("URL") });
     case "custom_event":
       return say("custom event “{value}”", "événement personnalisé « {value} »", {
         value: field("NAME") || "…",
       });
+    case "autocomplete":
+      return say("suggestions for “{option}” of {command}", "suggestions pour « {option} » de {command}", {
+        option: field("OPTION") || "…",
+        command: autocompleteCommand({
+          command: field("COMMAND") || say("command", "commande"),
+          group: field("GROUP"),
+          subcommand: field("SUBCOMMAND"),
+        }),
+      });
+    case "on_error":
+      return say("failed run", "exécution échouée");
     case "webhook_received":
       return `webhook “${field("NAME") || "…"}”`;
     case "reaction_add":

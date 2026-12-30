@@ -2,7 +2,7 @@ import {
   type PublicPageKind,
   blogTagOf,
   localeUrl,
-  publicCanonicalPath,
+  publicRoutePath,
 } from "../data/publicRoutes.ts";
 import { DEFAULT_LOCALE, LOCALE_META, SUPPORTED_LOCALES, type Locale } from "../i18n/locales.ts";
 import { isBlogTagIndexable } from "../data/blogMeta.ts";
@@ -60,7 +60,7 @@ function headDescribes(locale: Locale, page: PublicPageKind): boolean {
     return false;
   }
   try {
-    return new URL(href).pathname === publicCanonicalPath(locale, page);
+    return new URL(href).pathname === publicRoutePath(locale, page);
   } catch {
     return false;
   }
@@ -129,4 +129,18 @@ export function syncDocumentSeo(locale: Locale, page: PublicPageKind, seo: PageS
   setMeta('meta[name="twitter:description"]', seo.description);
   setMeta('meta[name="twitter:image"]', ogImageUrl(origin, locale, page));
   setMeta('meta[name="twitter:image:alt"]', seo.title);
+}
+
+/**
+ * The head of an address that names nothing: search engines must not keep it. Its canonical
+ * link names the address itself, so the next page's `syncDocumentSeo` finds it different.
+ */
+export function syncNotFoundSeo(locale: Locale, title: string): void {
+  document.documentElement.lang = LOCALE_META[locale].htmlLang;
+  document.title = title;
+  setMeta('meta[name="robots"]', "noindex");
+  const link = canonicalLink();
+  if (link) {
+    link.href = new URL(window.location.pathname, link.href).href;
+  }
 }

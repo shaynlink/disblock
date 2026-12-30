@@ -18,13 +18,14 @@ changes only when test is promoted.
 
 ## Features
 
-- **327 blocks** over the Discord platform: slash, user and message commands,
+- **348 blocks** over the Discord platform: slash, user and message commands,
   buttons, select menus and modals; member, message, reaction, channel, role,
   thread and server events; embeds, threads, emojis, stickers, AutoMod rules,
-  scheduled events, webhooks and server settings.
+  scheduled events, webhooks and server settings. Messages take embeds or a
+  layout: containers, sections, image galleries and separators.
 - **Logic and state**: conditions, exact decimal math, text and CSV helpers,
   variables per run, bot, server, channel, member, user or message with
-  expiry, scores and leaderboards, atomic storage transactions and mutexes,
+  expiry, scores and leaderboards, warnings of members, atomic storage transactions and mutexes,
   cooldowns.
 - **Flow control**: subflows, custom events with payloads, bounded `for each`
   loops, parallel branches, retries with exponential backoff, timeouts,
@@ -52,6 +53,14 @@ changes only when test is promoted.
   failure.
 - **Plans**: Free, Pro, Ultra and Max per bot, with prepaid credits once a
   bot passes its monthly runs (see [docs/v1-blueprint.md](docs/v1-blueprint.md#3-decisions-single-source-of-truth)).
+- **API access**: other applications connect to an account through OAuth 2.1,
+  and scripts use personal tokens. Both are limited to the permissions and bots
+  the account chooses, and revoked from its page. The public API reads bots,
+  checks and saves programs, and deploys them; the `disblock` command does the
+  same from a terminal, and Claude Code, Codex and ChatGPT through its MCP
+  server. Deploying to production is a permission of its own. In the editor, the
+  browser's own assistant can change the blocks through WebMCP; only the user
+  saves. See [docs/api-access.md](docs/api-access.md).
 - **Public site**: pricing, templates, a block reference generated from the
   editor's catalog, a help center, and free Discord tools under `/tools`
   (embed builder, permissions calculator, timestamp generator, formatting
@@ -142,7 +151,8 @@ database.
 
 ```
 Cloudflare Worker  ──  web app (React + Blockly), prerendered public pages,
-                       /api/* and /interactions/* proxied to Fly.io
+                       /api/*, /interactions/* and /.well-known/oauth-*
+                       proxied to Fly.io
 Fly.io             ──  crates/server: Axum API, signed Discord interactions,
                        incoming webhooks (served directly on their own
                        origin, WEBHOOK_URL), durable tasks, and every bot's
@@ -153,7 +163,11 @@ Neon               ──  Postgres
 | Path | What it is |
 | --- | --- |
 | `crates/program` | Program format, validation against Discord's limits (`crates/program/fixtures/discord_limits.json` is shared with the web app), and a pure interpreter that plans effects and variable writes. No I/O. |
-| `crates/server` | API, Discord login, encrypted bot tokens and secrets, bot runtime (twilight), HTTP interactions, incoming webhooks, plans, Stripe billing and credits, cost guards, batched execution history. |
+| `crates/core` | What the bot runtime and the HTTP server share: errors, plans, encryption, credits, cost guards, and the events outgoing webhooks tell. |
+| `crates/runtime` | Runs the bots: gateway sessions (twilight), program execution, Discord and outgoing HTTP calls, scheduled tasks, batched execution history. |
+| `crates/cli` | The `disblock` command: reads bots, checks, saves and deploys programs, follows runs and manages outgoing webhooks through the public API. |
+| `plugins/disblock` | The plugin for Claude Code and Codex: the MCP server's address and the skills. `.claude-plugin` and `.agents/plugins` list it for their installers. |
+| `crates/server` | API, Discord login, OAuth server, public API and MCP server, encrypted bot tokens and secrets, HTTP interactions, incoming and outgoing webhooks, Stripe billing. |
 | `migrations` | SQL schema, applied by `disblock-server migrate` before each deploy. |
 | `web` | Vite+ React app, the Blockly editor, the public site, `/tools`, and `worker/` for Cloudflare. |
 | `web/vendor` | The `@liliadb/wasm` build the editor uses, until it is published on npm. |
@@ -198,8 +212,10 @@ Apart from drafts, nothing in it is sent to the server.
 
 | Document | What it covers |
 | --- | --- |
+| [docs/api-access.md](docs/api-access.md) | OAuth server, personal tokens, permissions, the public API, the `disblock` command, the MCP server and its plugin, the editor's tools for the browser's assistant (WebMCP) |
 | [ROADMAP.md](ROADMAP.md) | What is done, what is next, and the order of the work. |
-| [CHANGELOG.md](CHANGELOG.md) | Notable changes, in the Keep a Changelog format. |
+| [CHANGELOG.md](CHANGELOG.md) | Version notes and the V1 development history. |
+| [docs/releases.md](docs/releases.md) | Prepare a product version and publish verified release notes to GitHub and the blog. |
 | [docs/v1-blueprint.md](docs/v1-blueprint.md) | The V1 definition, plans and prices, workstreams A to I and their status, and the release checklist. |
 | [docs/operations.md](docs/operations.md) | CI/CD, staging, billing setup, public site delivery, cost guards, Sentry, backups, restore drills and incidents. |
 
@@ -264,8 +280,9 @@ pnpm dev -- --database-only
 
 ### On Oasys, without Docker
 
-[Oasys](https://github.com/shaynlink/oasys) can run the whole stack in its own
-Kubernetes namespace, `disblock-dev`, with the shared platform Postgres. Add
+[Oasys](https://github.com/shaynlink/oasys) can run the whole stack on an Apple
+Silicon Mac, in micro-VMs and without Kubernetes: the API, the web app and a
+Postgres database of its own. It needs a version with the native engine. Add
 `https://disblock.oasys/api/auth/callback` to the Discord application's
 **OAuth2 → Redirects**, fill the two `DISCORD_` values of `.env`, then run:
 
@@ -274,12 +291,71 @@ pnpm dev:oasys
 ```
 
 The app is at <https://disblock.oasys> and incoming webhooks at
-<https://hooks.disblock.oasys>. The command copies source changes to the pods until
-Ctrl+C: Vite hot-reloads the web app, and the API rebuilds, migrates and restarts.
-The first start compiles the whole server. New or changed SQL queries need
-`cargo sqlx prepare --workspace`, and a changed `web/pnpm-lock.yaml` needs
-`kubectl -n disblock-dev rollout restart deploy/web`. Discord cannot reach a
-`.oasys` host, so commands and buttons do not arrive there without a tunnel.
+<https://hooks.disblock.oasys>. The HCL manifest owns source synchronization,
+writable build caches, dependency installation, readiness checks and the
+`build → migrate → run` loop; Ctrl+C only stops source synchronization. The
+first start compiles the whole server. New or changed SQL queries still need
+`cargo sqlx prepare --workspace`. Discord cannot reach a `.oasys` host, so
+commands and buttons do not arrive there without a tunnel. After `pnpm dev:oasys`
+is running, use `oasys tunnel quick discord --file oasys.hcl`; it prints a
+temporary `trycloudflare.com` URL. Set Discord's Interactions Endpoint URL to
+that URL followed by `/interactions` in the Developer Portal. The URL changes
+whenever the tunnel stops, so repeat that manual update for each development
+session.
+
+The private admin API is bound only to `127.0.0.1:18081` while Oasys is
+running; it has no public route. After provisioning your own local admin token
+through the existing Disblock controls, run `pnpm admin:oasys` to open the
+admin UI and proxy it to that private listener.
+
+In a second terminal, run `pnpm watch:secrets:oasys` when editing `.env`.
+It restarts only the API, which uses them; generated encryption material is
+retained.
+
+`oasys native status` and `oasys native logs disblock-dev -f` show what runs. It
+goes on after Ctrl+C: `oasys native down` stops it.
+
+If `disblock-dev` already ran on Kubernetes, follow "Moving a project from
+Kubernetes" in the Oasys README. Copy `ENCRYPTION_KEY` before the first start:
+bot tokens in the database cannot be read without it.
+
+For a second Git worktree, use this branch-local loop instead of `pnpm
+dev:oasys`:
+
+```bash
+pnpm dev:branch:oasys
+# in another terminal, after the generated manifest exists
+pnpm watch:branch:secrets:oasys
+```
+
+It creates an ignored `oasys.branch.yaml` with a branch-specific environment,
+an empty database, separate generated secrets and free loopback ports. Public
+UI routes, Discord routers and the Quick Tunnel are intentionally removed: this
+prevents a feature branch from receiving live Discord deliveries. Use regular
+`pnpm dev:oasys` when you need the shared local Discord tunnel.
+
+To start from the data of `disblock-dev`, generate the manifest once with
+`oasys branch split --file oasys.hcl --force --clone-data`, then run
+`oasys dev --file oasys.branch.yaml`. Bot tokens stay unreadable in the copy.
+Adding `--import-secrets` copies the encryption key too, and the branch then
+runs the same bots as `disblock-dev`: Discord would send both every event.
+
+### Production admin through Oasys SSO
+
+`pnpm admin:production:oasys` serves <https://admin.disblock.oasys>. It is
+protected by the sign-in of Oasys and proxies its private `/admin` calls through
+a Fly WireGuard tunnel to `disblock-api` production; the browser never receives
+the admin or Fly token. It therefore displays the production provider monitors,
+not the local environment, and runs in one of its own, `disblock-admin`.
+
+Before starting it, set `ADMIN_TOKEN_PRODUCTION` in `admin/.env.local` and an
+app-scoped Fly deploy token in `OASYS_FLY_DEPLOY_TOKEN` in `.env` (create it with
+`fly tokens create deploy -a disblock-api --expiry 2160h`). On the first start,
+create your account at <https://passkey.oasys/setup>.
+
+If the page opens without data, `oasys native logs disblock-admin/production`
+shows whether Fly refused the token. The admin goes on after Ctrl+C: `oasys
+native remove disblock-admin` stops it.
 
 Checks (the server tests create throwaway databases on the local Postgres):
 
@@ -387,7 +463,7 @@ unreadable.
 
 ### 3. Stripe Billing
 
-The plans and their prices are set in `crates/server/src/plans.rs` (section 3
+The plans and their prices are set in `crates/core/src/plans.rs` (section 3
 of [docs/v1-blueprint.md](docs/v1-blueprint.md)). In Stripe, tax included:
 
 - three products, Pro, Ultra and Max, each with a monthly and a yearly
@@ -437,9 +513,13 @@ Before publishing the service, set these build-time variables for the web app:
 `VITE_LEGAL_PUBLICATION_DIRECTOR`. They populate `/legal` and deliberately
 show a visible placeholder when absent; do not publish with placeholders.
 
+`VITE_LEGAL_EMAIL` is optional: a public contact address, shown on `/legal`,
+`/privacy` and `/help` and written in `/.well-known/security.txt`. Without it,
+the pages leave it out and that file does not exist.
+
 The deploy workflow builds the site with the GitHub variables of its
 environment, named without the `VITE_` prefix (`LEGAL_PUBLISHER`, …, plus
-`SITE_URL`, `SUPPORT_DISCORD_URL` and `STATUS_PAGE_URL`);
+`LEGAL_EMAIL`, `SITE_URL`, `SUPPORT_DISCORD_URL` and `STATUS_PAGE_URL`);
 `scripts/configure-secrets.sh` sets them. A production deploy fails before
 anything ships while `SITE_URL` or one of the legal variables is empty.
 

@@ -2,18 +2,15 @@ import { message, type SourceCopy } from "../i18n/catalog.ts";
 import type { TemplateInfo } from "../blocks/templateCatalog.ts";
 
 /**
- * The page chrome of `/templates` and `/templates/<slug>`. Template names and
- * descriptions come from the catalog, in the page's language.
+ * The page chrome of `/templates` and `/templates/<slug>`. What each template does is in
+ * `templateText.ts`.
  */
-export const TEMPLATES_UPDATED = "2026-12-17";
+export const TEMPLATES_UPDATED = "2026-12-27";
 
 export interface TemplatePagesCopy {
   seo: {
     indexTitle: string;
     indexDescription: string;
-    pageTitle: (name: string) => string;
-    /** `summary` without its backticks; `plan` is `free` or `pro`. */
-    pageDescription: (summary: string, plan: string) => string;
   };
   breadcrumb: string;
   hero: { eyebrow: string; title: string; subtitle: string };
@@ -25,7 +22,12 @@ export interface TemplatePagesCopy {
   open: (name: string) => string;
   page: {
     eyebrow: (category: string) => string;
+    /** The name the editor's dialog shows, where the page translates it. */
+    editorName: (name: string) => string;
     whatItDoes: string;
+    howItWorks: string;
+    ideas: string;
+    faq: string;
     setup: string;
     setupNone: string;
     plan: string;
@@ -51,15 +53,9 @@ export interface TemplatePagesCopy {
 export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
   en: {
     seo: {
-      indexTitle: "Discord bot templates — Welcome, levels, roles, tickets | Disblock",
+      indexTitle: "Discord bot templates you edit as blocks | Disblock",
       indexDescription:
         "Ready-made Discord bot templates you can add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Pro.",
-      pageTitle: message.en("{name} Discord bot template | Disblock", "name"),
-      pageDescription: message.en(
-        "{summary} A {plan, select, free {Free} other {Pro}} Disblock template you add in one click and edit as blocks.",
-        "summary",
-        "plan",
-      ),
     },
     breadcrumb: "Templates",
     hero: {
@@ -80,7 +76,11 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
     open: message.en("Open the {name} template", "name"),
     page: {
       eyebrow: message.en("Template · {category}", "category"),
+      editorName: message.en("In the editor: {name}", "name"),
       whatItDoes: "What it does",
+      howItWorks: "How it works",
+      ideas: "Make it yours",
+      faq: "Questions about this template",
       setup: "What you set up",
       setupNone: "Nothing: it works as soon as you add it.",
       plan: "Plan",
@@ -112,15 +112,9 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
   },
   fr: {
     seo: {
-      indexTitle: "Modèles de bot Discord — Bienvenue, niveaux, rôles, tickets | Disblock",
+      indexTitle: "Modèles de bot Discord prêts à modifier | Disblock",
       indexDescription:
-        "Des modèles de bot Discord prêts à l'emploi, ajoutés en un clic et modifiables en blocs : messages de bienvenue, niveaux, menus de rôles, modération, tickets et plus. Free et Pro.",
-      pageTitle: message.fr("Modèle de bot Discord {name} | Disblock", "name"),
-      pageDescription: message.fr(
-        "{summary} Un modèle Disblock {plan, select, free {Free} other {Pro}} à ajouter en un clic et à modifier en blocs.",
-        "summary",
-        "plan",
-      ),
+        "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Pro.",
     },
     breadcrumb: "Modèles",
     hero: {
@@ -141,7 +135,11 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
     open: message.fr("Ouvrir le modèle {name}", "name"),
     page: {
       eyebrow: message.fr("Modèle · {category}", "category"),
+      editorName: message.fr("Dans l'éditeur : {name}", "name"),
       whatItDoes: "Ce qu'il fait",
+      howItWorks: "Comment il fonctionne",
+      ideas: "Adaptez-le",
+      faq: "Questions sur ce modèle",
       setup: "Ce que vous configurez",
       setupNone: "Rien : il fonctionne dès que vous l'ajoutez.",
       plan: "Offre",

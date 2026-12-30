@@ -1,12 +1,22 @@
 import { lazy, type ReactNode, Suspense, useState } from "react";
-import { ChevronDown, FileText, Vote } from "lucide-react";
+import { ChevronDown, FileText, ImageIcon, Vote } from "lucide-react";
 import { type PreviewAttachment, type PreviewMessage, previewText } from "../blocks/preview.ts";
 import { WATERMARK_ICON_PATH } from "../blocks/watermark.ts";
 import type { DrawnCanvas } from "../canvas/resolve.ts";
 import type { Locale } from "../i18n/locales.ts";
 import { DISCORD_MESSAGE_COPY, type DiscordMessageCopy } from "../discord/discordMessageCopy.ts";
+import { isLayoutComponent } from "../discord/layout.ts";
 import { cn } from "../lib/styles.ts";
-import type { ButtonSpec, ComponentRow, Embed, ModalInputSpec, PollSpec } from "../types.ts";
+import type {
+  ActionRowSpec,
+  ButtonSpec,
+  ComponentRow,
+  Embed,
+  ImageSpec,
+  LayoutComponent,
+  ModalInputSpec,
+  PollSpec,
+} from "../types.ts";
 import { DiscordText } from "./DiscordText.tsx";
 import { translated } from "../i18n/catalog.ts";
 
@@ -214,7 +224,7 @@ function ButtonPreview({
   );
 }
 
-function selectPlaceholder(row: ComponentRow, copy: DiscordMessageCopy): string {
+function selectPlaceholder(row: ActionRowSpec, copy: DiscordMessageCopy): string {
   if (row.type === "buttons") {
     return copy.selectOption;
   }
@@ -227,65 +237,222 @@ function selectPlaceholder(row: ComponentRow, copy: DiscordMessageCopy): string 
   return copy.selectOption;
 }
 
-export function ComponentsPreview({
-  components,
+function ActionRowPreview({
+  row,
   copy,
   interactiveActions,
 }: {
+  row: ActionRowSpec;
+  copy: DiscordMessageCopy;
+  interactiveActions?: InteractivePreviewActions;
+}) {
+  return row.type === "buttons" ? (
+    <div className="flex flex-wrap gap-1.5">
+      {row.buttons.map((button, buttonIndex) => (
+        <ButtonPreview
+          key={`${button.type}-${buttonIndex}`}
+          button={button}
+          copy={copy}
+          onButtonClick={interactiveActions?.onButtonClick}
+        />
+      ))}
+    </div>
+  ) : row.type === "select_menu" && interactiveActions?.onSelectOption && !row.disabled ? (
+    <select
+      aria-label={copy.simulateSelect(row.id)}
+      defaultValue=""
+      onChange={(event) => {
+        if (event.target.value) {
+          interactiveActions.onSelectOption?.(row.id, event.target.value);
+          event.target.value = "";
+        }
+      }}
+      data-theme="night"
+      className="h-9 w-full cursor-pointer rounded border border-white/15 bg-[#1e1f22] px-2.5 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
+    >
+      <option value="" disabled>
+        {previewText(row.placeholder || copy.selectToTrigger)}
+      </option>
+      {row.options.map((option, optionIndex) => (
+        <option key={`${option.value}-${optionIndex}`} value={option.value}>
+          {option.emoji ? `${option.emoji} ` : ""}
+          {previewText(option.label)}
+        </option>
+      ))}
+    </select>
+  ) : (
+    <div
+      aria-label={copy.selectPreviewOnly}
+      className={cn(
+        "flex h-9 w-full items-center justify-between rounded border border-black/20 bg-[#1e1f22] px-3 text-xs text-[#b5bac1]",
+        row.disabled && "opacity-40",
+      )}
+    >
+      <span>{previewText(selectPlaceholder(row, copy))}</span>
+      <ChevronDown className="size-4" aria-hidden="true" />
+    </div>
+  );
+}
+
+/** What a spoiler hides until it is clicked, as on Discord. */
+function SpoilerCover({ copy, children }: { copy: DiscordMessageCopy; children: ReactNode }) {
+  const [revealed, setRevealed] = useState(false);
+  if (revealed) {
+    return children;
+  }
+  return (
+    <div className="relative overflow-hidden rounded-lg">
+      <div className="blur-xl" aria-hidden="true" inert>
+        {children}
+      </div>
+      <button
+        type="button"
+        onClick={() => setRevealed(true)}
+        title={copy.revealSpoiler}
+        className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/30"
+      >
+        <span className="rounded-full bg-black/70 px-3 py-1 text-[11px] font-bold tracking-wide text-white uppercase">
+          {copy.spoiler}
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/** An image of a layout. One whose address depends on variables shows them in its place. */
+function LayoutImage({
+  image,
+  copy,
+  className,
+}: {
+  image: ImageSpec;
+  copy: DiscordMessageCopy;
+  className: string;
+}) {
+  const url = safeImageUrl(image.url);
+  const drawn = url ? (
+    <img
+      src={url}
+      loading="lazy"
+      alt={image.description ? previewText(image.description) : copy.layoutImageAlt}
+      title={image.description ? previewText(image.description) : undefined}
+      className={cn("rounded-lg object-cover", className)}
+      referrerPolicy="no-referrer"
+    />
+  ) : (
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center gap-1 rounded-lg bg-[#1e1f22] p-1 text-center text-[10px] break-all text-[#949ba4]",
+        className,
+      )}
+    >
+      <ImageIcon className="size-4 shrink-0" aria-hidden="true" />
+      <span className="line-clamp-2">{image.url || copy.layoutImageAlt}</span>
+    </div>
+  );
+  return image.spoiler ? <SpoilerCover copy={copy}>{drawn}</SpoilerCover> : drawn;
+}
+
+function LayoutPreview({
+  component,
+  ...shared
+}: {
+  component: LayoutComponent;
+  copy: DiscordMessageCopy;
+  locale: Locale;
+  interactiveActions?: InteractivePreviewActions;
+}) {
+  const { copy, locale, interactiveActions } = shared;
+  switch (component.type) {
+    case "text":
+      return (
+        <div className="w-full text-sm leading-snug text-[#dbdee1]">
+          <DiscordText text={previewText(component.content)} locale={locale} />
+        </div>
+      );
+    case "section":
+      return (
+        <div className="flex w-full items-start gap-3">
+          <div className="min-w-0 flex-1 text-sm leading-snug text-[#dbdee1]">
+            <DiscordText text={previewText(component.content)} locale={locale} />
+          </div>
+          <div className="shrink-0">
+            {component.accessory.type === "image" ? (
+              <LayoutImage image={component.accessory.image} copy={copy} className="size-20" />
+            ) : (
+              <ButtonPreview
+                button={component.accessory.button}
+                copy={copy}
+                onButtonClick={interactiveActions?.onButtonClick}
+              />
+            )}
+          </div>
+        </div>
+      );
+    case "gallery":
+      return (
+        <div
+          className={cn(
+            "grid w-full gap-1",
+            component.images.length === 2 && "grid-cols-2",
+            component.images.length > 2 && "grid-cols-3",
+          )}
+        >
+          {component.images.map((image, index) => (
+            <LayoutImage
+              key={index}
+              image={image}
+              copy={copy}
+              className={component.images.length === 1 ? "max-h-64 min-h-24 w-full" : "h-24 w-full"}
+            />
+          ))}
+        </div>
+      );
+    case "separator":
+      return (
+        <div className={cn("w-full", component.large ? "py-2.5" : "py-1")}>
+          <div className={cn("h-px w-full", component.line && "bg-white/15")} />
+        </div>
+      );
+    case "container": {
+      const colour = embedColour(component.color);
+      const box = (
+        <div
+          className={cn(
+            "w-full rounded-lg border border-white/10 bg-[#2b2d31] px-3 pb-3 pt-1",
+            colour && "border-l-4",
+          )}
+          style={colour ? { borderLeftColor: colour } : undefined}
+        >
+          <ComponentsPreview components={component.components} {...shared} />
+        </div>
+      );
+      return component.spoiler ? <SpoilerCover copy={copy}>{box}</SpoilerCover> : box;
+    }
+  }
+}
+
+function ComponentsPreview({
+  components,
+  ...shared
+}: {
   components: ComponentRow[];
   copy: DiscordMessageCopy;
+  locale: Locale;
   interactiveActions?: InteractivePreviewActions;
 }) {
   return (
     <div className="mt-2 flex flex-col items-start gap-1.5">
-      {components.map((row, index) =>
-        row.type === "buttons" ? (
-          <div key={index} className="flex flex-wrap gap-1.5">
-            {row.buttons.map((button, buttonIndex) => (
-              <ButtonPreview
-                key={`${button.type}-${buttonIndex}`}
-                button={button}
-                copy={copy}
-                onButtonClick={interactiveActions?.onButtonClick}
-              />
-            ))}
-          </div>
-        ) : row.type === "select_menu" && interactiveActions?.onSelectOption && !row.disabled ? (
-          <select
-            key={index}
-            aria-label={copy.simulateSelect(row.id)}
-            defaultValue=""
-            onChange={(event) => {
-              if (event.target.value) {
-                interactiveActions.onSelectOption?.(row.id, event.target.value);
-                event.target.value = "";
-              }
-            }}
-            data-theme="night"
-            className="h-9 w-full cursor-pointer rounded border border-white/15 bg-[#1e1f22] px-2.5 text-xs text-[#f2f3f5] outline-none focus:border-[#5865f2]"
-          >
-            <option value="" disabled>
-              {previewText(row.placeholder || copy.selectToTrigger)}
-            </option>
-            {row.options.map((option, optionIndex) => (
-              <option key={`${option.value}-${optionIndex}`} value={option.value}>
-                {option.emoji ? `${option.emoji} ` : ""}
-                {previewText(option.label)}
-              </option>
-            ))}
-          </select>
+      {components.map((component, index) =>
+        isLayoutComponent(component) ? (
+          <LayoutPreview key={index} component={component} {...shared} />
         ) : (
-          <div
+          <ActionRowPreview
             key={index}
-            aria-label={copy.selectPreviewOnly}
-            className={cn(
-              "flex h-9 w-full items-center justify-between rounded border border-black/20 bg-[#1e1f22] px-3 text-xs text-[#b5bac1]",
-              row.disabled && "opacity-40",
-            )}
-          >
-            <span>{previewText(selectPlaceholder(row, copy))}</span>
-            <ChevronDown className="size-4" aria-hidden="true" />
-          </div>
+            row={component}
+            copy={shared.copy}
+            interactiveActions={shared.interactiveActions}
+          />
         ),
       )}
     </div>
@@ -493,6 +660,7 @@ export function DiscordMessage({
             <ComponentsPreview
               components={message.components}
               copy={copy}
+              locale={locale}
               interactiveActions={interactiveActions}
             />
           )}

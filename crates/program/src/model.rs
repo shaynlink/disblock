@@ -1,11 +1,12 @@
 use std::collections::BTreeMap;
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::canvas::Canvas;
 
 /// A Discord interaction surface on which a global application command may run.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum CommandContext {
     Guild,
@@ -14,11 +15,15 @@ pub enum CommandContext {
 }
 
 /// An installation context supported by a global application command.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum CommandIntegrationType {
     GuildInstall,
     UserInstall,
+}
+
+const fn default_while_turns() -> u8 {
+    25
 }
 
 fn default_command_contexts() -> Vec<CommandContext> {
@@ -34,7 +39,7 @@ pub type Localizations = BTreeMap<String, String>;
 
 /// Discord-owned registration metadata, persisted with a command version.
 /// Defaults preserve every existing program's guild-only, guild-install behavior.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CommandAvailability {
     #[serde(default = "default_command_contexts")]
@@ -62,7 +67,7 @@ impl Default for CommandAvailability {
 }
 
 /// A bot program as sent by the block editor.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Program {
     pub handlers: Vec<Handler>,
@@ -74,7 +79,7 @@ pub struct Program {
 }
 
 /// A named sequence of actions that handlers (or other subflows) can call.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Subflow {
     pub name: String,
@@ -85,14 +90,15 @@ pub struct Subflow {
 }
 
 /// One trigger and the statements it runs, in order.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Handler {
     pub trigger: Trigger,
     pub actions: Vec<Statement>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// What starts a handler.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Trigger {
     /// A slash command, registered globally on the bot's application.
@@ -126,6 +132,16 @@ pub enum Trigger {
         /// subcommand of a command, with this subcommand's own translations.
         #[serde(flatten, default)]
         availability: CommandAvailability,
+    },
+    /// A member types in an option of a slash command: its handler suggests choices with
+    /// `suggest`. It only reads, as Discord asks again at each keystroke.
+    Autocomplete {
+        command: String,
+        #[serde(default)]
+        group: Option<String>,
+        #[serde(default)]
+        subcommand: Option<String>,
+        option: String,
     },
     /// Right-click context menu command on a Discord user.
     UserCommand {
@@ -210,6 +226,7 @@ pub enum Trigger {
     /// Custom emojis or stickers in a server are updated.
     GuildExpressionsUpdate { kind: ExpressionEventKind },
     /// An AutoMod rule executes on a message or member.
+    #[serde(rename = "automod_execution")]
     AutoModExecution {
         #[serde(default)]
         rule_id: Option<String>,
@@ -218,8 +235,25 @@ pub enum Trigger {
     PollVoteAdd {},
     /// A vote is removed from a poll.
     PollVoteRemove {},
-    /// A member joins, leaves, or moves in a voice channel.
+    /// A member joins, leaves, or moves in a voice channel, mutes or deafens themself, or
+    /// starts a video.
     VoiceStateUpdate {},
+    /// A member connects to voice. With a channel, a member enters it, also from another one.
+    VoiceJoin {
+        #[serde(default)]
+        channel_id: Option<String>,
+    },
+    /// A member disconnects from voice. With a channel, a member leaves it, also for
+    /// another one.
+    VoiceLeave {
+        #[serde(default)]
+        channel_id: Option<String>,
+    },
+    /// A member goes from a voice channel to another one: the given one, or any.
+    VoiceMove {
+        #[serde(default)]
+        channel_id: Option<String>,
+    },
     /// A button on a message is clicked.
     ButtonClick { id: String },
     /// An option is chosen from a select menu on a message.
@@ -228,8 +262,22 @@ pub enum Trigger {
     Schedule { interval: u32, unit: ScheduleUnit },
     /// Runs once when this Unix timestamp is reached while the bot runtime is online.
     AtTime { timestamp: i64 },
+    /// Runs at this local time on the days of `repeat`, in an IANA time zone such as
+    /// `Europe/Paris`. A time skipped when clocks go forward runs at the first one that
+    /// exists; a time that happens twice when they go back runs the first time only.
+    Calendar {
+        hour: u8,
+        minute: u8,
+        timezone: String,
+        repeat: CalendarRepeat,
+    },
+    /// Subscribe to a public RSS or Atom feed and run once for each new entry.
+    RssItem { url: String, websub: bool },
     /// Runs synchronously when another handler emits this named in-process event.
     CustomEvent { name: String },
+    /// Runs after a run of another handler failed, with what that run knew about its event.
+    /// A failure of this handler does not run it again. A program has at most one.
+    OnError {},
     /// Runs when an external HTTP webhook request arrives at `{WEBHOOK_URL}/webhooks/{bot_id}/{name}`.
     WebhookReceived {
         name: String,
@@ -243,7 +291,7 @@ pub enum Trigger {
 }
 
 /// Signature verification algorithm checked on incoming HTTP webhook requests.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum WebhookSignatureAlgorithm {
     #[default]
@@ -259,7 +307,7 @@ pub enum WebhookSignatureAlgorithm {
 /// How a trigger reaches the bot. Interactions arrive through Discord's
 /// outgoing-interaction webhook; gateway events and schedules need a
 /// connection held open by the runtime.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Transport {
     Interaction,
@@ -273,12 +321,14 @@ impl Trigger {
         match self {
             Self::SlashCommand { .. }
             | Self::SlashSubcommand { .. }
+            | Self::Autocomplete { .. }
             | Self::UserCommand { .. }
             | Self::MessageCommand { .. }
             | Self::ModalSubmit { .. }
             | Self::ButtonClick { .. }
             | Self::SelectMenu { .. }
             | Self::CustomEvent { .. }
+            | Self::OnError {}
             | Self::WebhookReceived { .. } => Transport::Interaction,
             Self::MemberJoin {}
             | Self::MemberLeave {}
@@ -308,13 +358,19 @@ impl Trigger {
             | Self::AutoModExecution { .. }
             | Self::PollVoteAdd {}
             | Self::PollVoteRemove {}
-            | Self::VoiceStateUpdate {} => Transport::Gateway,
-            Self::Schedule { .. } | Self::AtTime { .. } => Transport::Schedule,
+            | Self::VoiceStateUpdate {}
+            | Self::VoiceJoin { .. }
+            | Self::VoiceLeave { .. }
+            | Self::VoiceMove { .. } => Transport::Gateway,
+            Self::RssItem { .. }
+            | Self::Schedule { .. }
+            | Self::AtTime { .. }
+            | Self::Calendar { .. } => Transport::Schedule,
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ScheduleUnit {
     Minutes,
@@ -322,8 +378,44 @@ pub enum ScheduleUnit {
     Days,
 }
 
+/// What each item of a list of warnings is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum WarningFormat {
+    /// A line of text ready to show: number, date, moderator and reason.
+    Lines,
+    /// `{ number, reason, moderator_id, timestamp }`, to read or filter.
+    Details,
+}
+
+/// The days a calendar trigger runs on.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum CalendarRepeat {
+    /// Every day.
+    Daily {},
+    /// Some days of the week.
+    Weekly { days: Vec<Weekday> },
+    /// One day of the month, from 1 to 31: the last day of the months that are shorter.
+    Monthly { day: u8 },
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Weekday {
+    Monday,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+    Sunday,
+}
+
 /// The Discord server scheduled-event lifecycle event a handler reacts to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ScheduledEventKind {
     Create,
@@ -334,7 +426,7 @@ pub enum ScheduledEventKind {
 }
 
 /// The Discord stage instance lifecycle event a handler reacts to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum StageEventKind {
     Create,
@@ -343,14 +435,14 @@ pub enum StageEventKind {
 }
 
 /// The Discord server expressions event a handler reacts to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ExpressionEventKind {
     Emojis,
     Stickers,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CommandOption {
     pub name: String,
@@ -386,7 +478,7 @@ pub struct CommandOption {
     pub description_localizations: Localizations,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CommandOptionChoiceSpec {
     pub name: String,
@@ -395,7 +487,7 @@ pub struct CommandOptionChoiceSpec {
     pub name_localizations: Localizations,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum OptionKind {
     String,
@@ -413,7 +505,7 @@ pub enum OptionKind {
 /// `{option.NAME}`, `{selected}`, `{modal.ID}`, `{target}`, `{var:NAME}`,
 /// `{member:NAME}` and `{server:NAME}` are replaced when the step runs.
 /// Snowflake IDs are strings because JavaScript numbers cannot hold them.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Statement {
     /// Answer the command, message, or component interaction.
@@ -451,6 +543,7 @@ pub enum Statement {
         #[serde(default)]
         attachments: Vec<AttachmentSpec>,
     },
+    /// Send a message to a channel.
     SendMessage {
         channel_id: String,
         #[serde(default)]
@@ -540,6 +633,16 @@ pub enum Statement {
         #[serde(default)]
         slowmode_seconds: Option<u16>,
     },
+    /// Create a voice channel for the member who joined one, move them in it, and delete it
+    /// once it is empty.
+    CreateTemporaryVoice {
+        name: String,
+        #[serde(default)]
+        category_id: Option<String>,
+        /// How many members fit in it; absent for no limit.
+        #[serde(default)]
+        user_limit: Option<u16>,
+    },
     /// Delete a channel or thread by ID.
     DeleteChannel {
         channel_id: String,
@@ -564,9 +667,7 @@ pub enum Statement {
         locked: Option<bool>,
     },
     /// Make the bot join a thread.
-    JoinThread {
-        thread_id: String,
-    },
+    JoinThread { thread_id: String },
     /// Add a member to a thread.
     AddThreadMember {
         thread_id: String,
@@ -593,18 +694,11 @@ pub enum Statement {
         message_id: String,
     },
     /// Delete the most recent `count` messages in a channel (2 to 100).
-    BulkDeleteMessages {
-        channel_id: String,
-        count: u8,
-    },
+    BulkDeleteMessages { channel_id: String, count: u8 },
     /// Give a role to the member who triggered the handler.
-    AddRole {
-        role_id: String,
-    },
+    AddRole { role_id: String },
     /// Take a role from the member who triggered the handler.
-    RemoveRole {
-        role_id: String,
-    },
+    RemoveRole { role_id: String },
     /// Prevent a member from communicating for the requested number of seconds.
     Timeout {
         /// A Discord member ID, or a template such as `{user.id}` or
@@ -642,6 +736,18 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Record a warning against a member of the server, by the member who triggered the run.
+    /// The member must be one the event names: its author, its target, or an ID in what
+    /// was typed or chosen.
+    WarnMember {
+        member_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Erase one warning of a member, from its number.
+    RemoveWarning { member_id: String, number: Expr },
+    /// Erase every warning of a member.
+    ClearWarnings { member_id: String },
     /// Change or reset a member's server nickname.
     SetNickname {
         member_id: String,
@@ -979,9 +1085,7 @@ pub enum Statement {
         reason: String,
     },
     /// Trigger the bot typing indicator in a channel.
-    TriggerTyping {
-        channel_id: String,
-    },
+    TriggerTyping { channel_id: String },
     /// Send a direct message to a member.
     DirectMessage {
         /// A Discord member ID, or a template such as `{user.id}` or
@@ -990,36 +1094,26 @@ pub enum Statement {
         content: String,
     },
     /// React to the triggering message with a unicode emoji or `name:id`.
-    React {
-        emoji: String,
-    },
+    React { emoji: String },
     /// Write a diagnostic message to the bot runtime log without sending anything to Discord.
-    DebugLog {
-        message: String,
-    },
+    DebugLog { message: String },
     /// Mark a path through a flow in the low-volume trace log.
-    TraceBranch {
-        label: String,
-    },
+    TraceBranch { label: String },
     /// Run actions and record how long their external effects take.
     MeasureDuration {
         label: String,
         actions: Vec<Statement>,
     },
     /// Increment a bot-local, persistent observability counter.
-    IncrementMetric {
-        name: String,
-        by: Expr,
-    },
+    IncrementMetric { name: String, by: Expr },
     /// Execute nested actions only for a percentage of matching runs.
     Sample {
         rate_percent: u8,
         actions: Vec<Statement>,
     },
     /// Send an operational alert to the bot owner. Usually placed in a catch branch.
-    NotifyOwner {
-        message: String,
-    },
+    NotifyOwner { message: String },
+    /// Run `then` when the condition holds, else `else`.
     If {
         condition: Expr,
         #[serde(rename = "then")]
@@ -1028,14 +1122,9 @@ pub enum Statement {
         else_branch: Vec<Statement>,
     },
     /// Stop the current run with a descriptive error when `condition` is false.
-    Assert {
-        condition: Expr,
-        message: Expr,
-    },
+    Assert { condition: Expr, message: Expr },
     /// Stop the current run with a caller-provided error message.
-    Throw {
-        message: Expr,
-    },
+    Throw { message: Expr },
     /// Run a recovery branch when the protected actions fail at runtime.
     TryCatch {
         #[serde(rename = "try")]
@@ -1051,6 +1140,7 @@ pub enum Statement {
         #[serde(default, rename = "default")]
         default_branch: Vec<Statement>,
     },
+    /// Save a value under a fixed name.
     SetVariable {
         scope: Scope,
         name: String,
@@ -1085,10 +1175,7 @@ pub enum Statement {
         result_var: String,
     },
     /// Remove a variable. A later read behaves as if it had never been set.
-    DeleteVariable {
-        scope: Scope,
-        name: String,
-    },
+    DeleteVariable { scope: Scope, name: String },
     /// Add an item to a native list stored in a variable.
     AppendVariableList {
         scope: Scope,
@@ -1112,9 +1199,7 @@ pub enum Statement {
     },
     /// Run storage-only mutations as one atomic unit. If a mutation fails, every
     /// write made by this transaction is discarded.
-    Transaction {
-        actions: Vec<Statement>,
-    },
+    Transaction { actions: Vec<Statement> },
     /// Try to acquire a persistent mutex lease. `result_var` receives a unique
     /// release token, or `null` when the mutex is already held.
     AcquireMutex {
@@ -1143,6 +1228,12 @@ pub enum Statement {
         participant: Expr,
         by: Expr,
     },
+    /// Enable or pause the feed declared by a new-item trigger.
+    RssSubscription { url: String, enabled: bool },
+    /// Read RSS or Atom and deliver the normalized feed to a named custom event.
+    RssRead { url: String, event_name: String },
+    /// Tell a WebSub hub to fetch a published topic.
+    WebsubPublish { hub: String, url: String },
     /// Queue a durable custom event for an exact Unix timestamp.
     /// The created task ID is available as the `created_task_id` expression.
     ScheduleTask {
@@ -1153,17 +1244,12 @@ pub enum Statement {
         result_name: String,
     },
     /// Cancel a queued dynamic task by its ID.
-    CancelTask {
-        task_id: Expr,
-    },
-    Wait {
-        seconds: u32,
-    },
+    CancelTask { task_id: Expr },
+    /// Pause this run.
+    Wait { seconds: u32 },
     /// Wait in this execution until an exact Unix timestamp. Long-lived work
     /// should use `ScheduleTask` so it survives a runtime restart.
-    WaitUntil {
-        timestamp: Expr,
-    },
+    WaitUntil { timestamp: Expr },
     /// Run a reusable subflow defined in `Program::subflows`.
     CallSubflow {
         name: String,
@@ -1171,10 +1257,7 @@ pub enum Statement {
         arguments: Vec<Expr>,
     },
     /// Run every handler subscribed to a named in-process event with a native payload.
-    EmitCustomEvent {
-        name: String,
-        payload: Expr,
-    },
+    EmitCustomEvent { name: String, payload: Expr },
     /// Exit the current reusable subflow and optionally expose a value to its caller.
     Return {
         #[serde(default)]
@@ -1182,11 +1265,56 @@ pub enum Statement {
     },
     /// End the handler here.
     Stop {},
+    /// Suggest choices for the option of an `autocomplete` trigger, at most 25 in all.
+    /// `list` is a native list or a comma-separated text. An item that is an object is
+    /// shown by its `name` and sends its `value`, or its name when it has none.
+    Suggest {
+        list: Expr,
+        /// Keep only the choices whose name contains the typed text.
+        #[serde(default = "default_true")]
+        only_matching: bool,
+    },
+    /// Ask the person who started the run a question with two buttons, and end the run
+    /// there: `then` or `else` runs after their click, within 15 minutes, with the
+    /// options, target and local variables of this run. It is the last statement of
+    /// its block.
+    Confirm {
+        content: String,
+        #[serde(default)]
+        ephemeral: bool,
+        yes_label: String,
+        no_label: String,
+        /// Style of the "yes" button; the other one is grey.
+        style: ButtonStyle,
+        #[serde(default)]
+        then: Vec<Statement>,
+        #[serde(default, rename = "else")]
+        otherwise: Vec<Statement>,
+    },
+    /// Reply with a list cut into pages. The person who started the run turns them with
+    /// buttons for 15 minutes, without another run.
+    Paginate {
+        title: String,
+        list: Expr,
+        /// Items on each page, 1 to 25.
+        per_page: u8,
+        #[serde(default)]
+        ephemeral: bool,
+    },
     /// Repeat a block of statements up to 25 times.
     Repeat {
         count: Expr,
         #[serde(default)]
         index_var: Option<String>,
+        #[serde(default, rename = "do")]
+        body: Vec<Statement>,
+    },
+    /// Repeat a block of statements while a condition holds. The run fails when it
+    /// still holds after `max_turns` turns, at most 25.
+    While {
+        condition: Expr,
+        #[serde(default = "default_while_turns")]
+        max_turns: u8,
         #[serde(default, rename = "do")]
         body: Vec<Statement>,
     },
@@ -1313,14 +1441,15 @@ const fn default_http_ok_status() -> u16 {
 }
 
 /// One branch of a `switch` statement.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct SwitchCase {
     pub value: Expr,
     #[serde(default, rename = "then")]
     pub then_branch: Vec<Statement>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum HttpMethod {
     Get,
@@ -1335,7 +1464,7 @@ const fn default_discord_read_limit() -> u16 {
 }
 
 /// Low-level Discord REST reads available to a program.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum DiscordReadKind {
     Guild,
@@ -1366,7 +1495,7 @@ pub enum DiscordReadKind {
 }
 
 /// How a message is reproduced in another channel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum MessageTransferKind {
     Quote,
@@ -1375,15 +1504,15 @@ pub enum MessageTransferKind {
 }
 
 /// Authentication added to an outbound HTTP request without exposing it in a response.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum HttpAuth {
     Bearer { token: String },
     Basic { credentials: String },
 }
 
 /// Bounded retry policy for one outbound HTTP action.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct HttpRetryPolicy {
     /// Total attempts, including the first request.
@@ -1393,7 +1522,7 @@ pub struct HttpRetryPolicy {
 }
 
 /// Numbered-page request settings for an outbound HTTP action.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct HttpPagination {
     /// Query parameter whose value is the current page number.
@@ -1417,7 +1546,7 @@ fn default_comma() -> String {
 }
 
 /// Where a variable lives.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum GuildChannelKind {
     Text,
@@ -1427,14 +1556,14 @@ pub enum GuildChannelKind {
     Category,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PermissionTargetKind {
     Role,
     Member,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ChannelPermissionPreset {
     AllowViewSend,
@@ -1445,7 +1574,9 @@ pub enum ChannelPermissionPreset {
     Reset,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Scope {
     /// Only during this run of the handler.
@@ -1467,7 +1598,7 @@ pub enum Scope {
     Server,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum MathOp {
     Add,
@@ -1478,7 +1609,7 @@ pub enum MathOp {
 }
 
 /// A unary operation on an exact decimal value.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum NumberUnaryOp {
     Abs,
@@ -1490,7 +1621,7 @@ pub enum NumberUnaryOp {
 }
 
 /// A binary operation on exact decimal values.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum NumberBinaryOp {
     Power,
@@ -1500,7 +1631,7 @@ pub enum NumberBinaryOp {
     PercentOf,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum CommandPermission {
     #[default]
@@ -1552,7 +1683,7 @@ impl CommandPermission {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum CompareOp {
     Equal,
@@ -1566,7 +1697,7 @@ pub enum CompareOp {
     EndsWith,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TextTransformOp {
     Length,
@@ -1589,7 +1720,7 @@ pub enum TextTransformOp {
     TruncateDiscordMessage,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TimestampStyle {
     Relative,
@@ -1602,7 +1733,7 @@ pub enum TimestampStyle {
 }
 
 /// A duration unit used by timestamp arithmetic. Timestamps are Unix seconds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum DateUnit {
     Seconds,
@@ -1612,7 +1743,7 @@ pub enum DateUnit {
 }
 
 /// A calendar component read from a UTC Unix timestamp.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum DatePart {
     Day,
@@ -1624,7 +1755,7 @@ pub enum DatePart {
 }
 
 /// A stable UTC representation for a Unix timestamp.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum DateFormat {
     Iso,
@@ -1633,7 +1764,7 @@ pub enum DateFormat {
     DateTime,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TargetField {
     Id,
@@ -1645,7 +1776,7 @@ pub enum TargetField {
 }
 
 /// Discord entity kind used to format a mention from an ID.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum MentionKind {
     User,
@@ -1653,8 +1784,21 @@ pub enum MentionKind {
     Role,
 }
 
+/// Normalized fields shared by RSS and Atom entry events.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FeedField {
+    Title,
+    Link,
+    Description,
+    Published,
+    Author,
+    Id,
+    Feed,
+}
+
 /// A value computed when the handler runs.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Expr {
     /// An explicit missing value.
@@ -1709,6 +1853,15 @@ pub enum Expr {
         scope: Scope,
         name: String,
         limit: u16,
+    },
+    /// How many warnings a member named by the event has on the server.
+    WarningCount {
+        member_id: String,
+    },
+    /// Native list of the warnings of a member named by the event, oldest first.
+    Warnings {
+        member_id: String,
+        format: WarningFormat,
     },
     /// A slash command option, empty when it was not given.
     Option {
@@ -2040,6 +2193,18 @@ pub enum Expr {
         list: Box<Expr>,
         index: Box<Expr>,
     },
+    XmlParse {
+        value: Box<Expr>,
+    },
+    XmlStringify {
+        value: Box<Expr>,
+    },
+    RssParse {
+        value: Box<Expr>,
+    },
+    RssField {
+        path: FeedField,
+    },
     /// Parse JSON into a native null, boolean, number, text, list or object.
     JsonParse {
         value: Box<Expr>,
@@ -2273,7 +2438,7 @@ pub enum Expr {
     },
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EmbedSpec {
     #[serde(default)]
@@ -2298,7 +2463,7 @@ pub struct EmbedSpec {
     pub timestamp: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EmbedAuthorSpec {
     pub name: String,
@@ -2308,7 +2473,7 @@ pub struct EmbedAuthorSpec {
     pub icon_url: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EmbedFooterSpec {
     pub text: String,
@@ -2316,7 +2481,7 @@ pub struct EmbedFooterSpec {
     pub icon_url: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EmbedFieldSpec {
     pub name: String,
@@ -2325,7 +2490,7 @@ pub struct EmbedFieldSpec {
     pub inline: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum EntitySelectKind {
     User,
@@ -2334,7 +2499,7 @@ pub enum EntitySelectKind {
     Channel,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ChannelFilter {
     Text,
@@ -2346,10 +2511,41 @@ pub enum ChannelFilter {
     Media,
 }
 
-/// One action row below a message: up to 5 buttons or 1 select menu.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// One component of a message. Buttons and menus go below any message. With a
+/// text, section, gallery, separator or container, the message becomes a layout:
+/// its components show in order, its `content` first, without embeds nor poll.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ComponentRow {
+    /// Formatted text, as in the content of a message.
+    Text {
+        content: String,
+    },
+    /// Text with an image or a button on its right.
+    Section {
+        content: String,
+        accessory: SectionAccessory,
+    },
+    /// 1 to 10 images shown together.
+    Gallery {
+        images: Vec<ImageSpec>,
+    },
+    /// Space between two components, with a line unless `line` is false.
+    Separator {
+        #[serde(default = "default_true")]
+        line: bool,
+        #[serde(default)]
+        large: bool,
+    },
+    /// A box around other components, with an optional color on its side. It
+    /// cannot hold another container.
+    Container {
+        #[serde(default)]
+        color: Option<String>,
+        #[serde(default)]
+        spoiler: bool,
+        components: Vec<ComponentRow>,
+    },
     Buttons {
         buttons: Vec<ButtonSpec>,
     },
@@ -2381,7 +2577,28 @@ pub enum ComponentRow {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// An image of a layout, by its address. The address may hold placeholders,
+/// such as `{user.avatar}`; an image whose address comes out empty is left out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImageSpec {
+    pub url: String,
+    /// What the image shows, for those who cannot see it.
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub spoiler: bool,
+}
+
+/// What a section shows on the right of its text.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum SectionAccessory {
+    Image { image: ImageSpec },
+    Button { button: ButtonSpec },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ButtonSpec {
     Action {
@@ -2405,7 +2622,7 @@ pub enum ButtonSpec {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ButtonStyle {
     Primary,
@@ -2414,7 +2631,7 @@ pub enum ButtonStyle {
     Danger,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SelectOptionSpec {
     pub label: String,
@@ -2427,7 +2644,7 @@ pub struct SelectOptionSpec {
     pub default: bool,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TextInputStyle {
     #[default]
@@ -2439,7 +2656,7 @@ const fn default_true() -> bool {
     true
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ModalInputSpec {
     pub id: String,
@@ -2462,7 +2679,7 @@ const fn default_poll_hours() -> u32 {
     24
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PollSpec {
     pub question: String,
@@ -2473,7 +2690,7 @@ pub struct PollSpec {
     pub allow_multiselect: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PollAnswerSpec {
     pub text: String,
@@ -2481,7 +2698,7 @@ pub struct PollAnswerSpec {
     pub emoji: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum VoiceModAction {
     Mute,
@@ -2492,14 +2709,14 @@ pub enum VoiceModAction {
     Move,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RoleChangeAction {
     Add,
     Remove,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AttachmentSpec {
     pub filename: String,
@@ -2511,7 +2728,7 @@ pub struct AttachmentSpec {
 }
 
 /// A canvas drawn for one message, with the values of that message.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CanvasUse {
     pub id: String,

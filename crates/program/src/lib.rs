@@ -7,15 +7,20 @@
 //!
 //! Running a handler is pure: [`CompiledProgram::handle`] plans it against the
 //! event, the member's roles and their [`SavedVariables`], and returns the
-//! [`Effect`]s to perform and the [`VariableWrite`]s to save. The runtime does
-//! the I/O.
+//! [`Effect`]s to perform and the [`VariableWrite`]s and [`WarningWrite`]s to save. The runtime does
+//! the I/O. [`CompiledProgram::suggest`] computes the choices of a command option the
+//! same way, without effect nor write, and [`CompiledProgram::resume`] goes on with a
+//! run that stopped on a question.
 
 mod canvas;
 mod capabilities;
 mod compile;
+pub mod feeds;
 mod french;
 mod model;
+mod resume;
 mod run;
+mod schema;
 mod template;
 mod value;
 mod watermark;
@@ -27,32 +32,37 @@ pub use canvas::{
 };
 pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
-    AtTimeSpec, Branch, CompileError, CompileFailure, CompiledProgram, ComponentLocation,
-    ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart, ErrorLocation, GatewayNeeds,
-    HandlerError, RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec,
-    SlashSubcommandGroupSpec, SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
+    AtTimeSpec, Branch, CalendarSpec, CompileError, CompileFailure, CompiledProgram,
+    ComponentLocation, ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart,
+    ErrorLocation, GatewayNeeds, HandlerError, OptionPath, RESERVED_ID_PREFIX,
+    RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec,
+    SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
 };
 pub use french::{Bilingual, French};
 pub use model::{
-    AttachmentSpec, ButtonSpec, ButtonStyle, CanvasUse, ChannelFilter, ChannelPermissionPreset,
-    CommandAvailability, CommandContext, CommandIntegrationType, CommandOption,
-    CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat, DatePart,
-    DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec, EmbedSpec,
-    EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpAuth, HttpMethod,
-    HttpPagination, HttpRetryPolicy, Localizations, MathOp, MessageTransferKind, ModalInputSpec,
-    NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec,
-    Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec,
-    StageEventKind, Statement, Subflow, TargetField, TextInputStyle, TextTransformOp,
-    TimestampStyle, Transport, Trigger, VoiceModAction, WebhookSignatureAlgorithm,
+    AttachmentSpec, ButtonSpec, ButtonStyle, CalendarRepeat, CanvasUse, ChannelFilter,
+    ChannelPermissionPreset, CommandAvailability, CommandContext, CommandIntegrationType,
+    CommandOption, CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat,
+    DatePart, DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec,
+    EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind, FeedField, GuildChannelKind, Handler,
+    HttpAuth, HttpMethod, HttpPagination, HttpRetryPolicy, Localizations, MathOp,
+    MessageTransferKind, ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind,
+    PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit,
+    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
+    TextInputStyle, TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction,
+    WarningFormat, WebhookSignatureAlgorithm, Weekday,
 };
+pub use resume::PausedRun;
 pub use run::{
     AttachmentContent, ChannelTarget, Effect, EmojiRef, EmojiTarget, Event, EventEmoji, EventKind,
-    Execution, InviteTarget, MessagePayload, Random, RenderedAttachment, RenderedButton,
-    RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
-    RenderedEmbedFooter, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
+    Execution, InviteTarget, MessagePayload, Random, RenderedAccessory, RenderedAttachment,
+    RenderedButton, RenderedComponentRow, RenderedEmbed, RenderedEmbedAuthor, RenderedEmbedField,
+    RenderedEmbedFooter, RenderedImage, RenderedModalInput, RenderedPoll, RenderedPollAnswer,
     RenderedSelectOption, RoleTarget, RunError, SavedVariables, ScheduledEventTarget,
-    StickerTarget, TaskTarget, VariableWrite, WebhookTarget,
+    StickerTarget, Suggestion, Suggestions, TaskTarget, VariableWrite, Warning, WarningWrite,
+    WebhookTarget,
 };
-pub use template::{Context, MAX_MESSAGE_LEN};
+pub use schema::json_schema;
+pub use template::{Context, MAX_MESSAGE_LEN, PLACEHOLDERS};
 pub use value::Value;
-pub use watermark::{WATERMARK_TEXT, apply_watermark};
+pub use watermark::{LAYOUT_WATERMARK, WATERMARK_TEXT, apply_layout_watermark, apply_watermark};

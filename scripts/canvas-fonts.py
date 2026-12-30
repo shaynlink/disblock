@@ -18,7 +18,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = ROOT / "web/node_modules/@fontsource-variable"
-OUTPUT = ROOT / "crates/server/assets/canvas-fonts"
+OUTPUT = ROOT / "crates/runtime/assets/canvas-fonts"
 FAMILIES = {
     "inter": "Inter",
     "bricolage-grotesque": "Bricolage Grotesque",

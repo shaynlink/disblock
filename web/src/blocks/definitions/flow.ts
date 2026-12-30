@@ -88,6 +88,18 @@ export const flowBlocks = [
       "Repeats actions up to 25 times, optionally saving the 1-based counter into a local variable.",
   },
   {
+    type: "flow_while",
+    args0: [
+      { type: "input_value", name: "CONDITION", check: "Boolean" },
+      { type: "field_number", name: "MAX_TURNS", value: 25, min: 1, max: 25, precision: 1 },
+    ],
+    args1: [{ type: "input_statement", name: "DO", check: "action" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Repeats actions while the condition is true, checked before each turn. The run fails when it is still true after the last allowed turn (25 at most). Answers to HTTP requests and Discord reads cannot be used in the condition.",
+  },
+  {
     type: "flow_for_each",
     args0: [
       { type: "field_input", name: "ITEM_VAR", text: "item" },
@@ -115,7 +127,7 @@ export const flowBlocks = [
   {
     type: "flow_break",
     previousStatement: "action",
-    tooltip: "Exits the current repeat or for-each loop early.",
+    tooltip: "Exits the current loop early.",
   },
   {
     type: "flow_continue",
@@ -364,6 +376,15 @@ export const flowBlocks = [
     tooltip: "Ends this trigger's run here.",
   },
   {
+    type: "suggest_choices",
+    args0: [{ type: "input_value", name: "LIST" }],
+    args1: [{ type: "field_checkbox", name: "ONLY_MATCHING", checked: true }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Offers these choices under the option someone is typing in, at most 25 in all. Takes a list, or a text such as “sword, shield”. An item that is an object shows its “name” and sends its “value”. Goes under “when someone types in an option”.",
+  },
+  {
     type: "flow_return",
     args0: [{ type: "input_value", name: "VALUE" }],
     previousStatement: "action",
@@ -393,6 +414,37 @@ export const flowBlocks = [
     nextStatement: "action",
     extensions: [NAME_EXTENSION],
     tooltip: "Runs a subflow with up to three arguments. Arguments are isolated local values.",
+  },
+  {
+    type: "rss_subscription",
+    args0: [
+      { type: "field_input", name: "URL", text: "https://disblock.org/blog/changelog/rss.xml" },
+    ],
+    args1: [{ type: "field_checkbox", name: "ENABLED", checked: true }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Enable or pause a feed declared by a new RSS item trigger. Resuming skips entries published during the pause.",
+  },
+  {
+    type: "rss_read",
+    args0: [
+      { type: "field_input", name: "URL", text: "https://disblock.org/blog/changelog/rss.xml" },
+    ],
+    args1: [{ type: "field_input", name: "NAME", text: "feed_loaded" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    extensions: [NAME_EXTENSION],
+    tooltip:
+      "Read an HTTPS RSS or Atom feed and send its object to a custom event. Read items.0.title from the event payload for the first title.",
+  },
+  {
+    type: "websub_publish",
+    args0: [{ type: "field_input", name: "URL", text: "https://example.org/feed.xml" }],
+    args1: [{ type: "field_input", name: "HUB", text: "https://pubsubhubbub.appspot.com/" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip: "Ask a WebSub hub to fetch your public feed URL after publishing a change.",
   },
   {
     type: "emit_custom_event",

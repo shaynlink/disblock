@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { api } from "../api.ts";
 import { diffPrograms } from "../blocks/programDiff.ts";
 import { getPreviewMessages, messageKindLabel, previewText } from "../blocks/preview.ts";
-import type { BotVersionDetail, BotVersionSummary, Program, RestoredProgram } from "../types.ts";
+import type { BotVersionDetail, BotVersionSummary, Program } from "../types.ts";
 import type { Locale } from "../i18n/locales.ts";
 import { formatLocale } from "../lib/plan.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -41,15 +41,16 @@ export function HistoryDialog({
   currentProgram,
   onClose,
   onLoadDraft,
-  onRestored,
+  onRestore,
 }: {
   open: boolean;
   botId: string;
   dirty: boolean;
   currentProgram?: Program | null;
   onClose: () => void;
-  onLoadDraft: (workspace: object) => void;
-  onRestored: (restored: RestoredProgram) => void;
+  onLoadDraft: (version: BotVersionDetail) => void;
+  /** Rejects with the reason when the version could not be restored. */
+  onRestore: (version: BotVersionDetail) => Promise<void>;
 }) {
   const say = useSay();
   return (
@@ -70,7 +71,7 @@ export function HistoryDialog({
           currentProgram={currentProgram}
           onClose={onClose}
           onLoadDraft={onLoadDraft}
-          onRestored={onRestored}
+          onRestore={onRestore}
         />
       )}
     </Dialog>
@@ -115,14 +116,15 @@ function HistoryBody({
   currentProgram,
   onClose,
   onLoadDraft,
-  onRestored,
+  onRestore,
 }: {
   botId: string;
   dirty: boolean;
   currentProgram?: Program | null;
   onClose: () => void;
-  onLoadDraft: (workspace: object) => void;
-  onRestored: (restored: RestoredProgram) => void;
+  onLoadDraft: (version: BotVersionDetail) => void;
+  /** Rejects with the reason when the version could not be restored. */
+  onRestore: (version: BotVersionDetail) => Promise<void>;
 }) {
   const { locale } = useI18n();
   const say = useSay();
@@ -228,8 +230,13 @@ function HistoryBody({
       setConfirmMode("draft");
       return;
     }
-    onLoadDraft(activeDetail.workspace);
-    onClose();
+    setActionError(null);
+    try {
+      onLoadDraft(activeDetail);
+      onClose();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not open this version.");
+    }
   };
 
   const performRestore = async () => {
@@ -243,8 +250,7 @@ function HistoryBody({
     setActionBusy(true);
     setActionError(null);
     try {
-      const restored = await api.restoreBotVersion(botId, activeDetail.id);
-      onRestored(restored);
+      await onRestore(activeDetail);
       onClose();
     } catch (error) {
       setActionError(
@@ -368,7 +374,20 @@ function HistoryBody({
                       : ""}
                   </p>
                 </div>
-                {activeDetail.summary && <Tag>{versionSummary(activeDetail, say)}</Tag>}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {!activeDetail.has_blocks && (
+                    <Tag
+                      tone="accent"
+                      title={say(
+                        "Its blocks are made from its program when you open it.",
+                        "Ses blocs sont créés à partir de son programme quand vous l'ouvrez.",
+                      )}
+                    >
+                      {say("Saved through the API", "Enregistrée par l'API")}
+                    </Tag>
+                  )}
+                  {activeDetail.summary && <Tag>{versionSummary(activeDetail, say)}</Tag>}
+                </div>
               </div>
 
               {diff && (

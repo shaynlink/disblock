@@ -16,7 +16,11 @@ import { triggerName } from "./triggerNames.ts";
 import { sayIn } from "../lib/say.ts";
 import { wordTable } from "../i18n/catalog.ts";
 import { blockLocale, messageKindWord, say } from "./wording.ts";
-import { type Watermark, applyWatermark } from "./watermark.ts";
+import { type Watermark, applyLayoutWatermark, applyWatermark } from "./watermark.ts";
+import { isLayout } from "../discord/layout.ts";
+import { autocompleteCommand } from "./autocomplete.ts";
+import { calendarLabel } from "./calendar.ts";
+import { type ListPages, answerButtons, listPage } from "./ownButtons.ts";
 
 /** A file of a message, and the image it is when a canvas draws it. */
 export interface PreviewAttachment {
@@ -47,13 +51,18 @@ export interface PreviewMessage {
   attachments?: PreviewAttachment[];
   modal?: { id?: string; title: string; inputs: ModalInputSpec[] };
   ephemeral: boolean;
+  /** The whole list, when the message shows one page of it. */
+  pages?: ListPages;
   condition?:
     | "when the condition is met"
     | "otherwise"
     | "in each repeat iteration"
+    | "in each turn of the while loop"
     | "for each list item"
     | "while on cooldown"
-    | "if an error occurs";
+    | "if an error occurs"
+    | "when they confirm"
+    | "when they decline";
 }
 
 /** What fires a message, in the blocks' language or the one asked for. */
@@ -132,6 +141,12 @@ export function triggerLabel(trigger: Trigger, locale: Locale = blockLocale()): 
       return "someone removing a poll vote";
     case "voice_state_update":
       return "a voice state changing";
+    case "voice_join":
+      return "a member joining a voice channel";
+    case "voice_leave":
+      return "a member leaving a voice channel";
+    case "voice_move":
+      return "a member switching voice channel";
     case "button_click":
       return `button “${trigger.id || "…"}”`;
     case "select_menu":
@@ -140,8 +155,16 @@ export function triggerLabel(trigger: Trigger, locale: Locale = blockLocale()): 
       return `every ${trigger.interval} ${trigger.unit}`;
     case "at_time":
       return `at <t:${trigger.timestamp}:F>`;
+    case "calendar":
+      return calendarLabel(trigger);
+    case "rss_item":
+      return `RSS item · ${trigger.url}`;
     case "custom_event":
       return `custom event “${trigger.name || "…"}”`;
+    case "autocomplete":
+      return `typing in “${trigger.option || "…"}” of ${autocompleteCommand(trigger)}`;
+    case "on_error":
+      return "a run that failed";
     case "webhook_received":
       return `webhook “${trigger.name || "…"}”`;
   }
@@ -151,9 +174,12 @@ const CONDITIONS_FR: Record<NonNullable<PreviewMessage["condition"]>, string> = 
   "when the condition is met": "quand la condition est vraie",
   otherwise: "sinon",
   "in each repeat iteration": "à chaque tour de la boucle",
+  "in each turn of the while loop": "à chaque tour de la boucle « tant que »",
   "for each list item": "pour chaque élément de la liste",
   "while on cooldown": "pendant le délai de récupération",
   "if an error occurs": "en cas d'erreur",
+  "when they confirm": "après confirmation",
+  "when they decline": "après refus",
 };
 
 const CONDITIONS = wordTable(
@@ -198,6 +224,29 @@ function asPreviewMessage(
         ephemeral: statement.ephemeral,
         condition,
       };
+    case "confirm":
+      return {
+        handlerIndex,
+        trigger,
+        kind: "reply",
+        content: statement.content,
+        components: answerButtons(statement.yes_label, statement.no_label, statement.style),
+        ephemeral: statement.ephemeral,
+        condition,
+      };
+    case "paginate": {
+      const perPage = Math.max(1, statement.per_page);
+      const items = Array.from({ length: perPage + 1 }, (_, index) => say("Item {number}", "Élément {number}", { number: index + 1 }));
+      return {
+        handlerIndex,
+        trigger,
+        kind: "reply",
+        content: "",
+        ...listPage({ title: statement.title, items, perPage }, 0, 0),
+        ephemeral: statement.ephemeral,
+        condition,
+      };
+    }
     case "send_message":
       return {
         handlerIndex,
@@ -293,12 +342,16 @@ function branchCondition(
   switch (statement.type) {
     case "if":
       return branch === 0 ? "when the condition is met" : "otherwise";
+    case "confirm":
+      return branch === 0 ? "when they confirm" : "when they decline";
     case "switch":
       return branch < statement.cases.length ? "when the condition is met" : "otherwise";
     case "try_catch":
       return branch === 0 ? outer : "if an error occurs";
     case "repeat":
       return "in each repeat iteration";
+    case "while":
+      return "in each turn of the while loop";
     case "for_each":
     case "for_each_value":
       return "for each list item";
@@ -323,20 +376,6 @@ function collectMessages(
   for (let index = 0; index < statements.length; index++) {
     const statement = statements[index]!;
     const node = nodes?.[index];
-    for (const [index, branch] of statementBranches(statement, node).entries()) {
-      messages.push(
-        ...collectMessages(
-          branch.actions,
-          handlerIndex,
-          trigger,
-          branchCondition(statement, index, condition),
-          subflowsByName,
-          visitedSubflows,
-          branch.nodes,
-          subflowNodesByName,
-        ),
-      );
-    }
     if (statement.type === "call_subflow") {
       if (visitedSubflows.has(statement.name)) {
         continue;
@@ -365,6 +404,20 @@ function collectMessages(
     if (message) {
       messages.push(node?.blockId ? { ...message, blockId: node.blockId } : message);
     }
+    for (const [index, branch] of statementBranches(statement, node).entries()) {
+      messages.push(
+        ...collectMessages(
+          branch.actions,
+          handlerIndex,
+          trigger,
+          branchCondition(statement, index, condition),
+          subflowsByName,
+          visitedSubflows,
+          branch.nodes,
+          subflowNodesByName,
+        ),
+      );
+    }
   }
   return messages;
 }
@@ -375,6 +428,16 @@ function collectMessages(
  * thread name, so it never carries the mark.
  */
 function watermarkMessage(message: PreviewMessage, watermark: Watermark): PreviewMessage {
+  if (message.components && isLayout(message.components)) {
+    return {
+      ...message,
+      components: applyLayoutWatermark({
+        content: message.content,
+        components: message.components,
+        files: message.attachments?.length ?? 0,
+      }),
+    };
+  }
   if (!message.embeds?.length) {
     return message;
   }
@@ -497,6 +560,8 @@ export function previewText(value: string): string {
     .replaceAll("{audit.target_id}", "987654321012345678")
     .replaceAll("{audit.reason}", say("Violation of server rules", "Non-respect du règlement"))
     .replaceAll("{stage.topic}", say("Community Town Hall", "Assemblée de la communauté"))
+    .replaceAll("{voice.previous_channel}", "#Lobby")
+    .replaceAll("{voice.previous_channel_id}", "123456789012345685")
     .replaceAll("{expression.count}", "42")
     .replaceAll("{now.unix}", "1700000000")
     .replaceAll("{automod.rule_id}", "111222333444555666")

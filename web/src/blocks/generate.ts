@@ -5,6 +5,8 @@ import { canvasSlotInput } from "./collectionSlots.ts";
 import { CONTEXT_FIELDS } from "./placeholders.ts";
 import { type TextPart, blockTranslations } from "./translations.ts";
 import { splitChoices } from "./choicesField.ts";
+import { collectionBranches, collectionSlots } from "./collectionSlots.ts";
+import { CALENDAR_REPEATS, WEEKDAYS, weekdayField } from "./calendar.ts";
 import { type OptionLimit, optionTakes } from "./optionKinds.ts";
 import { typedSlotNumber } from "./typedValue.ts";
 import type {
@@ -34,6 +36,7 @@ import type {
   GuildChannelKind,
   Handler,
   HttpMethod,
+  ImageSpec,
   Localizations,
   MathOp,
   MentionKind,
@@ -47,9 +50,11 @@ import type {
   PollSpec,
   Program,
   RoleChangeAction,
+  CalendarRepeat,
   ScheduleUnit,
   ScheduledEventKind,
   Scope,
+  SectionAccessory,
   SelectOption,
   StageEventKind,
   Statement,
@@ -61,6 +66,7 @@ import type {
   Trigger,
   VoiceModAction,
   WebhookSignatureAlgorithm,
+  WarningFormat,
 } from "../types.ts";
 import { say } from "./wording.ts";
 
@@ -93,7 +99,10 @@ export interface EmbedNode {
 export interface ComponentRowNode {
   blockId: string;
   buttonBlockIds?: string[];
+  /** The options of a menu, or the images of a gallery. */
   optionBlockIds?: string[];
+  /** What a container holds. */
+  children?: ComponentRowNode[];
 }
 
 export interface StatementNode {
@@ -151,6 +160,22 @@ const OPTION_KINDS: readonly OptionKind[] = [
   "mentionable",
   "attachment",
 ];
+
+function calendarRepeat(block: Blockly.Block): CalendarRepeat {
+  const type = oneOf(block, "REPEAT", CALENDAR_REPEATS);
+  switch (type) {
+    case "daily":
+      return { type };
+    case "weekly":
+      return {
+        type,
+        days: WEEKDAYS.filter((day) => block.getFieldValue(weekdayField(day)) === "TRUE"),
+      };
+    case "monthly":
+      return { type, day: Math.trunc(num(block, "DAY")) };
+  }
+}
+
 const SCHEDULE_UNITS: readonly ScheduleUnit[] = ["minutes", "hours", "days"];
 const SCHEDULED_EVENT_KINDS: readonly ScheduledEventKind[] = [
   "create",
@@ -172,6 +197,9 @@ const CHANNEL_FILTERS: readonly ChannelFilter[] = [
   "category",
   "media",
 ];
+/** How many seconds the units of a timeout last. */
+export const TIMEOUT_UNITS = { minutes: 60, seconds: 1, hours: 3600, days: 86_400 } as const;
+const TIMEOUT_UNIT_NAMES = Object.keys(TIMEOUT_UNITS) as readonly (keyof typeof TIMEOUT_UNITS)[];
 const TEXT_INPUT_STYLES: readonly TextInputStyle[] = ["short", "paragraph"];
 const GUILD_CHANNEL_KINDS: readonly GuildChannelKind[] = [
   "text",
@@ -218,6 +246,7 @@ const SCOPES: readonly Scope[] = [
   "server",
 ];
 const HTTP_METHODS: readonly HttpMethod[] = ["get", "post", "put", "patch", "delete"];
+const WARNING_FORMATS: readonly WarningFormat[] = ["lines", "details"];
 const DISCORD_READ_KINDS: readonly DiscordReadKind[] = [
   "guild",
   "channel",
@@ -352,6 +381,27 @@ function oneOf<T extends string>(block: Blockly.Block, field: string, allowed: r
   return match;
 }
 
+/** How long a thread stays open without messages; nothing when its channel decides. */
+function readArchive(block: Blockly.Block): { auto_archive_minutes?: number } {
+  return text(block, "ARCHIVE") === "default"
+    ? {}
+    : { auto_archive_minutes: Math.trunc(num(block, "ARCHIVE")) };
+}
+
+/** The kinds of channels picked in a field; empty when it lets every kind through. */
+function readChannelTypes(block: Blockly.Block, field: string): ChannelFilter[] {
+  return splitChoices(text(block, field)).map((entry) => {
+    const match = CHANNEL_FILTERS.find((filter) => filter === entry);
+    if (!match) {
+      throw new GenerateError(
+        `Unknown channel type "${entry}". Use text, voice, announcement, forum, stage, category, or media.`,
+        block.id,
+      );
+    }
+    return match;
+  });
+}
+
 /** Enabled blocks stacked under `input`, top to bottom. */
 function stack(block: Blockly.Block, input: string): Blockly.Block[] {
   if (!block.getInput(input)) {
@@ -417,20 +467,9 @@ function readOption(block: Blockly.Block): CommandOption | null {
   const maxLength = limit("MAX_LENGTH");
   const choices = stack(block, "CHOICES").map(readOptionChoice);
   const autocomplete = splitChoices(limit("AUTOCOMPLETE") ?? "");
-  const channelTypes = splitChoices(limit("CHANNEL_TYPES") ?? "");
-  const invalidChannelType = channelTypes.find(
-    (entry) => !CHANNEL_FILTERS.includes(entry as ChannelFilter),
-  );
-  if (invalidChannelType) {
-    throw new GenerateError(
-      say(
-        'Unknown channel type "{invalidChannelType}". Use text, voice, announcement, forum, stage, category, or media.',
-        "Type de salon « {invalidChannelType} » inconnu. Utilisez text, voice, announcement, forum, stage, category ou media.",
-        { invalidChannelType },
-      ),
-      block.id,
-    );
-  }
+  const channelTypes = optionTakes(kind, "CHANNEL_TYPES")
+    ? readChannelTypes(block, "CHANNEL_TYPES")
+    : [];
   const fileTypes = splitChoices(limit("FILE_TYPES") ?? "");
   return {
     name: text(block, "NAME"),
@@ -443,7 +482,7 @@ function readOption(block: Blockly.Block): CommandOption | null {
     ...(maxValue ? { max_value: maxValue } : {}),
     ...(minLength ? { min_length: minLength } : {}),
     ...(maxLength ? { max_length: maxLength } : {}),
-    ...(channelTypes.length > 0 ? { channel_types: channelTypes as ChannelFilter[] } : {}),
+    ...(channelTypes.length > 0 ? { channel_types: channelTypes } : {}),
     ...(fileTypes.length > 0 ? { file_types: fileTypes } : {}),
     ...readTranslations(block, ["name", "description"]),
   };
@@ -674,6 +713,15 @@ function readTriggerWithMap(
         optionBlockIds: [],
       };
     }
+    case "voice_join":
+    case "voice_leave":
+    case "voice_move": {
+      const channel_id = optionalText(block, "CHANNEL_ID");
+      return {
+        trigger: { type: block.type, ...(channel_id !== undefined ? { channel_id } : {}) },
+        optionBlockIds: [],
+      };
+    }
     case "automod_execution": {
       const rule_id = optionalText(block, "RULE_ID");
       return {
@@ -714,11 +762,47 @@ function readTriggerWithMap(
         trigger: { type: "at_time", timestamp: Math.trunc(num(block, "TIMESTAMP")) },
         optionBlockIds: [],
       };
+    case "calendar":
+      return {
+        trigger: {
+          type: "calendar",
+          hour: Math.trunc(num(block, "HOUR")),
+          minute: Math.trunc(num(block, "MINUTE")),
+          timezone: text(block, "TIMEZONE").trim(),
+          repeat: calendarRepeat(block),
+        },
+        optionBlockIds: [],
+      };
+    case "rss_item":
+      return {
+        trigger: {
+          type: "rss_item",
+          url: text(block, "URL").trim(),
+          websub: checked(block, "WEBSUB"),
+        },
+        optionBlockIds: [],
+      };
     case "custom_event":
       return {
         trigger: { type: "custom_event", name: text(block, "NAME").trim() },
         optionBlockIds: [],
       };
+    case "autocomplete": {
+      const group = text(block, "GROUP").trim();
+      const subcommand = text(block, "SUBCOMMAND").trim();
+      return {
+        trigger: {
+          type: "autocomplete",
+          command: text(block, "COMMAND").trim(),
+          ...(group ? { group } : {}),
+          ...(subcommand ? { subcommand } : {}),
+          option: text(block, "OPTION").trim(),
+        },
+        optionBlockIds: [],
+      };
+    }
+    case "on_error":
+      return { trigger: { type: "on_error" }, optionBlockIds: [] };
     case "webhook_received": {
       const signatureAlgorithm = oneOf(block, "SIGNATURE_ALGORITHM", WEBHOOK_SIGNATURE_ALGORITHMS);
       const signatureHeader = text(block, "SIGNATURE_HEADER").trim();
@@ -763,7 +847,7 @@ interface ReadExpr {
 }
 
 /** Whole numbers stay whole; the others are exact decimals, written without an exponent. */
-function numberExpr(number: number): Expr {
+export function numberExpr(number: number): Expr {
   if (Number.isSafeInteger(number)) {
     return { type: "number", value: number };
   }
@@ -784,11 +868,7 @@ function slotValues(block: Blockly.Block, slot: string): ReadExpr[] {
 }
 
 /** Joins parts two by two, so that many of them nest as little as possible. */
-function balanced(
-  parts: readonly ReadExpr[],
-  empty: ReadExpr,
-  join: (left: ReadExpr, right: ReadExpr) => ReadExpr,
-): ReadExpr {
+export function balanced<T>(parts: readonly T[], empty: T, join: (left: T, right: T) => T): T {
   if (parts.length < 2) {
     return parts[0] ?? empty;
   }
@@ -916,6 +996,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [participant.node] },
       };
     }
+    case "warning_count":
+      return leaf({ type: "warning_count", member_id: text(block, "MEMBER_ID").trim() });
+    case "warning_list":
+      return leaf({
+        type: "warnings",
+        member_id: text(block, "MEMBER_ID").trim(),
+        format: oneOf(block, "FORMAT", WARNING_FORMATS),
+      });
     case "scoreboard":
       return leaf({
         type: "scoreboard",
@@ -1494,6 +1582,31 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         expr: { type: "list_remove_at", list: list.expr, index: index.expr },
         node: { blockId: block.id, children: [list.node, index.node] },
       };
+    }
+    case "value_rss_field":
+      return leaf({
+        type: "rss_field",
+        path: oneOf(block, "PATH", [
+          "title",
+          "link",
+          "description",
+          "published",
+          "author",
+          "id",
+          "feed",
+        ] as const),
+      });
+    case "value_xml_parse":
+    case "value_xml_stringify":
+    case "value_rss_parse": {
+      const inner = value(block, "VALUE");
+      const expr: Expr =
+        block.type === "value_xml_parse"
+          ? { type: "xml_parse", value: inner.expr }
+          : block.type === "value_rss_parse"
+            ? { type: "rss_parse", value: inner.expr }
+            : { type: "xml_stringify", value: inner.expr };
+      return { expr, node: { blockId: block.id, children: [inner.node] } };
     }
     case "value_json_parse": {
       const inner = value(block, "VALUE");
@@ -2095,6 +2208,60 @@ function readSelectOption(block: Blockly.Block): { option: SelectOption; blockId
   };
 }
 
+function readButton(block: Blockly.Block): ButtonSpec {
+  const label = text(block, "LABEL");
+  const emoji = text(block, "EMOJI").trim();
+  const face = {
+    ...(label.trim() ? { label } : {}),
+    ...(emoji ? { emoji } : {}),
+  };
+  return block.type === "component_link_button"
+    ? {
+        type: "link",
+        url: text(block, "URL").trim(),
+        ...face,
+        disabled: checked(block, "DISABLED"),
+      }
+    : {
+        type: "action",
+        id: text(block, "ID").trim(),
+        ...face,
+        style: oneOf(block, "STYLE", BUTTON_STYLES),
+        disabled: checked(block, "DISABLED"),
+      };
+}
+
+function readImage(block: Blockly.Block): ImageSpec {
+  if (block.type !== "layout_image") {
+    throw new GenerateError("Only image blocks can go inside a gallery.", block.id);
+  }
+  const description = text(block, "DESCRIPTION");
+  return {
+    url: text(block, "URL").trim(),
+    ...(description.trim() ? { description } : {}),
+    spoiler: checked(block, "SPOILER"),
+  };
+}
+
+function readAccessory(section: Blockly.Block): { accessory: SectionAccessory; blockId: string } {
+  const [block, extra] = stack(section, "ACCESSORY");
+  if (!block || extra) {
+    throw new GenerateError(
+      "A section needs one image or one button on its right.",
+      (extra ?? section).id,
+    );
+  }
+  switch (block.type) {
+    case "layout_image":
+      return { accessory: { type: "image", image: readImage(block) }, blockId: block.id };
+    case "component_button":
+    case "component_link_button":
+      return { accessory: { type: "button", button: readButton(block) }, blockId: block.id };
+    default:
+      throw new GenerateError("A section needs one image or one button on its right.", block.id);
+  }
+}
+
 function readComponents(block: Blockly.Block): {
   components: ComponentRow[];
   nodes: ComponentRowNode[];
@@ -2122,37 +2289,10 @@ function readComponents(block: Blockly.Block): {
 
   for (const item of stack(block, "COMPONENTS")) {
     switch (item.type) {
-      case "component_button": {
-        const label = text(item, "LABEL");
-        const emoji = text(item, "EMOJI").trim();
-        pushButton(
-          {
-            type: "action",
-            id: text(item, "ID").trim(),
-            ...(label.trim() ? { label } : {}),
-            ...(emoji ? { emoji } : {}),
-            style: oneOf(item, "STYLE", BUTTON_STYLES),
-            disabled: checked(item, "DISABLED"),
-          },
-          item.id,
-        );
+      case "component_button":
+      case "component_link_button":
+        pushButton(readButton(item), item.id);
         break;
-      }
-      case "component_link_button": {
-        const label = text(item, "LABEL");
-        const emoji = text(item, "EMOJI").trim();
-        pushButton(
-          {
-            type: "link",
-            url: text(item, "URL").trim(),
-            ...(label.trim() ? { label } : {}),
-            ...(emoji ? { emoji } : {}),
-            disabled: checked(item, "DISABLED"),
-          },
-          item.id,
-        );
-        break;
-      }
       case "component_new_row":
         flushButtons();
         break;
@@ -2179,13 +2319,7 @@ function readComponents(block: Blockly.Block): {
         flushButtons();
         const kind = oneOf(item, "KIND", ENTITY_SELECT_KINDS);
         const placeholder = text(item, "PLACEHOLDER");
-        const channelFilterRaw = text(item, "CHANNEL_FILTER");
-        const channel_types =
-          kind === "channel" &&
-          channelFilterRaw !== "any" &&
-          CHANNEL_FILTERS.includes(channelFilterRaw as ChannelFilter)
-            ? [channelFilterRaw as ChannelFilter]
-            : undefined;
+        const channelTypes = kind === "channel" ? readChannelTypes(item, "CHANNEL_FILTER") : [];
         rows.push({
           type: "entity_select_menu",
           id: text(item, "ID").trim(),
@@ -2194,9 +2328,50 @@ function readComponents(block: Blockly.Block): {
           min_values: Math.trunc(num(item, "MIN")),
           max_values: Math.trunc(num(item, "MAX")),
           disabled: checked(item, "DISABLED"),
-          ...(channel_types ? { channel_types } : {}),
+          ...(channelTypes.length > 0 ? { channel_types: channelTypes } : {}),
         });
         nodes.push({ blockId: item.id });
+        break;
+      }
+      case "layout_text":
+        flushButtons();
+        rows.push({ type: "text", content: text(item, "CONTENT") });
+        nodes.push({ blockId: item.id });
+        break;
+      case "layout_section": {
+        flushButtons();
+        const { accessory, blockId } = readAccessory(item);
+        rows.push({ type: "section", content: text(item, "CONTENT"), accessory });
+        nodes.push({ blockId: item.id, buttonBlockIds: [blockId] });
+        break;
+      }
+      case "layout_gallery": {
+        flushButtons();
+        const images = stack(item, "IMAGES");
+        rows.push({ type: "gallery", images: images.map(readImage) });
+        nodes.push({ blockId: item.id, optionBlockIds: images.map((image) => image.id) });
+        break;
+      }
+      case "layout_separator":
+        flushButtons();
+        rows.push({
+          type: "separator",
+          line: checked(item, "LINE"),
+          large: text(item, "SPACE") === "large",
+        });
+        nodes.push({ blockId: item.id });
+        break;
+      case "layout_container": {
+        flushButtons();
+        const color = text(item, "COLOR").trim();
+        const held = readComponents(item);
+        rows.push({
+          type: "container",
+          ...(color ? { color } : {}),
+          spoiler: checked(item, "SPOILER"),
+          components: held.components,
+        });
+        nodes.push({ blockId: item.id, children: held.nodes });
         break;
       }
       default:
@@ -2434,18 +2609,49 @@ function readModalInput(block: Blockly.Block): ModalInputSpec {
   }
   const placeholder = optionalText(block, "PLACEHOLDER");
   const valueText = optionalText(block, "VALUE");
+  const minLength = optionalText(block, "MIN_LENGTH");
+  const maxLength = optionalText(block, "MAX_LENGTH");
   return {
     id: text(block, "ID").trim(),
     label: text(block, "LABEL"),
     style: oneOf(block, "STYLE", TEXT_INPUT_STYLES),
     ...(placeholder !== undefined ? { placeholder } : {}),
     required: checked(block, "REQUIRED"),
+    ...(minLength !== undefined ? { min_length: Number(minLength) } : {}),
+    ...(maxLength !== undefined ? { max_length: Number(maxLength) } : {}),
     ...(valueText !== undefined ? { value: valueText } : {}),
   };
 }
 
-function readStatement(block: Blockly.Block): { statement: Statement; node: StatementNode } {
+export function readStatement(block: Blockly.Block): { statement: Statement; node: StatementNode } {
   switch (block.type) {
+    case "rss_subscription":
+      return {
+        statement: {
+          type: "rss_subscription",
+          url: text(block, "URL").trim(),
+          enabled: checked(block, "ENABLED"),
+        },
+        node: { blockId: block.id },
+      };
+    case "rss_read":
+      return {
+        statement: {
+          type: "rss_read",
+          url: text(block, "URL").trim(),
+          event_name: text(block, "NAME").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "websub_publish":
+      return {
+        statement: {
+          type: "websub_publish",
+          url: text(block, "URL").trim(),
+          hub: text(block, "HUB").trim(),
+        },
+        node: { blockId: block.id },
+      };
     case "emit_custom_event": {
       const payload = value(block, "PAYLOAD");
       return {
@@ -2512,15 +2718,24 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: { type: "defer_interaction", ephemeral: checked(block, "EPHEMERAL") },
         node: { blockId: block.id },
       };
-    case "followup_interaction":
+    case "followup_interaction": {
+      const rich = readRichBody(block, true);
       return {
         statement: {
           type: "followup_interaction",
-          content: text(block, "CONTENT"),
           ephemeral: checked(block, "EPHEMERAL"),
+          ...rich.body,
         },
-        node: { blockId: block.id },
+        node: {
+          blockId: block.id,
+          embeds: rich.embeds,
+          components: rich.components,
+          pollBlockId: rich.pollBlockId,
+          pollAnswerBlockIds: rich.pollAnswerBlockIds,
+          attachmentBlockIds: rich.attachmentBlockIds,
+        },
       };
+    }
     case "send_message":
       return {
         statement: {
@@ -2614,7 +2829,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: {
           type: "create_thread_from_message",
           name: text(block, "NAME"),
-          auto_archive_minutes: Math.trunc(num(block, "ARCHIVE")),
+          ...readArchive(block),
         },
         node: { blockId: block.id },
       };
@@ -2625,7 +2840,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           channel_id: text(block, "CHANNEL_ID").trim(),
           name: text(block, "NAME"),
           private: checked(block, "PRIVATE"),
-          auto_archive_minutes: Math.trunc(num(block, "ARCHIVE")),
+          ...readArchive(block),
         },
         node: { blockId: block.id },
       };
@@ -2665,6 +2880,19 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           ...(categoryId ? { category_id: categoryId } : {}),
           ...(topic !== undefined ? { topic } : {}),
           ...(slowmode > 0 ? { slowmode_seconds: slowmode } : {}),
+        },
+        node: { blockId: block.id },
+      };
+    }
+    case "create_temporary_voice": {
+      const categoryId = optionalText(block, "CATEGORY_ID");
+      const limit = Math.trunc(num(block, "USER_LIMIT"));
+      return {
+        statement: {
+          type: "create_temporary_voice",
+          name: text(block, "NAME"),
+          ...(categoryId ? { category_id: categoryId } : {}),
+          ...(limit === 0 ? {} : { user_limit: limit }),
         },
         node: { blockId: block.id },
       };
@@ -2988,7 +3216,9 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: {
           type: "timeout",
           member_id: text(block, "MEMBER_ID").trim(),
-          seconds: Math.trunc(num(block, "MINUTES")) * 60,
+          seconds:
+            Math.trunc(num(block, "MINUTES")) *
+            TIMEOUT_UNITS[oneOf(block, "UNIT", TIMEOUT_UNIT_NAMES)],
           reason: text(block, "REASON"),
         },
         node: { blockId: block.id },
@@ -3009,6 +3239,31 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           member_id: text(block, "MEMBER_ID").trim(),
           reason: text(block, "REASON"),
         },
+        node: { blockId: block.id },
+      };
+    case "warn_member":
+      return {
+        statement: {
+          type: "warn_member",
+          member_id: text(block, "MEMBER_ID").trim(),
+          reason: text(block, "REASON"),
+        },
+        node: { blockId: block.id },
+      };
+    case "remove_warning": {
+      const number = value(block, "NUMBER");
+      return {
+        statement: {
+          type: "remove_warning",
+          member_id: text(block, "MEMBER_ID").trim(),
+          number: number.expr,
+        },
+        node: { blockId: block.id, expr: number.node },
+      };
+    }
+    case "clear_warnings":
+      return {
+        statement: { type: "clear_warnings", member_id: text(block, "MEMBER_ID").trim() },
         node: { blockId: block.id },
       };
     case "unban_user": {
@@ -3063,6 +3318,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     case "create_automod_rule": {
       const customMessage = optionalText(block, "CUSTOM_MESSAGE");
       const alertChannelId = optionalText(block, "ALERT_CHANNEL_ID");
+      const reason = optionalText(block, "REASON");
       return {
         statement: {
           type: "create_automod_rule",
@@ -3070,6 +3326,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
           keywords: text(block, "KEYWORDS"),
           ...(customMessage !== undefined ? { custom_message: customMessage } : {}),
           ...(alertChannelId ? { alert_channel_id: alertChannelId } : {}),
+          ...(reason !== undefined ? { reason } : {}),
         },
         node: { blockId: block.id },
       };
@@ -3415,11 +3672,11 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     }
     case "logic_switch_three": {
       const valueExpr = value(block, "VALUE");
-      const cases = ["1", "2", "3"].map((index) => {
-        const caseValue = value(block, `CASE${index}`);
-        const thenBranch = readStatements(block, `THEN${index}`);
-        return { value: caseValue, thenBranch };
-      });
+      const branches = collectionBranches(block.type, block.saveExtraState?.());
+      const cases = collectionSlots(block.type, block.saveExtraState?.()).map((slot, index) => ({
+        value: value(block, slot),
+        thenBranch: readStatements(block, branches[index]),
+      }));
       const defaultBranch = readStatements(block, "DEFAULT");
       return {
         statement: {
@@ -3737,6 +3994,51 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: { blockId: block.id, expr: result?.node },
       };
     }
+    case "suggest_choices": {
+      const list = value(block, "LIST");
+      return {
+        statement: {
+          type: "suggest",
+          list: list.expr,
+          only_matching: checked(block, "ONLY_MATCHING"),
+        },
+        node: { blockId: block.id, expr: list.node },
+      };
+    }
+    case "ask_confirmation": {
+      const thenBranch = readStatements(block, "THEN");
+      const elseBranch = readStatements(block, "ELSE");
+      return {
+        statement: {
+          type: "confirm",
+          content: text(block, "CONTENT"),
+          ephemeral: checked(block, "EPHEMERAL"),
+          yes_label: text(block, "YES_LABEL"),
+          no_label: text(block, "NO_LABEL"),
+          style: oneOf(block, "STYLE", BUTTON_STYLES),
+          then: thenBranch.map((entry) => entry.statement),
+          else: elseBranch.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          then: thenBranch.map((entry) => entry.node),
+          else: elseBranch.map((entry) => entry.node),
+        },
+      };
+    }
+    case "show_pages": {
+      const list = value(block, "LIST");
+      return {
+        statement: {
+          type: "paginate",
+          title: text(block, "TITLE"),
+          list: list.expr,
+          per_page: Math.trunc(num(block, "PER_PAGE")),
+          ephemeral: checked(block, "EPHEMERAL"),
+        },
+        node: { blockId: block.id, expr: list.node },
+      };
+    }
     case "flow_stop":
       return { statement: { type: "stop" }, node: { blockId: block.id } };
     case "flow_repeat": {
@@ -3753,6 +4055,23 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: {
           blockId: block.id,
           expr: count.node,
+          then: body.map((entry) => entry.node),
+        },
+      };
+    }
+    case "flow_while": {
+      const condition = value(block, "CONDITION");
+      const body = readStatements(block, "DO");
+      return {
+        statement: {
+          type: "while",
+          condition: condition.expr,
+          max_turns: Math.trunc(num(block, "MAX_TURNS")),
+          do: body.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          expr: condition.node,
           then: body.map((entry) => entry.node),
         },
       };
@@ -4170,7 +4489,11 @@ export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): s
   }
 
   if (location.component) {
-    const rowNode = currentStmt.components?.[location.component.row];
+    const topNode = currentStmt.components?.[location.component.row];
+    const rowNode =
+      location.component.child === undefined
+        ? topNode
+        : (topNode?.children?.[location.component.child] ?? topNode);
     if (rowNode) {
       best = rowNode.blockId;
       if (location.component.button !== undefined) {

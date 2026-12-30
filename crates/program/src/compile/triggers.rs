@@ -6,10 +6,10 @@ use std::sync::Arc;
 
 use crate::canvas::{Canvas, MAX_CANVASES};
 use crate::model::{
-    CommandAvailability, CommandOption, CommandPermission, Handler, Localizations, Program,
-    ScheduleUnit, Subflow, Trigger, WebhookSignatureAlgorithm,
+    CalendarRepeat, CommandAvailability, CommandOption, CommandPermission, Handler, Localizations,
+    OptionKind, Program, ScheduleUnit, Subflow, Trigger, WebhookSignatureAlgorithm, Weekday,
 };
-use crate::run::EmojiRef;
+use crate::run::{EmojiRef, is_known_timezone};
 
 use super::commands::{
     CommandShape, check_description, check_localizations, check_name, check_name_localizations,
@@ -20,12 +20,13 @@ use super::parse::{
     parse_emoji, parse_id, validate_webhook_header, validate_webhook_timestamp_header,
 };
 use super::{
-    AtTimeEntry, AtTimeSpec, AutoModMatcher, Checker, CompileError, CompileFailure,
-    CompiledHandler, CompiledProgram, ContextCommandKind, ContextCommandSpec, ErrorLocation,
-    HandlerError, MAX_COMMAND_TOTAL_LEN, MAX_COMMANDS, MAX_CONTEXT_COMMANDS, MAX_HANDLERS,
-    MAX_NAME_LEN, MAX_OPTIONS, MAX_PATTERN_LEN, MAX_SCHEDULE_SECONDS, MAX_SCHEDULES, MAX_SUBFLOWS,
-    MAX_WEBHOOKS, MessageMatcher, ReactionMatcher, ScheduleEntry, ScheduleSpec, SlashCommandSpec,
-    SlashSubcommandGroupSpec, SlashSubcommandSpec, Step, TriggerKind, WebhookSpec,
+    AtTimeEntry, AtTimeSpec, AutoModMatcher, AutocompleteEntry, CalendarEntry, CalendarSpec,
+    Checker, CompileError, CompileFailure, CompiledHandler, CompiledProgram, ContextCommandKind,
+    ContextCommandSpec, ErrorLocation, HandlerError, MAX_COMMAND_TOTAL_LEN, MAX_COMMANDS,
+    MAX_CONTEXT_COMMANDS, MAX_HANDLERS, MAX_NAME_LEN, MAX_OPTIONS, MAX_PATTERN_LEN,
+    MAX_SCHEDULE_SECONDS, MAX_SCHEDULES, MAX_SUBFLOWS, MAX_WEBHOOKS, MessageMatcher, OptionPath,
+    ReactionMatcher, ScheduleEntry, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec,
+    SlashSubcommandSpec, Step, TriggerKind, VoiceMatcher, WebhookSpec,
 };
 
 impl Program {
@@ -82,6 +83,15 @@ impl Program {
 
         let canvases = self.check_canvases()?;
 
+        let feed_urls: HashSet<&str> = self
+            .handlers
+            .iter()
+            .filter_map(|handler| match &handler.trigger {
+                Trigger::RssItem { url, .. } => Some(url.as_str()),
+                _ => None,
+            })
+            .collect();
+
         let custom_event_names: HashSet<&str> = self
             .handlers
             .iter()
@@ -94,6 +104,7 @@ impl Program {
         for (index, subflow) in self.subflows.iter().enumerate() {
             let mut checker = Checker {
                 handler: 0,
+                label: &subflow.name,
                 subflow: Some(index),
                 trigger: TriggerKind::SubflowStandalone,
                 options: &[],
@@ -102,9 +113,13 @@ impl Program {
                 steps: 0,
                 loop_depth: 0,
                 can_show_modal: true,
+                feed_urls: &feed_urls,
                 custom_event_names: &custom_event_names,
                 canvases: &canvases,
                 saved: BTreeSet::new(),
+                warnings: false,
+                warned_members: BTreeSet::new(),
+                confirmations: HashMap::new(),
                 step_refs: Vec::new(),
                 expr_path: Vec::new(),
                 embed_loc: None,
@@ -118,8 +133,11 @@ impl Program {
         for (index, handler) in self.handlers.iter().enumerate() {
             if matches!(
                 handler.trigger,
-                Trigger::Schedule { .. } | Trigger::AtTime { .. }
-            ) && compiled.schedules.len() + compiled.at_times.len() == MAX_SCHEDULES
+                Trigger::RssItem { .. }
+                    | Trigger::Schedule { .. }
+                    | Trigger::AtTime { .. }
+                    | Trigger::Calendar { .. }
+            ) && compiled.scheduled_triggers() == MAX_SCHEDULES
                 && overflow_schedule.is_none()
             {
                 overflow_schedule = Some(index);
@@ -127,12 +145,15 @@ impl Program {
             compile_handler(
                 &mut compiled,
                 index,
-                handler,
+                &self.handlers,
                 &subflows,
+                &feed_urls,
                 &custom_event_names,
                 &canvases,
             )?;
         }
+
+        mark_suggested_options(&mut compiled);
 
         if compiled.commands.len() > MAX_COMMANDS {
             return Err(CompileFailure {
@@ -152,7 +173,7 @@ impl Program {
                 location: Box::new(ErrorLocation::handler(MAX_CONTEXT_COMMANDS)),
             });
         }
-        if compiled.schedules.len() + compiled.at_times.len() > MAX_SCHEDULES {
+        if compiled.scheduled_triggers() > MAX_SCHEDULES {
             return Err(CompileFailure {
                 error: CompileError::TooManySchedules,
                 location: Box::new(ErrorLocation::handler(
@@ -244,17 +265,20 @@ pub(super) fn subflow_failure(subflow: usize, reason: HandlerError) -> CompileFa
 pub(super) fn compile_handler(
     compiled: &mut CompiledProgram,
     index: usize,
-    handler: &Handler,
+    handlers: &[Handler],
     subflows: &HashMap<&str, (usize, &Subflow)>,
+    feed_urls: &HashSet<&str>,
     custom_event_names: &HashSet<&str>,
     canvases: &HashMap<&str, Arc<Canvas>>,
 ) -> Result<(), CompileFailure> {
-    let (kind, label, options) = compile_trigger(compiled, index, &handler.trigger)?;
+    let handler = &handlers[index];
+    let (kind, label, options) = compile_trigger(compiled, index, handlers)?;
     if handler.actions.is_empty() {
         return Err(handler_failure(index, None, HandlerError::NoActions));
     }
     let mut checker = Checker {
         handler: index,
+        label: &label,
         subflow: None,
         trigger: kind,
         options,
@@ -263,24 +287,34 @@ pub(super) fn compile_handler(
         steps: 0,
         loop_depth: 0,
         can_show_modal: kind.can_open_modal(),
+        feed_urls,
         custom_event_names,
         canvases,
         saved: BTreeSet::new(),
+        warnings: false,
+        warned_members: BTreeSet::new(),
+        confirmations: HashMap::new(),
         step_refs: Vec::new(),
         expr_path: Vec::new(),
         embed_loc: None,
         component_loc: None,
     };
     let steps = checker.block(&handler.actions, 0)?;
-    compiled.dynamic_tasks |= steps_use_dynamic_tasks(&steps);
+    compiled.dynamic_tasks |= steps_use_dynamic_tasks(&steps)
+        || checker.confirmations.values().any(|confirmation| {
+            steps_use_dynamic_tasks(&confirmation.yes) || steps_use_dynamic_tasks(&confirmation.no)
+        });
     compiled.saved.extend(checker.saved);
+    compiled.warnings |= checker.warnings;
+    compiled.warned_members.extend(checker.warned_members);
+    compiled.confirmations.extend(checker.confirmations);
     compiled.handlers.push(CompiledHandler { label, steps });
     Ok(())
 }
 
 pub(super) fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
     steps.iter().any(|step| match step {
-        Step::ScheduleTask { .. } => true,
+        Step::ScheduleTask { .. } | Step::RssRead { .. } => true,
         Step::If {
             then_steps,
             else_steps,
@@ -302,6 +336,7 @@ pub(super) fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
                     .any(|(_, branch)| steps_use_dynamic_tasks(branch))
         }
         Step::Repeat { body, .. }
+        | Step::While { body, .. }
         | Step::ForEach { body, .. }
         | Step::ForEachValue { body, .. }
         | Step::Parallel(body) => steps_use_dynamic_tasks(body),
@@ -318,10 +353,10 @@ pub(super) fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
 pub(super) fn compile_trigger<'a>(
     compiled: &mut CompiledProgram,
     index: usize,
-    trigger: &'a Trigger,
+    handlers: &'a [Handler],
 ) -> Result<(TriggerKind, String, &'a [CommandOption]), CompileFailure> {
     let at_trigger = |reason| handler_failure(index, None, reason);
-    Ok(match trigger {
+    Ok(match &handlers[index].trigger {
         Trigger::SlashCommand {
             name,
             description,
@@ -375,6 +410,20 @@ pub(super) fn compile_trigger<'a>(
                 label,
                 options.as_slice(),
             )
+        }
+        Trigger::Autocomplete {
+            command,
+            group,
+            subcommand,
+            option,
+        } => {
+            let path = OptionPath {
+                command,
+                group: group.as_deref(),
+                subcommand: subcommand.as_deref(),
+                option,
+            };
+            compile_autocomplete_trigger(compiled, index, handlers, &path).map_err(at_trigger)?
         }
         Trigger::UserCommand {
             name,
@@ -672,6 +721,27 @@ pub(super) fn compile_trigger<'a>(
                 &[],
             )
         }
+        Trigger::VoiceJoin { channel_id } => {
+            let (matcher, label) =
+                compile_voice_trigger(index, channel_id.as_deref(), TriggerKind::VoiceJoin)
+                    .map_err(at_trigger)?;
+            compiled.voice_join.push(matcher);
+            (TriggerKind::VoiceJoin, label, &[])
+        }
+        Trigger::VoiceLeave { channel_id } => {
+            let (matcher, label) =
+                compile_voice_trigger(index, channel_id.as_deref(), TriggerKind::VoiceLeave)
+                    .map_err(at_trigger)?;
+            compiled.voice_leave.push(matcher);
+            (TriggerKind::VoiceLeave, label, &[])
+        }
+        Trigger::VoiceMove { channel_id } => {
+            let (matcher, label) =
+                compile_voice_trigger(index, channel_id.as_deref(), TriggerKind::VoiceMove)
+                    .map_err(at_trigger)?;
+            compiled.voice_move.push(matcher);
+            (TriggerKind::VoiceMove, label, &[])
+        }
         Trigger::ButtonClick { id } => {
             let id = compile_component_trigger(&mut compiled.buttons, index, id, true)
                 .map_err(at_trigger)?;
@@ -692,7 +762,7 @@ pub(super) fn compile_trigger<'a>(
                 spec,
                 handler: index,
             });
-            (TriggerKind::Schedule, schedule_label(*interval, *unit), &[])
+            (TriggerKind::Schedule, spec.label(), &[])
         }
         Trigger::AtTime { timestamp } => {
             if *timestamp <= 0 {
@@ -706,6 +776,37 @@ pub(super) fn compile_trigger<'a>(
             });
             (TriggerKind::AtTime, format!("at {timestamp}"), &[])
         }
+        Trigger::Calendar {
+            hour,
+            minute,
+            timezone,
+            repeat,
+        } => {
+            let spec = parse_calendar(*hour, *minute, timezone, repeat).map_err(at_trigger)?;
+            let label = spec.label();
+            compiled.calendars.push(CalendarEntry {
+                spec,
+                handler: index,
+            });
+            (TriggerKind::Schedule, label, &[])
+        }
+        Trigger::RssItem { url, websub } => {
+            if url.contains(['{', '}', '#'])
+                || url.trim() != url
+                || super::validate_http_url_template(url).is_err()
+                || compiled
+                    .feeds
+                    .insert(url.clone(), (*websub, index))
+                    .is_some()
+            {
+                return Err(at_trigger(HandlerError::InvalidFeed));
+            }
+            (
+                TriggerKind::RssItem,
+                format!("RSS item #{}", index + 1),
+                &[],
+            )
+        }
         Trigger::CustomEvent { name } => {
             check_name(name).map_err(at_trigger)?;
             compiled
@@ -718,6 +819,12 @@ pub(super) fn compile_trigger<'a>(
                 format!("custom event \"{name}\""),
                 &[],
             )
+        }
+        Trigger::OnError {} => {
+            if compiled.on_error.replace(index).is_some() {
+                return Err(at_trigger(HandlerError::DuplicateOnError));
+            }
+            (TriggerKind::OnError, "failed run".to_owned(), &[])
         }
         Trigger::WebhookReceived {
             name,
@@ -783,8 +890,121 @@ pub(super) fn compile_slash_trigger(
         groups: Vec::new(),
         default_permission,
         availability,
+        suggested: BTreeSet::new(),
     });
     Ok(())
+}
+
+/// Check that the option exists and has no list yet. The handler reads the
+/// options of its command, wherever that command is in the program.
+fn compile_autocomplete_trigger<'a>(
+    compiled: &mut CompiledProgram,
+    index: usize,
+    handlers: &'a [Handler],
+    path: &OptionPath<'_>,
+) -> Result<(TriggerKind, String, &'a [CommandOption]), HandlerError> {
+    let command = [Some(path.command), path.group, path.subcommand]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let found = handlers.iter().find_map(|handler| match &handler.trigger {
+        Trigger::SlashCommand {
+            name,
+            options,
+            availability,
+            ..
+        } if name == path.command && path.group.is_none() && path.subcommand.is_none() => {
+            Some((options.as_slice(), availability))
+        }
+        Trigger::SlashSubcommand {
+            command,
+            group,
+            subcommand,
+            options,
+            availability,
+            ..
+        } if command == path.command
+            && group.as_deref() == path.group
+            && Some(subcommand.as_str()) == path.subcommand =>
+        {
+            Some((options.as_slice(), availability))
+        }
+        _ => None,
+    });
+    let Some((options, availability)) = found else {
+        return Err(HandlerError::UnknownAutocompleteCommand(command));
+    };
+    let Some(option) = options.iter().find(|option| option.name == path.option) else {
+        return Err(HandlerError::UnknownAutocompleteOption {
+            command,
+            option: path.option.to_owned(),
+        });
+    };
+    if !matches!(
+        option.kind,
+        OptionKind::String | OptionKind::Integer | OptionKind::Number
+    ) {
+        return Err(HandlerError::ChoicesUnsupported(option.name.clone()));
+    }
+    if !option.choices.is_empty() || !option.autocomplete.is_empty() {
+        return Err(HandlerError::AutocompleteAlreadyListed(option.name.clone()));
+    }
+    if compiled
+        .autocompletes
+        .iter()
+        .any(|entry| entry.is_for(path))
+    {
+        return Err(HandlerError::DuplicateAutocomplete(option.name.clone()));
+    }
+    compiled.autocompletes.push(AutocompleteEntry {
+        command: path.command.to_owned(),
+        group: path.group.map(str::to_owned),
+        subcommand: path.subcommand.map(str::to_owned),
+        option: option.name.clone(),
+        kind: option.kind,
+        handler: index,
+    });
+    Ok((
+        command_trigger_kind(TriggerKind::Autocomplete, availability),
+        format!("suggestions for \"{}\" of /{command}", option.name),
+        options,
+    ))
+}
+
+/// Mark the options whose suggestions a handler computes, for Discord to ask for them.
+fn mark_suggested_options(compiled: &mut CompiledProgram) {
+    for entry in &compiled.autocompletes {
+        let Some(command) = compiled
+            .commands
+            .iter_mut()
+            .find(|command| command.name == entry.command)
+        else {
+            continue;
+        };
+        let suggested = match (&entry.group, &entry.subcommand) {
+            (_, None) => Some(&mut command.suggested),
+            (None, Some(name)) => command
+                .subcommands
+                .iter_mut()
+                .find(|subcommand| &subcommand.name == name)
+                .map(|subcommand| &mut subcommand.suggested),
+            (Some(group), Some(name)) => command
+                .groups
+                .iter_mut()
+                .find(|candidate| &candidate.name == group)
+                .and_then(|group| {
+                    group
+                        .subcommands
+                        .iter_mut()
+                        .find(|subcommand| &subcommand.name == name)
+                })
+                .map(|subcommand| &mut subcommand.suggested),
+        };
+        if let Some(suggested) = suggested {
+            suggested.insert(entry.option.clone());
+        }
+    }
 }
 
 pub(super) fn validate_command_availability(
@@ -825,6 +1045,7 @@ pub(super) fn command_trigger_kind(
     match kind {
         // A subcommand reads its options as a top-level command does.
         TriggerKind::Slash | TriggerKind::SlashSubcommand => TriggerKind::SlashWithoutGuild,
+        TriggerKind::Autocomplete => TriggerKind::AutocompleteWithoutGuild,
         TriggerKind::UserCommand => TriggerKind::UserCommandWithoutGuild,
         TriggerKind::MessageCommand => TriggerKind::MessageCommandWithoutGuild,
         _ => kind,
@@ -928,6 +1149,7 @@ fn compile_subcommand_trigger(
                 name: command.to_owned(),
                 description: format!("{command} commands"),
                 options: Vec::new(),
+                suggested: BTreeSet::new(),
                 subcommands: Vec::new(),
                 groups: Vec::new(),
                 default_permission: CommandPermission::Everyone,
@@ -954,6 +1176,7 @@ fn compile_subcommand_trigger(
         name: subcommand.to_owned(),
         description: description.to_owned(),
         options: options.to_vec(),
+        suggested: BTreeSet::new(),
         name_localizations: availability.name_localizations.clone(),
         description_localizations: availability.description_localizations.clone(),
     };
@@ -1004,6 +1227,30 @@ fn compile_subcommand_trigger(
     }
 
     Ok(full_label)
+}
+
+/// The channel a voice trigger waits for, if any, and its label in the activity.
+fn compile_voice_trigger(
+    handler: usize,
+    channel_id: Option<&str>,
+    kind: TriggerKind,
+) -> Result<(VoiceMatcher, String), HandlerError> {
+    let channel_id = channel_id
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .map(|raw| parse_id(raw).map_err(|_| HandlerError::InvalidVoiceChannelId(raw.to_owned())))
+        .transpose()?;
+    let label = channel_id.map_or_else(
+        || kind.name().to_owned(),
+        |id| format!("{} {id}", kind.name()),
+    );
+    Ok((
+        VoiceMatcher {
+            channel_id,
+            handler,
+        },
+        label,
+    ))
 }
 
 pub(super) fn compile_component_trigger<'a>(
@@ -1108,14 +1355,91 @@ pub(super) fn parse_schedule(
     }
 }
 
-pub(super) fn schedule_label(interval: u32, unit: ScheduleUnit) -> String {
-    let unit_name = match (unit, interval == 1) {
-        (ScheduleUnit::Minutes, true) => "minute",
-        (ScheduleUnit::Minutes, false) => "minutes",
-        (ScheduleUnit::Hours, true) => "hour",
-        (ScheduleUnit::Hours, false) => "hours",
-        (ScheduleUnit::Days, true) => "day",
-        (ScheduleUnit::Days, false) => "days",
+fn parse_calendar(
+    hour: u8,
+    minute: u8,
+    timezone: &str,
+    repeat: &CalendarRepeat,
+) -> Result<CalendarSpec, HandlerError> {
+    if hour > 23 || minute > 59 {
+        return Err(HandlerError::InvalidCalendarTime);
+    }
+    let timezone = timezone.trim();
+    if !is_known_timezone(timezone) {
+        return Err(HandlerError::InvalidCalendarTimezone(timezone.to_owned()));
+    }
+    let repeat = match repeat {
+        CalendarRepeat::Daily {} => CalendarRepeat::Daily {},
+        CalendarRepeat::Weekly { days } if days.is_empty() => {
+            return Err(HandlerError::NoCalendarWeekday);
+        }
+        CalendarRepeat::Weekly { days } => {
+            let days: BTreeSet<_> = days.iter().copied().collect();
+            CalendarRepeat::Weekly {
+                days: days.into_iter().collect(),
+            }
+        }
+        CalendarRepeat::Monthly { day } if !(1..=31).contains(day) => {
+            return Err(HandlerError::InvalidCalendarDay);
+        }
+        CalendarRepeat::Monthly { day } => CalendarRepeat::Monthly { day: *day },
     };
-    format!("every {interval} {unit_name}")
+    Ok(CalendarSpec {
+        hour,
+        minute,
+        timezone: timezone.to_owned(),
+        repeat,
+    })
+}
+
+impl ScheduleSpec {
+    /// How the activity log names the trigger. The runtime also stores its last
+    /// run under this name: changing it makes every interval start over.
+    #[must_use]
+    pub fn label(self) -> String {
+        let Self { interval, unit } = self;
+        let unit_name = match (unit, interval == 1) {
+            (ScheduleUnit::Minutes, true) => "minute",
+            (ScheduleUnit::Minutes, false) => "minutes",
+            (ScheduleUnit::Hours, true) => "hour",
+            (ScheduleUnit::Hours, false) => "hours",
+            (ScheduleUnit::Days, true) => "day",
+            (ScheduleUnit::Days, false) => "days",
+        };
+        format!("every {interval} {unit_name}")
+    }
+}
+
+impl CalendarSpec {
+    /// How the activity log names the trigger. The runtime also stores its last
+    /// run under this name.
+    #[must_use]
+    pub fn label(&self) -> String {
+        let days = match &self.repeat {
+            CalendarRepeat::Daily {} => "every day".to_owned(),
+            CalendarRepeat::Weekly { days } => {
+                let names: Vec<_> = days.iter().map(|day| day.short_name()).collect();
+                format!("every {}", names.join(", "))
+            }
+            CalendarRepeat::Monthly { day } => format!("every month on day {day}"),
+        };
+        format!(
+            "{days} at {:02}:{:02} ({})",
+            self.hour, self.minute, self.timezone
+        )
+    }
+}
+
+impl Weekday {
+    const fn short_name(self) -> &'static str {
+        match self {
+            Self::Monday => "Mon",
+            Self::Tuesday => "Tue",
+            Self::Wednesday => "Wed",
+            Self::Thursday => "Thu",
+            Self::Friday => "Fri",
+            Self::Saturday => "Sat",
+            Self::Sunday => "Sun",
+        }
+    }
 }

@@ -6,6 +6,7 @@ import {
   Compass,
   Hash,
   LayoutTemplate,
+  Rss,
   Wrench,
 } from "lucide-react";
 import { Link } from "react-router";
@@ -24,6 +25,9 @@ import {
 import { Tag } from "../components/Tag.tsx";
 import { BLOG_COPY, formatBlogDate, loadBlogPosts } from "../data/blogData.ts";
 import { BLOG_META, BLOG_RELATED, BLOG_SLUGS_BY_DATE, type BlogSlug } from "../data/blogMeta.ts";
+import { sayIn } from "../lib/say.ts";
+import { changelogFeedPath } from "../data/changelogFeed.ts";
+import { latestRelease, releases } from "../data/releasePosts.ts";
 import { readingMinutes } from "../data/docsData.ts";
 import {
   blogPostPageKind,
@@ -72,6 +76,18 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
   const meta = BLOG_META[slug];
   const related = BLOG_RELATED[slug];
   const page = blogPostPageKind(slug);
+
+  const release = releases.find((entry) => entry.slug === slug);
+
+  useEffect(() => {
+    if (slug !== latestRelease?.slug) return;
+    try {
+      localStorage.setItem(`disblock:read:${slug}`, "1");
+      window.dispatchEvent(new Event("disblock:release-read"));
+    } catch {
+      // Storage may be disabled. The release remains accessible.
+    }
+  }, [slug]);
 
   const position = BLOG_SLUGS_BY_DATE.indexOf(slug);
   const previous = position > 0 ? BLOG_SLUGS_BY_DATE[position - 1] : undefined;
@@ -127,6 +143,17 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
                 </Link>
               </li>
             ))}
+            {release && (
+              <li>
+                <a
+                  href={changelogFeedPath(locale)}
+                  className="inline-flex min-h-8 items-center gap-2 rounded-lg bg-surface-2 px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-3"
+                >
+                  <Rss className="size-4" aria-hidden="true" />
+                  {copy.changelogRss.label}
+                </a>
+              </li>
+            )}
           </ul>
         </PublicHero>
 
@@ -140,6 +167,7 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
                 {item.heading}
                 <a
                   href={`#${item.id}`}
+                  data-markdown="skip"
                   aria-label={item.heading}
                   className="text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                 >
@@ -154,93 +182,103 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
             </section>
           ))}
 
-          <section aria-labelledby="related-heading" className="mt-14 border-t border-line pt-10">
-            <h2
-              id="related-heading"
-              className="font-display text-[26px] leading-[1.12] font-bold tracking-[-0.025em] text-ink"
+          {release ? (
+            <a
+              className="mt-10 inline-flex items-center gap-2 text-sm font-semibold text-spark-ink hover:underline"
+              href={`https://github.com/shaynlink/disblock/releases/tag/v${release.version}`}
             >
-              {copy.post.relatedHeading}
-            </h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {related.templates.length > 0 && (
-                <RelatedCard
-                  title={copy.post.relatedTemplates}
-                  icon={<LayoutTemplate className="size-4 text-spark-ink" aria-hidden="true" />}
-                >
-                  {related.templates.map((id) => {
-                    const tpl = templateInfo(id, locale);
-                    return (
-                      <li key={id} className="flex items-center justify-between gap-2">
+              {sayIn(locale)("View on GitHub", "Voir sur GitHub")}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+          ) : (
+            <section aria-labelledby="related-heading" className="mt-14 border-t border-line pt-10">
+              <h2
+                id="related-heading"
+                className="font-display text-[26px] leading-[1.12] font-bold tracking-[-0.025em] text-ink"
+              >
+                {copy.post.relatedHeading}
+              </h2>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {related.templates.length > 0 && (
+                  <RelatedCard
+                    title={copy.post.relatedTemplates}
+                    icon={<LayoutTemplate className="size-4 text-spark-ink" aria-hidden="true" />}
+                  >
+                    {related.templates.map((id) => {
+                      const tpl = templateInfo(id, locale);
+                      return (
+                        <li key={id} className="flex items-center justify-between gap-2">
+                          <Link
+                            to={publicRoutePath(locale, templatePageKind(templateSlug(id)))}
+                            className="text-ink-muted transition-colors hover:text-ink"
+                          >
+                            {tpl.name}
+                          </Link>
+                          <Tag tone={tpl.plan === "free" ? "accent" : "outline"}>
+                            {tpl.plan === "free" ? copy.post.freeTag : copy.post.proTag}
+                          </Tag>
+                        </li>
+                      );
+                    })}
+                  </RelatedCard>
+                )}
+
+                {related.tools.length > 0 && (
+                  <RelatedCard
+                    title={copy.post.relatedTools}
+                    icon={<Wrench className="size-4 text-spark-ink" aria-hidden="true" />}
+                  >
+                    {related.tools.map((toolSlug) => (
+                      <li key={toolSlug}>
                         <Link
-                          to={publicRoutePath(locale, templatePageKind(templateSlug(id)))}
+                          to={publicRoutePath(locale, toolPageKind(toolSlug))}
                           className="text-ink-muted transition-colors hover:text-ink"
                         >
-                          {tpl.name}
+                          {copy.toolTitles[toolSlug]}
                         </Link>
-                        <Tag tone={tpl.plan === "free" ? "accent" : "outline"}>
-                          {tpl.plan === "free" ? copy.post.freeTag : copy.post.proTag}
-                        </Tag>
                       </li>
-                    );
-                  })}
-                </RelatedCard>
-              )}
+                    ))}
+                  </RelatedCard>
+                )}
 
-              {related.tools.length > 0 && (
-                <RelatedCard
-                  title={copy.post.relatedTools}
-                  icon={<Wrench className="size-4 text-spark-ink" aria-hidden="true" />}
-                >
-                  {related.tools.map((toolSlug) => (
-                    <li key={toolSlug}>
-                      <Link
-                        to={publicRoutePath(locale, toolPageKind(toolSlug))}
-                        className="text-ink-muted transition-colors hover:text-ink"
-                      >
-                        {copy.toolTitles[toolSlug]}
-                      </Link>
-                    </li>
-                  ))}
-                </RelatedCard>
-              )}
+                {related.docs.length > 0 && (
+                  <RelatedCard
+                    title={copy.post.relatedDocs}
+                    icon={<BookOpen className="size-4 text-spark-ink" aria-hidden="true" />}
+                  >
+                    {related.docs.map((docSlug) => (
+                      <li key={docSlug}>
+                        <Link
+                          to={publicRoutePath(locale, docPageKind(docSlug))}
+                          className="text-ink-muted transition-colors hover:text-ink"
+                        >
+                          {copy.docTitles[docSlug]}
+                        </Link>
+                      </li>
+                    ))}
+                  </RelatedCard>
+                )}
 
-              {related.docs.length > 0 && (
-                <RelatedCard
-                  title={copy.post.relatedDocs}
-                  icon={<BookOpen className="size-4 text-spark-ink" aria-hidden="true" />}
-                >
-                  {related.docs.map((docSlug) => (
-                    <li key={docSlug}>
-                      <Link
-                        to={publicRoutePath(locale, docPageKind(docSlug))}
-                        className="text-ink-muted transition-colors hover:text-ink"
-                      >
-                        {copy.docTitles[docSlug]}
-                      </Link>
-                    </li>
-                  ))}
-                </RelatedCard>
-              )}
-
-              {related.pages && related.pages.length > 0 && (
-                <RelatedCard
-                  title={copy.post.relatedPages}
-                  icon={<Compass className="size-4 text-spark-ink" aria-hidden="true" />}
-                >
-                  {related.pages.map((relatedPage) => (
-                    <li key={relatedPage}>
-                      <Link
-                        to={publicRoutePath(locale, relatedPage)}
-                        className="text-ink-muted transition-colors hover:text-ink"
-                      >
-                        {copy.pageTitles[relatedPage]}
-                      </Link>
-                    </li>
-                  ))}
-                </RelatedCard>
-              )}
-            </div>
-          </section>
+                {related.pages && related.pages.length > 0 && (
+                  <RelatedCard
+                    title={copy.post.relatedPages}
+                    icon={<Compass className="size-4 text-spark-ink" aria-hidden="true" />}
+                  >
+                    {related.pages.map((relatedPage) => (
+                      <li key={relatedPage}>
+                        <Link
+                          to={publicRoutePath(locale, relatedPage)}
+                          className="text-ink-muted transition-colors hover:text-ink"
+                        >
+                          {copy.pageTitles[relatedPage]}
+                        </Link>
+                      </li>
+                    ))}
+                  </RelatedCard>
+                )}
+              </div>
+            </section>
+          )}
 
           <CommunityCard locale={locale} source="blog_post" />
 

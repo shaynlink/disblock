@@ -12,6 +12,37 @@ these files.
 | Availability alerts | `.github/workflows/health.yml` | Every 15 minutes |
 | Backup and restoration | `.github/workflows/database-backup.yml`, `restore-drill.yml` | Daily 03:17 UTC; manual restore drill |
 
+## Server image
+
+CI builds the server image once per commit of `main`, next to the lints and the
+tests, and pushes it to `ghcr.io/shaynlink/disblock-server` as
+`candidate-<commit>`. When every job passed, the `release` job also names it
+`<commit>`. The deploy workflow only takes images named that way, copies the
+same manifest to the target app's Fly registry and deploys it: staging and
+production run the same binary, and Fly compiles nothing.
+
+## Production releases
+
+Follow [the release guide](releases.md) to prepare a stable version, check the
+bilingual notes and promote a commit. Each new production SHA needs a new
+product version. The Deploy workflow verifies both services and both blog
+languages before tagging the commit on GitHub.
+
+## Roll back
+
+Run the **Deploy** workflow with the target and, as `version`, the full hash of
+the commit to go back to:
+
+```bash
+gh workflow run deploy.yml -f target=production -f version=<commit>
+```
+
+It deploys the image CI built for that commit and rebuilds the web app from it.
+The database keeps its newer schema: `migrate` accepts migrations the older
+image does not know. Check first that the older release works with them; a
+dropped or renamed column needs a new release instead. Commits older than the
+first image in the registry cannot be deployed this way.
+
 ## One-time setup
 
 Create GitHub Environments named `staging`, `production` and `restore-drill`.
@@ -42,9 +73,9 @@ uses `hooks.disblock.org`, a DNS-only `CNAME` to `disblock-api.fly.dev` with
 its certificate from `fly certs add hooks.disblock.org`; staging uses its Fly
 origin directly. The server refuses webhook requests under any other host.
 
-At repository scope, set `STAGING_HEALTH_URL` and `PRODUCTION_HEALTH_URL` for
-the scheduled probes. They should be the direct Fly origins so an unhealthy
-worker cannot mask a failed API.
+At repository scope, set `PRODUCTION_HEALTH_URL` for the scheduled probes. It
+should be the direct Fly origin so an unhealthy worker cannot mask a failed API.
+Staging has no probe: it would wake the machine every 15 minutes.
 
 Before the first production promotion, run `pnpm production-readiness
 --preflight`. It reads only GitHub and Fly resource metadata (never secret
@@ -52,6 +83,30 @@ values) and requires the deploy workflow's production variables and secrets
 plus the runtime's Fly secrets. Run `pnpm production-readiness` after deploy:
 it also requires exactly one healthy Fly machine. A non-zero exit is a release
 blocker. Add `--json` for a CI-friendly report.
+
+## Private staging
+
+Staging is closed to the public and sleeps when nobody uses it.
+
+- **Access**: a Cloudflare Access application covers
+  `disblock-staging.shaynlink.workers.dev` and asks for a one-time code sent to
+  the allowed address. Add or remove people in Zero Trust → Access →
+  Applications → **Disblock staging**.
+- **Open paths**: a second application, **Disblock staging callbacks**, lets
+  `/interactions/*` and `/api/stripe/webhook` through, since Discord and Stripe
+  cannot sign in. The server checks their signatures.
+- **Fly address**: with `PRIVATE_ORIGIN=true`, `disblock-api-staging.fly.dev`
+  answers `403` to anything the Worker did not forward, except `/api/health` and
+  incoming webhooks (`/webhooks/*`). It relies on `ORIGIN_SECRET`: the server
+  does not start without it.
+- **Sleep**: Fly stops the machine after a few minutes without a request and
+  starts it on the next one, which takes a few seconds. While it is stopped,
+  staging bots are offline and their scheduled tasks wait. Discord gives an
+  interaction three seconds, so the first command after a pause may fail: open
+  the staging site first. A dashboard left open counts as use until it stops
+  refreshing, ten minutes after the last input.
+- **Command line and assistants**: the `disblock` command and MCP clients cannot
+  sign in through Access. Test them locally.
 
 ## Public support and status
 
@@ -132,8 +187,9 @@ Billing"); staging uses test-mode prices with the same amounts.
 - **Credits**: a top-up is credited by `checkout.session.completed` once it is
   paid (or by `checkout.session.async_payment_succeeded` for delayed methods),
   once per Checkout Session. Credits are spent automatically, 1,000 executions
-  for €0.50, when a bot passes its monthly executions. Every change is in
-  `credit_ledger`; this query must return no row:
+  for €0.50, when a bot passes its monthly executions, up to the bot's
+  `bots.monthly_credit_cap_cents` when its owner set one (`NULL`: no cap).
+  Every change is in `credit_ledger`; this query must return no row:
 
   ```sql
   SELECT w.user_id FROM credit_wallets w
@@ -170,6 +226,84 @@ the bundled woff2 fonts; the build needs no network. Absolute URLs use
 `VITE_SITE_URL`, which defaults to `https://disblock.org`: set it for a
 staging build so canonical links and the sitemap point at staging.
 
+### Crawlers
+
+Search engines and AI crawlers are welcome on the public pages, training
+included. Two places say so, and they must agree:
+
+- `robotsTxt` in `web/src/seo/build.ts`: one `User-agent: *` group with the
+  content signals `search=yes, ai-input=yes, ai-train=yes`. The app's own pages
+  and the API are disallowed.
+- Cloudflare → **AI Crawl Control**: every crawler allowed, managed
+  `robots.txt` and Bot Preference Sync off. Either would write
+  `ai-train=no`-style rules over the file above.
+
+IndexNow (Bing, DuckDuckGo, Yandex) learns which pages changed from the
+production deployment: `web/scripts/indexNow.ts` compares the sitemap before
+and after, so a page is only announced once its date below has changed.
+Cloudflare's Crawler Hints stay on for the other files, but send nothing for an
+address a Worker answers. `web/public/<key>.txt` proves that the site is ours.
+
+An address that names nothing gets a 404 and the not-found page (`404.html`,
+`fr/404.html`). The Worker only answers with the app on the paths of
+`isAppPath` (`web/worker/paths.ts`): a test fails when a new view of the app is
+missing there. It also redirects HTTP to HTTPS, and paths without their final
+slash, for good.
+
+`www.disblock.org` is a proxied record without a server (`100::`): a redirect rule
+of the zone sends it to the same path of `disblock.org`, for good (301).
+
+Titles stay within 60 characters and descriptions within 160: a test fails
+beyond, because search engines cut them. The home page's structured data
+(`organization` in `web/src/seo/pages.ts`) and its questions say that Disblock
+is not the older bot of the same name, which search results still mention.
+
+The API server answers its own names (`hooks.disblock.org`, the Fly address)
+with a `robots.txt` that disallows everything (`ROBOTS_TXT` in
+`crates/server/src/main.rs`). A redirect rule of the zone sends the development
+hosts' `robots.txt` there. `bash.disblock.org` is PostHog's proxy: PostHog
+writes that file.
+
+Links to public pages come from `publicRoutePath`, which ends them with a slash:
+Cloudflare redirects the other form, and a crawler then spends two requests a
+page. On the Free plan AI Crawl Control recognizes a crawler by its user agent
+alone, so scanners posing as Googlebot count as its failed requests: check the
+paths before blaming a rule. It also leaves requests for `robots.txt` out of
+each crawler's count.
+
+### AI assistants
+
+Assistants find what Disblock offers without crawling it. Nothing here claims
+what does not exist: Disblock has no agent to talk to (A2A), sells nothing to
+agents (x402, ACP, UCP) and does not sign its requests (Web Bot Auth).
+
+| Address | What it is | Written by |
+| --- | --- | --- |
+| Any public page with `Accept: text/markdown`, or its `index.md` | The page as Markdown | `web/src/seo/markdown.ts`, chosen by `web/worker/markdown.ts` |
+| `/.well-known/search?q=…`, with `&lang=fr` for French | The best passages of the site, as Markdown | `web/worker/search.ts`, `web/src/search/siteSearch.ts` |
+| `/.well-known/api-catalog`, `/.well-known/ai-catalog.json` | The API and the MCP server, for registries | `web/src/seo/agents.ts` |
+| `/.well-known/agent-skills/index.json` | The skills of `plugins/disblock/skills` | the build, from the plugin's files |
+| `/auth.md` | How to get access to an account's bots | `web/src/seo/agents.ts` |
+| `/mcp/server-card` | What the MCP server is | `crates/server/src/mcp.rs` |
+| `/.well-known/oauth-protected-resource` | The public API's OAuth metadata, for clients that only know the site's address | `crates/server/src/oauth/mod.rs` |
+| `_mcp._agents.disblock.org`, an `SVCB` record | Which host runs the MCP server (DNS-AID) | the zone's DNS |
+
+The home pages name these documents in a `Link` header (`web/public/_headers`),
+and every page names the search in its head. The Markdown comes from the
+prerendered page: give an element that only makes sense on screen
+`data-markdown="skip"`.
+
+The public pages go through the Worker first, so each view is a Worker request:
+the Free plan allows 100,000 a day. After adding a public page at a new first
+path, add it to `run_worker_first` in both `wrangler*.jsonc`; a test fails until
+then. Cloudflare's own Markdown for Agents (Pro plan), Search for Agents and
+WebMCP tool packs would do the same work twice: leave them off.
+
+To check a deployment, scan `https://disblock.org` on
+[isitagentready.com](https://isitagentready.com).
+
+### Dates and generated files
+
 When a public fact changes, update its date so the sitemap `lastmod` follows:
 `PRICING_UPDATED`, `TEMPLATES_UPDATED`, `COMPARE_CHECKED_ON` (after checking
 BotGhost's pricing page again), `DOC_UPDATED`, `BLOCK_REFERENCE_UPDATED` and
@@ -203,8 +337,13 @@ vectors must keep. The browser re-indexes by itself when the file changes.
 The public pages and the app's sidebar link to the community Discord server,
 and the help center and the public footer to the status page, when
 `VITE_SUPPORT_DISCORD_URL` and `VITE_STATUS_PAGE_URL` are set at build time
-(https URLs only; anything else is ignored). Without them the help center
-points readers at the contact e-mail instead.
+(https URLs only; anything else is ignored). The help center also gives the
+contact address when `VITE_LEGAL_EMAIL` is set.
+
+The same address goes into `/.well-known/security.txt`, which says where to
+report a vulnerability. Each build dates the file to expire 300 days later, so
+deploy production at least that often. `hooks.disblock.org` redirects to it
+(`security_txt` in `crates/server/src/main.rs`).
 
 ## Public site delivery
 
@@ -242,6 +381,9 @@ Background work therefore never polls the database more often than every hour:
   together, so they wake the compute once;
 - a bot's scheduler sleeps until its next pending task is due, and is woken when
   a run stores a new one;
+- the outgoing webhooks' worker sleeps until the next attempt is due, and is
+  woken when an event is queued or a run fails
+  (`crates/core/src/signals.rs`);
 - the dashboard stops refreshing in a hidden tab, and after ten minutes without
   any input in a visible one.
 
@@ -300,7 +442,8 @@ docs/v1-blueprint.md, section 3.
   node scripts/admin.mjs staging      # or `production`, or omit for local dev
   ```
 
-  This opens `fly proxy 8081:8081 -a disblock-api-staging`, launches the local
+  This wakes the staging machine and keeps it up while the admin app is open,
+  opens `fly proxy 8081:8081 -a disblock-api-staging`, launches the local
   Vite server (`127.0.0.1:5174`), injects `Authorization: Bearer <token>` on
   proxied `/admin/*` requests (never exposed to the browser), and closes the
   tunnel when you quit.
@@ -428,7 +571,7 @@ review the users/bots counts from the job log. The workflow runs `pg_restore
 1. A failed deployment, probe or backup sends a link to the exact GitHub run.
    A production deployment remains protected by the GitHub Environment gate.
 2. For an API outage, check the Fly health check and Sentry issue/trace, then
-   roll back with `fly releases rollback --app disblock-api`.
+   [roll back](#roll-back) to the last good commit.
 3. For data loss, first create a Neon branch from the relevant restore point.
    Use the restore drill workflow on that branch; do not restore directly over
    production. Validate row counts and application health before any cutover.

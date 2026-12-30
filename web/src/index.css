@@ -661,6 +661,14 @@ textarea.play-input {
   background: var(--lb-colour);
 }
 
+/*
+ * Under the children by the radius of their corners, which would otherwise let the background
+ * through.
+ */
+.lb-arm {
+  margin-inline-end: -6px;
+}
+
 .lb-mouth {
   display: grid;
   grid-template-columns: var(--lb-arm) auto;

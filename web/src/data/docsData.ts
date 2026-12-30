@@ -86,7 +86,7 @@ export const HELP_COPY: SourceCopy<HelpCopy> = {
     seo: {
       title: "Help center & documentation — Disblock",
       description:
-        "Guides for building, hosting and debugging Discord bots with Disblock: first bot, block editor, triggers, variables, placeholders, intents, billing and troubleshooting.",
+        "Guides to build, host and debug Discord bots with Disblock: first bot, block editor, triggers, variables, intents, billing and troubleshooting.",
     },
     nav: SITE_COPY.en.help.nav,
     hero: {
@@ -174,7 +174,7 @@ export const HELP_COPY: SourceCopy<HelpCopy> = {
     seo: {
       title: "Centre d'aide et documentation — Disblock",
       description:
-        "Guides pour créer, héberger et déboguer vos bots Discord avec Disblock : premier bot, éditeur de blocs, déclencheurs, variables, placeholders, intents, facturation et dépannage.",
+        "Guides pour créer, héberger et déboguer vos bots Discord avec Disblock : premier bot, éditeur, déclencheurs, variables, intents et facturation.",
     },
     nav: SITE_COPY.fr.help.nav,
     hero: {

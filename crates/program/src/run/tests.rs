@@ -1,4 +1,7 @@
 use crate::canvas::{Measure, Shape};
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
+
 use crate::model::{MathOp, ModalInputSpec, Program};
 
 use super::values::compare;
@@ -1329,6 +1332,7 @@ fn plans_original_interaction_response_actions() {
                     components: vec![],
                     poll: None,
                     attachments: vec![],
+                    layout: false,
                 },
             },
             Effect::DeleteOriginalInteractionResponse,
@@ -1645,6 +1649,30 @@ fn formats_iana_timezones_across_daylight_saving_transitions() {
             message: MessagePayload::text(
                 "2024-01-01 01:00:00 UTC+01:00/2024-07-01 02:00:00 UTC+02:00"
             ),
+            ephemeral: false,
+        }]
+    );
+}
+
+#[test]
+fn knows_utc_as_a_time_zone() {
+    let compiled = program(
+        r#"{"handlers":[{"trigger":{"type":"slash_command","name":"utc","description":"UTC"},"actions":[
+            {"type":"set_variable","scope":"local","name":"date","value":{"type":"date_format_timezone","timestamp":{"type":"number","value":1719792000},"timezone":{"type":"text","value":"UTC"},"format":"date_time"}},
+            {"type":"reply","content":"{var:date}"}
+        ]}]}"#,
+    );
+    let execution = run_slash(
+        &compiled,
+        "utc",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    );
+    assert_eq!(execution.error, None);
+    assert_eq!(
+        execution.effects,
+        vec![Effect::Reply {
+            message: MessagePayload::text("2024-07-01 00:00:00 UTC"),
             ephemeral: false,
         }]
     );
@@ -5040,4 +5068,541 @@ fn gives_a_canvas_its_arguments() {
         panic!("a text: {drawn:?}");
     };
     assert_eq!(text, "Well done Ada");
+}
+
+/// A program whose `/loop` runs `body` inside `depth` loops of 25 turns.
+fn nested_loops(depth: usize, body: &str) -> CompiledProgram {
+    let mut actions = body.to_owned();
+    for _ in 0..depth {
+        actions = format!(
+            r#"{{"type":"repeat","count":{{"type":"number","value":25}},"do":[{actions}]}}"#
+        );
+    }
+    program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"loop","description":"Loop"}},
+            "actions":[{actions}]}}]}}"#
+    ))
+}
+
+fn run_loop(compiled: &CompiledProgram) -> Execution {
+    run_slash(
+        compiled,
+        "loop",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    )
+}
+
+const ADD_ONE: &str =
+    r#"{"type":"change_variable","scope":"local","name":"n","by":{"type":"number","value":1}}"#;
+
+#[test]
+fn ends_nested_loops_that_run_too_many_steps() {
+    assert_eq!(run_loop(&nested_loops(2, ADD_ONE)).error, None);
+    assert_eq!(
+        run_loop(&nested_loops(7, ADD_ONE)).error,
+        Some(RunError::TooMuchWork)
+    );
+}
+
+#[test]
+fn a_try_block_cannot_catch_the_end_of_a_run_that_does_too_much() {
+    let inner = format!(
+        r#"{{"type":"repeat","count":{{"type":"number","value":25}},"do":[{{"type":"repeat","count":{{"type":"number","value":25}},"do":[{ADD_ONE}]}}]}}"#
+    );
+    let guarded =
+        format!(r#"{{"type":"try_catch","try":[{inner}],"catch":[],"error_var":"error"}}"#);
+    assert_eq!(
+        run_loop(&nested_loops(1, &guarded)).error,
+        Some(RunError::TooMuchWork)
+    );
+}
+
+#[test]
+fn ends_a_run_whose_list_doubles_on_each_turn() {
+    let list = r#"{"type":"variable","scope":"local","name":"l"}"#;
+    let double = format!(
+        r#"{{"type":"set_variable","scope":"local","name":"l","value":{{"type":"list_concat","left":{list},"right":{list}}}}}"#
+    );
+    let compiled = program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"loop","description":"Loop"}},"actions":[
+            {{"type":"set_variable","scope":"local","name":"l","value":{{"type":"json_parse","value":{{"type":"text","value":"[1]"}}}}}},
+            {{"type":"repeat","count":{{"type":"number","value":25}},"do":[{double}]}}
+        ]}}]}}"#
+    ));
+    assert_eq!(run_loop(&compiled).error, Some(RunError::TooMuchWork));
+}
+
+#[test]
+fn scores_of_a_large_server_fit_in_a_full_loop() {
+    let scores = (0..5_000_u64)
+        .map(|member| {
+            (
+                format!("{}", 100_000_000_000_000_000 + member),
+                Value::Number(5),
+            )
+        })
+        .collect();
+    let compiled = nested_loops(
+        1,
+        r#"{"type":"change_score","scope":"guild","name":"xp","participant":{"type":"text","value":"42"},"by":{"type":"number","value":1}}"#,
+    );
+    let saved = SavedVariables {
+        guild: HashMap::from([("xp".to_owned(), Value::Object(scores))]),
+        ..SavedVariables::default()
+    };
+    let execution = run_slash(&compiled, "loop", context(&[], &[]), &saved);
+    assert_eq!(execution.error, None);
+}
+
+/// `/loop` counts in `n` while it is below `goal`, for `max_turns` at most.
+fn count_while(goal: u32, max_turns: u32, before: &str) -> CompiledProgram {
+    program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"loop","description":"Loop"}},"actions":[
+            {{"type":"set_variable","scope":"local","name":"n","value":{{"type":"number","value":0}}}},
+            {{"type":"while","max_turns":{max_turns},"condition":{{"type":"compare","op":"less","left":{{"type":"variable","scope":"local","name":"n"}},"right":{{"type":"number","value":{goal}}}}},"do":[{before}{ADD_ONE}]}},
+            {{"type":"reply","content":"{{var:n}}"}}
+        ]}}]}}"#
+    ))
+}
+
+#[test]
+fn a_while_loop_runs_until_its_condition_is_false() {
+    let reply = |text: &str| {
+        vec![Effect::Reply {
+            message: MessagePayload::text(text),
+            ephemeral: false,
+        }]
+    };
+    for (goal, max_turns) in [(0, 5), (3, 5), (5, 5)] {
+        let execution = run_loop(&count_while(goal, max_turns, ""));
+        assert_eq!(execution.error, None);
+        assert_eq!(execution.effects, reply(&goal.to_string()));
+    }
+    let left = run_loop(&count_while(5, 5, r#"{"type":"break"},"#));
+    assert_eq!((left.error, left.effects), (None, reply("0")));
+}
+
+#[test]
+fn a_while_loop_still_true_after_its_last_turn_fails() {
+    let execution = run_loop(&count_while(6, 5, ""));
+    assert_eq!(execution.error, Some(RunError::WhileNotOver(5)));
+    assert_eq!(execution.effects, vec![]);
+}
+
+/// What `/pick` suggests for its option `item`, of this kind, with these actions.
+fn suggest(kind: &str, typed: &str, actions: &str, saved: &SavedVariables) -> Suggestions {
+    let program = program(&format!(
+        r#"{{"handlers":[
+            {{"trigger":{{"type":"slash_command","name":"pick","description":"Pick","options":[{{"name":"item","description":"Item","kind":"{kind}"}}]}},"actions":[{{"type":"reply","content":"Done"}}]}},
+            {{"trigger":{{"type":"autocomplete","command":"pick","option":"item"}},"actions":[{actions}]}}]}}"#
+    ));
+    let path = OptionPath {
+        command: "pick",
+        group: None,
+        subcommand: None,
+        option: "item",
+    };
+    assert!(program.suggests(&path));
+    let options = [("item".to_owned(), typed.to_owned())];
+    program
+        .suggest(&path, &context(&options, &[]), saved, &mut Highest)
+        .expect("a handler suggests")
+}
+
+fn suggested(suggestions: &Suggestions) -> Vec<(&str, &str)> {
+    suggestions
+        .choices
+        .iter()
+        .map(|choice| (choice.name.as_str(), choice.value.as_str()))
+        .collect()
+}
+
+/// The next `count` runs of a calendar trigger, as UTC dates.
+fn calendar_runs(trigger: &str, after: &str, count: usize) -> Vec<String> {
+    let compiled = program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"calendar",{trigger}}},"actions":[{{"type":"debug_log","message":"run"}}]}}]}}"#
+    ));
+    let spec = compiled.calendars()[0].clone();
+    let mut at = OffsetDateTime::parse(after, &Rfc3339)
+        .expect("a date")
+        .unix_timestamp();
+    (0..count)
+        .map(|_| {
+            at = spec.next_after(at).expect("a next run");
+            OffsetDateTime::from_unix_timestamp(at)
+                .expect("a date")
+                .format(&Rfc3339)
+                .expect("formats")
+        })
+        .collect()
+}
+
+#[test]
+fn suggests_the_matching_items_of_a_saved_list() {
+    let item = |name: &str, value: &str| {
+        Value::Object(BTreeMap::from([
+            ("name".to_owned(), Value::Text(name.to_owned())),
+            ("value".to_owned(), Value::Text(value.to_owned())),
+        ]))
+    };
+    let saved = SavedVariables {
+        guild: HashMap::from([(
+            "shop".to_owned(),
+            Value::List(vec![
+                item("Iron sword", "sword_1"),
+                Value::Text("Shield".to_owned()),
+                Value::Text("Wooden Sword".to_owned()),
+                item("Iron sword", "sword_2"),
+            ]),
+        )]),
+        ..SavedVariables::default()
+    };
+    let shop = r#""list":{"type":"variable","scope":"guild","name":"shop"}"#;
+    let matching = suggest(
+        "string",
+        "SWORD",
+        &format!(r#"{{"type":"suggest",{shop}}}"#),
+        &saved,
+    );
+    assert_eq!(matching.error, None);
+    assert_eq!(
+        suggested(&matching),
+        [("Iron sword", "sword_1"), ("Wooden Sword", "Wooden Sword")]
+    );
+    let all = suggest(
+        "string",
+        "SWORD",
+        &format!(r#"{{"type":"suggest",{shop},"only_matching":false}}"#),
+        &saved,
+    );
+    assert_eq!(all.choices.len(), 3, "a name is offered once");
+
+    let unset = suggest(
+        "string",
+        "",
+        &format!(r#"{{"type":"suggest",{shop}}}"#),
+        &SavedVariables::default(),
+    );
+    assert_eq!((unset.choices.len(), unset.error), (0, None));
+}
+
+#[test]
+fn suggests_only_what_discord_accepts() {
+    let saved = SavedVariables::default();
+    let list =
+        |text: &str| format!(r#"{{"type":"suggest","list":{{"type":"text","value":"{text}"}}}}"#);
+    let numbers = suggest("integer", "", &list("5, five, 1.5, , 50"), &saved);
+    assert_eq!(suggested(&numbers), [("5", "5"), ("50", "50")]);
+
+    let long = "a".repeat(101);
+    assert_eq!(
+        suggest("string", "", &list(&long), &saved).choices.len(),
+        0,
+        "a cut value would be another one"
+    );
+
+    let items: Vec<String> = (0..20).map(|index| format!("a{index}")).collect();
+    let others: Vec<String> = (0..20).map(|index| format!("b{index}")).collect();
+    let both = format!("{},{}", list(&items.join(",")), list(&others.join(",")));
+    let full = suggest("string", "", &both, &saved);
+    assert_eq!(full.choices.len(), 25);
+    assert_eq!(full.choices[24].name, "b4");
+
+    let wrong = suggest(
+        "string",
+        "",
+        &format!(
+            r#"{},{{"type":"suggest","list":{{"type":"boolean","value":true}}}}"#,
+            list("kept")
+        ),
+        &saved,
+    );
+    assert_eq!(suggested(&wrong), [("kept", "kept")]);
+    assert_eq!(wrong.error, Some(RunError::InvalidSuggestions));
+}
+
+#[test]
+fn a_calendar_keeps_its_local_time_when_the_clocks_change() {
+    let daily = r#""hour":9,"minute":0,"timezone":"Europe/Paris","repeat":{"type":"daily"}"#;
+    assert_eq!(
+        calendar_runs(daily, "2027-03-27T00:00:00Z", 2),
+        ["2027-03-27T08:00:00Z", "2027-03-28T07:00:00Z"]
+    );
+    assert_eq!(
+        calendar_runs(daily, "2027-10-30T00:00:00Z", 2),
+        ["2027-10-30T07:00:00Z", "2027-10-31T08:00:00Z"]
+    );
+
+    // 02:30 does not exist in Paris on March 28: it runs at 03:00, and once.
+    let half_past_two =
+        r#""hour":2,"minute":30,"timezone":"Europe/Paris","repeat":{"type":"daily"}"#;
+    assert_eq!(
+        calendar_runs(half_past_two, "2027-03-27T12:00:00Z", 2),
+        ["2027-03-28T01:00:00Z", "2027-03-29T00:30:00Z"]
+    );
+    // It happens twice on October 31: only the first one runs.
+    assert_eq!(
+        calendar_runs(half_past_two, "2027-10-30T12:00:00Z", 2),
+        ["2027-10-31T00:30:00Z", "2027-11-01T01:30:00Z"]
+    );
+}
+
+#[test]
+fn a_calendar_runs_on_the_chosen_days() {
+    // December 27, 2026 is a Sunday.
+    assert_eq!(
+        calendar_runs(
+            r#""hour":8,"minute":0,"timezone":"UTC","repeat":{"type":"weekly","days":["monday","thursday"]}"#,
+            "2026-12-27T10:00:00Z",
+            3,
+        ),
+        [
+            "2026-12-28T08:00:00Z",
+            "2026-12-31T08:00:00Z",
+            "2027-01-04T08:00:00Z"
+        ]
+    );
+    assert_eq!(
+        calendar_runs(
+            r#""hour":8,"minute":0,"timezone":"UTC","repeat":{"type":"monthly","day":31}"#,
+            "2028-01-31T08:00:00Z",
+            3,
+        ),
+        [
+            "2028-02-29T08:00:00Z",
+            "2028-03-31T08:00:00Z",
+            "2028-04-30T08:00:00Z"
+        ]
+    );
+    // The day is the one of the time zone: this Monday starts on Sunday in UTC.
+    assert_eq!(
+        calendar_runs(
+            r#""hour":1,"minute":0,"timezone":"Asia/Tokyo","repeat":{"type":"weekly","days":["monday"]}"#,
+            "2026-12-27T00:00:00Z",
+            1,
+        ),
+        ["2026-12-27T16:00:00Z"]
+    );
+}
+
+/// `/ban who` keeps a few values, then asks before `yes` or `no` runs.
+fn asking(yes: &str, no: &str) -> CompiledProgram {
+    program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"ban","description":"Ban","options":[{{"name":"who","description":"Who","kind":"user"}}]}},"actions":[
+            {{"type":"set_variable","scope":"local","name":"code","value":{{"type":"text","value":"007"}}}},
+            {{"type":"set_variable","scope":"local","name":"price","value":{{"type":"decimal","value":"1.50"}}}},
+            {{"type":"if","condition":{{"type":"boolean","value":true}},"then":[
+                {{"type":"confirm","content":"Ban {{option.who}}?","ephemeral":true,"yes_label":"Ban {{option.who}}","no_label":"Keep","style":"danger","then":[{yes}],"else":[{no}]}}]}},
+            {{"type":"reply","content":"after"}}]}}]}}"#
+    ))
+}
+
+fn question(execution: &Execution) -> PausedRun {
+    assert_eq!(execution.error, None);
+    match execution.effects.as_slice() {
+        [Effect::Confirm { run, .. }] => {
+            // As the runtime does between the question and the click.
+            let kept = serde_json::to_string(run).expect("json");
+            serde_json::from_str(&kept).expect("run")
+        }
+        effects => panic!("{effects:?}"),
+    }
+}
+
+fn replies(execution: &Execution) -> Vec<&str> {
+    execution
+        .effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::Reply { message, .. } => message.content.as_deref(),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_confirmation_goes_on_with_what_the_run_knew() {
+    let compiled = asking(
+        r#"{"type":"if","condition":{"type":"has_role","role_id":"222222222222222222"},"then":[{"type":"reply","content":"{option.who} {var:code} {var:price} {user.name}"}]}"#,
+        r#"{"type":"reply","content":"kept"}"#,
+    );
+    let saved = SavedVariables::default();
+    let options = [("who".to_owned(), "<@1>".to_owned())];
+    let asked = run_slash(&compiled, "ban", context(&options, &[]), &saved);
+    let [
+        Effect::Confirm {
+            message,
+            ephemeral,
+            yes_label,
+            no_label,
+            style,
+            ..
+        },
+    ] = asked.effects.as_slice()
+    else {
+        panic!("the run ends with the question: {:?}", asked.effects);
+    };
+    assert_eq!(message.content.as_deref(), Some("Ban <@1>?"));
+    assert_eq!(
+        (ephemeral, yes_label.as_str(), no_label.as_str(), style),
+        (&true, "Ban <@1>", "Keep", &ButtonStyle::Danger)
+    );
+
+    let paused = question(&asked);
+    let answer = |confirmed, roles: &[u64]| {
+        let context = Context {
+            roles,
+            ..paused.context()
+        };
+        compiled
+            .resume(&paused, confirmed, &context, &saved, &mut Highest)
+            .expect("same program")
+    };
+    // The roles are the ones of the click.
+    assert!(replies(&answer(true, &[])).is_empty());
+    let yes = answer(true, &[222_222_222_222_222_222]);
+    assert_eq!(yes.trigger, "/ban");
+    assert_eq!(replies(&yes), ["<@1> 007 1.5 ada"]);
+    assert_eq!(replies(&answer(false, &[])), ["kept"]);
+}
+
+#[test]
+fn a_changed_command_does_not_go_on() {
+    let paused = question(&run_slash(
+        &asking(r#"{"type":"reply","content":"a"}"#, ""),
+        "ban",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    ));
+    assert!(asking(r#"{"type":"reply","content":"a"}"#, "").can_resume(&paused));
+    for changed in [
+        asking(r#"{"type":"reply","content":"b"}"#, ""),
+        asking(
+            r#"{"type":"reply","content":"a"}"#,
+            r#"{"type":"reply","content":"a"}"#,
+        ),
+    ] {
+        assert!(!changed.can_resume(&paused));
+        assert_eq!(
+            changed.resume(
+                &paused,
+                true,
+                &paused.context(),
+                &SavedVariables::default(),
+                &mut Highest
+            ),
+            None
+        );
+    }
+}
+
+#[test]
+fn a_confirmation_can_follow_another_one() {
+    let compiled = asking(
+        r#"{"type":"set_variable","scope":"local","name":"code","value":{"type":"text","value":"8"}},{"type":"confirm","content":"Sure?","yes_label":"Yes","no_label":"No","style":"primary","then":[{"type":"reply","content":"{option.who} {var:code}"}]}"#,
+        "",
+    );
+    let saved = SavedVariables::default();
+    let options = [("who".to_owned(), "<@1>".to_owned())];
+    let first = question(&run_slash(&compiled, "ban", context(&options, &[]), &saved));
+    let again = compiled
+        .resume(&first, true, &first.context(), &saved, &mut Highest)
+        .expect("same program");
+    let second = question(&again);
+    let done = compiled
+        .resume(&second, true, &second.context(), &saved, &mut Highest)
+        .expect("same program");
+    assert_eq!(replies(&done), ["<@1> 8"]);
+}
+
+fn paginate(list: &str, per_page: u8) -> Execution {
+    let compiled = program(&format!(
+        r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"top","description":"Top"}},"actions":[
+            {{"type":"paginate","title":"Top of {{user.name}}","list":{list},"per_page":{per_page}}},
+            {{"type":"reply","content":"after"}}]}}]}}"#
+    ));
+    run_slash(
+        &compiled,
+        "top",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    )
+}
+
+#[test]
+fn pages_show_the_items_of_a_list() {
+    let execution = paginate(r#"{"type":"text","value":"Ada, Grace,,  Linus "}"#, 2);
+    assert_eq!(execution.error, None);
+    assert_eq!(
+        execution.effects[0],
+        Effect::Paginate {
+            title: "Top of ada".to_owned(),
+            items: ["Ada", "Grace", "Linus"].map(str::to_owned).to_vec(),
+            per_page: 2,
+            ephemeral: false,
+        }
+    );
+    assert_eq!(replies(&execution), ["after"]);
+
+    // A full page fits in one embed.
+    let long = "a".repeat(900);
+    let execution = paginate(&format!(r#"{{"type":"text","value":"{long},{long}"}}"#), 25);
+    let Effect::Paginate { items, .. } = &execution.effects[0] else {
+        panic!("{:?}", execution.effects);
+    };
+    assert!((items[0].len() + 1) * 25 <= 4096);
+    assert_eq!(
+        paginate(r#"{"type":"number","value":3}"#, 2).error,
+        Some(RunError::InvalidPages)
+    );
+}
+
+#[test]
+fn rss_events_have_native_fields_and_http_actions() {
+    let url = "https://disblock.org/blog/changelog/rss.xml";
+    let compiled = program(
+        r#"{"handlers":[
+      {"trigger":{"type":"rss_item","url":"https://disblock.org/blog/changelog/rss.xml","websub":true},
+       "actions":[{"type":"set_variable","scope":"local","name":"article","value":{"type":"rss_field","path":"link"}},
+                  {"type":"websub_publish","hub":"https://hub.example.org/","url":"{var:article}"},
+                  {"type":"rss_read","url":"https://example.org/rss.xml","event_name":"loaded"}]},
+      {"trigger":{"type":"custom_event","name":"loaded"},"actions":[{"type":"debug_log","message":"done"}]}
+    ]}"#,
+    );
+    assert_eq!(compiled.feeds().collect::<Vec<_>>(), vec![(url, true)]);
+    assert!(compiled.uses_dynamic_tasks());
+    let payload = crate::feeds::parse_feed(
+        "<rss><channel><item><link>https://example.org/new</link></item></channel></rss>",
+    )
+    .unwrap()
+    .items
+    .remove(0);
+    let run = |url| {
+        compiled.handle(
+            &Event {
+                kind: EventKind::RssItem {
+                    url,
+                    payload: &payload,
+                },
+                context: Context::default(),
+            },
+            &SavedVariables::default(),
+            &mut Highest,
+        )
+    };
+    assert!(run("https://elsewhere.org/").is_empty());
+    assert_eq!(
+        run(url)[0].effects,
+        vec![
+            Effect::WebsubPublish {
+                hub: "https://hub.example.org/".into(),
+                url: "https://example.org/new".into()
+            },
+            Effect::RssRead {
+                url: "https://example.org/rss.xml".into(),
+                event_name: "loaded".into()
+            }
+        ]
+    );
 }

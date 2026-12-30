@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_execution_usage (bot_id, period_start, executions)\n             VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 25000)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b8c48cbd92f4d97830f910fdd2d8f35090282c44de00a36bb0524d369c36f6e5"
+}

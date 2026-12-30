@@ -105,7 +105,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await docsDialog.getByRole("tab", { name: "Help & Support" }).click();
     await expect(docsDialog.getByRole("link", { name: /Troubleshooting/ })).toHaveAttribute(
       "href",
-      "/docs/troubleshooting",
+      "/docs/troubleshooting/",
     );
     await docsDialog.getByRole("button", { name: "Close" }).click();
     await expect(docsDialog).toBeHidden();
@@ -210,7 +210,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(capability).toContainText("Privileged intent required");
     await expect(page.getByRole("link", { name: "Block docs" })).toHaveAttribute(
       "href",
-      "/docs/blocks/gateway-events#message_contains",
+      "/docs/blocks/gateway-events/#message_contains",
     );
     errors.assertClean();
   });
@@ -281,7 +281,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await page.getByRole("button", { name: "Replace token" }).click();
     await expect(page.getByText("Token replaced and verified with Discord.")).toBeVisible();
 
-    await page.getByRole("link", { name: "Secrets and webhooks" }).click();
+    await page.getByRole("link", { name: "Secrets and incoming webhooks" }).click();
     await page.getByLabel("Secret name").fill("weather_api");
     await page.getByLabel("Secret value").fill("never-show-this");
     await page.getByRole("button", { name: "Save secret" }).click();
@@ -324,6 +324,67 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { name: "Your bots" })).toBeVisible();
 
+    errors.assertClean();
+  });
+
+  test("answers a confirmation and turns the pages of a list in the simulator", async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+    const reply = (content: string) => ({
+      block: { type: "reply", fields: { CONTENT: content, EPHEMERAL: false } },
+    });
+    const workspace = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            x: 40,
+            y: 40,
+            fields: { NAME: "clear", DESCRIPTION: "Clear the shop" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "show_pages",
+                  fields: { PER_PAGE: 2, TITLE: "Shop", EPHEMERAL: false },
+                  inputs: {
+                    LIST: { block: { type: "value_text", fields: { TEXT: "sword, shield, bow" } } },
+                  },
+                  next: {
+                    block: {
+                      type: "ask_confirmation",
+                      fields: { CONTENT: "Clear it all?", YES_LABEL: "Clear", NO_LABEL: "Keep" },
+                      inputs: { THEN: reply("Shop cleared"), ELSE: reply("Nothing changed") },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    await page.addInitScript(
+      (draft) => {
+        sessionStorage.setItem("disblock_dev_mock_draft", draft);
+      },
+      JSON.stringify({ workspace, base_version: 2, updated_at: new Date().toISOString() }),
+    );
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
+    await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+
+    await page.getByRole("tab", { name: "Simulate" }).click();
+    await page.getByRole("button", { name: "Run simulation" }).click();
+    const sent = (text: RegExp) => page.locator("span").filter({ hasText: text });
+    await expect(sent(/^sword\s+shield$/)).toBeVisible();
+    await page.getByRole("button", { name: "▶" }).click();
+    await expect(page.getByText("2 / 2")).toBeVisible();
+    await expect(sent(/^bow$/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(sent(/^Shop cleared$/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0);
     errors.assertClean();
   });
 });

@@ -2,10 +2,12 @@
  * What fires a trigger, as a short noun phrase in the reader's language: in problems, previews,
  * histories and logs. English keeps the phrasing of `triggerLabel`; these are for the others.
  */
-import type { Trigger } from "../types.ts";
+import type { CalendarRepeat, Trigger, Weekday } from "../types.ts";
 import type { Say } from "../lib/say.ts";
+import { autocompleteCommand } from "./autocomplete.ts";
+import { WEEKDAYS, clock } from "./calendar.ts";
 import { unitWord } from "./wording.ts";
-import type { Locale } from "../i18n/locales.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 
 /** A scheduled event's change: create, update, delete, user_add or user_remove. */
 function eventState(kind: string, say: Say): string {
@@ -34,8 +36,29 @@ function expressionsState(kind: string, say: Say): string {
   );
 }
 
+/** A member who joins, leaves or switches voice channel, whichever it is without a channel. */
+function voice(change: "join" | "leave" | "move", channel: string | undefined, say: Say): string {
+  return channel
+    ? say(
+        "{change, select, join {member joined voice channel {channel}} leave {member left voice channel {channel}} other {member switched to voice channel {channel}}}",
+        "{change, select, join {arrivée dans le salon vocal {channel}} leave {départ du salon vocal {channel}} other {passage au salon vocal {channel}}}",
+        { change, channel },
+      )
+    : say(
+        "{change, select, join {member joined voice} leave {member left voice} other {member switched voice channel}}",
+        "{change, select, join {arrivée en vocal} leave {départ du vocal} other {changement de salon vocal}}",
+        { change },
+      );
+}
+
+/** A new article in a feed, named by its address or by its rank in the program. */
+function rssItem(feed: string, say: Say): string {
+  return say("RSS item · {feed}", "article RSS · {feed}", { feed });
+}
+
 /** The triggers that have nothing to name. */
 const PLAIN = {
+  on_error: (say: Say) => say("failed run", "exécution échouée"),
   member_join: (say: Say) => say("member joined", "arrivée d'un membre"),
   member_leave: (say: Say) => say("member left", "départ d'un membre"),
   member_update: (say: Say) => say("member updated", "membre modifié"),
@@ -105,6 +128,59 @@ function interval(count: string | number, unit: string, locale: Locale, say: Say
   });
 }
 
+function shortWeekday(day: Weekday, locale: Locale): string {
+  const format = new Intl.DateTimeFormat(LOCALE_META[locale].intl, {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  // 5 January 1970 was a Monday.
+  return format.format(Date.UTC(1970, 0, 5 + WEEKDAYS.indexOf(day)));
+}
+
+function calendar(
+  repeat: CalendarRepeat,
+  time: string,
+  timezone: string,
+  locale: Locale,
+  say: Say,
+): string {
+  const at = { time, timezone };
+  switch (repeat.type) {
+    case "daily":
+      return say(
+        "every day at {time} ({timezone})",
+        "tous les jours à {time} ({timezone})",
+        at,
+      );
+    case "weekly":
+      return say(
+        "every week ({days}) at {time} ({timezone})",
+        "chaque semaine ({days}) à {time} ({timezone})",
+        { ...at, days: repeat.days.map((day) => shortWeekday(day, locale)).join(", ") },
+      );
+    case "monthly":
+      return say(
+        "on day {day} of every month at {time} ({timezone})",
+        "le {day} de chaque mois à {time} ({timezone})",
+        { ...at, day: repeat.day },
+      );
+  }
+}
+
+/** The days the server's label writes, `Mon, Fri`. */
+function loggedDays(names: string): Weekday[] {
+  return names
+    .split(", ")
+    .flatMap((name) => WEEKDAYS.filter((day) => day.startsWith(name.toLowerCase())));
+}
+
+function suggestions(option: string, command: string, say: Say): string {
+  return say("suggestions for “{option}” of {command}", "suggestions pour « {option} » de {command}", {
+    option,
+    command,
+  });
+}
+
 function unixDate(date: string, say: Say): string {
   return say("Unix date {date}", "date Unix {date}", { date });
 }
@@ -148,6 +224,18 @@ export function triggerName(trigger: Trigger, locale: Locale, say: Say): string 
       return interval(trigger.interval, trigger.unit, locale, say);
     case "at_time":
       return unixDate(trigger.timestamp ? String(trigger.timestamp) : "…", say);
+    case "calendar":
+      return calendar(trigger.repeat, clock(trigger), trigger.timezone.trim(), locale, say);
+    case "autocomplete":
+      return suggestions(trigger.option || "…", autocompleteCommand(trigger), say);
+    case "voice_join":
+      return voice("join", trigger.channel_id || undefined, say);
+    case "voice_leave":
+      return voice("leave", trigger.channel_id || undefined, say);
+    case "voice_move":
+      return voice("move", trigger.channel_id || undefined, say);
+    case "rss_item":
+      return rssItem(trigger.url || "…", say);
     case "custom_event":
       return named("custom", trigger.name || "…", say);
     case "webhook_received":
@@ -180,7 +268,31 @@ const LOGGED: ReadonlyArray<
   [/^automod rule (.+)$/i, ([, id], _locale, say) => automod(id, say)],
   [/^automod execution$/i, (_match, _locale, say) => automod(undefined, say)],
   [/^every (\d+) (\w+)$/, ([, count, unit], locale, say) => interval(count!, unit!, locale, say)],
+  [
+    /^every day at ([\d:]+) \((.+)\)$/,
+    ([, time, zone], locale, say) => calendar({ type: "daily" }, time!, zone!, locale, say),
+  ],
+  [
+    /^every month on day (\d+) at ([\d:]+) \((.+)\)$/,
+    ([, day, time, zone], locale, say) =>
+      calendar({ type: "monthly", day: Number(day) }, time!, zone!, locale, say),
+  ],
+  [
+    /^every ((?:\w{3}, )*\w{3}) at ([\d:]+) \((.+)\)$/,
+    ([, days, time, zone], locale, say) =>
+      calendar({ type: "weekly", days: loggedDays(days!) }, time!, zone!, locale, say),
+  ],
+  [
+    /^suggestions for "(.+)" of (\/.+)$/,
+    ([, option, command], _locale, say) => suggestions(option!, command!, say),
+  ],
+  [
+    /^voice (join|leave|move|switch)(?: (\d+))?$/,
+    ([, change, channel], _locale, say) =>
+      voice(change === "join" || change === "leave" ? change : "move", channel, say),
+  ],
   [/^at (?:timestamp )?(\d+)$/, ([, date], _locale, say) => unixDate(date!, say)],
+  [/^RSS item (#\d+)$/, ([, rank], _locale, say) => rssItem(rank!, say)],
   [/^custom event "?(.+?)"?$/, ([, name], _locale, say) => named("custom", name!, say)],
   [/^webhook "?(.+?)"?$/, ([, name], _locale, say) => named("webhook", name!, say)],
 ];
@@ -208,6 +320,7 @@ const LOGGED_PLAIN: Readonly<Record<string, PlainTrigger>> = {
   "poll vote added": "poll_vote_add",
   "poll vote removed": "poll_vote_remove",
   "voice state update": "voice_state_update",
+  "failed run": "on_error",
 };
 
 /**

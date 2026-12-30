@@ -8,12 +8,12 @@ use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandPermission, CompareOp, DateFormat,
     DatePart, DateUnit, DiscordReadKind, EntitySelectKind, GuildChannelKind, HttpAuth, HttpMethod,
     HttpPagination, HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, NumberBinaryOp,
-    NumberUnaryOp, PermissionTargetKind, RoleChangeAction, Scope, TargetField, TextInputStyle,
-    TextTransformOp, TimestampStyle, VoiceModAction,
+    NumberUnaryOp, OptionKind, PermissionTargetKind, RoleChangeAction, Scope, TargetField,
+    TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction, WarningFormat,
 };
 use crate::run::EmojiRef;
 
-use super::{AtTimeSpec, ScheduleSpec};
+use super::{AtTimeSpec, CalendarSpec, OptionPath, ScheduleSpec};
 
 /// A checked statement: IDs parsed, names validated.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,6 +73,11 @@ pub(crate) enum Step {
         category_id: Option<String>,
         topic: Option<String>,
         slowmode_seconds: Option<u16>,
+    },
+    CreateTemporaryVoice {
+        name: String,
+        category_id: Option<String>,
+        user_limit: Option<u16>,
     },
     DeleteChannel {
         channel_id: String,
@@ -473,6 +478,17 @@ pub(crate) enum Step {
         name: String,
         token: Calc,
     },
+    WarnMember {
+        member_id: String,
+        reason: Option<String>,
+    },
+    RemoveWarning {
+        member_id: String,
+        number: Calc,
+    },
+    ClearWarnings {
+        member_id: String,
+    },
     SetScore {
         scope: Scope,
         name: String,
@@ -508,9 +524,33 @@ pub(crate) enum Step {
     },
     Return(Option<Calc>),
     Stop,
+    Suggest {
+        list: Calc,
+        only_matching: bool,
+    },
+    Confirm {
+        /// Key of the branches in [`super::CompiledProgram::confirmations`].
+        confirmation: String,
+        message: CompiledMessage,
+        ephemeral: bool,
+        yes_label: String,
+        no_label: String,
+        style: ButtonStyle,
+    },
+    Paginate {
+        title: String,
+        list: Calc,
+        per_page: u8,
+        ephemeral: bool,
+    },
     Repeat {
         count: Calc,
         index_var: Option<String>,
+        body: Vec<Step>,
+    },
+    While {
+        condition: Calc,
+        max_turns: u8,
         body: Vec<Step>,
     },
     ForEach {
@@ -550,6 +590,18 @@ pub(crate) enum Step {
         event_name: String,
         payload: Calc,
     },
+    RssSubscription {
+        url: String,
+        enabled: bool,
+    },
+    RssRead {
+        url: String,
+        event_name: String,
+    },
+    WebsubPublish {
+        hub: String,
+        url: String,
+    },
     HttpRequest {
         method: HttpMethod,
         url: String,
@@ -588,6 +640,8 @@ pub(crate) struct CompiledMessage {
     pub(crate) components: Vec<CompiledComponentRow>,
     pub(crate) poll: Option<CompiledPoll>,
     pub(crate) attachments: Vec<CompiledAttachment>,
+    /// Whether a component makes the whole message a layout.
+    pub(crate) layout: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -676,6 +730,21 @@ pub(crate) struct CompiledEmbedField {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CompiledComponentRow {
+    Text(String),
+    Section {
+        content: String,
+        accessory: CompiledAccessory,
+    },
+    Gallery(Vec<CompiledImage>),
+    Separator {
+        line: bool,
+        large: bool,
+    },
+    Container {
+        color: Option<u32>,
+        spoiler: bool,
+        components: Vec<CompiledComponentRow>,
+    },
     Buttons(Vec<CompiledButton>),
     SelectMenu {
         id: String,
@@ -694,6 +763,19 @@ pub(crate) enum CompiledComponentRow {
         disabled: bool,
         channel_types: Vec<ChannelFilter>,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CompiledImage {
+    pub(crate) url: String,
+    pub(crate) description: Option<String>,
+    pub(crate) spoiler: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CompiledAccessory {
+    Image(CompiledImage),
+    Button(CompiledButton),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -738,6 +820,8 @@ pub(crate) enum Calc {
     StoredVariable(Scope, Box<Calc>),
     Score(Scope, String, Box<Calc>),
     Scoreboard(Scope, String, u16),
+    WarningCount(String),
+    Warnings(String, WarningFormat),
     Option(String),
     Selected,
     ModalField(String),
@@ -836,6 +920,10 @@ pub(crate) enum Calc {
     ListConcat(Box<Calc>, Box<Calc>),
     ListRemoveValue(Box<Calc>, Box<Calc>),
     ListRemoveAt(Box<Calc>, Box<Calc>),
+    XmlParse(Box<Calc>),
+    XmlStringify(Box<Calc>),
+    RssParse(Box<Calc>),
+    RssField(&'static str),
     JsonParse(Box<Calc>),
     JsonStringify(Box<Calc>),
     JsonPath(Box<Calc>, Box<Calc>),
@@ -918,6 +1006,14 @@ pub(crate) enum Calc {
     },
 }
 
+/// What runs after the answer to a question, in the handler named `label`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Confirmation {
+    pub(crate) label: String,
+    pub(crate) yes: Vec<Step>,
+    pub(crate) no: Vec<Step>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CompiledHandler {
     pub(crate) label: String,
@@ -940,9 +1036,35 @@ pub(crate) struct ReactionMatcher {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct VoiceMatcher {
+    pub(crate) channel_id: Option<u64>,
+    pub(crate) handler: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct AutoModMatcher {
     pub(crate) rule_id: Option<u64>,
     pub(crate) handler: usize,
+}
+
+/// The handler that suggests the choices of a slash command option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AutocompleteEntry {
+    pub command: String,
+    pub group: Option<String>,
+    pub subcommand: Option<String>,
+    pub option: String,
+    pub kind: OptionKind,
+    pub handler: usize,
+}
+
+impl AutocompleteEntry {
+    pub fn is_for(&self, path: &OptionPath<'_>) -> bool {
+        self.command == path.command
+            && self.group.as_deref() == path.group
+            && self.subcommand.as_deref() == path.subcommand
+            && self.option == path.option
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -954,5 +1076,11 @@ pub(crate) struct ScheduleEntry {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct AtTimeEntry {
     pub(crate) spec: AtTimeSpec,
+    pub(crate) handler: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CalendarEntry {
+    pub(crate) spec: CalendarSpec,
     pub(crate) handler: usize,
 }

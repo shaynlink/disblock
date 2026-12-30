@@ -1,3 +1,4 @@
+import { ReleaseBell } from "./ReleaseBell.tsx";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -160,6 +161,7 @@ function Sidebar({
             Disblock
           </span>
         </Link>
+        <ReleaseBell locale={locale} className="ml-auto md:hidden" />
         <Tag
           tone="info"
           title={`${copy.nav.betaLead}${copy.nav.betaBadge}${copy.nav.betaTail}`}
@@ -203,6 +205,13 @@ function Sidebar({
               <BookOpen />
               <span className={cn(collapsed && "md:sr-only")}>{copy.nav.docsAndHelp}</span>
             </Link>
+          </li>
+          <li className="hidden md:block empty:md:hidden">
+            <ReleaseBell
+              locale={locale}
+              expanded={!collapsed}
+              className={cn(NAV_ITEM, collapsed ? NAV_ITEM_RAIL : "justify-start")}
+            />
           </li>
           {SUPPORT_DISCORD_URL && (
             <li>

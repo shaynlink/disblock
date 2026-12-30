@@ -3,11 +3,28 @@
  * reference. `blockReference.test.ts` checks there is one entry per block.
  */
 export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
+  rss_item:
+    "Abonne le bot à un flux RSS ou Atom public. Après la première lecture, chaque nouvel article déclenche une exécution. WebSub accélère la réception si le flux annonce un hub. Le bot vérifie aussi le flux chaque minute.",
+  rss_subscription:
+    "Activez ou suspendez un abonnement défini par un déclencheur RSS. À la reprise, les articles publiés pendant la pause sont ignorés.",
+  rss_read:
+    "Lit un flux RSS ou Atom en HTTPS et envoie un objet à l’événement personnalisé choisi. Lisez par exemple items.0.title dans les données de cet événement.",
+  websub_publish: "Demande au hub WebSub de relire l’URL publique de votre flux après publication.",
+  value_rss_field:
+    "Lit un champ du nouvel article RSS ou Atom. Utilisez title, link, id, published, author, description ou feed.",
+  value_rss_parse:
+    "Transforme du texte RSS ou Atom en objet contenant title, hub, topic et la liste items.",
+  value_xml_parse:
+    "Convertit du XML en objet. Chaque élément contient name, attributes et une liste children qui conserve l’ordre du texte et des éléments.",
+  value_xml_stringify:
+    "Produit du XML à partir d’un objet avec name, attributes et children. Le texte et les valeurs des attributs sont échappés.",
   // Interactions
   slash_command:
     "Une commande slash que les membres tapent sur votre serveur. Limitez « qui peut l'utiliser » pour la cacher par défaut à ceux qui ne sont pas modérateurs.",
   slash_subcommand:
     "Une sous-commande slash : laissez le groupe vide pour /commande sous-commande, ou renseignez-le pour /commande groupe sous-commande.",
+  autocomplete:
+    "S'exécute à chaque fois que quelqu'un écrit dans cette option d'une commande slash, pour proposer des choix avec « suggérer les choix ». Lisez le texte écrit et les autres options avec « option », et les listes enregistrées avec « variable ». Il accepte la logique, les valeurs et les variables de cette exécution, mais aucune action et aucun changement d'une variable enregistrée. Il ne compte pas comme une exécution.",
   user_command:
     "Apparaît au clic droit sur un utilisateur → Applications. Utilisez {target}, {target.id} ou {target.name}.",
   message_command:
@@ -73,9 +90,15 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   poll_vote_remove:
     "S'exécute quand un membre retire son vote d'un sondage. Utilisez {user}, {poll.answer_id} et {message.id}.",
   voice_state_update:
-    "S'exécute quand un membre rejoint, quitte ou change de salon vocal. Utilisez {user} et {channel}.",
+    "S'exécute à chaque changement d'un membre en vocal : il rejoint, quitte ou change de salon, mais aussi coupe son micro ou allume sa caméra. Utilisez {user} et {channel}.",
+  voice_join:
+    "S'exécute quand un membre se connecte en vocal. Avec un salon, s'exécute quand il y entre, même depuis un autre salon. Couper son micro ne déclenche rien. Utilisez {user} et {channel}.",
+  voice_leave:
+    "S'exécute quand un membre se déconnecte du vocal. Avec un salon, s'exécute quand il le quitte, même pour un autre salon. {channel} est le salon quitté.",
+  voice_move:
+    "S'exécute quand un membre passe d'un salon vocal à un autre : celui que vous choisissez, ou n'importe lequel. Utilisez {user}, {voice.previous_channel} et {channel}.",
   schedule:
-    "S'exécute automatiquement à intervalle fixe tant que le bot est en ligne (de 1 minute à 30 jours).",
+    "S'exécute automatiquement à intervalle fixe tant que le bot est en ligne (de 1 minute à 30 jours). Redémarrer le bot ne remet pas l'intervalle à zéro.",
 
   // Interactions · Options
   command_option:
@@ -186,6 +209,15 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   select_option: "Un choix d'un menu déroulant. Sa valeur devient {selected} quand il est choisi.",
   component_new_row:
     "Commence une nouvelle ligne de boutons sous les précédents (5 lignes par message au maximum).",
+  layout_text:
+    "Un texte placé parmi les autres composants, avec la mise en forme de Discord (# pour un titre). Comme tous les blocs de mise en page, il transforme le message : ses éléments s'affichent dans l'ordre, sans embed ni sondage.",
+  layout_section: "Un texte avec une image ou un bouton à sa droite.",
+  layout_image:
+    "Une image pour une galerie ou une section (http:// ou https://). L'URL accepte des variables comme {user.avatar} ; une image dont l'URL est vide à l'envoi est laissée de côté.",
+  layout_gallery: "Affiche de 1 à 10 images ensemble.",
+  layout_separator: "Un espace entre deux composants, avec ou sans trait.",
+  layout_container:
+    "Un cadre autour de textes, sections, galeries, séparateurs, boutons et menus, avec une couleur sur le côté. Il ne contient pas d'autre conteneur. Un message a 40 composants au maximum en tout.",
   show_modal:
     "Ouvre un formulaire (ce doit être la première réponse à une commande, un bouton ou un menu). Gérez l'envoi avec « quand le formulaire … est envoyé ».",
   modal_text_input:
@@ -199,6 +231,8 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   join_thread: "Fait rejoindre le fil au bot.",
   create_channel:
     "Crée un salon sur le serveur. Laissez la catégorie ou le sujet vides s'ils sont facultatifs. Utilisez {created.channel.id} ou {created.channel} dans les blocs suivants.",
+  create_temporary_voice:
+    "Crée un salon vocal pour le membre qui vient de rejoindre le vocal et l'y déplace. Le salon est supprimé dès qu'il est vide. À placer sous « quand un membre rejoint le salon vocal », avec le salon à rejoindre pour obtenir le sien. La limite est un nombre de membres, 0 pour aucune. 50 à la fois au plus par serveur. {created.channel} est le nouveau salon.",
   update_channel:
     "Modifie le nom, le sujet ou le mode lent d'un salon (laissez le nom ou le sujet vides, ou le mode lent sur « inchangé », pour les garder).",
   delete_channel: "Supprime un salon ou un fil (accepte {created.channel.id}).",
@@ -246,6 +280,15 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Expulse un membre du serveur. Utilisez {user.id}, {target.id} ou {option.member}. Le bot a besoin de Kick Members.",
   ban_member:
     "Bannit un membre du serveur. Utilisez {user.id}, {target.id} ou {option.member}. Le bot a besoin de Ban Members.",
+  warn_member:
+    "Enregistre un avertissement contre un membre du serveur, avec sa raison, sa date et son auteur. L'événement doit citer le membre : celui qui l'a déclenché, sa cible, ou un membre écrit ou choisi, comme {option.member}.",
+  remove_warning:
+    "Efface un avertissement d'un membre, par le numéro affiché dans la liste des avertissements. L'exécution échoue si cet avertissement n'existe pas.",
+  clear_warnings: "Efface tous les avertissements d'un membre sur le serveur.",
+  warning_count:
+    "Le nombre d'avertissements d'un membre sur le serveur, avec ceux donnés plus tôt dans la même exécution. Comparez-le pour sanctionner au troisième.",
+  warning_list:
+    "Les avertissements d'un membre, du plus ancien au plus récent. En lignes, chaque élément a le numéro, la date, le modérateur et la raison, prêt pour « afficher une liste en pages ». En détails, chaque élément est {number, reason, moderator_id, timestamp}.",
   unban_user: "Lève le bannissement d'un utilisateur par son ID. Le bot a besoin de Ban Members.",
   create_automod_rule:
     "Crée une règle AutoMod qui bloque des mots-clés (séparés par des virgules), avec un salon d'alerte facultatif.",
@@ -259,11 +302,13 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   // Flow
   flow_repeat:
     "Répète des actions jusqu'à 25 fois, en gardant au besoin le compteur (à partir de 1) dans une variable locale.",
+  flow_while:
+    "Répète des actions tant que la condition est vraie, vérifiée avant chaque tour. L'exécution échoue si elle l'est encore après le dernier tour permis (25 au plus). La condition ne peut pas utiliser la réponse d'une requête HTTP ni d'une lecture Discord.",
   flow_for_each:
     "Parcourt jusqu'à 25 éléments non vides d'une liste de texte délimitée, espaces autour retirés.",
   flow_for_each_value:
     "Parcourt jusqu'à 25 valeurs d'une liste native sans les convertir en texte ; l'index optionnel commence à 0.",
-  flow_break: "Sort de la boucle « répéter » ou « pour chaque » en cours.",
+  flow_break: "Sort de la boucle en cours.",
   flow_continue: "Saute la fin du tour de boucle en cours et passe au suivant.",
   flow_cooldown:
     "Limite la fréquence des exécutions avec un délai d'attente par portée (gardé pour les membres et le serveur). Utilisez {cooldown.remaining} et {cooldown.until} dans la branche active.",
@@ -278,14 +323,24 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   flow_http_request:
     "Appelle une API externe en HTTPS (3 par exécution au maximum, délai de 5 s). Lisez ensuite la réponse avec {http.status}, {http.ok}, {http.body} et {http.json.PATH}.",
   flow_wait: "Jusqu'à 300 secondes, et 10 minutes pour une exécution entière.",
+  ask_confirmation:
+    "Pose une question à la personne avec deux boutons, puis exécute les actions placées sous celui qu'elle choisit. L'exécution se termine avec la question : le clic en lance une autre, qui est décomptée et garde les options, la cible et les variables locales. Seule cette personne peut répondre, une fois, dans les 15 minutes.",
+  show_pages:
+    "Répond avec une liste, un élément par ligne, et des boutons pour changer de page. Accepte une liste, ou un texte comme « épée, bouclier ». Changer de page n'est pas décompté comme une exécution. Seule la personne qui a lancé la commande peut le faire, pendant 15 minutes.",
+  suggest_choices:
+    "Propose ces choix sous l'option en cours d'écriture, 25 au plus en tout. Accepte une liste, ou un texte comme « épée, bouclier ». Un élément qui est un objet affiche son « name » et envoie sa « value ». Se place sous « quand quelqu'un écrit dans l'option ».",
   flow_stop: "Termine ici l'exécution de ce déclencheur.",
   subflow_def:
     "Définit une suite d'actions réutilisable, que n'importe quel déclencheur appelle avec « lancer le sous-flux ».",
   subflow_call: "Exécute un sous-flux nommé défini ailleurs dans l'espace de travail.",
   at_time:
     "S'exécute une fois à cette date Unix (UTC) tant que le bot est en ligne. Les dates passées ne sont pas rejouées.",
+  calendar:
+    "S'exécute à cette heure locale tous les jours, les jours de la semaine cochés, ou un jour du mois (le dernier jour des mois plus courts). Le fuseau, comme Europe/Paris ou UTC, suit les changements d'heure. Si le bot était hors ligne à ce moment, le déclencheur part à son retour s'il a lieu dans l'heure.",
   custom_event:
     "S'exécute dès qu'un autre déclencheur envoie cet événement personnalisé. Lisez la valeur reçue avec « données reçues avec l'événement personnalisé ».",
+  on_error:
+    "S'exécute une fois quand les actions d'un autre déclencheur échouent, par exemple si Discord refuse un bannissement. {error.message} et {error.trigger} disent ce qui s'est passé ; {user}, {channel} et les autres variables sont celles de l'exécution qui a échoué. Une réponse remplace « Something went wrong », et elle est ignorée quand il n'y a personne à qui répondre. Ce déclencheur compte comme une exécution, et son propre échec ne le relance pas.",
   webhook_received:
     "S'exécute quand une requête HTTP POST arrive à l'adresse affichée dans les réglages du bot, où se règlent aussi les secrets de signature. Lisez le contenu avec {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME} ou les blocs de la catégorie « HTTP et webhooks ».",
   defer_interaction:
@@ -336,7 +391,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Modifie le nom d'une règle AutoMod et son activation, sans toucher à ses mots-clés ni à ses actions.",
   delete_automod_rule: "Supprime une règle AutoMod par son ID.",
   logic_switch_three:
-    "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement ».",
+    "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement ». Utilisez + et − pour ajouter ou retirer un cas.",
   logic_is_defined: "Faux uniquement pour rien (null). Un texte vide, zéro et faux existent.",
   logic_same_type:
     "Vrai quand les deux valeurs ont le même type : texte, nombre entier, décimal, vrai / faux, liste ou objet.",

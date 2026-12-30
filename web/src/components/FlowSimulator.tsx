@@ -1,3 +1,4 @@
+import { SAMPLE_FEED } from "../blocks/feeds.ts";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -17,15 +18,20 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import { estimateEditorCost } from "../blocks/editorCost.ts";
 import type { ProgramMap } from "../blocks/generate.ts";
+import { nestedStatements } from "../blocks/nestedStatements.ts";
 import {
+  answerConfirmation,
   commandPermissionLabel,
   simulateHandler,
   type SimValue,
   type SimulationInput,
   type SimulationResult,
+  turnPage,
 } from "../blocks/simulate.ts";
+import type { SimWarnings } from "../blocks/simulateWarnings.ts";
+import { commandOptions } from "../blocks/autocomplete.ts";
+import { type OwnButton, parseOwnButton } from "../blocks/ownButtons.ts";
 import { triggerLabel } from "../blocks/preview.ts";
 import type { Watermark } from "../blocks/watermark.ts";
 import {
@@ -38,11 +44,9 @@ import {
 import type {
   Bot as BotRecord,
   BotResources,
-  CommandOption,
   CommandPermission,
   Program,
-  Trigger,
-} from "../types.ts";
+  Trigger, Statement } from "../types.ts";
 import type { InteractivePreviewActions } from "./DiscordMessageView.tsx";
 import { MessagePreview } from "./DiscordPreview.tsx";
 import { SELECT_CLASS, cn } from "../lib/styles.ts";
@@ -83,13 +87,6 @@ function commandRequiredPermission(trigger: Trigger): CommandPermission | null {
   return null;
 }
 
-function triggerOptions(trigger: Trigger): CommandOption[] {
-  if (trigger.type === "slash_command" || trigger.type === "slash_subcommand") {
-    return trigger.options;
-  }
-  return [];
-}
-
 function parseVariableOverrides(raw: string): Record<string, SimValue> {
   const result: Record<string, SimValue> = {};
   for (const line of raw.split(/\n|,/)) {
@@ -119,6 +116,21 @@ function parseVariableOverrides(raw: string): Record<string, SimValue> {
   return result;
 }
 
+/** Whether these statements, or those inside them, hold one of a type. */
+function holdsStatement(statements: Statement[], type: Statement["type"]): boolean {
+  return statements.some(
+    (statement) =>
+      statement.type === type ||
+      nestedStatements(statement).some((branch) => holdsStatement(branch, type)),
+  );
+}
+
+function programHolds(program: Program | null, type: Statement["type"]): boolean {
+  return [...(program?.handlers ?? []), ...(program?.subflows ?? [])].some(({ actions }) =>
+    holdsStatement(actions, type),
+  );
+}
+
 function buildInput(params: {
   userName: string;
   userId: string;
@@ -128,9 +140,11 @@ function buildInput(params: {
   optionValues: Record<string, string>;
   sessionVars: Record<string, SimValue>;
   variablesText: string;
+  warnings: SimWarnings;
   selectedValue: string;
   modalValues?: Record<string, string>;
   httpStatus?: number;
+  feedXml?: string;
   httpBody?: string;
   webhook?: {
     name?: string;
@@ -208,6 +222,8 @@ function buildInput(params: {
       ...params.sessionVars,
       ...parseVariableOverrides(params.variablesText),
     },
+    ...(params.feedXml !== undefined ? { feedXml: params.feedXml } : {}),
+    warnings: params.warnings,
     selected: params.selectedValue.trim() || "option_1",
     ...(params.watermark ? { watermark: params.watermark } : {}),
     ...(body.trim() || status !== 200
@@ -265,6 +281,7 @@ export function FlowSimulator({
   const [selectedValue, setSelectedValue] = useState("support");
   const [variablesText, setVariablesText] = useState("");
   const [httpStatusText, setHttpStatusText] = useState("200");
+  const [feedXml, setFeedXml] = useState<string>(SAMPLE_FEED);
   const [httpBodyText, setHttpBodyText] = useState(
     '{"user":{"name":"Ada"},"items":[{"score":42}]}',
   );
@@ -275,6 +292,7 @@ export function FlowSimulator({
   const [webhookQueryText, setWebhookQueryText] = useState("");
   const [optionValues, setOptionValues] = useState<Record<string, string>>({});
   const [sessionVars, setSessionVars] = useState<Record<string, SimValue>>({});
+  const [sessionWarnings, setSessionWarnings] = useState<SimWarnings>({});
   const [traceHistory, setTraceHistory] = useState<string[]>(() => {
     if (!autoRunOnMount || !program || !program.handlers[initialHandlerIndex]) {
       return [];
@@ -308,6 +326,7 @@ export function FlowSimulator({
         optionValues: {},
         sessionVars: {},
         variablesText: "",
+        warnings: {},
         selectedValue: "support",
         watermark,
       }),
@@ -349,13 +368,23 @@ export function FlowSimulator({
     setRoleIdsText([...next].join(", "));
   };
 
-  const currentOptions = activeHandler ? triggerOptions(activeHandler.trigger) : [];
-  const hasHttpRequests = useMemo(() => estimateEditorCost(program).httpRequests > 0, [program]);
+  const currentOptions = activeHandler
+    ? (commandOptions(handlers, activeHandler.trigger) ?? [])
+    : [];
+  const hasHttpRequests = useMemo(() => programHolds(program, "http_request"), [program]);
+  const usesFeed = useMemo(
+    () => activeHandler?.trigger.type === "rss_item" || programHolds(program, "rss_read"),
+    [activeHandler, program],
+  );
   const isWebhookTrigger = activeHandler?.trigger.type === "webhook_received";
 
   const executeHandler = (
     handlerIdx: number,
-    overrides?: { selected?: string; modalValues?: Record<string, string>; appendTrace?: boolean },
+    overrides?: {
+      selected?: string;
+      modalValues?: Record<string, string>;
+      appendTrace?: boolean;
+    },
   ) => {
     if (!program || !handlers[handlerIdx]) {
       return;
@@ -371,9 +400,11 @@ export function FlowSimulator({
       optionValues,
       sessionVars,
       variablesText,
+      warnings: sessionWarnings,
       selectedValue: nextSelected,
       modalValues: overrides?.modalValues,
       httpStatus: Number.isFinite(parsedStatus) ? parsedStatus : 200,
+      feedXml: usesFeed ? feedXml : undefined,
       httpBody: httpBodyText,
       ...(activeHandler?.trigger.type === "webhook_received"
         ? {
@@ -388,10 +419,15 @@ export function FlowSimulator({
       watermark,
     });
     const simulated = simulateHandler(program, handlerIdx, input, programMap);
+    showRun(handlerIdx, simulated, overrides?.appendTrace ?? false);
+  };
+
+  const showRun = (handlerIdx: number, simulated: SimulationResult, appendTrace: boolean) => {
     setSelectedIndex(handlerIdx);
     setChainNotice(null);
     setLastRun({ handlerIndex: handlerIdx, result: simulated });
 
+    setSessionWarnings(simulated.warnings);
     if (simulated.variableWrites.length > 0) {
       setSessionVars((prev) => {
         const next = { ...prev };
@@ -405,7 +441,7 @@ export function FlowSimulator({
     }
 
     const label = triggerLabel(handlers[handlerIdx].trigger, locale);
-    setTraceHistory((prev) => (overrides?.appendTrace ? [...prev.slice(-4), label] : [label]));
+    setTraceHistory((prev) => (appendTrace ? [...prev.slice(-4), label] : [label]));
     requestAnimationFrame(() => {
       outputRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -413,6 +449,7 @@ export function FlowSimulator({
 
   const resetSessionState = () => {
     setSessionVars({});
+    setSessionWarnings({});
     setTraceHistory([]);
     setChainNotice(null);
     setLastRun(null);
@@ -437,7 +474,9 @@ export function FlowSimulator({
         optionValues,
         sessionVars,
         variablesText,
+        warnings: sessionWarnings,
         selectedValue,
+        feedXml: usesFeed ? feedXml : undefined,
         ...(activeHandler.trigger.type === "webhook_received"
           ? {
               webhook: {
@@ -487,8 +526,30 @@ export function FlowSimulator({
     });
   };
 
+  /** Click one of the buttons that Disblock answers itself. */
+  const answerOwnButton = (button: OwnButton) => {
+    if (!program || !lastRun) {
+      return;
+    }
+    const { handlerIndex, result } = lastRun;
+    if (button.type === "page") {
+      setLastRun({
+        handlerIndex,
+        result: turnPage(result, button.message, button.page, watermark),
+      });
+    } else if (result.waiting) {
+      const answered = answerConfirmation(program, result.waiting, button.confirmed, programMap);
+      showRun(handlerIndex, answered, true);
+    }
+  };
+
   const interactiveActions: InteractivePreviewActions = {
     onButtonClick: (customId) => {
+      const own = parseOwnButton(customId);
+      if (own) {
+        answerOwnButton(own);
+        return;
+      }
       const idx = handlers.findIndex(
         (handler) => handler.trigger.type === "button_click" && handler.trigger.id === customId,
       );
@@ -569,7 +630,12 @@ export function FlowSimulator({
   }
 
   const activeResult = lastRun?.handlerIndex === activeIndex ? lastRun.result : null;
-  const sessionEntries = Object.entries(sessionVars);
+  const sessionEntries = [
+    ...Object.entries(sessionVars),
+    ...Object.entries(sessionWarnings).flatMap(([member, warnings]): [string, number][] =>
+      warnings.length > 0 ? [[`warnings:${member}`, warnings.length]] : [],
+    ),
+  ];
   const requiredPermission = activeHandler
     ? commandRequiredPermission(activeHandler.trigger)
     : null;
@@ -820,6 +886,17 @@ export function FlowSimulator({
                 </div>
               </div>
 
+              {usesFeed && (
+                <label className="block space-y-1.5">
+                  <span className={FIELD_LABEL}>RSS / Atom · XML</span>
+                  <textarea
+                    rows={4}
+                    value={feedXml}
+                    onChange={(event) => setFeedXml(event.target.value)}
+                    className={cn(FIELD, "h-auto py-1 font-mono text-[11px]")}
+                  />
+                </label>
+              )}
               {isWebhookTrigger && (
                 <div className="space-y-1.5">
                   <span className={FIELD_LABEL}>
@@ -1146,8 +1223,8 @@ export function FlowSimulator({
               ) : (
                 <DockEmpty>
                   {say(
-                    "Variables written by a run, and member or server values kept between runs.",
-                    "Les variables écrites par une exécution, et les valeurs de membre ou de serveur conservées entre les exécutions.",
+                    "Variables written by a run, and what is kept between runs: member or server values, and warnings.",
+                    "Les variables écrites par une exécution, et ce qui est conservé entre les exécutions : valeurs de membre ou de serveur, et avertissements.",
                   )}
                 </DockEmpty>
               ))}

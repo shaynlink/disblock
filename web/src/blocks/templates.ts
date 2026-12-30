@@ -79,6 +79,9 @@ function richEmbed(spec: {
   };
 }
 
+/** The channel a template's texts mention, replaced by the one its setup asks for. */
+const SAMPLE_CHANNEL_ID = "123456789012345678";
+
 function chain(blocks: TemplateBlockState[]): TemplateBlockState {
   let current = blocks[blocks.length - 1];
   for (let i = blocks.length - 2; i >= 0; i -= 1) {
@@ -309,7 +312,7 @@ function levelsWorkspace(say: Say, channelId: string): WorkspaceState {
 }
 
 /**
- * Role-gated `/warn`, `/mute` and `/kick` with a mod log, and with `autoMod`
+ * Role-gated `/warn`, `/warnings`, `/unwarn`, `/mute` and `/kick` with a mod log, and with `autoMod`
  * the keyword filter, which needs message events (a paid plan).
  */
 function moderationWorkspace(
@@ -340,13 +343,19 @@ function moderationWorkspace(
     },
   });
 
+  const memberOption = slashOption({
+    name: "member",
+    description: say("Target member", "Membre visé"),
+    kind: "user",
+    required: true,
+  });
+  const warningCount: TemplateBlockState = {
+    type: "warning_count",
+    fields: { MEMBER_ID: "{option.member}" },
+  };
+
   const modOptions = chain([
-    slashOption({
-      name: "member",
-      description: say("Target member", "Membre visé"),
-      kind: "user",
-      required: true,
-    }),
+    memberOption,
     slashOption({
       name: "reason",
       description: say("Reason for action", "Raison de l'action"),
@@ -360,23 +369,41 @@ function moderationWorkspace(
       type: "slash_command",
       x: 40,
       y: 40,
-      fields: {
-        NAME: "warn",
-        DESCRIPTION: say("Warn a member via DM and log it", "Avertir un membre en MP et le noter"),
-      },
+      fields: { NAME: "warn", DESCRIPTION: say("Warn a member, and time them out at the third", "Avertir un membre, et l'exclure temporairement au troisième") },
       inputs: {
         OPTIONS: { block: modOptions },
         ACTIONS: {
           block: modGuard(
             chain([
               {
-                type: "direct_message_member",
-                fields: {
-                  MEMBER_ID: "{option.member}",
-                  CONTENT: say(
-                    "You received a warning: {option.reason}",
-                    "Vous avez reçu un avertissement : {option.reason}",
-                  ),
+                type: "warn_member",
+                fields: { MEMBER_ID: "{option.member}", REASON: "{option.reason}" },
+              },
+              {
+                type: "variable_set",
+                fields: { SCOPE: "local", NAME: "warnings" },
+                inputs: { VALUE: { block: warningCount } },
+              },
+              {
+                type: "logic_if",
+                inputs: {
+                  CONDITION: {
+                    block: {
+                      type: "logic_compare",
+                      fields: { OP: "greater_or_equal" },
+                      inputs: { LEFT: { block: warningCount }, RIGHT: { block: numberValue(3) } },
+                    },
+                  },
+                  THEN: {
+                    block: {
+                      type: "timeout_member",
+                      fields: {
+                        MEMBER_ID: "{option.member}",
+                        MINUTES: 60,
+                        REASON: say("{var:warnings} warnings", "{var:warnings} avertissements"),
+                      },
+                    },
+                  },
                 },
               },
               {
@@ -395,6 +422,7 @@ function moderationWorkspace(
                       fields: [
                         { name: say("Member", "Membre"), value: "{option.member}", inline: true },
                         { name: say("Moderator", "Modérateur"), value: "{user}", inline: true },
+                        { name: say("Warnings", "Avertissements"), value: "{var:warnings}", inline: true },
                         { name: say("Reason", "Raison"), value: "{option.reason}", inline: false },
                       ],
                     }),
@@ -404,10 +432,76 @@ function moderationWorkspace(
               {
                 type: "reply",
                 fields: {
-                  CONTENT: say(
-                    "⚠️ Warned {option.member}.",
-                    "⚠️ {option.member} a reçu un avertissement.",
-                  ),
+                  CONTENT: say("⚠️ Warned {option.member}. Warnings so far: {var:warnings}.", "⚠️ {option.member} a reçu un avertissement. Avertissements jusqu'ici : {var:warnings}."),
+                  EPHEMERAL: true,
+                },
+              },
+              {
+                type: "direct_message_member",
+                fields: {
+                  MEMBER_ID: "{option.member}",
+                  CONTENT: say("You received a warning: {option.reason}", "Vous avez reçu un avertissement : {option.reason}"),
+                },
+              },
+            ]),
+          ),
+        },
+      },
+    },
+    {
+      type: "slash_command",
+      x: 900,
+      y: 40,
+      fields: { NAME: "warnings", DESCRIPTION: say("Show the warnings of a member", "Voir les avertissements d'un membre") },
+      inputs: {
+        OPTIONS: { block: memberOption },
+        ACTIONS: {
+          block: modGuard({
+            type: "show_pages",
+            fields: { TITLE: say("Warnings", "Avertissements"), PER_PAGE: 10, EPHEMERAL: true },
+            inputs: {
+              LIST: {
+                block: {
+                  type: "warning_list",
+                  fields: { MEMBER_ID: "{option.member}", FORMAT: "lines" },
+                },
+              },
+            },
+          }),
+        },
+      },
+    },
+    {
+      type: "slash_command",
+      x: 900,
+      y: 820,
+      fields: { NAME: "unwarn", DESCRIPTION: say("Erase a warning from its number", "Effacer un avertissement par son numéro") },
+      inputs: {
+        OPTIONS: {
+          block: chain([
+            memberOption,
+            slashOption({
+              name: "number",
+              description: say("Number shown by /warnings", "Numéro affiché par /warnings"),
+              kind: "integer",
+              required: true,
+            }),
+          ]),
+        },
+        ACTIONS: {
+          block: modGuard(
+            chain([
+              {
+                type: "remove_warning",
+                fields: { MEMBER_ID: "{option.member}" },
+                inputs: {
+                  NUMBER: { block: { type: "value_option", fields: { NAME: "number" } } },
+                },
+              },
+              {
+                type: "reply",
+                fields: {
+                  CONTENT: say("Erased warning {option.number} of {option.member}.", "Avertissement {option.number} de {option.member} effacé."),
                   EPHEMERAL: true,
                 },
               },
@@ -419,7 +513,7 @@ function moderationWorkspace(
     {
       type: "slash_command",
       x: 40,
-      y: 660,
+      y: 2080,
       fields: {
         NAME: "mute",
         DESCRIPTION: say("Timeout a member for 10 minutes", "Exclure un membre pendant 10 minutes"),
@@ -494,8 +588,8 @@ function moderationWorkspace(
     },
     {
       type: "slash_command",
-      x: 40,
-      y: 1280,
+      x: 900,
+      y: 2080,
       fields: {
         NAME: "kick",
         DESCRIPTION: say("Kick a member from the server", "Expulser un membre du serveur"),
@@ -564,7 +658,7 @@ function moderationWorkspace(
     blocks.push({
       type: "message_contains",
       x: 40,
-      y: 1900,
+      y: 3700,
       fields: { PATTERN: blockedWord, CASE_SENSITIVE: false },
       inputs: {
         ACTIONS: {
@@ -902,6 +996,7 @@ const TEMPLATE_BUILDS: Record<
                 "Post the reaction roles panel",
                 "Publier le panneau des rôles par réaction",
               ),
+              PERMISSION: "MANAGE_ROLES",
             },
             inputs: {
               ACTIONS: {
@@ -1352,6 +1447,21 @@ const TEMPLATE_BUILDS: Record<
   dynamic_tickets: (values, say) => {
     const categoryId = fieldValue(values, "categoryId", "");
     const staffRoleId = fieldValue(values, "staffRoleId", "123456789012345679");
+    const botRoleId = fieldValue(values, "botRoleId");
+
+    const ticketAccess = (
+      targetKind: "role" | "member",
+      targetId: string,
+      preset: "allow_view_send" | "deny_view",
+    ): TemplateBlockState => ({
+      type: "set_channel_permission",
+      fields: {
+        CHANNEL_ID: "{created.channel.id}",
+        TARGET_KIND: targetKind,
+        TARGET_ID: targetId,
+        PRESET: preset,
+      },
+    });
 
     return {
       blocks: {
@@ -1370,88 +1480,67 @@ const TEMPLATE_BUILDS: Record<
             },
             inputs: {
               ACTIONS: {
-                block: {
-                  type: "create_channel",
-                  fields: {
-                    KIND: "text",
-                    NAME: "ticket-{user.name}",
-                    CATEGORY_ID: categoryId,
-                    TOPIC: say("Support ticket for {user}", "Ticket de support de {user}"),
-                    SLOWMODE_SECONDS: 5,
+                block: chain([
+                  {
+                    type: "create_channel",
+                    fields: {
+                      KIND: "text",
+                      NAME: "ticket-{user.name}",
+                      CATEGORY_ID: categoryId,
+                      TOPIC: say("Support ticket for {user}", "Ticket de support de {user}"),
+                      SLOWMODE_SECONDS: 5,
+                    },
                   },
-                  next: {
-                    block: {
-                      type: "set_channel_permission",
-                      fields: {
-                        CHANNEL_ID: "{created.channel.id}",
-                        TARGET_KIND: "member",
-                        TARGET_ID: "{user.id}",
-                        PRESET: "allow_view_send",
+                  // The bot comes first: hiding the channel from @everyone hides it from the bot too.
+                  ticketAccess("role", botRoleId, "allow_view_send"),
+                  // The ID of the @everyone role is the server's.
+                  ticketAccess("role", "{server.id}", "deny_view"),
+                  ticketAccess("member", "{user.id}", "allow_view_send"),
+                  ticketAccess("role", staffRoleId, "allow_view_send"),
+                  {
+                    type: "send_rich_message",
+                    fields: {
+                      CHANNEL_ID: "{created.channel.id}",
+                      CONTENT: "{user}",
+                      REPLY_TO: "",
+                    },
+                    inputs: {
+                      EMBEDS: {
+                        block: richEmbed({
+                          title: say("Support ticket opened", "Ticket de support ouvert"),
+                          description: say(
+                            "Describe your issue here and a staff member will reply soon.",
+                            "Décrivez votre problème ici et un membre de l'équipe vous répondra bientôt.",
+                          ),
+                          color: "#5865F2",
+                          timestamp: true,
+                        }),
                       },
-                      next: {
+                      COMPONENTS: {
                         block: {
-                          type: "set_channel_permission",
+                          type: "component_button",
                           fields: {
-                            CHANNEL_ID: "{created.channel.id}",
-                            TARGET_KIND: "role",
-                            TARGET_ID: staffRoleId,
-                            PRESET: "allow_view_send",
-                          },
-                          next: {
-                            block: {
-                              type: "send_rich_message",
-                              fields: {
-                                CHANNEL_ID: "{created.channel.id}",
-                                CONTENT: "{user}",
-                                REPLY_TO: "",
-                              },
-                              inputs: {
-                                EMBEDS: {
-                                  block: richEmbed({
-                                    title: say("Support ticket opened", "Ticket de support ouvert"),
-                                    description: say(
-                                      "Describe your issue here and a staff member will reply soon.",
-                                      "Décrivez votre problème ici et un membre de l'équipe vous répondra bientôt.",
-                                    ),
-                                    color: "#5865F2",
-                                    timestamp: true,
-                                  }),
-                                },
-                                COMPONENTS: {
-                                  block: {
-                                    type: "component_button",
-                                    fields: {
-                                      ID: "dyn_ticket_close",
-                                      LABEL: say(
-                                        "Close & delete channel",
-                                        "Fermer et supprimer le salon",
-                                      ),
-                                      EMOJI: "🔒",
-                                      STYLE: "danger",
-                                      DISABLED: false,
-                                    },
-                                  },
-                                },
-                              },
-                              next: {
-                                block: {
-                                  type: "reply",
-                                  fields: {
-                                    CONTENT: say(
-                                      "Created {created.channel} for you!",
-                                      "{created.channel} a été créé pour vous !",
-                                    ),
-                                    EPHEMERAL: true,
-                                  },
-                                },
-                              },
-                            },
+                            ID: "dyn_ticket_close",
+                            LABEL: say("Close & delete channel", "Fermer et supprimer le salon"),
+                            EMOJI: "🔒",
+                            STYLE: "danger",
+                            DISABLED: false,
                           },
                         },
                       },
                     },
                   },
-                },
+                  {
+                    type: "reply",
+                    fields: {
+                      CONTENT: say(
+                        "Created {created.channel} for you!",
+                        "{created.channel} a été créé pour vous !",
+                      ),
+                      EPHEMERAL: true,
+                    },
+                  },
+                ]),
               },
             },
           },
@@ -1618,6 +1707,7 @@ const TEMPLATE_BUILDS: Record<
             "Create keyword AutoMod filter",
             "Créer un filtre AutoMod par mots-clés",
           ),
+          PERMISSION: "MANAGE_GUILD",
         },
         inputs: {
           ACTIONS: {
@@ -1672,6 +1762,7 @@ const TEMPLATE_BUILDS: Record<
         fields: {
           NAME: "vckick",
           DESCRIPTION: say("Disconnect a member from voice", "Déconnecter un membre du vocal"),
+          PERMISSION: "MODERATE_MEMBERS",
         },
         inputs: {
           OPTIONS: {
@@ -1734,6 +1825,7 @@ const TEMPLATE_BUILDS: Record<
             "Schedule a community event",
             "Programmer un événement pour la communauté",
           ),
+          PERMISSION: "MANAGE_GUILD",
         },
         inputs: {
           OPTIONS: {
@@ -1837,6 +1929,7 @@ const TEMPLATE_BUILDS: Record<
         fields: {
           NAME: "setup-audit-webhook",
           DESCRIPTION: say("Create an audit relay webhook", "Créer un webhook de relais d'audit"),
+          PERMISSION: "MANAGE_GUILD",
         },
         inputs: {
           ACTIONS: {
@@ -1946,6 +2039,7 @@ const TEMPLATE_BUILDS: Record<
         fields: {
           NAME: "stage-start",
           DESCRIPTION: say("Start a live Stage session", "Démarrer une conférence en direct"),
+          PERMISSION: "MANAGE_CHANNELS",
         },
         inputs: {
           OPTIONS: {
@@ -2015,6 +2109,7 @@ const TEMPLATE_BUILDS: Record<
         fields: {
           NAME: "stage-end",
           DESCRIPTION: say("End the active Stage session", "Terminer la conférence en cours"),
+          PERMISSION: "MANAGE_CHANNELS",
         },
         inputs: {
           ACTIONS: {
@@ -2089,7 +2184,7 @@ const TEMPLATE_BUILDS: Record<
     };
   },
   smart_drop_formatter: (values, say) => {
-    const announceChannelId = fieldValue(values, "announceChannelId", "123456789012345678");
+    const announceChannelId = fieldValue(values, "announceChannelId", SAMPLE_CHANNEL_ID);
     const blocks: TemplateBlockState[] = [
       {
         type: "slash_command",
@@ -2098,6 +2193,7 @@ const TEMPLATE_BUILDS: Record<
         fields: {
           NAME: "drop",
           DESCRIPTION: say("Launch a timed giveaway drop", "Lancer un cadeau limité dans le temps"),
+          PERMISSION: "MANAGE_GUILD",
         },
         inputs: {
           OPTIONS: {
@@ -2187,7 +2283,7 @@ const TEMPLATE_BUILDS: Record<
                                 description: say(
                                   "> Rarity: **{var:rarity}**\nCloses {var:ends_at} in <#123456789012345678>",
                                   "> Rareté : **{var:rarity}**\nFin {var:ends_at} dans <#123456789012345678>",
-                                ),
+                                ).replace(SAMPLE_CHANNEL_ID, announceChannelId),
                                 color: "#a855f7",
                               }),
                             },
@@ -3051,6 +3147,42 @@ const TEMPLATE_BUILDS: Record<
       },
     };
   },
+  temporary_voice: (values, say) => ({
+    blocks: {
+      languageVersion: 0,
+      blocks: [
+        {
+          type: "voice_join",
+          x: 40,
+          y: 40,
+          fields: { CHANNEL_ID: fieldValue(values, "lobbyChannelId") },
+          inputs: {
+            ACTIONS: {
+              block: chain([
+                {
+                  type: "create_temporary_voice",
+                  fields: {
+                    NAME: "🔊 {user.name}",
+                    CATEGORY_ID: fieldValue(values, "categoryId"),
+                    USER_LIMIT: 0,
+                  },
+                },
+                {
+                  type: "send_message",
+                  fields: {
+                    CHANNEL_ID: "{created.channel.id}",
+                    CONTENT:
+                      say("{user}, this voice channel is yours. It is deleted when the last person leaves.", "{user}, ce salon vocal est à vous. Il est supprimé quand la dernière personne en sort."),
+                    REPLY_TO: "",
+                  },
+                },
+              ]),
+            },
+          },
+        },
+      ],
+    },
+  }),
 };
 
 /** Every template in `locale`, with the blocks it adds. */

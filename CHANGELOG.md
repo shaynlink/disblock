@@ -1,14 +1,195 @@
 # Changelog
 
-Notable changes to Disblock. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Disblock has no
-tagged release yet: everything below ships with the V1 described in
-[docs/v1-blueprint.md](docs/v1-blueprint.md).
+The [release guide](docs/releases.md) explains how to prepare a version.
+The [published releases](https://github.com/shaynlink/disblock/releases)
+record which versions passed production checks.
 
 ## [Unreleased]
 
+<!-- releases:start -->
+
+## [0.1.0]
+
+### Temporary voice channels and moderation warnings
+
+Let members open their own voice channels, track warnings and ask for confirmation before a command runs.
+
+- Choose a lobby in the Temporary Voice Channels template. When a member joins it, the bot moves them to a new channel and deletes it when everyone leaves.
+- Use the Moderation template to record warnings with /warn, review them with /warnings and remove one with /unwarn. A third warning triggers a timeout.
+- Ask the person who ran a command to confirm or cancel it. Only that person can answer, and the buttons expire after 15 minutes.
+- Open the bell on the site or in your workspace to read the latest release notes.
+- Subscribe to the release notes RSS feed in English or French to follow product updates separately from blog guides.
+
+<!-- releases:end -->
+
+## V1 development history
+
+Detailed changes recorded before the first versioned deployment.
+
 ### Added
 
+- "Create temporary voice channel": a member who joins the channel you chose gets a
+  voice channel of their own, with a name, a category and a limit of members. It is
+  deleted once nobody is in it. None is left behind when the bot stops, even in the
+  middle of a creation: the bot deletes the empty ones within a minute of its return.
+  If the member cannot be moved, the channel is deleted at once. Up to 50 at a time
+  per server.
+- A "Temporary Voice Channels" template.
+- Voice triggers: when a member joins, leaves or switches voice channel, for one
+  channel or any. Muting or turning a camera on does not run them, even for a
+  member who was in voice before the bot restarted. With a channel, joining and
+  leaving also count members who come from or go to another channel.
+  `{voice.previous_channel}` is the channel they come from. "When a member's voice
+  state changes" is unchanged.
+- Warnings of members: blocks to warn a member with a reason, count their
+  warnings, list them, and erase one or all of them. "At the third warning, time
+  out" works in a single flow, and two moderators who warn the same member at
+  once are both counted. Up to 100 warnings per member and server, on every plan,
+  and they do not count as saved variables. The simulator keeps them between runs.
+- The Moderation templates save the warnings: `/warn` times the member out at the
+  third one, `/warnings` lists them and `/unwarn` erases one.
+- The account export includes the warnings given through each bot, and the
+  privacy policy mentions them.
+- "Ask to confirm" shows a question with two buttons and runs the actions under
+  the one clicked, with the options, the target and the variables of the command.
+  Only the person who ran it can answer, once, within 15 minutes, even if the bot
+  restarted in between. If the command changed since, the bot asks to run it
+  again. The answer is a run of its own.
+- "Show the list in pages" replies with up to 25 items per page and buttons to
+  turn them, for 15 minutes and for the person who ran the command. Turning a
+  page runs nothing, so it does not count as an execution; it has its own limit
+  per minute. The simulator answers questions and turns pages.
+- Component IDs that start with `disblock:` are reserved for these buttons.
+- Each free Discord tool links to the tools that go with it, and the
+  documentation and the blog lead to the text formatting preview, the components
+  builder and the slash command builder.
+- The text formatting page explains quote blocks and code blocks, and what
+  Discord's Markdown leaves out.
+- `LEGAL_EMAIL`, an optional public contact address: shown in the legal notice,
+  the privacy policy and the help center, and written in
+  `/.well-known/security.txt`. The webhook host sends requests for that file to
+  the site's.
+- `llms.txt` says how assistants and programs reach an account's bots (MCP
+  server, API, skills), and what each plan includes. `llms-full.txt` also holds
+  the site's common questions, the comparison with BotGhost, and what each
+  template does, asks for and can become.
+- Template pages explain how each template works, what to change and what to
+  know, in English and French, where the French pages used to show English text.
+- Two guides on the blog: making a Discord bot without coding, and making one
+  with Scratch-style blocks.
+- The home page, `llms.txt` and the structured data say what Disblock is, and
+  that it is not the older bot of the same name, closed in July 2025.
+- A production deployment tells IndexNow which public pages changed.
+- AI assistants can read and find Disblock without crawling it: every public
+  page is also served as Markdown to those that ask for it, `/.well-known/search`
+  answers with the best passages of the site, and an API catalog, an AI catalog,
+  an MCP server card, the plugin's skills and `/auth.md` say what exists and how
+  to get access. The assistant of a browser with WebMCP gets tools to search the
+  site and read its pages.
+- A monthly credit cap per bot, on its Billing page: past it, the bot stops
+  until next month even if the account has credits left, so one looping or
+  raided bot cannot empty the credits of the others. The Activity log tells a
+  spent cap from a spent plan. No bot has a cap until its owner sets one.
+- The official Discord server is one click away everywhere: in the headers and
+  menus of the public pages, their footers, the landing's questions, the blog
+  and the end of each of its posts, the docs, the help center, the app's sidebar
+  and the waiting list notice. The links read the invite from
+  `VITE_SUPPORT_DISCORD_URL` and stay hidden without it.
+- The public site's texts are translated into 29 more languages
+  (`web/src/i18n`): home, pricing, comparison, templates, block reference and
+  legal pages. Nothing loads them yet, the site still reads in English and
+  French.
+- Free bots show "Made by Disblock", with a link, at the end of their Discord
+  bio, after the owner's own text, which is never cut, and as their status when
+  they hold a gateway session. It is checked every hour; upgrading the bot or
+  removing it from Disblock gives the owner's bio back. The terms (§5) and the
+  help articles say so.
+- A command option can compute its suggestions: the "when someone types in an
+  option" trigger and the "suggest the choices" block offer up to 25 choices from
+  a list, such as the items of a shop saved in a server variable. The trigger
+  reads the typed text, the other options and saved variables, with no action and
+  no change to a saved variable. It works on every plan, over the gateway and
+  HTTP, and does not count as an execution: it has its own limit per minute. The
+  simulator shows what would be suggested.
+- A "when a run fails" trigger, one per bot and on every plan, runs once after
+  another trigger's actions fail: a block that cannot go on, or an action Discord
+  refuses. `{error.message}` and `{error.trigger}` say what happened, and the
+  user, channel and server are those of the failed run. Its reply replaces
+  "Something went wrong". It counts as an execution, and its own failure does not
+  run it again.
+- Six layout blocks (Discord's Components V2): text, section with an image or a
+  button, image, gallery, separator and coloured container, which also groups
+  buttons and menus. They work in replies, follow-ups, edits, channel messages
+  and webhooks, over the gateway and HTTP. The editor and the server refuse an
+  embed or a poll in the same message, and check Discord's limits (40 components
+  and 4,000 characters). The preview and the simulator draw them, and Free bots
+  add "Made with Disblock" as a small last line.
+- A calendar trigger (Pro) runs at a local time every day, on some days of the
+  week or on one day of the month, in the time zone of your choice. It follows
+  daylight-saving changes: a time that does not exist runs at the first one that
+  does, a time that happens twice runs once, and day 31 is the last day of shorter
+  months. A run missed for less than an hour is caught up once.
+- A "while" block repeats actions while a condition is true, for 25 turns at
+  most. The run fails when the condition is still true after the last one, and
+  the editor warns when nothing in the loop can change it.
+- A run is limited to 10,000 units of work: one per block it runs, and one per
+  kilobyte it stores in variables. Nested loops, custom events and lists added
+  to themselves could occupy the runtime for minutes or fill its memory. "Try /
+  catch" does not catch this limit, and the simulator applies it too.
+- API access, step 1: Disblock is now an OAuth 2.1 server for other
+  applications (`crates/server/src/oauth`), with PKCE, one-hour access tokens
+  and rotating refresh tokens. Applications identify themselves by a metadata
+  document or register themselves. The account chooses the permissions and the
+  bots it gives on `/oauth/authorize`; "Deploy to production" is never ticked
+  in advance.
+- **Account → API and applications** lists the connected applications and
+  personal tokens for scripts, and revokes either at once. The account export
+  includes them, without the tokens.
+- The first routes of the public API, `GET /api/v1/me` and `GET /api/v1/bots`,
+  open to these tokens only, never to the session cookie.
+- API access, step 2: the public API reads a bot, its versions, the program
+  online, its runs and its usage, and checks a program without saving it.
+  Requests are limited per account by its best plan: 60 a minute in Free, 120
+  in Pro, 300 in Ultra and 600 in Max.
+- The `disblock` command (`crates/cli`) signs in through the browser or with a
+  personal token, reads bots and programs, follows runs, and checks a program
+  in CI with an exit code. See [docs/api-access.md](docs/api-access.md).
+- API access, step 3: an MCP server at `/mcp` lets Claude Code, Codex, ChatGPT
+  and other assistants read bots, programs and runs, look up the program format
+  and check a program. It signs in through the same consent page, keeps no
+  session, and changes nothing. The `disblock` plugin (`plugins/disblock`) adds
+  the server and three skills to Claude Code and Codex, and **Account → API and
+  applications** shows how to connect. See
+  [docs/api-access.md](docs/api-access.md#mcp-server).
+- API access, step 4: the public API, the `disblock` command (`push`, `deploy`,
+  `promote`) and the MCP server (`save_version`, `deploy_to_test`,
+  `deploy_to_production`) save programs and put them online. Saving never
+  deploys, and is refused when someone saved a version in the meantime.
+  Production is a permission of its own, never ticked in advance.
+- API access, step 5: outgoing webhooks tell your own server about
+  deployments, failed runs gathered every 5 minutes, a refused token, the run
+  limit and a suspension. Requests are signed in the Standard Webhooks format,
+  retried for a day and a half, and can be sent again. They are managed in
+  **Settings → Outgoing webhooks**, `/api/v1/bots/{id}/webhooks` and
+  `disblock webhooks`; assistants can read and replay deliveries. See
+  [docs/api-access.md](docs/api-access.md#outgoing-webhooks).
+- API access, step 6: the editor offers tools to the assistant of the browser
+  through WebMCP (`web/src/webmcp`): read the blocks on screen, look up the
+  program format, change the blocks, simulate a trigger and show it. The user
+  sees each change, undoes it in one step, and is the only one who can save.
+  Chrome needs a flag or an origin trial token for now
+  (`VITE_WEBMCP_TRIAL_TOKEN`). See
+  [docs/api-access.md](docs/api-access.md#in-the-browser-webmcp).
+- A version saved through the API opens as blocks in the editor, made from its
+  program (`web/src/blocks/fromProgram.ts`), with the blocks that did not change
+  where they were. The editor says what no block can show, and the history can
+  load or restore such a version.
+- The editor no longer overwrites a version saved elsewhere since the bot was
+  opened: it offers to open it, or to replace it. A draft made from an older
+  version is offered instead of being opened.
+- Blocks say more of what programs could already do: "switch" takes 1 to 10
+  cases with + and −, a follow-up message takes the same content as a reply, and
+  timeouts take a unit.
 - Production problems reach Slack: a Cloudflare Worker (`alerts/`) checks
   Fly, Sentry, Neon, Postgres and Stripe every five minutes, and posts what
   opens and what is resolved. Better Stack does the same for the site and API.
@@ -189,8 +370,8 @@ tagged release yet: everything below ships with the V1 described in
   the URL. Bots without a verified URL show "Setup required" on their card
   and a notice on their pages, in English and French.
 - Embed footer watermark (workstream D): Free bots add "Made with Disblock",
-  with the Disblock icon, under the last embed of each message, after the
-  footer's own text and within Discord's limits; plain text is unchanged and
+  with the Disblock icon, under the last embed of each message, unless that
+  embed has a footer of its own; plain text is unchanged and
   Pro, Ultra and Max remove it. The editor's preview, simulator and Embed
   Builder show it for Free bots, with a link to remove it, and embed footer
   and author icons now appear in the preview. The pricing, terms (§5) and the
@@ -260,6 +441,30 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- Pages send `Cross-Origin-Opener-Policy: same-origin`, except those an
+  application may open in a popup to ask for access.
+- Titles and descriptions of the public pages fit in search results: no longer
+  than 60 and 160 characters.
+- `llms.txt` lists the blog's posts instead of repeating their full text, which
+  stays in `llms-full.txt`.
+- `robots.txt` carries content signals: search engines may index the public site,
+  and AI assistants may cite it and train on it. The API server answers its own
+  names, `hooks.disblock.org` included, with a `robots.txt` that disallows
+  everything. See [docs/operations.md](docs/operations.md#crawlers).
+- The server is three crates: `crates/core` (errors, plans, encryption, credits,
+  cost guards and webhook events), `crates/runtime` (what runs the bots) and
+  `crates/server` (the routes). Changing a route no longer compiles the runtime.
+- The server image is built once, by CI, and staging and production deploy that
+  same image: Fly no longer compiles anything, and going back means deploying an
+  earlier commit's image. Lints, tests and the release build run side by side.
+  See [docs/operations.md](docs/operations.md#server-image).
+- Staging is private: Cloudflare Access guards its address, the server refuses
+  requests that skip the Worker (`PRIVATE_ORIGIN`), and the machine stops when
+  nobody uses it. It is no longer probed every 15 minutes, and
+  `pnpm admin staging` wakes it. See
+  [docs/operations.md](docs/operations.md#private-staging).
+- The server crate is compiled in 16 units instead of one in release builds. The
+  remote image builder dropped the single-unit build, so deploys failed.
 - A message quoted or forwarded by a bot names its author without the English
   words "said" and "Forwarded from", since bots speak every language.
 - Block fields look like what they take: numbers are blue figures in a pill,
@@ -329,6 +534,43 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The "Made by Disblock" line in the bio of Free bots shows a clickable address.
+  It was a Markdown link, which Discord shows as typed in a bio. The hourly check
+  replaces the line in the bios that already have it.
+- Six triggers never ran, because the bot dropped the Discord events they wait
+  for: when a channel is updated, when a role is updated, when an audit log entry
+  is created, on a stage event, when webhooks are updated, and when the server's
+  emojis or stickers are updated. Bots that already use them start running them.
+- A bot whose only triggers are about threads, channels, roles or stages now
+  connects to Discord. It showed as online, but never received anything.
+- The legal notice no longer shows a note meant for whoever deploys the site.
+- The documentation and the home page list every scope of a variable: member,
+  user, channel, message, server and whole bot. They only named two, with
+  `{server:NAME}`, the former name of `{guild:NAME}`. The comparison page also
+  says that a Free bot shows "Made by Disblock" in its bio.
+- The staff commands of the ready-made templates are no longer open to every
+  member: `/setup-automod`, `/announce-event`, `/setup-audit-webhook` and `/drop`
+  ask for Manage Server, `/vckick` for Moderate Members, `/stage-start` and
+  `/stage-end` for Manage Channels, and the reaction roles' `/roles-panel` for
+  Manage Roles. Bots already made from these templates keep their blocks: choose
+  who can run these commands in their trigger blocks.
+- The Dynamic Tickets template hides each ticket channel from `@everyone` itself;
+  it used to be as visible as its category. Its setup asks for a role of the bot,
+  which keeps the bot in the channels it hides. The "Private ticket channel"
+  snippet does the same, and the editor asks for the bot's and the staff's roles.
+- The Welcome template's embed no longer says "You are join #1", and the `/drop`
+  embed names the channel chosen at setup instead of a made-up one.
+- An address that names nothing answers 404 with a page that says so, in English
+  or French. It used to answer 200 with the home page, which search engines
+  could index under any mistyped address.
+- HTTP redirects to HTTPS, and a page's address without its final slash
+  redirects for good (301) instead of temporarily.
+- The questions of the free tools no longer show `**` and backticks.
+- An unknown address under `/.well-known/` answers 404 instead of the app's
+  page, which assistants took for the document they were looking for.
+- Links between public pages end with a slash, like their canonical URLs. Without
+  it Cloudflare answered each one with a redirect: a fifth of Applebot's requests
+  and nearly half of Epochal's were spent on them.
 - A bot's invite link asks for the permissions of every block. Those of blocks
   inside a switch, a try/catch, a cooldown, a transaction, a sample, a parallel
   or any other block that holds blocks were left out, unless it was an "if" or
@@ -344,6 +586,12 @@ tagged release yet: everything below ships with the V1 described in
   that follows the tab, instead of a grey shape floating on white. The example
   blocks lock together: a C-shaped block's foot takes the tab of its last child.
 - The sidebar's "Workspace" title stands clear of the links above it.
+- "Every 7 days" and the other intervals no longer start over when the bot or the
+  runtime restarts: a long interval could never come to its end. The time of the
+  last run is stored, and two runtimes that overlap during a deployment run it
+  once.
+- Date blocks accept `UTC` as a time zone; they only knew `Etc/UTC`.
+- The footer of the docs and the help center wraps its languages instead of
 - The public site reads in the visitor's language again: its pages, the plan
   comparison and the legal texts are translated anew in 29 languages, some of
   which showed English or another language. The plan cards' prices and billing
@@ -360,6 +608,12 @@ tagged release yet: everything below ships with the V1 described in
   sideways on small phones, its header no longer runs over at tablet width, and
   its comparison shows both products on a phone. Prices, lists and buttons of
   the plan cards line up.
+- Many deployments at once no longer freeze the server: they queue before they
+  take a database connection (`crates/server/src/environment_locks.rs`).
+- A misspelt field in a "switch" case or in an HTTP request's authentication is
+  refused instead of being dropped with what it holds.
+- The "AutoMod acts" trigger can be saved: the server expected another name and
+  refused every program that used it.
 - An idle server lets the database go to sleep. The waiting list was checked
   every minute, and the delayed tasks of each bot that uses them every second,
   which kept Neon running day and night until its quota ran out. The waiting

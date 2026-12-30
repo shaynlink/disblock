@@ -10,6 +10,7 @@ const HINTS = {
   list: { en: "a, b, c", fr: "a, b, c" },
   id: { en: "ID", fr: "ID" },
   choose: { en: "choose…", fr: "choisir…" },
+  any: { en: "any", fr: "n'importe lequel" },
   link: { en: "https://…", fr: "https://…" },
   colour: { en: "colour", fr: "couleur" },
   emoji: { en: "emoji", fr: "emoji" },
@@ -25,11 +26,19 @@ const NAMED: ReadonlyArray<readonly [RegExp, keyof typeof HINTS]> = [
   [/(^|_)ID$/, "id"],
 ];
 
-/** What an empty field of that kind and name shows. */
-export function fieldHint(fieldType: string, name: string, locale: Locale): string {
+/** The triggers that wait for every channel when none is chosen. */
+const ANY_CHANNEL = new Set(["voice_join", "voice_leave", "voice_move"]);
+
+/** What an empty field of that kind and name shows on a block. */
+export function fieldHint(
+  blockType: string,
+  fieldType: string,
+  name: string,
+  locale: Locale,
+): string {
   switch (fieldType) {
     case "field_discord_resource":
-      return pairText(HINTS.choose, locale);
+      return pairText(HINTS[ANY_CHANNEL.has(blockType) ? "any" : "choose"], locale);
     case "field_hex_color":
       return pairText(HINTS.colour, locale);
     case "field_optional_number":

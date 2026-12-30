@@ -1,3 +1,4 @@
+import { releases, type ReleaseSlug } from "./releasePosts.ts";
 import type { TemplateId } from "../blocks/templateCatalog.ts";
 import type { DocSlug } from "./docsMeta.ts";
 import type { ToolSlug } from "./toolsMeta.ts";
@@ -7,6 +8,7 @@ import type { ToolSlug } from "./toolsMeta.ts";
  * sitemap, RSS and navigation import this, and only blog pages load the post text.
  */
 export const BLOG_SLUGS = [
+  ...releases.map((entry) => entry.slug),
   "welcome-bot-without-code",
   "reaction-roles-vs-select-menu-roles",
   "discord-levels-system",
@@ -15,14 +17,20 @@ export const BLOG_SLUGS = [
   "botghost-alternatives",
   "discord-moderation-bot-setup",
   "discord-ticket-bot-setup",
+  "make-a-discord-bot-without-coding",
+  "scratch-blocks-discord-bot",
 ] as const;
 export type BlogSlug = (typeof BLOG_SLUGS)[number];
+
+/** The posts written as articles, unlike the releases. */
+export type BlogArticleSlug = Exclude<BlogSlug, ReleaseSlug>;
 
 export function isBlogSlug(value: string): value is BlogSlug {
   return (BLOG_SLUGS as readonly string[]).includes(value);
 }
 
 export const BLOG_TAGS = [
+  ...(releases.length ? (["changelog"] as const) : []),
   "onboarding",
   "no-code",
   "roles",
@@ -42,14 +50,21 @@ export function isBlogTag(value: string): value is BlogTag {
 
 export interface BlogPostMeta {
   published: string;
+  publishedAt?: string;
   updated: string;
   tags: readonly BlogTag[];
 }
 
 export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
+  ...(Object.fromEntries(
+    releases.map(({ slug, publishedAt }) => {
+      const published = publishedAt.slice(0, 10);
+      return [slug, { published, publishedAt, updated: published, tags: ["changelog"] }];
+    }),
+  ) as Record<ReleaseSlug, BlogPostMeta>),
   "welcome-bot-without-code": {
     published: "2026-11-30",
-    updated: "2026-12-07",
+    updated: "2026-12-28",
     tags: ["onboarding", "no-code"],
   },
   "reaction-roles-vs-select-menu-roles": {
@@ -64,7 +79,7 @@ export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
   },
   "discord-slash-commands-explained": {
     published: "2026-12-03",
-    updated: "2026-12-07",
+    updated: "2026-12-28",
     tags: ["slash-commands", "interactions"],
   },
   "discord-bot-hosting-options": {
@@ -84,8 +99,18 @@ export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
   },
   "discord-ticket-bot-setup": {
     published: "2026-12-07",
-    updated: "2026-12-07",
+    updated: "2026-12-28",
     tags: ["support", "onboarding"],
+  },
+  "make-a-discord-bot-without-coding": {
+    published: "2026-12-27",
+    updated: "2026-12-28",
+    tags: ["no-code", "slash-commands"],
+  },
+  "scratch-blocks-discord-bot": {
+    published: "2026-12-27",
+    updated: "2026-12-27",
+    tags: ["no-code", "comparison"],
   },
 };
 
@@ -116,9 +141,12 @@ export interface BlogRelated {
 
 /** Templates, tools, docs and comparison/pricing pages each post leads to. */
 export const BLOG_RELATED: Record<BlogSlug, BlogRelated> = {
+  ...(Object.fromEntries(
+    releases.map(({ slug }) => [slug, { templates: [], tools: [], docs: [] }]),
+  ) as Record<ReleaseSlug, BlogRelated>),
   "welcome-bot-without-code": {
     templates: ["welcome", "verification_gate"],
-    tools: ["discord-embed-builder", "discord-timestamp-generator"],
+    tools: ["discord-embed-builder", "discord-timestamp-generator", "discord-text-formatting"],
     docs: ["triggers", "messages-and-placeholders"],
   },
   "reaction-roles-vs-select-menu-roles": {
@@ -133,7 +161,7 @@ export const BLOG_RELATED: Record<BlogSlug, BlogRelated> = {
   },
   "discord-slash-commands-explained": {
     templates: ["moderation_commands"],
-    tools: ["discord-permissions-calculator"],
+    tools: ["discord-permissions-calculator", "discord-slash-command-builder"],
     docs: ["triggers", "discord-setup"],
   },
   "discord-bot-hosting-options": {
@@ -155,8 +183,19 @@ export const BLOG_RELATED: Record<BlogSlug, BlogRelated> = {
   },
   "discord-ticket-bot-setup": {
     templates: ["tickets", "dynamic_tickets"],
-    tools: [],
+    tools: ["discord-components-builder"],
     docs: ["triggers"],
+  },
+  "make-a-discord-bot-without-coding": {
+    templates: ["role_menu", "tickets", "command_levels"],
+    tools: ["discord-text-formatting"],
+    docs: ["getting-started", "plans-and-billing", "troubleshooting"],
+    pages: ["pricing"],
+  },
+  "scratch-blocks-discord-bot": {
+    templates: ["logic_flow_toolkit", "daily_bag_quest"],
+    tools: [],
+    docs: ["block-editor", "logic-and-variables"],
   },
 };
 

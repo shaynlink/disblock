@@ -83,6 +83,33 @@ export function waitForTcp(port, child, label, timeoutMs = 25_000) {
   });
 }
 
+const WAKE_TIMEOUT_MS = 60_000;
+const KEEP_AWAKE_INTERVAL_MS = 30_000;
+
+/**
+ * Start a Fly app that sleeps when idle, and keep it up until the returned
+ * function is called. `fly proxy` does neither: the tunnel bypasses Fly's edge,
+ * which starts a machine and stops it when it sees no request.
+ */
+export async function keepFlyAppAwake(flyApp) {
+  const ping = async (timeoutMs) => {
+    const response = await fetch(`https://${flyApp}.fly.dev/api/health`, {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    await response.arrayBuffer();
+    if (!response.ok) {
+      throw new Error(`${flyApp} answered ${response.status} to its health check`);
+    }
+  };
+  await ping(WAKE_TIMEOUT_MS);
+  const timer = setInterval(() => {
+    ping(KEEP_AWAKE_INTERVAL_MS).catch((error) => {
+      console.error(`[admin] Could not keep ${flyApp} awake: ${error.message}`);
+    });
+  }, KEEP_AWAKE_INTERVAL_MS);
+  return () => clearInterval(timer);
+}
+
 export function signalChild(child, signal) {
   if (!child?.pid || child.killed) return;
   if (platform() !== "win32") {

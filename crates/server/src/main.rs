@@ -1,33 +1,35 @@
+mod access;
 mod account_export;
 mod admin;
 mod admin_tokens;
 mod analytics;
+mod assistant;
 mod auth;
 mod billing;
 mod bots;
 mod config;
-mod credits;
-mod crypto;
 mod drafts;
-mod error;
-mod guards;
+mod environment_locks;
 mod interactions;
+mod mcp;
 mod monitoring;
-mod plans;
+mod oauth;
+mod outgoing_webhooks;
+mod personal_tokens;
+mod private_origin;
 mod providers;
+mod public_api;
 mod ratelimit;
 mod referrals;
-mod runtime;
 mod schema;
-#[cfg(test)]
-mod test_support;
 mod webhooks;
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::extract::DefaultBodyLimit;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::{HeaderValue, header};
+use axum::response::Redirect;
 use axum::{Router, routing};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
@@ -38,9 +40,10 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 
 use config::Config;
-use crypto::TokenCipher;
-use runtime::Runtime;
-use runtime::log::ExecutionLog;
+use disblock_core::crypto::TokenCipher;
+use disblock_core::{plans, signals};
+use disblock_runtime::Runtime;
+use disblock_runtime::log::ExecutionLog;
 
 /// Request bodies carry at most a block workspace.
 const MAX_BODY_BYTES: usize = 1024 * 1024;
@@ -59,6 +62,7 @@ pub struct AppState {
     pub cipher: TokenCipher,
     pub runtime: Runtime,
     pub limits: Arc<ratelimit::RateLimits>,
+    pub environments: Arc<environment_locks::EnvironmentLocks>,
     pub posthog: analytics::PosthogClient,
 }
 
@@ -73,7 +77,7 @@ enum StartupError {
     #[error("server: {0}")]
     Io(#[from] std::io::Error),
     #[error("runtime: {0}")]
-    Runtime(#[from] runtime::RuntimeError),
+    Runtime(#[from] disblock_runtime::RuntimeError),
 }
 
 #[tokio::main]
@@ -147,10 +151,19 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
     let cipher = TokenCipher::new(&config.encryption_key);
     let (log, log_writer) = ExecutionLog::spawn(db.clone());
     let runtime = Runtime::new(db.clone(), cipher.clone(), log, &config.public_url)?;
+    runtime.set_feed_origin(&config.webhook.url);
     runtime.start_enabled().await?;
     tokio::spawn(cleanup(db.clone()));
-    tokio::spawn(maintain_bots(runtime.clone()));
-    tokio::spawn(admit_waiting(runtime.clone()));
+    let maintenance = [
+        tokio::spawn(maintain_bots(runtime.clone())),
+        tokio::spawn(admit_waiting(runtime.clone())),
+    ];
+    // Holds the HTTP client only, not the runtime: nothing to stop before the log.
+    tokio::spawn(outgoing_webhooks::delivery::run(
+        db.clone(),
+        cipher.clone(),
+        runtime.outbound().clone(),
+    ));
 
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
@@ -159,6 +172,7 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         analytics::PosthogClient::spawn(config.posthog.as_ref(), http.clone());
 
     let state = AppState {
+        environments: Arc::new(environment_locks::EnvironmentLocks::new(&db)),
         db,
         config: config.clone(),
         http,
@@ -214,6 +228,13 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
         public_server.await?;
     }
 
+    // These tasks never end and hold the runtime, hence the execution log: its writer would wait for
+    // them until the timeout.
+    for task in maintenance {
+        task.abort();
+        // Dropped only once the aborted task has ended.
+        let _ = task.await;
+    }
     // Close gateway connections cleanly, then flush the execution history.
     runtime.shutdown().await;
     drop(runtime);
@@ -231,6 +252,31 @@ async fn run(config: Arc<Config>) -> Result<(), StartupError> {
 /// replies set their own sandbox policy, which this leaves in place.
 const API_RESPONSE_POLICY: &str = "default-src 'none'; frame-ancestors 'none'";
 
+/// The robots.txt of this server's own names: the webhook origin and the Fly
+/// address, which hold nothing to index. The site's is a file the web build
+/// writes, and the Worker answers it without asking this server.
+const ROBOTS_TXT: &str = "User-agent: *
+Content-Signal: search=no, ai-input=no, ai-train=no
+Disallow: /
+";
+
+const SECURITY_TXT_PATH: &str = "/.well-known/security.txt";
+
+/// Where to report a vulnerability (RFC 9116), asked on this server's own names:
+/// a security.txt holds for its own host only. The site's file answers for all
+/// of them, so the contact and the expiry date live in one place.
+async fn security_txt(State(state): State<AppState>) -> Redirect {
+    Redirect::temporary(&format!("{}{SECURITY_TXT_PATH}", state.config.public_url))
+}
+
+async fn health() -> impl axum::response::IntoResponse {
+    let release = std::env::var("RELEASE_VERSION")
+        .ok()
+        .filter(|value| value.len() == 40 && value.bytes().all(|b| b.is_ascii_hexdigit()))
+        .unwrap_or_else(|| "unknown".to_owned());
+    ([("x-disblock-revision", release)], "ok")
+}
+
 fn build_public_app(state: AppState) -> Router {
     let api = Router::new()
         .merge(auth::routes())
@@ -238,15 +284,33 @@ fn build_public_app(state: AppState) -> Router {
         .merge(referrals::routes())
         .merge(bots::routes())
         .merge(drafts::routes())
-        .route("/health", routing::get(|| async { "ok" }));
+        .merge(assistant::routes())
+        .merge(personal_tokens::routes())
+        .merge(outgoing_webhooks::routes())
+        .merge(oauth::account_routes())
+        .merge(
+            Router::new()
+                .merge(oauth::client_routes())
+                .merge(public_api::routes())
+                .layer(oauth::cors()),
+        )
+        .route("/health", routing::get(health));
     Router::new()
         .merge(interactions::routes())
         // Outside /api: the Worker never forwards these from the app's host.
         .merge(webhooks::routes())
+        .merge(oauth::discovery_routes().layer(oauth::cors()))
+        .merge(mcp::routes(&state))
         .nest("/api", api)
+        .route("/robots.txt", routing::get(|| async { ROBOTS_TXT }))
+        .route(SECURITY_TXT_PATH, routing::get(security_txt))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             ratelimit::limit,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            private_origin::refuse_direct_requests,
         ))
         .layer(SetResponseHeaderLayer::if_not_present(
             header::CONTENT_SECURITY_POLICY,
@@ -307,8 +371,8 @@ async fn shutdown_signal() {
     tracing::info!("shutting down");
 }
 
-/// Drop expired sessions and the execution history each bot's plan no
-/// longer keeps.
+/// Drop expired sessions, API access and pending buttons, old gateway sessions and webhook
+/// deliveries, and the execution history each bot's plan no longer keeps.
 async fn cleanup(db: PgPool) {
     let mut interval = tokio::time::interval(CLEANUP_INTERVAL);
     loop {
@@ -319,9 +383,24 @@ async fn cleanup(db: PgPool) {
         {
             tracing::error!(%error, "session cleanup failed");
         }
+        if let Err(error) = oauth::delete_expired(&db).await {
+            tracing::error!(%error, "OAuth cleanup failed");
+        }
         if let Err(error) = plans::delete_expired_executions(&db).await {
             tracing::error!(%error, "execution history cleanup failed");
         }
+        if let Err(error) = disblock_runtime::pending::delete_expired(&db).await {
+            tracing::error!(%error, "pending interaction cleanup failed");
+        }
+        if let Err(error) = disblock_runtime::sessions::delete_old(&db).await {
+            tracing::error!(%error, "gateway session cleanup failed");
+        }
+        if let Err(error) = outgoing_webhooks::delivery::delete_expired(&db).await {
+            tracing::error!(%error, "webhook delivery cleanup failed");
+        }
+        // The database is awake: catch up with what no signal told.
+        signals::QUEUED.send();
+        signals::RUNS_FAILED.send();
     }
 }
 
@@ -376,8 +455,8 @@ mod tests {
     use super::{AppState, Config, TokenCipher, build_admin_app, build_public_app};
     use crate::admin_tokens::hash_token;
     use crate::ratelimit::RateLimits;
-    use crate::runtime::Runtime;
-    use crate::runtime::log::ExecutionLog;
+    use disblock_runtime::Runtime;
+    use disblock_runtime::log::ExecutionLog;
 
     pub(crate) fn test_state(db: PgPool) -> (AppState, tokio::task::JoinHandle<()>) {
         let _ = rustls::crypto::ring::default_provider().install_default();
@@ -399,6 +478,7 @@ mod tests {
             stripe: None,
             sentry: None,
             origin_secret: None,
+            private_origin: false,
             port: 0,
             admin_host: "127.0.0.1".to_owned(),
             admin_port: Some(0),
@@ -406,6 +486,7 @@ mod tests {
             providers: Default::default(),
         });
         let state = AppState {
+            environments: Arc::new(crate::environment_locks::EnvironmentLocks::new(&db)),
             db,
             config,
             http: reqwest::Client::builder()
@@ -421,9 +502,14 @@ mod tests {
         (state, log_writer)
     }
 
-    async fn spawn_public(state: AppState) -> SocketAddr {
+    pub(crate) async fn spawn_public(state: AppState) -> SocketAddr {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind public");
         let addr = listener.local_addr().expect("public addr");
+        serve_public(listener, state);
+        addr
+    }
+
+    pub(crate) fn serve_public(listener: TcpListener, state: AppState) {
         let app = build_public_app(state);
         tokio::spawn(async move {
             let _ = axum::serve(
@@ -432,7 +518,6 @@ mod tests {
             )
             .await;
         });
-        addr
     }
 
     async fn spawn_admin(state: AppState) -> SocketAddr {
@@ -509,6 +594,32 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
+    async fn sends_security_researchers_to_the_site(db: PgPool) {
+        let (state, _log_writer) = test_state(db);
+        let expected = format!("{}/.well-known/security.txt", state.config.public_url);
+        let address = spawn_public(state).await;
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .expect("http client");
+
+        let response = client
+            .get(format!("http://{address}/.well-known/security.txt"))
+            .send()
+            .await
+            .expect("security.txt");
+        assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
+        assert_eq!(
+            response
+                .headers()
+                .get("location")
+                .map(|value| value.as_bytes()),
+            Some(expected.as_bytes())
+        );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
     async fn separates_public_api_from_authenticated_admin_listener(db: PgPool) {
         let (state, _log_writer) = test_state(db.clone());
         let alice_token = "disblock_adm_alice_token_0123456789abcdef";
@@ -528,6 +639,7 @@ mod tests {
             .await
             .expect("public health");
         assert_eq!(public_health.status(), StatusCode::OK);
+        assert!(public_health.headers().contains_key("x-disblock-revision"));
         for (name, value) in [
             ("content-security-policy", super::API_RESPONSE_POLICY),
             ("x-content-type-options", "nosniff"),
@@ -543,6 +655,20 @@ mod tests {
                 "{name}"
             );
         }
+        let robots = client
+            .get(format!("http://{public_addr}/robots.txt"))
+            .send()
+            .await
+            .expect("public robots.txt");
+        assert_eq!(robots.status(), StatusCode::OK);
+        assert_eq!(
+            robots
+                .headers()
+                .get("content-type")
+                .map(|value| value.as_bytes()),
+            Some("text/plain; charset=utf-8".as_bytes())
+        );
+        assert_eq!(robots.text().await.expect("robots body"), super::ROBOTS_TXT);
 
         let public_admin = client
             .get(format!("http://{public_addr}/api/admin/overview"))

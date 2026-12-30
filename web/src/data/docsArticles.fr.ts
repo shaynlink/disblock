@@ -6,7 +6,7 @@ export const DOCS_FR: DocArticles = {
     title: "Créer et héberger votre premier bot",
     summary:
       "Créez une application Discord, connectez-la à Disblock, construisez une première commande et invitez le bot sur votre serveur.",
-    seoTitle: "Créer votre premier bot Discord avec Disblock — Documentation",
+    seoTitle: "Créer votre premier bot Discord — Docs Disblock",
     seoDescription:
       "Pas à pas : créer une application Discord, connecter son token à Disblock, construire une commande slash en blocs et inviter le bot sur votre serveur.",
     sections: [
@@ -132,7 +132,7 @@ export const DOCS_FR: DocArticles = {
       "Où trouver chaque chose dans l'éditeur : la palette, le canevas, le panneau latéral, les modèles, l'historique et les raccourcis.",
     seoTitle: "L'éditeur de blocs Disblock — Documentation",
     seoDescription:
-      "Prenez en main l'éditeur de blocs Disblock : palette et recherche, assemblage, validation, modèles, historique des versions, brouillons automatiques, import, export et raccourcis.",
+      "Prenez en main l'éditeur de blocs Disblock : palette, recherche, assemblage, validation, modèles, historique, brouillons, import et raccourcis.",
     sections: [
       {
         id: "layout",
@@ -230,7 +230,7 @@ export const DOCS_FR: DocArticles = {
               ],
               [
                 "Modération",
-                "Commandes de modération : `/warn`, `/mute` et `/kick`, sans le filtre de mots",
+                "Commandes de modération : les avertissements, `/mute` et `/kick`, sans le filtre de mots",
               ],
             ],
           },
@@ -267,6 +267,20 @@ export const DOCS_FR: DocArticles = {
         ],
       },
       {
+        id: "browser-assistant",
+        heading: "Demander à l'assistant du navigateur",
+        blocks: [
+          {
+            type: "p",
+            text: "Si votre navigateur a un assistant compatible avec WebMCP, ouvrez les blocs d'un bot et demandez-lui ce que vous voulez : « ajoute une commande /regles », « pourquoi /ticket ne répond pas ? ». Il lit les blocs à l'écran, les modifie sous vos yeux et les essaie dans le simulateur.",
+          },
+          {
+            type: "p",
+            text: "Un message dit ce qu'il a changé, et **Annuler** revient en arrière en une fois. Il n'enregistre jamais : votre bot ne change que si vous cliquez sur **Enregistrer**. Dans Chrome, WebMCP est encore en test et s'active dans `chrome://flags`.",
+          },
+        ],
+      },
+      {
         id: "shortcuts",
         heading: "Raccourcis clavier",
         blocks: [
@@ -292,10 +306,9 @@ export const DOCS_FR: DocArticles = {
     title: "Déclencheurs : commandes, composants et événements",
     summary:
       "Chaque pile commence par un déclencheur. Découvrez lesquels existent, ce que chacun reçoit et ce qu'il demande à Discord.",
-    seoTitle:
-      "Déclencheurs de bot Discord : commandes slash, boutons, événements — Documentation Disblock",
+    seoTitle: "Déclencheurs de bot Discord — Docs Disblock",
     seoDescription:
-      "Commandes slash avec options, menus contextuels, boutons, menus de sélection, modales, événements de membres et de messages, planifications et sous-flux dans Disblock.",
+      "Commandes slash avec options, boutons, menus, modales, événements de membres et de messages, planifications et sous-flux dans Disblock.",
     sections: [
       {
         id: "overview",
@@ -340,6 +353,10 @@ export const DOCS_FR: DocArticles = {
           {
             type: "p",
             text: "Ajoutez des **options** dans l'emplacement `options` : texte, nombre, membre, salon, rôle, vrai/faux… chacune avec son nom. Lisez la valeur n'importe où avec `{option.NOM}`. Pour préparer et valider une commande et ses options selon les limites de Discord, essayez le [générateur de commandes slash](tools/discord-slash-command-builder) gratuit et importez-la directement dans Disblock.",
+          },
+          {
+            type: "p",
+            text: "Une option peut proposer des choix pendant la saisie. Pour une liste qui ne change pas, écrivez-la dans le champ `suggestions` de l'option. Pour la calculer, par exemple avec les articles d'une boutique enregistrés dans une variable du serveur, laissez ce champ vide et ajoutez [[trigger:quand quelqu'un écrit dans l'option …]] avec **suggérer les choix**. Ce déclencheur ne fait que lire : il accepte la logique, les valeurs et les variables, mais aucune action, et il ne compte pas comme une exécution.",
           },
           {
             type: "blocks",
@@ -407,6 +424,14 @@ export const DOCS_FR: DocArticles = {
           },
           {
             type: "p",
+            text: "En vocal, [[trigger:quand un membre rejoint le salon vocal …]] et [[trigger:quand un membre quitte le salon vocal …]] s'exécutent une fois, quand le membre se connecte ou se déconnecte, pas quand il coupe son micro. Avec un salon, ils s'exécutent aussi pour un membre qui vient d'un autre salon ou qui y va. [[trigger:quand un membre passe dans le salon vocal …]] donne le salon d'où il vient dans `{voice.previous_channel}`.",
+          },
+          {
+            type: "p",
+            text: "Pour donner à chaque membre son propre salon vocal, choisissez un salon à rejoindre dans [[trigger:quand un membre rejoint le salon vocal …]] et placez [[action:créer un salon vocal temporaire …]] dessous. Le bot crée le salon, y déplace le membre et le supprime quand il n'y a plus personne, bots compris. Un salon vidé pendant que votre bot était hors ligne est supprimé dans la minute qui suit son retour.",
+          },
+          {
+            type: "p",
             text: "Disblock ne demande à Discord que les événements utilisés par vos blocs. Deux familles sont **privilégiées** et doivent aussi être activées dans le Developer Portal : les événements de membres ([[trigger:quand un membre arrive]], [[trigger:quand un membre part]], [[trigger:quand les rôles ou le profil d'un membre changent]]) et le contenu des messages ([[trigger:quand un message contient]], [[trigger:quand un message est modifié]]). Voir [les intents](discord-setup#privileged-intents).",
           },
           {
@@ -421,7 +446,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[trigger:à intervalle de … minutes / heures / jours]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
+            text: "[[trigger:à intervalle de … minutes / heures / jours]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. [[trigger:tous les jours à …]] part plutôt à une heure locale : tous les jours, certains jours de la semaine ou un jour du mois, dans le fuseau de votre choix. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient.",
           },
         ],
       },
@@ -440,10 +465,10 @@ export const DOCS_FR: DocArticles = {
   "logic-and-variables": {
     title: "Logique et variables sauvegardées",
     summary:
-      "Prenez des décisions avec des conditions, mémorisez des valeurs par membre ou par serveur, limitez avec des cooldowns et appelez des API web.",
-    seoTitle: "Logique, variables et cooldowns pour bots Discord — Documentation Disblock",
+      "Prenez des décisions avec des conditions, mémorisez des valeurs par membre, salon ou serveur, limitez avec des cooldowns et appelez des API web.",
+    seoTitle: "Logique, variables et cooldowns — Docs Disblock",
     seoDescription:
-      "Utilisez if/else, comparaisons, vérifications de rôle et boucles ; stockez des points par membre ou par serveur ; ajoutez cooldowns et requêtes HTTPS à votre bot Disblock.",
+      "Conditions, comparaisons, vérifications de rôle et boucles ; points par membre ou par serveur ; cooldowns et requêtes HTTPS dans votre bot Disblock.",
     sections: [
       {
         id: "conditions",
@@ -478,18 +503,26 @@ export const DOCS_FR: DocArticles = {
             rows: [
               ["cette exécution", "Jusqu'à la fin de l'exécution", "`{var:NOM}`"],
               ["ce membre", "Permanente, une valeur par membre et par serveur", "`{member:NOM}`"],
-              ["ce serveur", "Permanente, une valeur par serveur", "`{server:NOM}`"],
+              [
+                "cet utilisateur",
+                "Permanente, une valeur par utilisateur, sur tous les serveurs",
+                "`{user:NOM}`",
+              ],
+              ["ce serveur", "Permanente, une valeur par serveur", "`{guild:NOM}`"],
+              ["ce salon", "Permanente, une valeur par salon", "`{channel:NOM}`"],
+              ["ce message", "Permanente, une valeur par message", "`{message:NOM}`"],
+              ["tout le bot", "Permanente, une valeur pour tous les serveurs", "`{bot:NOM}`"],
             ],
           },
           {
             type: "p",
-            text: "Les variables de membre et de serveur sont des **variables sauvegardées** : elles survivent aux redémarrages, aux déploiements et aux nouvelles versions de votre programme. Utilisez-les pour des points, des niveaux, des compteurs ou un numéro de ticket.",
+            text: "Toutes sauf celles d'une exécution sont des **variables sauvegardées** : elles survivent aux redémarrages, aux déploiements et aux nouvelles versions de votre programme. Utilisez-les pour des points, des niveaux, des compteurs ou un numéro de ticket. `{server:NOM}`, l'ancien nom de `{guild:NOM}`, fonctionne toujours.",
           },
           {
             type: "callout",
             tone: "note",
             title: "Limite de l'offre Free",
-            text: "Un bot Free garde jusqu'à 5 variables sauvegardées (de membre et de serveur, comptées par nom). Les variables d'exécution ne comptent pas. Pro, Ultra et Max suppriment la limite. Voir [les offres](plans-and-billing#plans).",
+            text: "Un bot Free garde jusqu'à 5 variables sauvegardées, comptées par portée et par nom, quel que soit le nombre de membres ou de salons qui s'en servent. Les variables d'exécution ne comptent pas. Pro, Ultra et Max suppriment la limite. Voir [les offres](plans-and-billing#plans).",
           },
         ],
       },
@@ -499,7 +532,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[flow:délai de récupération … pendant … secondes]] limite la fréquence d'un flux. Choisissez une portée (par exécution, par membre ou par serveur) et un nom, puis placez dans son emplacement `s'il est encore actif` ce qui se passe pendant le cooldown, souvent une réponse éphémère. À l'intérieur, `{cooldown.remaining}` donne les secondes restantes et `{cooldown.until}` un compte à rebours Discord.",
+            text: "[[flow:délai de récupération … pendant … secondes]] limite la fréquence d'un flux. Choisissez une portée (par membre, par salon ou par serveur, par exemple) et un nom, puis placez dans son emplacement `s'il est encore actif` ce qui se passe pendant le cooldown, souvent une réponse éphémère. À l'intérieur, `{cooldown.remaining}` donne les secondes restantes et `{cooldown.until}` un compte à rebours Discord.",
           },
           {
             type: "blocks",
@@ -543,7 +576,7 @@ export const DOCS_FR: DocArticles = {
     title: "Messages, embeds et placeholders",
     summary:
       "Répondez, envoyez, réagissez et écrivez en MP ; concevez des embeds ; et remplissez vos textes de valeurs dynamiques grâce aux placeholders.",
-    seoTitle: "Messages, embeds et placeholders Discord — Documentation Disblock",
+    seoTitle: "Messages, embeds et placeholders Discord — Docs Disblock",
     seoDescription:
       "Envoyez réponses et messages, créez des embeds avec boutons et utilisez des placeholders comme {user}, {option.NOM} ou {member:points} dans votre bot Disblock.",
     sections: [
@@ -559,6 +592,10 @@ export const DOCS_FR: DocArticles = {
               "[[action:réagir avec]] ajoute un emoji au message déclencheur ; d'autres blocs envoient un MP, modifient ou suppriment des messages, les épinglent ou ouvrent des fils.",
             ],
           },
+          {
+            type: "p",
+            text: "Le texte des messages accepte le Markdown de Discord : gras, titres, citations, blocs de code, spoilers. L'[aperçu de mise en forme](tools/discord-text-formatting) gratuit montre le rendu d'un message et liste chaque syntaxe.",
+          },
         ],
       },
       {
@@ -568,6 +605,60 @@ export const DOCS_FR: DocArticles = {
           {
             type: "p",
             text: "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Boutons, menus et formulaires**, et gérez-les avec leurs [déclencheurs](triggers#components). Pour en préparer un sans vous connecter, le [créateur d'embeds](tools/discord-embed-builder) gratuit exporte le JSON de Discord et ouvre l'embed dans Disblock ; le [créateur de composants](tools/discord-components-builder) assemble boutons et menus de sélection, et le [sélecteur de couleur](tools/discord-color-picker) vérifie les couleurs en thème sombre et clair.",
+          },
+          {
+            type: "p",
+            text: "Pour une mise en page plus libre, les blocs **Mise en page** se placent dans l'emplacement des boutons et menus d'un message : texte, section avec une image ou un bouton à côté, galerie d'images, séparateur, et conteneur coloré qui les regroupe avec vos boutons et menus. Le texte du message s'affiche en premier.",
+          },
+          {
+            type: "list",
+            items: [
+              "Discord refuse un embed ou un sondage dans le même message qu'un bloc de mise en page ; l'éditeur le signale avant l'enregistrement.",
+              "Un message contient au plus 40 composants et 4 000 caractères en tout, en comptant ce que contiennent les conteneurs et les sections.",
+              "Un message envoyé avec une mise en page en garde une : modifier ses boutons, ses menus ou sa mise en page remplace tout ce qu'il affiche, et il ne peut plus jamais recevoir d'embed. Un message simple peut devenir une mise en page.",
+              "Pour modifier un tel message par son ID, utilisez aussi des blocs de mise en page : avec un texte seul, Discord refuse la modification.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "warnings",
+        heading: "Avertissements",
+        blocks: [
+          {
+            type: "p",
+            text: "[[action:avertir le membre …]] garde un avertissement contre un membre, avec sa raison, sa date et son auteur. [[variable:nombre d'avertissements de …]] les compte, y compris celui donné juste avant dans la même exécution : comparez-le à 3 pour exclure ou expulser au troisième. [[variable:avertissements de … sous forme de …]] donne la liste, prête pour [[action:afficher la liste … par pages]].",
+          },
+          {
+            type: "list",
+            items: [
+              "L'événement doit citer le membre : celui qui l'a déclenché, sa cible, ou un membre donné dans une option, un menu, un formulaire ou le texte du message. Vous pouvez aussi choisir un membre dans le bloc.",
+              "Chaque avertissement a un numéro, affiché dans la liste. [[action:effacer l'avertissement numéro …]] l'utilise, et [[action:effacer tous les avertissements de …]] repart de zéro.",
+              "Les avertissements appartiennent à un serveur, et un membre peut y en avoir jusqu'à 100. Ils sont inclus dans toutes les offres et ne comptent pas comme des variables sauvegardées.",
+              "Deux modérateurs peuvent avertir le même membre en même temps : les deux avertissements sont comptés.",
+              "Un membre averti à cause de son propre message n'a pas de modérateur sur l'avertissement : c'est le bot qui l'a donné.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "questions-and-lists",
+        heading: "Questions et longues listes",
+        blocks: [
+          {
+            type: "p",
+            text: "[[action:demander de confirmer]] affiche une question avec deux boutons, par exemple avant un bannissement, et exécute les actions que vous placez sous celui qui est cliqué. [[action:afficher la liste … par pages]] répond avec une liste et des boutons pour changer de page, par exemple un classement ou une boutique. Vous n'ajoutez ni bouton ni déclencheur : Disblock crée ces boutons et y répond.",
+          },
+          {
+            type: "list",
+            items: [
+              "Les deux ont besoin de quelqu'un pour cliquer : ils fonctionnent après une commande, un bouton, un menu ou un formulaire.",
+              "Seule la personne qui a lancé la commande peut utiliser ces boutons, pendant 15 minutes. Une question reçoit une seule réponse, même avec un double clic, et un redémarrage du bot ne la perd pas.",
+              "L'exécution se termine quand elle demande de confirmer, même dans une condition ou une boucle : placez tout ce qui suit sous l'un des deux boutons. Les options, la cible et les variables de cette exécution sont toujours là ; les variables sauvegardées sont relues.",
+              "Le clic compte comme une deuxième exécution. Changer de page n'exécute rien et ne compte pas.",
+              "Si vous modifiez cette commande avant la réponse, rien n'est fait et le bot demande de la relancer.",
+              "Les ID de composants qui commencent par `disblock:` sont réservés à ces boutons.",
+            ],
           },
         ],
       },
@@ -590,7 +681,7 @@ export const DOCS_FR: DocArticles = {
               ["`{message.content}`", "Le texte du message déclencheur"],
               ["`{option.NOM}`", "La valeur d'une option de commande"],
               ["`{selected}`, `{modal.ID}`", "Le choix d'un menu, un champ de modale"],
-              ["`{var:NOM}`, `{member:NOM}`, `{server:NOM}`", "La valeur d'une variable"],
+              ["`{var:NOM}`, `{member:NOM}`, `{guild:NOM}`", "La valeur d'une variable"],
               [
                 "`{created.channel}`, `{created.role}`",
                 "Un salon ou un rôle créé plus tôt dans le flux",
@@ -626,9 +717,9 @@ export const DOCS_FR: DocArticles = {
     title: "Tester, simuler et suivre l'activité",
     summary:
       "Essayez vos flux avant vos membres, enregistrez des scénarios de test, puis suivez chaque exécution et erreur depuis la page Activité.",
-    seoTitle: "Tester et déboguer votre bot Discord — Documentation Disblock",
+    seoTitle: "Tester et déboguer votre bot Discord — Docs Disblock",
     seoDescription:
-      "Simulez des déclencheurs sans Discord, enregistrez des scénarios de test, prévisualisez les réponses et lisez le journal et les statistiques de votre bot Disblock.",
+      "Simulez des déclencheurs sans Discord, enregistrez des scénarios de test, prévisualisez les réponses et lisez le journal de votre bot Disblock.",
     sections: [
       {
         id: "simulate",
@@ -678,15 +769,33 @@ export const DOCS_FR: DocArticles = {
           },
         ],
       },
+      {
+        id: "outgoing-webhooks",
+        heading: "Être prévenu sur votre serveur",
+        blocks: [
+          {
+            type: "p",
+            text: "**Paramètres → Webhooks sortants** liste les adresses que Disblock appelle quand quelque chose arrive au bot : un déploiement réussi ou échoué, les erreurs regroupées toutes les 5 minutes, un token refusé par Discord, la limite d'exécutions du mois ou une suspension. **Envoyer un test** essaie l'adresse tout de suite.",
+          },
+          {
+            type: "p",
+            text: "Chaque requête est un POST JSON signé au format [Standard Webhooks](https://www.standardwebhooks.com), dont les bibliothèques vérifient la signature avec le secret affiché à la création du webhook. Votre serveur a 10 secondes pour répondre avec un statut 2xx.",
+          },
+          {
+            type: "p",
+            text: "Sinon, Disblock réessaie jusqu'à 6 fois en un jour et demi. **Voir les envois** montre ce que votre serveur a répondu, et **Renvoyer** répète un envoi. Après 3 jours sans succès, le webhook est désactivé jusqu'à ce que vous le réactiviez.",
+          },
+        ],
+      },
     ],
   },
   "discord-setup": {
     title: "Intents, permissions et interactions HTTP",
     summary:
       "Invitez le bot avec les bonnes permissions, activez les intents privilégiés, et réglez présence, token et interactions HTTP.",
-    seoTitle: "Intents Discord, permissions et endpoint d'interactions — Documentation Disblock",
+    seoTitle: "Intents, permissions et endpoint Discord — Docs Disblock",
     seoDescription:
-      "Activez les intents Server Members et Message Content, corrigez la hiérarchie des rôles, configurez l'Interactions Endpoint URL, la présence et le token de votre bot Disblock.",
+      "Activez les intents Server Members et Message Content, corrigez la hiérarchie des rôles, configurez l'endpoint d'interactions et le token du bot.",
     sections: [
       {
         id: "invite",
@@ -786,7 +895,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages.",
+              "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages. La choisir demande une offre payante.",
               "**Hébergement** : démarrez ou arrêtez le bot depuis son en-tête. Un bot arrêté se déconnecte et ne répond plus.",
               "**Token du bot** : après l'avoir réinitialisé dans le Developer Portal, collez le nouveau ici. Blocs et variables sont conservés.",
             ],
@@ -801,7 +910,7 @@ export const DOCS_FR: DocArticles = {
       "Ce que comprennent Free, Pro, Ultra et Max, ce qui compte comme une exécution, comment fonctionnent les crédits, et comment gérer un abonnement.",
     seoTitle: "Offres, limites et facturation de Disblock — Documentation",
     seoDescription:
-      "Offres Free, Pro, Ultra et Max de Disblock : exécutions, serveurs, variables, événements gateway et tâches planifiées ; crédits prépayés ; changer d'offre ou résilier.",
+      "Offres Free, Pro, Ultra et Max de Disblock : exécutions, serveurs, variables, événements et tâches planifiées, crédits, changement et résiliation.",
     sections: [
       {
         id: "plans",
@@ -831,6 +940,7 @@ export const DOCS_FR: DocArticles = {
               ["Versions du programme", "10 dernières", "50 dernières", "Toutes", "Toutes"],
               ["Statut personnalisé", "—", "Inclus", "Inclus", "Inclus"],
               ["Pied « Made with Disblock »", "Oui", "—", "—", "—"],
+              ["Webhooks sortants", "1", "3", "10", "25"],
               ["Support prioritaire", "—", "—", "Inclus", "Inclus"],
             ],
           },
@@ -848,11 +958,12 @@ export const DOCS_FR: DocArticles = {
             type: "list",
             items: [
               "Chaque exécution d'un déclencheur compte pour **une exécution**, quoi qu'il fasse.",
-              "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
+              "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, ou au-delà du plafond mensuel de crédits fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
               "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
               "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
-              "Un bot Free ajoute **Made with Disblock** au pied du dernier embed de chaque message, après le texte du pied ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent, et passer le bot à une offre payante le retire.",
+              "Un bot Free ajoute **Made with Disblock** en pied du dernier embed de chaque message, sauf si vous donnez un pied à cet embed, et en petite dernière ligne d'un message fait avec des blocs de mise en page ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent.",
+              "Un bot Free affiche aussi **Made by Disblock** à la fin de sa bio, après votre propre texte, et comme statut quand il en a un. Passer le bot à une offre payante retire toutes les mentions.",
             ],
           },
           {
@@ -874,6 +985,10 @@ export const DOCS_FR: DocArticles = {
           {
             type: "p",
             text: "La même page affiche votre solde, chaque recharge et chaque achat, et les exécutions de chaque bot ce mois-ci.",
+          },
+          {
+            type: "p",
+            text: "Pour éviter qu'un bot vide vos crédits, fixez un **Plafond mensuel de crédits** sur sa page Facturation, par pas de 0,50 €. Une fois le plafond atteint, le bot s'arrête jusqu'au mois suivant même s'il vous reste des crédits, et le journal d'activité l'indique ; relever le plafond le relance tout de suite. Avec un plafond de 0, il n'utilise jamais de crédits. Sans plafond, seul votre solde le limite.",
           },
         ],
       },
@@ -913,9 +1028,9 @@ export const DOCS_FR: DocArticles = {
     title: "Sécurité et données personnelles",
     summary:
       "Comment Disblock protège le token de votre bot et vos serveurs, ce qui reste dans votre navigateur, et comment exporter ou supprimer vos données.",
-    seoTitle: "Sécurité, confidentialité et export des données — Documentation Disblock",
+    seoTitle: "Sécurité, confidentialité et export — Docs Disblock",
     seoDescription:
-      "Comment Disblock chiffre les tokens de bot, limite les intents et les mentions, garde les données de l'éditeur dans votre navigateur, et vous permet d'exporter ou supprimer votre compte.",
+      "Comment Disblock chiffre les tokens de bot, limite les intents et les mentions, et vous permet d'exporter ou de supprimer votre compte.",
     sections: [
       {
         id: "token",
@@ -958,7 +1073,7 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions et variables sauvegardées. Les tokens ne sont jamais inclus.",
+              "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions, variables sauvegardées, webhooks sortants et accès à l'API. Les tokens et les secrets ne sont jamais inclus.",
               "**Paramètres → Retirer le bot** arrête l'hébergement d'un bot et supprime ses commandes slash de Discord. L'application reste à vous dans le Developer Portal.",
               "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux et variables, et résilie d'abord tout abonnement. C'est irréversible.",
             ],
@@ -977,7 +1092,7 @@ export const DOCS_FR: DocArticles = {
       "Les solutions aux problèmes les plus fréquents, des commandes absentes aux erreurs de permissions.",
     seoTitle: "Dépanner votre bot Discord — Documentation Disblock",
     seoDescription:
-      "Corrigez les commandes slash invisibles, les événements qui ne se déclenchent pas, les erreurs Missing Permissions, les interactions échouées, les problèmes de token et les limites d'offre.",
+      "Corrigez les commandes slash invisibles, les événements muets, les erreurs Missing Permissions, les interactions échouées et les soucis de token.",
     sections: [
       {
         id: "commands",
@@ -1065,7 +1180,7 @@ export const DOCS_FR: DocArticles = {
                 id: "limit-reached",
                 question: "Activité affiche « monthly execution limit reached »",
                 answer: [
-                  "Le bot a utilisé ses exécutions du mois (1 000 en Free) et votre compte n'a plus de [crédits](plans-and-billing#credits). Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits, ou une fois passé à une offre supérieure.",
+                  "Le bot a utilisé ses exécutions du mois (1 000 en Free) et soit votre compte n'a plus de [crédits](plans-and-billing#credits), soit le bot a dépensé son plafond mensuel de crédits : le message le précise alors. Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits ou relevez le plafond, ou une fois passé à une offre supérieure.",
                 ],
               },
               {

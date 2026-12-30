@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT state AS \"state: Json<T>\" FROM pending_interactions\n           WHERE id = $1 AND environment_id = $2 AND user_id = $3\n             AND kind = 'pages' AND expires_at > now()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state: Json<T>",
+        "type_info": "Json",
+        "origin": {
+          "Table": {
+            "table": "pending_interactions",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "aa0fc24b8a715003808e8dd7062a44557f42ad5e128cbd7990143744194c2b4d"
+}

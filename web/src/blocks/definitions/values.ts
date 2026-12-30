@@ -637,6 +637,47 @@ export const valueBlocks = [
     tooltip: "Returns a copy without the zero-based item, if present.",
   },
   {
+    type: "value_rss_field",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "PATH",
+        options: [
+          ["title", "title"],
+          ["link", "link"],
+          ["description", "description"],
+          ["publication date", "published"],
+          ["author", "author"],
+          ["item ID", "id"],
+          ["feed URL", "feed"],
+        ],
+      },
+    ],
+    tooltip:
+      "Read title, link, id, published, author, description or feed from the new RSS or Atom item.",
+  },
+  {
+    type: "value_rss_parse",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Parse RSS or Atom text into an object containing title, hub, topic and the items list.",
+  },
+  {
+    type: "value_xml_parse",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Convert XML to an object. Each element has a name, attributes and an ordered children list containing text and elements.",
+  },
+  {
+    type: "value_xml_stringify",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Convert an object with name, attributes and children to XML, escaping text and attribute values.",
+  },
+  {
     type: "value_json_parse",
     args0: [{ type: "input_value", name: "VALUE" }],
     inputsInline: true,

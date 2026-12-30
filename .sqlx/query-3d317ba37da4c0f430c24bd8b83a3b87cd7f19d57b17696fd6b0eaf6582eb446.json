@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT feed_key FROM bot_feed_cursors WHERE environment_id=$1 AND paused",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "feed_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_feed_cursors",
+            "name": "feed_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3d317ba37da4c0f430c24bd8b83a3b87cd7f19d57b17696fd6b0eaf6582eb446"
+}

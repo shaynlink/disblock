@@ -88,7 +88,7 @@ export const messageBlocks = [
       { type: "field_input", name: "EMOJI", text: "" },
       { type: "field_checkbox", name: "DISABLED", checked: false },
     ],
-    previousStatement: "component",
+    previousStatement: ["component", "section_accessory"],
     nextStatement: "component",
     tooltip: "An interactive button. Handle clicks with “when button … is clicked”.",
   },
@@ -102,7 +102,7 @@ export const messageBlocks = [
       { type: "field_input", name: "EMOJI", text: "" },
       { type: "field_checkbox", name: "DISABLED", checked: false },
     ],
-    previousStatement: "component",
+    previousStatement: ["component", "section_accessory"],
     nextStatement: "component",
     tooltip: "Opens a web URL when clicked (does not trigger the bot).",
   },
@@ -140,20 +140,7 @@ export const messageBlocks = [
       { type: "field_input", name: "PLACEHOLDER", text: "Pick from server…" },
     ],
     args1: [
-      {
-        type: "field_dropdown",
-        name: "CHANNEL_FILTER",
-        options: [
-          ["any", "any"],
-          ["text only", "text"],
-          ["voice only", "voice"],
-          ["announcements", "announcement"],
-          ["forums", "forum"],
-          ["stage channels", "stage"],
-          ["categories", "category"],
-          ["media channels", "media"],
-        ],
-      },
+      { type: "field_choices", name: "CHANNEL_FILTER", list: "channelTypes" },
       { type: "field_number", name: "MIN", value: 1, min: 1, max: 25, precision: 1 },
       { type: "field_number", name: "MAX", value: 1, min: 1, max: 25, precision: 1 },
       { type: "field_checkbox", name: "DISABLED", checked: false },
@@ -185,6 +172,74 @@ export const messageBlocks = [
     tooltip: "Starts a new line of buttons below the previous ones (up to 5 rows per message).",
   },
   {
+    type: "layout_text",
+    args0: [
+      { type: "field_multiline_text", name: "CONTENT", text: "Message text", maxLength: 2000 },
+    ],
+    previousStatement: "component",
+    nextStatement: "component",
+    tooltip:
+      "Text placed among the other components, with Discord formatting (# for a title). Like every layout block, it turns the message into a layout: its parts show in order, and it cannot have embeds or a poll.",
+  },
+  {
+    type: "layout_section",
+    args0: [
+      { type: "field_multiline_text", name: "CONTENT", text: "Section text", maxLength: 2000 },
+    ],
+    args1: [{ type: "input_statement", name: "ACCESSORY", check: "section_accessory" }],
+    previousStatement: "component",
+    nextStatement: "component",
+    tooltip: "Text with one image or one button on its right.",
+  },
+  {
+    type: "layout_image",
+    args0: [{ type: "field_input", name: "URL", text: "" }],
+    args1: [
+      { type: "field_input", name: "DESCRIPTION", text: "" },
+      { type: "field_checkbox", name: "SPOILER", checked: false },
+    ],
+    previousStatement: ["layout_image", "section_accessory"],
+    nextStatement: "layout_image",
+    tooltip:
+      "An image for a gallery or a section (http:// or https://). The URL can hold variables such as {user.avatar}; an image whose URL is empty when the message is sent is left out.",
+  },
+  {
+    type: "layout_gallery",
+    args0: [{ type: "input_statement", name: "IMAGES", check: "layout_image" }],
+    previousStatement: "component",
+    nextStatement: "component",
+    tooltip: "Shows 1 to 10 images together.",
+  },
+  {
+    type: "layout_separator",
+    args0: [
+      { type: "field_checkbox", name: "LINE", checked: true },
+      {
+        type: "field_dropdown",
+        name: "SPACE",
+        options: [
+          ["small", "small"],
+          ["large", "large"],
+        ],
+      },
+    ],
+    previousStatement: "component",
+    nextStatement: "component",
+    tooltip: "Space between two components, with or without a line.",
+  },
+  {
+    type: "layout_container",
+    args0: [
+      { type: "field_hex_color", name: "COLOR", text: "#5865F2" },
+      { type: "field_checkbox", name: "SPOILER", checked: false },
+    ],
+    args1: [{ type: "input_statement", name: "COMPONENTS", check: "component" }],
+    previousStatement: "component",
+    nextStatement: "component",
+    tooltip:
+      "A box around texts, sections, galleries, separators, buttons and menus, with a color on its side. It cannot hold another container. A message has at most 40 components in all.",
+  },
+  {
     type: "show_modal",
     args0: [
       { type: "field_input", name: "ID", text: "feedback_modal" },
@@ -214,6 +269,10 @@ export const messageBlocks = [
       { type: "field_input", name: "PLACEHOLDER", text: "" },
       { type: "field_multiline_text", name: "VALUE", text: "", maxLength: 4000 },
       { type: "field_checkbox", name: "REQUIRED", checked: true },
+    ],
+    args2: [
+      { type: "field_optional_number", name: "MIN_LENGTH", text: "" },
+      { type: "field_optional_number", name: "MAX_LENGTH", text: "" },
     ],
     previousStatement: "modal_input",
     nextStatement: "modal_input",

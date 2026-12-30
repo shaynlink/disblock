@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
 use base64::Engine as _;
@@ -9,14 +10,17 @@ use thiserror::Error;
 
 use crate::canvas::CanvasCall;
 use crate::compile::{
-    Calc, CompiledHandler, CompiledProgram, HttpBody, MAX_AUTOMOD_CUSTOM_MESSAGE_LEN,
-    MAX_AUTOMOD_RULE_NAME_LEN, MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_COOLDOWN_SECONDS,
-    MAX_DEBUG_LOG_LEN, MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN,
-    MAX_EVENT_NAME_LEN, MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN,
-    MAX_HTTP_REQUESTS_PER_RUN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN, MAX_MUTEX_TTL_SECONDS,
-    MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_STAGE_TOPIC_LEN,
+    AutocompleteEntry, Calc, CalendarSpec, CompiledHandler, CompiledProgram, HttpBody,
+    MAX_AUTOMOD_CUSTOM_MESSAGE_LEN, MAX_AUTOMOD_RULE_NAME_LEN, MAX_BUTTON_LABEL_LEN,
+    MAX_CHANNEL_NAME_LEN, MAX_CHANNEL_TOPIC_LEN, MAX_CHOICE_NAME_LEN, MAX_CHOICES,
+    MAX_COOLDOWN_SECONDS, MAX_DEBUG_LOG_LEN, MAX_EMBED_DESCRIPTION_LEN, MAX_EMBED_TITLE_LEN,
+    MAX_EMBED_TOTAL_LEN, MAX_EVENT_DESCRIPTION_LEN, MAX_EVENT_LOCATION_LEN, MAX_EVENT_NAME_LEN,
+    MAX_GUILD_NAME_LEN, MAX_HTTP_BODY_LEN, MAX_HTTP_QUERY_VALUE_LEN, MAX_HTTP_REQUESTS_PER_RUN,
+    MAX_LAYOUT_TEXT_LEN, MAX_LIST_ITEMS, MAX_MODAL_TITLE_LEN, MAX_MUTEX_TTL_SECONDS,
+    MAX_NICKNAME_LEN, MAX_REPEAT_COUNT, MAX_ROLE_NAME_LEN, MAX_RUN_WORK, MAX_STAGE_TOPIC_LEN,
     MAX_TEMPORARY_MESSAGE_SECONDS, MAX_THREAD_NAME_LEN, MAX_VARIABLE_TTL_SECONDS, MAX_WAIT_SECONDS,
-    MAX_WEBHOOK_NAME_LEN, Step,
+    MAX_WARNINGS_PER_MEMBER, MAX_WEBHOOK_NAME_LEN, OptionPath, Step, VoiceMatcher,
+    validate_choice_value,
 };
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
@@ -25,6 +29,7 @@ use crate::model::{
     ScheduledEventKind, Scope, StageEventKind, TargetField, TextInputStyle, TextTransformOp,
     VoiceModAction,
 };
+use crate::resume::PausedRun;
 use crate::template::{
     Context, MAX_MESSAGE_LEN, current_unix_seconds, discord_snowflake_timestamp,
 };
@@ -49,9 +54,14 @@ use self::values::{
 
 mod dates;
 mod french;
+
+pub(crate) use self::dates::is_known_timezone;
 mod render;
 mod text;
 mod values;
+mod warnings;
+
+pub use self::warnings::{Warning, WarningWrite};
 
 pub(crate) use self::text::truncate_chars;
 
@@ -65,6 +75,8 @@ const MAX_EFFECTS: usize = 50;
 /// 15 minutes.
 const MAX_TOTAL_WAIT_SECONDS: u32 = 2 * MAX_WAIT_SECONDS;
 const MAX_CUSTOM_EVENT_DEPTH: u8 = 8;
+/// Bytes a run may store for the work of one step.
+const BYTES_PER_WORK: usize = 1_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EmojiRef {
@@ -148,6 +160,20 @@ pub enum EventKind<'a> {
     PollVoteAdd,
     PollVoteRemove,
     VoiceStateUpdate,
+    /// `moved` when the member comes from another channel.
+    VoiceJoin {
+        channel_id: u64,
+        moved: bool,
+    },
+    /// `moved` when the member goes to another channel.
+    VoiceLeave {
+        channel_id: u64,
+        moved: bool,
+    },
+    /// The channel is the one the member goes to.
+    VoiceMove {
+        channel_id: u64,
+    },
     ButtonClick {
         id: &'a str,
     },
@@ -161,10 +187,17 @@ pub enum EventKind<'a> {
     AtTime {
         timestamp: i64,
     },
+    Calendar(&'a CalendarSpec),
+    RssItem {
+        url: &'a str,
+        payload: &'a Value,
+    },
     CustomEvent {
         name: &'a str,
         payload: &'a Value,
     },
+    /// A run of another handler failed; the context is the one of its event.
+    OnError,
     Webhook {
         name: &'a str,
     },
@@ -174,6 +207,19 @@ pub enum EventKind<'a> {
 pub struct Event<'a> {
     pub kind: EventKind<'a>,
     pub context: Context<'a>,
+}
+
+impl Event<'_> {
+    /// What a custom event was sent with.
+    #[must_use]
+    pub const fn payload(&self) -> Option<&Value> {
+        match self.kind {
+            EventKind::RssItem { payload, .. } | EventKind::CustomEvent { payload, .. } => {
+                Some(payload)
+            }
+            _ => None,
+        }
+    }
 }
 
 /// Persistent variables, loaded before a run.
@@ -187,6 +233,9 @@ pub struct SavedVariables {
     pub message: HashMap<String, Value>,
     /// Legacy programs use `server`; it resolves to the same persisted guild scope.
     pub server: HashMap<String, Value>,
+    /// Warnings of the members the event names, by number: a member without any has an
+    /// empty list, and a member that is not there was not loaded.
+    pub warnings: BTreeMap<u64, Vec<Warning>>,
 }
 
 /// Source of randomness, injected so runs can be replayed in tests.
@@ -203,6 +252,9 @@ pub struct MessagePayload {
     pub components: Vec<RenderedComponentRow>,
     pub poll: Option<RenderedPoll>,
     pub attachments: Vec<RenderedAttachment>,
+    /// Discord shows the components in order, `content` first, and refuses
+    /// embeds and polls.
+    pub layout: bool,
 }
 
 impl MessagePayload {
@@ -210,10 +262,7 @@ impl MessagePayload {
     pub fn text(content: impl Into<String>) -> Self {
         Self {
             content: Some(content.into()),
-            embeds: Vec::new(),
-            components: Vec::new(),
-            poll: None,
-            attachments: Vec::new(),
+            ..Self::default()
         }
     }
 }
@@ -293,6 +342,21 @@ pub struct RenderedEmbedField {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RenderedComponentRow {
+    Text(String),
+    Section {
+        content: String,
+        accessory: RenderedAccessory,
+    },
+    Gallery(Vec<RenderedImage>),
+    Separator {
+        line: bool,
+        large: bool,
+    },
+    Container {
+        color: Option<u32>,
+        spoiler: bool,
+        components: Vec<RenderedComponentRow>,
+    },
     Buttons(Vec<RenderedButton>),
     SelectMenu {
         id: String,
@@ -311,6 +375,82 @@ pub enum RenderedComponentRow {
         disabled: bool,
         channel_types: Vec<ChannelFilter>,
     },
+}
+
+impl RenderedComponentRow {
+    /// The components Discord counts for this one, itself included.
+    #[must_use]
+    pub fn count(&self) -> usize {
+        match self {
+            Self::Text(_) | Self::Gallery(_) | Self::Separator { .. } => 1,
+            Self::Section { .. } => 3,
+            Self::Buttons(buttons) => 1 + buttons.len(),
+            Self::SelectMenu { .. } | Self::EntitySelectMenu { .. } => 2,
+            Self::Container { components, .. } => {
+                1 + components.iter().map(Self::count).sum::<usize>()
+            }
+        }
+    }
+
+    /// The characters of its texts, which Discord limits for the whole message.
+    #[must_use]
+    pub fn text_len(&self) -> usize {
+        match self {
+            Self::Text(content) | Self::Section { content, .. } => content.chars().count(),
+            Self::Container { components, .. } => components.iter().map(Self::text_len).sum(),
+            _ => 0,
+        }
+    }
+
+    /// Change each text and image it holds, containers included.
+    pub fn for_each_text(&mut self, change: &mut impl FnMut(&mut String)) {
+        match self {
+            Self::Text(content) => change(content),
+            Self::Section { content, accessory } => {
+                change(content);
+                if let RenderedAccessory::Image(image) = accessory {
+                    image.for_each_text(change);
+                }
+            }
+            Self::Gallery(images) => {
+                for image in images {
+                    image.for_each_text(change);
+                }
+            }
+            Self::Container { components, .. } => {
+                for component in components {
+                    component.for_each_text(change);
+                }
+            }
+            Self::Separator { .. }
+            | Self::Buttons(_)
+            | Self::SelectMenu { .. }
+            | Self::EntitySelectMenu { .. } => {}
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedImage {
+    /// Empty when its variables are: the image is then left out.
+    pub url: String,
+    pub description: Option<String>,
+    pub spoiler: bool,
+}
+
+impl RenderedImage {
+    fn for_each_text(&mut self, change: &mut impl FnMut(&mut String)) {
+        change(&mut self.url);
+        if let Some(description) = &mut self.description {
+            change(description);
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RenderedAccessory {
+    Image(RenderedImage),
+    Button(RenderedButton),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -403,6 +543,22 @@ pub enum Effect {
         message: MessagePayload,
         ephemeral: bool,
     },
+    /// Reply with a question and two buttons, and keep `run` until one is clicked.
+    Confirm {
+        message: MessagePayload,
+        ephemeral: bool,
+        yes_label: String,
+        no_label: String,
+        style: ButtonStyle,
+        run: Box<PausedRun>,
+    },
+    /// Reply with the first page of `items`, and buttons for the others.
+    Paginate {
+        title: String,
+        items: Vec<String>,
+        per_page: u8,
+        ephemeral: bool,
+    },
     DeferInteraction {
         ephemeral: bool,
     },
@@ -454,6 +610,12 @@ pub enum Effect {
         category_id: Option<ChannelTarget>,
         topic: Option<String>,
         slowmode_seconds: Option<u16>,
+    },
+    /// Create a voice channel, move the member of the event in it, and delete it once empty.
+    CreateTemporaryVoice {
+        name: String,
+        category_id: Option<ChannelTarget>,
+        user_limit: Option<u16>,
     },
     DeleteChannel {
         channel_id: ChannelTarget,
@@ -815,6 +977,18 @@ pub enum Effect {
         event_name: String,
         payload: Value,
     },
+    RssSubscription {
+        url: String,
+        enabled: bool,
+    },
+    RssRead {
+        url: String,
+        event_name: String,
+    },
+    WebsubPublish {
+        hub: String,
+        url: String,
+    },
     HttpRequest {
         method: HttpMethod,
         url: String,
@@ -865,6 +1039,10 @@ pub enum RunError {
     InvalidVariableName(String),
     #[error("invalid numeric operation")]
     InvalidNumericOperation,
+    #[error("invalid XML or XML size limit exceeded")]
+    InvalidXml,
+    #[error("expected RSS 2.0 or Atom")]
+    InvalidFeed,
     #[error("invalid JSON value")]
     InvalidJson,
     #[error("invalid Base64 text")]
@@ -885,6 +1063,8 @@ pub enum RunError {
     NonexistentLocalDateTime,
     #[error("a run can perform at most {MAX_EFFECTS} actions")]
     TooManyEffects,
+    #[error("this run does too much: its loops run too many blocks or its values get too big")]
+    TooMuchWork,
     #[error("a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total")]
     TooMuchWaiting,
     #[error("wait until must be within {MAX_WAIT_SECONDS} seconds")]
@@ -893,6 +1073,10 @@ pub enum RunError {
     EmptyMessage,
     #[error("an embed ended up empty after replacing placeholders")]
     EmptyEmbed,
+    #[error(
+        "the texts of the message exceeded {MAX_LAYOUT_TEXT_LEN} characters after replacing placeholders"
+    )]
+    LayoutTextTooLong,
     #[error("embeds exceeded {MAX_EMBED_TOTAL_LEN} characters after replacing placeholders")]
     EmbedTooLarge,
     #[error("a button ended up with neither a label nor an emoji")]
@@ -903,10 +1087,26 @@ pub enum RunError {
     EmptyField(&'static str),
     #[error("the member ID is invalid after replacing placeholders")]
     InvalidMemberId,
+    #[error("warnings exist only on a server")]
+    WarningsWithoutServer,
+    #[error(
+        "only the warnings of a member the event names can be used: its author, its target, or a member typed or chosen"
+    )]
+    WarnedMemberNotNamed,
+    #[error("a member can have at most {MAX_WARNINGS_PER_MEMBER} warnings on a server")]
+    TooManyWarnings,
+    #[error("the member has no warning number {0}")]
+    UnknownWarning(i64),
     #[error("the Discord ID is invalid after replacing placeholders")]
     InvalidTargetId,
     #[error("loop count {0} must be between 0 and {MAX_REPEAT_COUNT}")]
     InvalidRepeatCount(i64),
+    #[error("the while loop was not over after {0} turns")]
+    WhileNotOver(u8),
+    #[error("suggestions need a list, or a text with commas")]
+    InvalidSuggestions,
+    #[error("pages need a list, or a text with commas")]
+    InvalidPages,
     #[error("native for-each needs a list value")]
     InvalidNativeList,
     #[error("cooldown duration {0}s must be between 1 and {MAX_COOLDOWN_SECONDS}s")]
@@ -943,20 +1143,99 @@ pub struct Execution {
     /// Effects planned before the run ended or failed.
     pub effects: Vec<Effect>,
     pub writes: Vec<VariableWrite>,
+    /// Warnings added and erased, to save with `writes`.
+    pub warnings: Vec<WarningWrite>,
     /// Why the run stopped early, after `effects`.
     pub error: Option<RunError>,
 }
 
+/// A choice offered while a member types in an option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Suggestion {
+    pub name: String,
+    /// What the command receives, valid for the kind of its option.
+    pub value: String,
+}
+
+/// What a handler suggests for an option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Suggestions {
+    /// Human readable trigger, as the activity log names it.
+    pub trigger: String,
+    pub choices: Vec<Suggestion>,
+    /// Why the run stopped early, after `choices`.
+    pub error: Option<RunError>,
+}
+
 impl CompiledProgram {
-    /// Plan every handler matched by `event`, in program order.
+    /// Whether a handler computes the suggestions of this option.
     #[must_use]
-    pub fn handle(
+    pub fn suggests(&self, path: &OptionPath<'_>) -> bool {
+        self.autocompletes.iter().any(|entry| entry.is_for(path))
+    }
+
+    /// Compute the suggestions of an option, when a handler does. The options of
+    /// `context` hold the typed text; the run has no effect and saves nothing.
+    #[must_use]
+    pub fn suggest(
         &self,
-        event: &Event<'_>,
+        path: &OptionPath<'_>,
+        context: &Context<'_>,
         saved: &SavedVariables,
         random: &mut impl Random,
-    ) -> Vec<Execution> {
-        let matched: Vec<usize> = match event.kind {
+    ) -> Option<Suggestions> {
+        let entry = self.autocompletes.iter().find(|entry| entry.is_for(path))?;
+        let handler = &self.handlers[entry.handler];
+        let mut runner = Runner::new(self, context, saved, random, None);
+        runner.suggesting = Some(entry);
+        let error = runner.block(&handler.steps).err();
+        Some(Suggestions {
+            trigger: handler.label.clone(),
+            choices: runner.suggestions,
+            error,
+        })
+    }
+
+    /// Go on with a run that asked for a confirmation, from the answer. `context` is
+    /// [`PausedRun::context`] with what the click tells about the member. `None` when
+    /// the program changed since: it no longer has the branches the run stopped at.
+    #[must_use]
+    pub fn resume(
+        &self,
+        paused: &PausedRun,
+        confirmed: bool,
+        context: &Context<'_>,
+        saved: &SavedVariables,
+        random: &mut impl Random,
+    ) -> Option<Execution> {
+        let confirmation = self.confirmations.get(&paused.confirmation)?;
+        let steps = if confirmed {
+            &confirmation.yes
+        } else {
+            &confirmation.no
+        };
+        let mut runner = Runner::new(self, context, saved, random, None);
+        runner.locals = paused.locals();
+        runner.cooldown_remaining = paused.cooldown_remaining;
+        runner.cooldown_until = paused.cooldown_until;
+        Some(runner.execute(&confirmation.label, steps))
+    }
+
+    /// Whether the program still has the branches that `paused` stopped at.
+    #[must_use]
+    pub fn can_resume(&self, paused: &PausedRun) -> bool {
+        self.confirmations.contains_key(&paused.confirmation)
+    }
+
+    /// Whether some handler runs on an event of this kind.
+    #[must_use]
+    pub fn reacts_to(&self, kind: EventKind<'_>) -> bool {
+        !self.matching(kind).is_empty()
+    }
+
+    /// The handlers that run on an event of this kind, in program order.
+    fn matching(&self, kind: EventKind<'_>) -> Vec<usize> {
+        match kind {
             EventKind::SlashCommand { name } => self.slash.get(name).copied().into_iter().collect(),
             EventKind::SlashSubcommand {
                 command,
@@ -1047,6 +1326,15 @@ impl CompiledProgram {
             EventKind::PollVoteAdd => self.poll_vote_add.clone(),
             EventKind::PollVoteRemove => self.poll_vote_remove.clone(),
             EventKind::VoiceStateUpdate => self.voice_state_update.clone(),
+            EventKind::VoiceJoin { channel_id, moved } => {
+                matching_voice(&self.voice_join, channel_id, !moved)
+            }
+            EventKind::VoiceLeave { channel_id, moved } => {
+                matching_voice(&self.voice_leave, channel_id, !moved)
+            }
+            EventKind::VoiceMove { channel_id } => {
+                matching_voice(&self.voice_move, channel_id, true)
+            }
             EventKind::ButtonClick { id } => self.buttons.get(id).copied().into_iter().collect(),
             EventKind::SelectMenu { id } => self.selects.get(id).copied().into_iter().collect(),
             EventKind::Schedule { interval, unit } => self
@@ -1061,31 +1349,100 @@ impl CompiledProgram {
                 .filter(|entry| entry.spec.timestamp == timestamp)
                 .map(|entry| entry.handler)
                 .collect(),
+            EventKind::Calendar(spec) => self
+                .calendars
+                .iter()
+                .filter(|entry| entry.spec == *spec)
+                .map(|entry| entry.handler)
+                .collect(),
+            EventKind::RssItem { url, .. } => {
+                self.feeds.get(url).map(|(_, i)| *i).into_iter().collect()
+            }
             EventKind::CustomEvent { name, .. } => {
                 self.custom_events.get(name).cloned().unwrap_or_default()
             }
+            EventKind::OnError => self.on_error.into_iter().collect(),
             EventKind::Webhook { name } => self.webhooks.get(name).copied().into_iter().collect(),
-        };
-
-        let custom_event_payload = match event.kind {
-            EventKind::CustomEvent { payload, .. } => Some(payload.clone()),
-            _ => None,
-        };
-
-        matched
-            .into_iter()
-            .map(|index| {
-                plan(
-                    self,
-                    &self.handlers[index],
-                    &event.context,
-                    saved,
-                    random,
-                    custom_event_payload.clone(),
-                )
-            })
-            .collect()
+        }
     }
+
+    /// Plan every handler matched by `event`, in program order.
+    #[must_use]
+    pub fn handle(
+        &self,
+        event: &Event<'_>,
+        saved: &SavedVariables,
+        random: &mut impl Random,
+    ) -> Vec<Execution> {
+        let matched = self.matching(event.kind);
+
+        // Two handlers of one event may warn the same member: each sees the warnings of
+        // the ones before it, so that they count them all and give each its own number.
+        let mut saved = Cow::Borrowed(saved);
+        let mut executions = Vec::with_capacity(matched.len());
+        for index in matched {
+            let handler = &self.handlers[index];
+            let execution = Runner::new(
+                self,
+                &event.context,
+                &saved,
+                random,
+                event.payload().cloned(),
+            )
+            .execute(&handler.label, &handler.steps);
+            if !execution.warnings.is_empty() {
+                saved.to_mut().apply_warnings(&execution.warnings);
+            }
+            executions.push(execution);
+        }
+        executions
+    }
+}
+
+impl Suggestion {
+    fn from_item(item: &Value) -> Self {
+        let (name, value) = match item {
+            Value::Object(fields) => {
+                let name = fields.get("name").map(Value::to_string).unwrap_or_default();
+                let value = fields
+                    .get("value")
+                    .map_or_else(|| name.clone(), Value::to_string);
+                (name, value)
+            }
+            _ => (item.to_string(), item.to_string()),
+        };
+        Self {
+            name: name.trim().chars().take(MAX_CHOICE_NAME_LEN).collect(),
+            value,
+        }
+    }
+}
+
+/// The items of a native list, or of a text with commas.
+fn list_items(list: Value) -> Option<Vec<Value>> {
+    match list {
+        Value::List(items) => Some(items),
+        Value::Null(()) => Some(Vec::new()),
+        Value::Text(text) => Some(
+            text.split(',')
+                .map(|item| Value::Text(item.trim().to_owned()))
+                .collect(),
+        ),
+        _ => None,
+    }
+}
+
+/// The triggers of `channel_id`, and those of any channel if `any`.
+fn matching_voice(matchers: &[VoiceMatcher], channel_id: u64, any: bool) -> Vec<usize> {
+    matchers
+        .iter()
+        .filter(|matcher| {
+            matcher
+                .channel_id
+                .map_or(any, |wanted| wanted == channel_id)
+        })
+        .map(|matcher| matcher.handler)
+        .collect()
 }
 
 fn matching_reactions(
@@ -1112,52 +1469,6 @@ fn emoji_matches(expected: Option<&EmojiRef>, actual: EventEmoji<'_>) -> bool {
     }
 }
 
-fn plan(
-    program: &CompiledProgram,
-    handler: &CompiledHandler,
-    context: &Context<'_>,
-    saved: &SavedVariables,
-    random: &mut impl Random,
-    custom_event_payload: Option<Value>,
-) -> Execution {
-    let mut runner = Runner {
-        context,
-        saved,
-        random,
-        handlers: &program.handlers,
-        custom_events: &program.custom_events,
-        custom_event_payload,
-        custom_event_depth: 0,
-        locals: HashMap::new(),
-        changed: BTreeMap::new(),
-        roles: context.roles.to_vec(),
-        effects: Vec::new(),
-        effects_emitted: 0,
-        waited: 0,
-        cooldown_remaining: 0,
-        cooldown_until: 0,
-        http_requests: 0,
-    };
-    let error = runner.block(&handler.steps).err();
-    let writes = runner
-        .changed
-        .into_iter()
-        .map(|((scope, name), changed)| VariableWrite {
-            scope,
-            name,
-            value: changed.value,
-            expires_at: changed.expires_at,
-        })
-        .collect();
-
-    Execution {
-        trigger: handler.label.clone(),
-        effects: runner.effects,
-        writes,
-        error,
-    }
-}
-
 enum Flow {
     Continue,
     Break,
@@ -1177,6 +1488,8 @@ struct Runner<'a, R> {
     locals: HashMap<String, Value>,
     /// Member and server variable mutations planned by this run.
     changed: BTreeMap<(Scope, String), ChangedVariable>,
+    /// Warnings of the members this run warns, or whose warnings it erases.
+    changed_warnings: BTreeMap<u64, Vec<Warning>>,
     /// The member's roles, including the ones this run adds or removes.
     roles: Vec<u64>,
     effects: Vec<Effect>,
@@ -1186,6 +1499,11 @@ struct Runner<'a, R> {
     cooldown_remaining: i64,
     cooldown_until: i64,
     http_requests: usize,
+    /// Work done so far, up to [`MAX_RUN_WORK`].
+    work: usize,
+    /// The option this run suggests choices for.
+    suggesting: Option<&'a AutocompleteEntry>,
+    suggestions: Vec<Suggestion>,
 }
 
 #[derive(Debug, Clone)]
@@ -1194,7 +1512,93 @@ struct ChangedVariable {
     expires_at: Option<i64>,
 }
 
-impl<R: Random> Runner<'_, R> {
+impl<'a, R: Random> Runner<'a, R> {
+    fn new(
+        program: &'a CompiledProgram,
+        context: &'a Context<'a>,
+        saved: &'a SavedVariables,
+        random: &'a mut R,
+        custom_event_payload: Option<Value>,
+    ) -> Self {
+        Self {
+            context,
+            saved,
+            random,
+            handlers: &program.handlers,
+            custom_events: &program.custom_events,
+            custom_event_payload,
+            custom_event_depth: 0,
+            locals: HashMap::new(),
+            changed: BTreeMap::new(),
+            changed_warnings: BTreeMap::new(),
+            roles: context.roles.to_vec(),
+            effects: Vec::new(),
+            effects_emitted: 0,
+            waited: 0,
+            cooldown_remaining: 0,
+            cooldown_until: 0,
+            http_requests: 0,
+            work: 0,
+            suggesting: None,
+            suggestions: Vec::new(),
+        }
+    }
+
+    /// Run `steps` to the end, as the handler named `label`.
+    fn execute(mut self, label: &str, steps: &[Step]) -> Execution {
+        let error = self.block(steps).err();
+        let warnings = self.warning_writes();
+        let writes = self
+            .changed
+            .into_iter()
+            .map(|((scope, name), changed)| VariableWrite {
+                scope,
+                name,
+                value: changed.value,
+                expires_at: changed.expires_at,
+            })
+            .collect();
+        Execution {
+            trigger: label.to_owned(),
+            effects: self.effects,
+            writes,
+            warnings,
+            error,
+        }
+    }
+
+    /// Add the items of `list` that Discord accepts for the option, until there are enough.
+    fn suggest(&mut self, list: Value, only_matching: bool) -> Result<(), RunError> {
+        let Some(entry) = self.suggesting else {
+            return Ok(());
+        };
+        let items = list_items(list).ok_or(RunError::InvalidSuggestions)?;
+        self.spend(items.len())?;
+        let typed = self
+            .context
+            .options
+            .iter()
+            .find(|(name, _)| *name == entry.option)
+            .map(|(_, typed)| typed.trim().to_lowercase())
+            .filter(|_| only_matching)
+            .unwrap_or_default();
+        for item in &items {
+            if self.suggestions.len() == MAX_CHOICES {
+                break;
+            }
+            let Suggestion { name, value } = Suggestion::from_item(item);
+            // Discord refuses the whole list for one invalid or repeated choice.
+            if !name.is_empty()
+                && name.to_lowercase().contains(&typed)
+                && validate_choice_value(entry.kind, &entry.option, &value).is_ok()
+                && !self.suggestions.iter().any(|known| known.name == name)
+            {
+                self.suggestions.push(Suggestion { name, value });
+            }
+        }
+        Ok(())
+    }
+
     fn block(&mut self, steps: &[Step]) -> Result<Flow, RunError> {
         for step in steps {
             match self.step(step)? {
@@ -1207,7 +1611,22 @@ impl<R: Random> Runner<'_, R> {
         Ok(Flow::Continue)
     }
 
+    /// Nested loops and custom events multiply the steps of a run: this is what ends it.
+    fn spend(&mut self, work: usize) -> Result<(), RunError> {
+        self.work = self.work.saturating_add(work);
+        if self.work > MAX_RUN_WORK {
+            return Err(RunError::TooMuchWork);
+        }
+        Ok(())
+    }
+
+    /// Storing a value costs its size, as a value added to itself doubles on each turn.
+    fn spend_storage(&mut self, value: &Value) -> Result<(), RunError> {
+        self.spend(value.size() / BYTES_PER_WORK)
+    }
+
     fn step(&mut self, step: &Step) -> Result<Flow, RunError> {
+        self.spend(1)?;
         match step {
             Step::Reply { message, ephemeral } => {
                 let message = self.message(message, true)?;
@@ -1337,6 +1756,22 @@ impl<R: Random> Runner<'_, R> {
                     category_id,
                     topic,
                     slowmode_seconds: *slowmode_seconds,
+                })?;
+            }
+            Step::CreateTemporaryVoice {
+                name,
+                category_id,
+                user_limit,
+            } => {
+                let name = self.render_required(name, MAX_CHANNEL_NAME_LEN, "channel name")?;
+                let category_id = category_id
+                    .as_deref()
+                    .map(|raw| self.channel_target(raw))
+                    .transpose()?;
+                self.emit(Effect::CreateTemporaryVoice {
+                    name,
+                    category_id,
+                    user_limit: *user_limit,
                 })?;
             }
             Step::DeleteChannel { channel_id, reason } => {
@@ -2155,6 +2590,7 @@ impl<R: Random> Runner<'_, R> {
                 error_var,
             } => match self.block(try_steps) {
                 Ok(flow) => return Ok(flow),
+                Err(RunError::TooMuchWork) => return Err(RunError::TooMuchWork),
                 Err(error) => {
                     self.locals
                         .insert(error_var.clone(), Value::Text(error.to_string()));
@@ -2176,12 +2612,12 @@ impl<R: Random> Runner<'_, R> {
             }
             Step::Set { scope, name, value } => {
                 let value = self.eval(value)?;
-                self.set(*scope, name, value);
+                self.set(*scope, name, value)?;
             }
             Step::SetStored { scope, name, value } => {
                 let name = variable_name(self.eval(name)?)?;
                 let value = self.eval(value)?;
-                self.set(*scope, &name, value);
+                self.set(*scope, &name, value)?;
             }
             Step::SetWithTtl {
                 scope,
@@ -2200,13 +2636,13 @@ impl<R: Random> Runner<'_, R> {
                     .checked_add(ttl_seconds)
                     .ok_or(RunError::Overflow)?;
                 let value = self.eval(value)?;
-                self.set_with_expiry(*scope, name, value, expires_at);
+                self.set_with_expiry(*scope, name, value, expires_at)?;
             }
             Step::Change { scope, name, by } => {
                 let current = self.get(*scope, name);
                 let by = self.eval(by)?;
                 let value = math(MathOp::Add, &current, &by)?;
-                self.set(*scope, name, value);
+                self.set(*scope, name, value)?;
             }
             Step::CompareAndSet {
                 scope,
@@ -2219,9 +2655,9 @@ impl<R: Random> Runner<'_, R> {
                 let matched = self.get(*scope, name).reads_as(&expected);
                 if matched {
                     let value = self.eval(value)?;
-                    self.set(*scope, name, value);
+                    self.set(*scope, name, value)?;
                 }
-                self.set(Scope::Local, result_var, Value::Bool(matched));
+                self.set(Scope::Local, result_var, Value::Bool(matched))?;
             }
             Step::Delete { scope, name } => self.delete(*scope, name),
             Step::AppendList {
@@ -2235,13 +2671,13 @@ impl<R: Random> Runner<'_, R> {
                 if !*unique || !list.iter().any(|entry| entry.reads_as(&item)) {
                     list.push(item);
                 }
-                self.set(*scope, name, Value::List(list));
+                self.set(*scope, name, Value::List(list))?;
             }
             Step::RemoveList { scope, name, item } => {
                 let item = self.eval(item)?;
                 let mut list = native_list(self.get(*scope, name));
                 list.retain(|entry| !entry.reads_as(&item));
-                self.set(*scope, name, Value::List(list));
+                self.set(*scope, name, Value::List(list))?;
             }
             Step::SetObjectField {
                 scope,
@@ -2253,15 +2689,17 @@ impl<R: Random> Runner<'_, R> {
                 let value = self.eval(value)?;
                 let mut object = native_object(self.get(*scope, name));
                 object.insert(key, value);
-                self.set(*scope, name, Value::Object(object));
+                self.set(*scope, name, Value::Object(object))?;
             }
             Step::Transaction(steps) => {
                 let changed_before = self.changed.clone();
+                let warnings_before = self.changed_warnings.clone();
                 let locals_before = self.locals.clone();
                 match self.block(steps) {
                     Ok(flow) => return Ok(flow),
                     Err(error) => {
                         self.changed = changed_before;
+                        self.changed_warnings = warnings_before;
                         self.locals = locals_before;
                         return Err(error);
                     }
@@ -2278,13 +2716,13 @@ impl<R: Random> Runner<'_, R> {
                     return Err(RunError::InvalidMutexTtl(ttl_seconds));
                 }
                 if self.has_var(*scope, name) {
-                    self.set(Scope::Local, result_var, Value::Null(()));
+                    self.set(Scope::Local, result_var, Value::Null(()))?;
                 } else {
                     let now = self.context.now_unix.unwrap_or_else(current_unix_seconds);
                     let expires_at = now.checked_add(ttl_seconds).ok_or(RunError::Overflow)?;
                     let token = generate_uuid_v4(self.random);
-                    self.set_with_expiry(*scope, name, Value::Text(token.clone()), expires_at);
-                    self.set(Scope::Local, result_var, Value::Text(token));
+                    self.set_with_expiry(*scope, name, Value::Text(token.clone()), expires_at)?;
+                    self.set(Scope::Local, result_var, Value::Text(token))?;
                 }
             }
             Step::ReleaseMutex { scope, name, token } => {
@@ -2293,6 +2731,14 @@ impl<R: Random> Runner<'_, R> {
                     self.delete(*scope, name);
                 }
             }
+            Step::WarnMember { member_id, reason } => {
+                self.warn_member(member_id, reason.as_deref())?;
+            }
+            Step::RemoveWarning { member_id, number } => {
+                let number = self.eval(number)?;
+                self.remove_warning(member_id, &number)?;
+            }
+            Step::ClearWarnings { member_id } => self.clear_warnings(member_id)?,
             Step::SetScore {
                 scope,
                 name,
@@ -2303,7 +2749,7 @@ impl<R: Random> Runner<'_, R> {
                 let score = number(&self.eval(score)?)?;
                 let mut scores = native_object(self.get(*scope, name));
                 scores.insert(participant, Value::Number(score));
-                self.set(*scope, name, Value::Object(scores));
+                self.set(*scope, name, Value::Object(scores))?;
             }
             Step::ChangeScore {
                 scope,
@@ -2321,7 +2767,7 @@ impl<R: Random> Runner<'_, R> {
                     .unwrap_or(0);
                 let score = current.checked_add(by).ok_or(RunError::Overflow)?;
                 scores.insert(participant, Value::Number(score));
-                self.set(*scope, name, Value::Object(scores));
+                self.set(*scope, name, Value::Object(scores))?;
             }
             Step::ScheduleTask {
                 timestamp,
@@ -2387,7 +2833,7 @@ impl<R: Random> Runner<'_, R> {
                     .map(|parameter| (parameter.clone(), self.locals.get(parameter).cloned()))
                     .collect();
                 for (parameter, argument) in parameters.iter().zip(arguments) {
-                    self.locals.insert(parameter.clone(), argument);
+                    self.set(Scope::Local, parameter, argument)?;
                 }
                 let flow = self.block(steps);
                 for (parameter, prior) in previous {
@@ -2402,7 +2848,7 @@ impl<R: Random> Runner<'_, R> {
                     Flow::Stop => return Ok(Flow::Stop),
                     Flow::Return(value) => {
                         if let Some(value) = value {
-                            self.locals.insert("result".to_owned(), value);
+                            self.set(Scope::Local, "result", value)?;
                         }
                     }
                     Flow::Continue => {}
@@ -2443,6 +2889,65 @@ impl<R: Random> Runner<'_, R> {
                 ));
             }
             Step::Stop => return Ok(Flow::Stop),
+            Step::Suggest {
+                list,
+                only_matching,
+            } => {
+                let list = self.eval(list)?;
+                self.suggest(list, *only_matching)?;
+            }
+            Step::Confirm {
+                confirmation,
+                message,
+                ephemeral,
+                yes_label,
+                no_label,
+                style,
+            } => {
+                let message = self.message(message, true)?;
+                let label = |template: &str| {
+                    self.render_required(template, MAX_BUTTON_LABEL_LEN, "button label")
+                };
+                let (yes_label, no_label) = (label(yes_label)?, label(no_label)?);
+                let effect = Effect::Confirm {
+                    message,
+                    ephemeral: *ephemeral,
+                    yes_label,
+                    no_label,
+                    style: *style,
+                    run: Box::new(PausedRun::new(
+                        confirmation.clone(),
+                        &self.locals,
+                        (self.cooldown_remaining, self.cooldown_until),
+                        self.context,
+                    )),
+                };
+                self.emit(effect)?;
+                return Ok(Flow::Stop);
+            }
+            Step::Paginate {
+                title,
+                list,
+                per_page,
+                ephemeral,
+            } => {
+                let items = list_items(self.eval(list)?).ok_or(RunError::InvalidPages)?;
+                self.spend(items.len())?;
+                // A full page always fits in the embed, line breaks included.
+                let room = MAX_EMBED_DESCRIPTION_LEN / usize::from(*per_page) - 1;
+                let items = items
+                    .iter()
+                    .map(|item| truncate_chars(item.to_string().trim(), room))
+                    .filter(|item| !item.is_empty())
+                    .collect();
+                let title = self.render_required(title, MAX_EMBED_TITLE_LEN, "page title")?;
+                self.emit(Effect::Paginate {
+                    title,
+                    items,
+                    per_page: *per_page,
+                    ephemeral: *ephemeral,
+                })?;
+            }
             Step::Repeat {
                 count,
                 index_var,
@@ -2455,8 +2960,27 @@ impl<R: Random> Runner<'_, R> {
                 }
                 for index in 1..=raw_count {
                     if let Some(name) = index_var {
-                        self.set(Scope::Local, name, Value::Number(index));
+                        self.set(Scope::Local, name, Value::Number(index))?;
                     }
+                    match self.block(body)? {
+                        Flow::Continue | Flow::NextIteration => {}
+                        Flow::Break => break,
+                        Flow::Return(value) => return Ok(Flow::Return(value)),
+                        Flow::Stop => return Ok(Flow::Stop),
+                    }
+                }
+            }
+            Step::While {
+                condition,
+                max_turns,
+                body,
+            } => {
+                let mut turns = 0;
+                while self.eval(condition)?.is_truthy() {
+                    if turns == *max_turns {
+                        return Err(RunError::WhileNotOver(*max_turns));
+                    }
+                    turns += 1;
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
                         Flow::Break => break,
@@ -2483,7 +3007,7 @@ impl<R: Random> Runner<'_, R> {
                     ));
                 }
                 for item in items {
-                    self.set(Scope::Local, item_var, Value::Text(item));
+                    self.set(Scope::Local, item_var, Value::Text(item))?;
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
                         Flow::Break => break,
@@ -2507,13 +3031,13 @@ impl<R: Random> Runner<'_, R> {
                     ));
                 }
                 for (index, item) in items.into_iter().enumerate() {
-                    self.set(Scope::Local, item_var, item);
+                    self.set(Scope::Local, item_var, item)?;
                     if let Some(name) = index_var {
                         self.set(
                             Scope::Local,
                             name,
                             Value::Number(i64::try_from(index).unwrap_or(i64::MAX)),
-                        );
+                        )?;
                     }
                     match self.block(body)? {
                         Flow::Continue | Flow::NextIteration => {}
@@ -2544,7 +3068,7 @@ impl<R: Random> Runner<'_, R> {
                     return self.block(on_cooldown);
                 }
                 let next_until = now.saturating_add(secs);
-                self.set(*scope, &storage_key, Value::Number(next_until));
+                self.set(*scope, &storage_key, Value::Number(next_until))?;
                 self.cooldown_remaining = 0;
                 self.cooldown_until = next_until;
             }
@@ -2603,6 +3127,30 @@ impl<R: Random> Runner<'_, R> {
                     seconds,
                     event_name: event_name.clone(),
                     payload,
+                })?;
+            }
+            Step::RssSubscription { url, enabled } => self.emit(Effect::RssSubscription {
+                url: url.clone(),
+                enabled: *enabled,
+            })?,
+            Step::RssRead { url, event_name } => {
+                if self.http_requests >= MAX_HTTP_REQUESTS_PER_RUN {
+                    return Err(RunError::TooManyHttpRequests);
+                }
+                self.http_requests += 1;
+                self.emit(Effect::RssRead {
+                    url: self.render(url),
+                    event_name: event_name.clone(),
+                })?;
+            }
+            Step::WebsubPublish { hub, url } => {
+                if self.http_requests >= MAX_HTTP_REQUESTS_PER_RUN {
+                    return Err(RunError::TooManyHttpRequests);
+                }
+                self.http_requests += 1;
+                self.emit(Effect::WebsubPublish {
+                    hub: self.render(hub),
+                    url: self.render(url),
                 })?;
             }
             Step::HttpRequest {
@@ -2786,6 +3334,11 @@ impl<R: Random> Runner<'_, R> {
                     .unwrap_or(Value::Number(0))
             }
             Calc::Scoreboard(scope, name, limit) => scoreboard(self.get(*scope, name), *limit),
+            Calc::WarningCount(member_id) => {
+                let count = self.warnings(member_id)?.1.len();
+                Value::Number(i64::try_from(count).map_err(|_| RunError::Overflow)?)
+            }
+            Calc::Warnings(member_id, format) => self.warning_list(member_id, *format)?,
             Calc::Option(name) => {
                 Value::Text(self.context.option(name).unwrap_or_default().to_owned())
             }
@@ -3339,6 +3892,13 @@ impl<R: Random> Runner<'_, R> {
                 }
                 Value::List(items)
             }
+            Calc::XmlParse(v) => crate::feeds::parse_xml(&self.eval(v)?.to_string())?,
+            Calc::XmlStringify(v) => Value::Text(crate::feeds::stringify_xml(&self.eval(v)?)?),
+            Calc::RssParse(v) => crate::feeds::parse_feed(&self.eval(v)?.to_string())?.value(),
+            Calc::RssField(path) => self
+                .custom_event_payload
+                .as_ref()
+                .map_or(Value::Null(()), |v| json_path(v, path)),
             Calc::JsonParse(value) => serde_json::from_str(&self.eval(value)?.to_string())
                 .map_err(|_| RunError::InvalidJson)?,
             Calc::JsonStringify(value) => Value::Text(
@@ -3774,7 +4334,8 @@ impl<R: Random> Runner<'_, R> {
         )
     }
 
-    fn set(&mut self, scope: Scope, name: &str, value: Value) {
+    fn set(&mut self, scope: Scope, name: &str, value: Value) -> Result<(), RunError> {
+        self.spend_storage(&value)?;
         match scope {
             Scope::Local => {
                 self.locals.insert(name.to_owned(), value);
@@ -3789,10 +4350,18 @@ impl<R: Random> Runner<'_, R> {
                 );
             }
         }
+        Ok(())
     }
 
-    fn set_with_expiry(&mut self, scope: Scope, name: &str, value: Value, expires_at: i64) {
+    fn set_with_expiry(
+        &mut self,
+        scope: Scope,
+        name: &str,
+        value: Value,
+        expires_at: i64,
+    ) -> Result<(), RunError> {
         debug_assert_ne!(scope, Scope::Local);
+        self.spend_storage(&value)?;
         self.changed.insert(
             (scope, name.to_owned()),
             ChangedVariable {
@@ -3800,6 +4369,7 @@ impl<R: Random> Runner<'_, R> {
                 expires_at: Some(expires_at),
             },
         );
+        Ok(())
     }
 
     fn delete(&mut self, scope: Scope, name: &str) {

@@ -19,6 +19,8 @@ import {
   fromBitfield,
   permissionValue,
 } from "../discord/permissions.ts";
+import { autocompleteCommand } from "./autocomplete.ts";
+import { calendarLabel } from "./calendar.ts";
 
 export type TriggerCategory =
   | "commands"
@@ -35,6 +37,7 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "slash_subcommand":
     case "user_command":
     case "message_command":
+    case "autocomplete":
       return "commands";
     case "button_click":
     case "select_menu":
@@ -55,6 +58,9 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "member_ban":
     case "member_unban":
     case "voice_state_update":
+    case "voice_join":
+    case "voice_leave":
+    case "voice_move":
       return "members";
     case "thread_create":
     case "channel_create":
@@ -72,9 +78,12 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "guild_expressions_update":
     case "automod_execution":
       return "server";
+    case "rss_item":
     case "schedule":
     case "at_time":
+    case "calendar":
     case "custom_event":
+    case "on_error":
     case "webhook_received":
       return "schedules";
   }
@@ -138,6 +147,12 @@ export function formatTriggerLabel(trigger: Trigger, locale: Locale): string {
       return "member unban";
     case "voice_state_update":
       return "voice update";
+    case "voice_join":
+      return trigger.channel_id ? `voice join ${trigger.channel_id}` : "voice join";
+    case "voice_leave":
+      return trigger.channel_id ? `voice leave ${trigger.channel_id}` : "voice leave";
+    case "voice_move":
+      return trigger.channel_id ? `voice switch ${trigger.channel_id}` : "voice switch";
     case "thread_create":
       return "thread create";
     case "channel_create":
@@ -172,8 +187,16 @@ export function formatTriggerLabel(trigger: Trigger, locale: Locale): string {
       return `every ${trigger.interval} ${trigger.unit}`;
     case "at_time":
       return `at ${trigger.timestamp}`;
+    case "calendar":
+      return calendarLabel(trigger);
+    case "rss_item":
+      return `RSS item · ${trigger.url}`;
     case "custom_event":
       return `event: ${trigger.name}`;
+    case "autocomplete":
+      return `suggestions: ${autocompleteCommand(trigger)} ${trigger.option}`;
+    case "on_error":
+      return "failed run";
     case "webhook_received":
       return `webhook: ${trigger.name}`;
   }
@@ -395,6 +418,11 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "set_channel_permission":
           grant("MANAGE_CHANNELS");
           break;
+        case "create_temporary_voice":
+          grant("MANAGE_CHANNELS");
+          grant("CONNECT");
+          grant("MOVE_MEMBERS");
+          break;
         case "kick":
           grant("KICK_MEMBERS");
           break;
@@ -463,6 +491,9 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           break;
         case "create_automod_rule":
           grant("MANAGE_GUILD");
+          break;
+        case "paginate":
+          grant("EMBED_LINKS");
           break;
         default:
           break;

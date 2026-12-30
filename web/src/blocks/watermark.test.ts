@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import fixtures from "../../../crates/program/fixtures/watermark.json";
-import type { Embed } from "../types.ts";
+import type { ComponentRow, Embed } from "../types.ts";
 import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
-import { WATERMARK_TEXT, applyWatermark } from "./watermark.ts";
+import {
+  LAYOUT_WATERMARK,
+  WATERMARK_TEXT,
+  applyLayoutWatermark,
+  applyWatermark,
+  isWatermarked,
+} from "./watermark.ts";
 
 type TextSpec = string | (string | (string | number)[])[];
 
@@ -66,5 +72,40 @@ describe("applyWatermark", () => {
     const sent = applyWatermark(embeds, null);
     expect(embeds[0].footer).toBeUndefined();
     expect(sent[0].footer?.text).toBe(WATERMARK_TEXT);
+  });
+});
+
+const layouts = fixtures.layouts as unknown as {
+  name: string;
+  content?: TextSpec;
+  texts?: TextSpec[];
+  separators?: number;
+  files?: number;
+  in_container?: boolean;
+  marked: boolean;
+}[];
+
+describe("applyLayoutWatermark", () => {
+  it.each(layouts.map((fixture) => [fixture.name, fixture] as const))("%s", (_, fixture) => {
+    const parts: ComponentRow[] = [
+      ...(fixture.texts ?? []).map((spec) => ({ type: "text" as const, content: text(spec) })),
+      ...Array.from({ length: fixture.separators ?? 0 }, () => ({
+        type: "separator" as const,
+        line: true,
+        large: false,
+      })),
+    ];
+    const components: ComponentRow[] = fixture.in_container
+      ? [{ type: "container", spoiler: false, components: parts }]
+      : parts;
+    const sent = applyLayoutWatermark({
+      content: text(fixture.content ?? ""),
+      components,
+      files: fixture.files ?? 0,
+    });
+    expect(sent).toEqual(
+      fixture.marked ? [...components, { type: "text", content: LAYOUT_WATERMARK }] : components,
+    );
+    expect(isWatermarked({ components: sent })).toBe(fixture.marked);
   });
 });

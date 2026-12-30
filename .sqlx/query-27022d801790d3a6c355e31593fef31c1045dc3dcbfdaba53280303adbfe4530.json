@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO webhook_deliveries (id, webhook_id, event, payload)\n         SELECT gen_random_uuid(), w.id, $2,\n                jsonb_set($3, '{data,bot}', jsonb_build_object('id', b.id, 'name', b.name))\n         FROM outgoing_webhooks w\n         JOIN bots b ON b.id = w.bot_id\n         LEFT JOIN bot_subscriptions s\n           ON s.bot_id = b.id AND s.status IN ('active', 'trialing')\n         JOIN unnest($4::text[], $5::int8[]) AS allowed(plan, webhooks)\n           ON allowed.plan = COALESCE(s.plan, $6)\n         WHERE w.bot_id = $1 AND w.enabled AND $2 = ANY(w.events)\n           AND (SELECT count(*) FROM outgoing_webhooks older\n                WHERE older.bot_id = w.bot_id AND older.enabled\n                  AND (older.created_at, older.id) < (w.created_at, w.id)) < allowed.webhooks",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "TextArray",
+        "Int8Array",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "27022d801790d3a6c355e31593fef31c1045dc3dcbfdaba53280303adbfe4530"
+}

@@ -298,6 +298,26 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
     example: "111222333444555666",
   },
   {
+    token: "{voice.previous_channel}",
+    group: "channel",
+    type: "String",
+    description: {
+      en: "Voice channel the member comes from",
+      fr: "Salon vocal d'où vient le membre",
+    },
+    example: "#Lobby",
+  },
+  {
+    token: "{voice.previous_channel_id}",
+    group: "channel",
+    type: "String",
+    description: {
+      en: "ID of the voice channel the member comes from",
+      fr: "ID du salon vocal d'où vient le membre",
+    },
+    example: "123456789012345685",
+  },
+  {
     token: "{stage.topic}",
     group: "channel",
     type: "String",
@@ -617,6 +637,26 @@ export const PLACEHOLDER_ENTRIES: readonly PlaceholderEntry[] = [
       fr: "Nombre d'emojis ou d'autocollants du serveur après le changement",
     },
     example: "42",
+  },
+  {
+    token: "{error.message}",
+    group: "event",
+    type: "String",
+    description: {
+      en: "Why the run failed",
+      fr: "Pourquoi l'exécution a échoué",
+    },
+    example: "could not ban the member: the bot is missing a permission",
+  },
+  {
+    token: "{error.trigger}",
+    group: "event",
+    type: "String",
+    description: {
+      en: "The trigger of the run that failed",
+      fr: "Le déclencheur de l'exécution qui a échoué",
+    },
+    example: "/ban",
   },
   {
     token: "{webhook.json.PATH}",

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { use, useEffect } from "react";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
@@ -13,6 +13,7 @@ import { DocInline } from "../components/DocContent.tsx";
 import { DiscordIcon } from "../components/DiscordIcon.tsx";
 import {
   Breadcrumbs,
+  FaqList,
   PublicHero,
   PublicLayout,
   SITE_HEADING,
@@ -22,6 +23,7 @@ import { Tag } from "../components/Tag.tsx";
 import { type TemplatePageKind, publicRoutePath, templatePageKind } from "../data/publicRoutes.ts";
 import type { Locale } from "../i18n/locales.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
+import { type TemplateText, loadTemplateTexts } from "../data/templateText.ts";
 import { rememberPendingTemplate } from "../lib/pendingTemplate.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
@@ -50,7 +52,15 @@ function PlanTag({ locale, template }: { locale: Locale; template: TemplateInfo 
   );
 }
 
-function TemplateCard({ locale, template }: { locale: Locale; template: TemplateInfo }) {
+function TemplateCard({
+  locale,
+  template,
+  text,
+}: {
+  locale: Locale;
+  template: TemplateInfo;
+  text: TemplateText;
+}) {
   return (
     <li>
       <Link
@@ -59,12 +69,12 @@ function TemplateCard({ locale, template }: { locale: Locale; template: Template
       >
         <span className="flex items-center justify-between gap-3">
           <span className="font-display text-xl leading-tight font-bold tracking-[-0.02em] text-ink">
-            {template.name}
+            {text.name}
           </span>
           <PlanTag locale={locale} template={template} />
         </span>
         <span className="mt-2.5 text-[15px] leading-relaxed wrap-anywhere text-ink-muted">
-          <DocInline locale={locale} text={template.summary} />
+          <DocInline locale={locale} text={text.summary} />
         </span>
       </Link>
     </li>
@@ -80,6 +90,7 @@ export function TemplatesPage({
   signedIn?: boolean;
 }) {
   const copy = translated(TEMPLATE_PAGES_COPY, "templatePages", locale);
+  const texts = use(loadTemplateTexts(locale));
   const categories = [...new Set(templateCatalog(locale).map((template) => template.category))];
 
   useEffect(() => {
@@ -132,7 +143,12 @@ export function TemplatesPage({
               {templateCatalog(locale)
                 .filter((template) => template.category === category)
                 .map((template) => (
-                  <TemplateCard key={template.id} locale={locale} template={template} />
+                  <TemplateCard
+                    key={template.id}
+                    locale={locale}
+                    template={template}
+                    text={texts[template.id]}
+                  />
                 ))}
             </ul>
           </section>
@@ -155,6 +171,8 @@ export function TemplatePage({
   signedIn?: boolean;
 }) {
   const copy = translated(TEMPLATE_PAGES_COPY, "templatePages", locale);
+  const texts = use(loadTemplateTexts(locale));
+  const text = texts[template.id];
   const navigate = useNavigate();
   const freeVersion = template.freeVariant ? templateInfo(template.freeVariant, locale) : null;
   const original = paidOriginal(template.id, locale);
@@ -168,10 +186,10 @@ export function TemplatePage({
 
   useEffect(() => {
     syncDocumentSeo(locale, page, {
-      title: copy.seo.pageTitle(template.name),
-      description: copy.seo.pageDescription(template.summary.replaceAll("`", ""), template.plan),
+      title: text.seoTitle,
+      description: text.seoDescription,
     });
-  }, [locale, page, copy, template]);
+  }, [locale, page, text]);
 
   const startWithTemplate = () => {
     trackEvent("template_cta_clicked", { template_id: template.id, locale, signed_in: signedIn });
@@ -187,15 +205,15 @@ export function TemplatePage({
     <PublicLayout locale={locale} page={page} signedIn={signedIn} section="templates">
       <PublicHero
         tone="orange"
-        title={template.name}
-        subtitle={<DocInline locale={locale} text={template.summary} />}
+        title={text.title}
+        subtitle={<DocInline locale={locale} text={text.summary} />}
         before={
           <Breadcrumbs
             locale={locale}
             items={[
               { label: "Disblock", to: publicRoutePath(locale, "landing") },
               { label: copy.breadcrumb, to: publicRoutePath(locale, "templates") },
-              { label: template.name },
+              { label: text.name },
             ]}
           />
         }
@@ -214,7 +232,7 @@ export function TemplatePage({
               {freeVersion && (
                 <p className="mt-3">
                   <Link to={templatePath(locale, freeVersion)} className={TEXT_LINK}>
-                    {copy.page.freeVersion(freeVersion.name)}
+                    {copy.page.freeVersion(texts[freeVersion.id].name)}
                     <ArrowRight aria-hidden="true" />
                   </Link>
                 </p>
@@ -222,7 +240,7 @@ export function TemplatePage({
               {original && (
                 <p className="mt-3">
                   <Link to={templatePath(locale, original)} className={TEXT_LINK}>
-                    {copy.page.proVersion(original.name)}
+                    {copy.page.proVersion(texts[original.id].name)}
                     <ArrowRight aria-hidden="true" />
                   </Link>
                 </p>
@@ -258,17 +276,20 @@ export function TemplatePage({
           {signedIn ? <Sparkles aria-hidden="true" /> : <DiscordIcon />}
           {copy.page.use}
         </button>
-        <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted">{copy.page.useHint}</p>
+        <p className="mt-4 max-w-xl text-sm leading-relaxed text-ink-muted">
+          {copy.page.useHint}
+          {text.name !== template.name && ` ${copy.page.editorName(template.name)}.`}
+        </p>
       </PublicHero>
 
-      <SiteBlock above="orange" label={template.name}>
+      <SiteBlock above="orange" label={text.name}>
         <div className="grid gap-14 lg:grid-cols-2 lg:gap-16">
           <section aria-labelledby="what-it-does">
             <h2 id="what-it-does" className={SUB_HEADING}>
               {copy.page.whatItDoes}
             </h2>
             <ul className="mt-6 space-y-4 text-[17px] leading-relaxed text-ink">
-              {template.highlights.map((highlight) => (
+              {text.highlights.map((highlight) => (
                 <li key={highlight} className="flex items-start gap-3">
                   <Check className="mt-1.5 size-4 shrink-0 text-spark-ink" aria-hidden="true" />
                   <span>
@@ -287,17 +308,52 @@ export function TemplatePage({
               <p className="mt-6 text-[17px] text-ink-muted">{copy.page.setupNone}</p>
             ) : (
               <dl className="mt-6 divide-y divide-line border-y border-line-strong">
-                {template.fields.map((field) => (
-                  <div key={field.key} className="py-4">
-                    <dt className="font-semibold text-ink">{field.label}</dt>
+                {template.fields.map(({ key }) => (
+                  <div key={key} className="py-4">
+                    <dt className="font-semibold text-ink">{text.fields[key]?.label}</dt>
                     <dd className="mt-1 text-[15px] leading-relaxed text-ink-muted">
-                      <DocInline locale={locale} text={field.hint} />
+                      <DocInline locale={locale} text={text.fields[key]?.hint ?? ""} />
                     </dd>
                   </div>
                 ))}
               </dl>
             )}
           </section>
+
+          <section aria-labelledby="how-it-works">
+            <h2 id="how-it-works" className={SUB_HEADING}>
+              {copy.page.howItWorks}
+            </h2>
+            <ol className="mt-6 list-decimal space-y-4 pl-6 text-[17px] leading-relaxed text-ink marker:font-semibold">
+              {text.how.map((step) => (
+                <li key={step} className="pl-1.5">
+                  <DocInline locale={locale} text={step} />
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section aria-labelledby="ideas">
+            <h2 id="ideas" className={SUB_HEADING}>
+              {copy.page.ideas}
+            </h2>
+            <ul className="mt-6 list-disc space-y-4 pl-6 text-[17px] leading-relaxed text-ink">
+              {text.ideas.map((idea) => (
+                <li key={idea} className="pl-1.5">
+                  <DocInline locale={locale} text={idea} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </SiteBlock>
+
+      <SiteBlock labelledBy="template-faq">
+        <h2 id="template-faq" className={cn(SITE_HEADING, "max-w-2xl")}>
+          {copy.page.faq}
+        </h2>
+        <div className="mt-10">
+          <FaqList items={text.faq} locale={locale} />
         </div>
       </SiteBlock>
 
@@ -314,7 +370,12 @@ export function TemplatePage({
           </div>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((other) => (
-              <TemplateCard key={other.id} locale={locale} template={other} />
+              <TemplateCard
+                key={other.id}
+                locale={locale}
+                template={other}
+                text={texts[other.id]}
+              />
             ))}
           </ul>
         </SiteBlock>

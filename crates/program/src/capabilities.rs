@@ -18,7 +18,6 @@ mod tests {
     fn block_type(tag: &str) -> &str {
         match tag {
             "select_menu" => "select_menu_trigger",
-            "auto_mod_execution" => "automod_execution",
             other => other,
         }
     }
@@ -50,6 +49,7 @@ mod tests {
             r#"{"type":"modal_submit","id":"a"}"#,
             r#"{"type":"button_click","id":"a"}"#,
             r#"{"type":"select_menu","id":"a"}"#,
+            r#"{"type":"rss_item","url":"https://disblock.org/blog/changelog/rss.xml","websub":true}"#,
             r#"{"type":"member_join"}"#,
             r#"{"type":"member_leave"}"#,
             r#"{"type":"member_update"}"#,
@@ -72,10 +72,13 @@ mod tests {
             r#"{"type":"stage_instance_event","kind":"create"}"#,
             r#"{"type":"webhooks_update"}"#,
             r#"{"type":"guild_expressions_update","kind":"emojis"}"#,
-            r#"{"type":"auto_mod_execution"}"#,
+            r#"{"type":"automod_execution"}"#,
             r#"{"type":"poll_vote_add"}"#,
             r#"{"type":"poll_vote_remove"}"#,
             r#"{"type":"voice_state_update"}"#,
+            r#"{"type":"voice_join"}"#,
+            r#"{"type":"voice_leave"}"#,
+            r#"{"type":"voice_move"}"#,
             r#"{"type":"schedule","interval":5,"unit":"minutes"}"#,
         ];
         for json in triggers {

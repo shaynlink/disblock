@@ -2,17 +2,19 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
 use crate::canvas::{Canvas, CanvasError, MAX_CANVASES, MAX_MESSAGE_CANVASES};
 use crate::french::Bilingual;
 use crate::model::{
-    AttachmentSpec, CommandAvailability, CommandOption, CommandPermission, ComponentRow, EmbedSpec,
-    Expr, ExpressionEventKind, HttpMethod, Localizations, ModalInputSpec, PollSpec, ScheduleUnit,
-    ScheduledEventKind, Scope, StageEventKind, Statement, Subflow, SwitchCase, VoiceModAction,
-    WebhookSignatureAlgorithm,
+    AttachmentSpec, CalendarRepeat, CommandAvailability, CommandOption, CommandPermission,
+    ComponentRow, EmbedSpec, Expr, ExpressionEventKind, HttpMethod, Localizations, ModalInputSpec,
+    PollSpec, ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, Statement, Subflow,
+    SwitchCase, VoiceModAction, WebhookSignatureAlgorithm,
 };
-use crate::template::MAX_MESSAGE_LEN;
+use crate::template::{Context, MAX_MESSAGE_LEN, MAX_NAMED_MEMBERS};
+use crate::value::Value;
 
 use self::commands::check_name;
 use self::messages::check_component_id;
@@ -30,12 +32,14 @@ mod messages;
 mod parse;
 mod triggers;
 
+pub(crate) use self::commands::validate_choice_value;
 pub(crate) use self::ir::{
-    AtTimeEntry, AutoModMatcher, Calc, CompiledAttachment, CompiledAttachmentContent,
-    CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField,
-    CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledMessage, CompiledModalInput,
-    CompiledPoll, CompiledPollAnswer, CompiledSelectOption, HttpBody, MessageMatcher,
-    ReactionMatcher, ScheduleEntry, Step,
+    AtTimeEntry, AutoModMatcher, AutocompleteEntry, Calc, CalendarEntry, CompiledAccessory,
+    CompiledAttachment, CompiledAttachmentContent, CompiledButton, CompiledComponentRow,
+    CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji,
+    CompiledHandler, CompiledImage, CompiledMessage, CompiledModalInput, CompiledPoll,
+    CompiledPollAnswer, CompiledSelectOption, Confirmation, HttpBody, MessageMatcher,
+    ReactionMatcher, ScheduleEntry, Step, VoiceMatcher,
 };
 pub(crate) use self::parse::parse_emoji;
 
@@ -50,8 +54,8 @@ const MAX_CONTEXT_COMMANDS: usize = 15;
 const MAX_SCHEDULES: usize = 20;
 const MAX_WEBHOOKS: usize = 50;
 const MAX_OPTIONS: usize = 25;
-const MAX_CHOICES: usize = 25;
-const MAX_CHOICE_NAME_LEN: usize = 100;
+pub(crate) const MAX_CHOICES: usize = 25;
+pub(crate) const MAX_CHOICE_NAME_LEN: usize = 100;
 const MAX_CHOICE_VALUE_LEN: usize = 100;
 const MAX_COMMAND_TOTAL_LEN: usize = 4_000;
 const MAX_OPTION_STRING_LENGTH: u16 = 6_000;
@@ -96,8 +100,12 @@ const MAX_ID_TEMPLATE_LEN: usize = 100;
 pub(crate) const MAX_EMOJI_TEMPLATE_LEN: usize = 100;
 const MAX_AUDIT_REASON_LEN: usize = 512;
 const MAX_CUSTOM_ID_LEN: usize = 100;
+/// Start of the IDs of the buttons that Disblock answers itself.
+pub const RESERVED_ID_PREFIX: &str = "disblock:";
 const MAX_EMBEDS: usize = 10;
 pub(crate) const MAX_EMBED_TOTAL_LEN: usize = 6000;
+/// Items on one page of a paginated list.
+const MAX_PAGE_ITEMS: u8 = 25;
 pub(crate) const MAX_EMBED_TITLE_LEN: usize = 256;
 pub(crate) const MAX_EMBED_DESCRIPTION_LEN: usize = 4096;
 pub(crate) const MAX_EMBED_AUTHOR_NAME_LEN: usize = 256;
@@ -105,10 +113,15 @@ pub(crate) const MAX_EMBED_FOOTER_TEXT_LEN: usize = 2048;
 pub(crate) const MAX_EMBED_FIELD_NAME_LEN: usize = 256;
 pub(crate) const MAX_EMBED_FIELD_VALUE_LEN: usize = 1024;
 const MAX_EMBED_FIELDS: usize = 25;
-const MAX_URL_LEN: usize = 2048;
+pub(crate) const MAX_URL_LEN: usize = 2048;
 const MAX_BUTTON_URL_LEN: usize = 512;
 const MAX_COMPONENT_ROWS: usize = 5;
 const MAX_ROW_BUTTONS: usize = 5;
+/// Every component of a layout counts, inside sections, rows and containers too.
+pub(crate) const MAX_LAYOUT_COMPONENTS: usize = 40;
+pub(crate) const MAX_LAYOUT_TEXT_LEN: usize = 4000;
+const MAX_GALLERY_IMAGES: usize = 10;
+pub(crate) const MAX_IMAGE_DESCRIPTION_LEN: usize = 1024;
 pub(crate) const MAX_BUTTON_LABEL_LEN: usize = 80;
 pub(crate) const MAX_SELECT_PLACEHOLDER_LEN: usize = 150;
 const MAX_SELECT_OPTIONS: usize = 25;
@@ -133,6 +146,8 @@ pub(crate) const MAX_THREAD_NAME_LEN: usize = 100;
 pub(crate) const MAX_CHANNEL_NAME_LEN: usize = 100;
 pub(crate) const MAX_CHANNEL_TOPIC_LEN: usize = 1024;
 pub(crate) const MAX_SLOWMODE_SECONDS: u16 = 21_600;
+/// The most members a voice channel can be limited to.
+pub(crate) const MAX_VOICE_USER_LIMIT: u16 = 99;
 pub(crate) const MAX_NICKNAME_LEN: usize = 32;
 pub(crate) const MAX_ROLE_NAME_LEN: usize = 100;
 /// Discord guilds can have at most 250 roles, including `@everyone`.
@@ -157,9 +172,12 @@ pub(crate) const MAX_WEBHOOK_NAME_LEN: usize = 80;
 pub(crate) const MAX_STAGE_TOPIC_LEN: usize = 120;
 const MAX_RANDOM_CHOICE_ITEMS: usize = 50;
 pub(crate) const MAX_REPEAT_COUNT: usize = 25;
+/// Work one run may do: a step costs 1, plus 1 per kilobyte it stores in variables.
+pub(crate) const MAX_RUN_WORK: usize = 10_000;
 pub(crate) const MAX_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_VARIABLE_TTL_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_LIST_ITEMS: usize = 100;
+pub(crate) const MAX_WARNINGS_PER_MEMBER: usize = 100;
 const MAX_HTTP_HEADERS: usize = 10;
 const MAX_HTTP_QUERY_PARAMETERS: usize = 20;
 pub(crate) const MAX_HTTP_QUERY_VALUE_LEN: usize = 256;
@@ -315,10 +333,25 @@ pub enum EmbedPart {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComponentLocation {
     pub row: usize,
+    /// The component inside the container at `row`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub child: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub button: Option<usize>,
+    /// The option of a menu, or the image of a gallery.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub option: Option<usize>,
+}
+
+impl ComponentLocation {
+    const fn row(row: usize) -> Self {
+        Self {
+            row,
+            child: None,
+            button: None,
+            option: None,
+        }
+    }
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -363,7 +396,9 @@ pub enum HandlerError {
     CommandTooLong(String),
     #[error("{0} menu command `{1}` is defined twice")]
     DuplicateContextCommand(&'static str, String),
-    #[error("`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters")]
+    #[error(
+        "`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters, and not `disblock:` at the start"
+    )]
     InvalidComponentId(String),
     #[error("button `{0}` is defined twice")]
     DuplicateButton(String),
@@ -385,6 +420,14 @@ pub enum HandlerError {
     TooManyChoices(String),
     #[error("option `{0}` cannot use both fixed choices and autocomplete suggestions")]
     ChoicesAndAutocompleteConflict(String),
+    #[error("no slash command of this bot is named `/{0}`")]
+    UnknownAutocompleteCommand(String),
+    #[error("`/{command}` has no option named `{option}`")]
+    UnknownAutocompleteOption { command: String, option: String },
+    #[error("option `{0}` already has a list of choices or suggestions: remove it, or its trigger")]
+    AutocompleteAlreadyListed(String),
+    #[error("option `{0}` already has a trigger for its suggestions")]
+    DuplicateAutocomplete(String),
     #[error("option `{0}` has an invalid choice `{1}`")]
     InvalidChoice(String, String),
     #[error("option `{0}` only supports {1}")]
@@ -403,8 +446,22 @@ pub enum HandlerError {
     InvalidMessageId(String),
     #[error("`{0}` is not a valid AutoMod rule ID")]
     InvalidRuleId(String),
+    #[error("`{0}` is not a valid voice channel ID")]
+    InvalidVoiceChannelId(String),
+    #[error("RSS subscriptions require a unique static public HTTPS feed URL")]
+    InvalidFeed,
     #[error("scheduled triggers must run every 1 minute to 30 days")]
     InvalidSchedule,
+    #[error("a calendar trigger needs a time between 00:00 and 23:59")]
+    InvalidCalendarTime,
+    #[error("`{0}` is not a time zone: use a name such as Europe/Paris")]
+    InvalidCalendarTimezone(String),
+    #[error("a calendar trigger needs at least one day of the week")]
+    NoCalendarWeekday,
+    #[error("a calendar trigger needs a day of the month between 1 and 31")]
+    InvalidCalendarDay,
+    #[error("a program can have only one trigger for failed runs")]
+    DuplicateOnError,
     #[error("incoming webhook `{0}` is defined twice")]
     DuplicateWebhook(String),
     #[error("webhook signature header `{0}` is not a valid HTTP header name")]
@@ -450,6 +507,16 @@ pub enum StepError {
         action: &'static str,
         trigger: &'static str,
     },
+    #[error(
+        "suggestions are computed while a member types: only logic, values, variables of this run and saved variables that are read can be used"
+    )]
+    SuggestionsOnlyRead,
+    #[error(
+        "the run ends when it asks for a confirmation: put what follows in the yes or no branch"
+    )]
+    ConfirmNotLast,
+    #[error("a page can have 1 to {MAX_PAGE_ITEMS} items")]
+    InvalidPageItems,
     #[error("opening a modal must happen before replying, updating, or waiting")]
     ModalNotFirstResponse,
     #[error(
@@ -556,9 +623,25 @@ pub enum StepError {
     EmptySystemChannelUpdate,
     #[error("a message can have at most {MAX_COMPONENT_ROWS} component rows")]
     TooManyComponentRows,
+    #[error(
+        "a message with text, sections, galleries, separators or containers cannot have embeds or a poll"
+    )]
+    LayoutWithEmbedsOrPoll,
+    #[error(
+        "a message can have at most {MAX_LAYOUT_COMPONENTS} components, counting its text, its files, each button and what containers and sections hold"
+    )]
+    TooManyLayoutComponents,
+    #[error("the texts of one message can total at most {MAX_LAYOUT_TEXT_LEN} characters")]
+    LayoutTextTooLong,
+    #[error("a container needs at least one component, and cannot hold another container")]
+    InvalidContainer,
+    #[error("a gallery needs 1 to {MAX_GALLERY_IMAGES} images")]
+    InvalidGallery,
     #[error("a button row must have 1 to {MAX_ROW_BUTTONS} buttons")]
     InvalidRowButtons,
-    #[error("`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters")]
+    #[error(
+        "`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters, and not `disblock:` at the start"
+    )]
     InvalidComponentId(String),
     #[error("component ID `{0}` is used more than once in this message")]
     DuplicateComponentId(String),
@@ -602,6 +685,8 @@ pub enum StepError {
     InvalidBulkDeleteCount,
     #[error("slowmode delay must be between 0 and {MAX_SLOWMODE_SECONDS} seconds")]
     InvalidSlowmode,
+    #[error("a voice channel takes 1 to {MAX_VOICE_USER_LIMIT} members, or no limit")]
+    InvalidVoiceUserLimit,
     #[error("thread update must change at least one of name, archived, or locked")]
     EmptyThreadUpdate,
     #[error("channel update must change at least one of name, topic, or slowmode")]
@@ -624,6 +709,8 @@ pub enum StepError {
     UnknownSubflow(String),
     #[error("no custom event named `{0}` is defined")]
     UnknownCustomEvent(String),
+    #[error("declare a new RSS item trigger for that feed first")]
+    UnknownFeed,
     #[error("`{0}` is not a valid custom event name")]
     InvalidCustomEventName(String),
     #[error("subflow `{name}` expects {expected} argument(s), got {actual}")]
@@ -646,6 +733,8 @@ pub enum StepError {
     ReturnOutsideSubflow,
     #[error("list separator must be 1 to 16 characters")]
     InvalidSeparator,
+    #[error("a while loop can run between 1 and {MAX_REPEAT_COUNT} turns")]
+    InvalidWhileTurns,
     #[error("native for-each item and index locals must use different names")]
     DuplicateNativeForEachLocal,
     #[error("cooldown duration must be between 1 and {MAX_COOLDOWN_SECONDS} seconds")]
@@ -686,6 +775,8 @@ pub struct SlashCommandSpec {
     pub groups: Vec<SlashSubcommandGroupSpec>,
     pub default_permission: CommandPermission,
     pub availability: CommandAvailability,
+    /// Names of the options whose suggestions a handler computes.
+    pub suggested: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -693,6 +784,8 @@ pub struct SlashSubcommandSpec {
     pub name: String,
     pub description: String,
     pub options: Vec<CommandOption>,
+    /// Names of the options whose suggestions a handler computes.
+    pub suggested: BTreeSet<String>,
     pub name_localizations: Localizations,
     pub description_localizations: Localizations,
 }
@@ -719,11 +812,29 @@ pub struct ContextCommandSpec {
     pub availability: CommandAvailability,
 }
 
+/// An option of a slash command or of one of its subcommands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OptionPath<'a> {
+    pub command: &'a str,
+    pub group: Option<&'a str>,
+    pub subcommand: Option<&'a str>,
+    pub option: &'a str,
+}
+
 /// A scheduled trigger to tick periodically while the bot is online.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ScheduleSpec {
     pub interval: u32,
     pub unit: ScheduleUnit,
+}
+
+/// A trigger that runs at a local time, on some days, in a time zone.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CalendarSpec {
+    pub hour: u8,
+    pub minute: u8,
+    pub timezone: String,
+    pub repeat: CalendarRepeat,
 }
 
 /// A one-shot scheduled trigger expressed as a UTC Unix timestamp in seconds.
@@ -757,6 +868,9 @@ impl ScheduleSpec {
 /// What the gateway connection must subscribe to for a program to work.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct GatewayNeeds {
+    /// Thread, channel, role and Stage events. Every connection receives them
+    /// (`GUILDS` intent), but a bot with no other trigger still needs one.
+    pub servers: bool,
     /// Member join, leave, and update events (privileged `GUILD_MEMBERS` intent).
     pub members: bool,
     /// Message content triggers (privileged `MESSAGE_CONTENT` intent).
@@ -791,6 +905,7 @@ pub struct CompiledProgram {
     pub(crate) context_commands: Vec<ContextCommandSpec>,
     pub(crate) slash: HashMap<String, usize>,
     pub(crate) subcommands: HashMap<(String, Option<String>, String), usize>,
+    pub(crate) autocompletes: Vec<AutocompleteEntry>,
     pub(crate) user_commands: HashMap<String, usize>,
     pub(crate) message_commands: HashMap<String, usize>,
     pub(crate) modals: HashMap<String, usize>,
@@ -823,17 +938,30 @@ pub struct CompiledProgram {
     pub(crate) poll_vote_add: Vec<usize>,
     pub(crate) poll_vote_remove: Vec<usize>,
     pub(crate) voice_state_update: Vec<usize>,
+    pub(crate) voice_join: Vec<VoiceMatcher>,
+    pub(crate) voice_leave: Vec<VoiceMatcher>,
+    pub(crate) voice_move: Vec<VoiceMatcher>,
     pub(crate) buttons: HashMap<String, usize>,
     pub(crate) selects: HashMap<String, usize>,
     pub(crate) schedules: Vec<ScheduleEntry>,
     pub(crate) at_times: Vec<AtTimeEntry>,
+    pub(crate) calendars: Vec<CalendarEntry>,
+    pub(crate) feeds: HashMap<String, (bool, usize)>,
     pub(crate) custom_events: HashMap<String, Vec<usize>>,
+    /// The handler to run after a failed run.
+    pub(crate) on_error: Option<usize>,
     pub(crate) webhooks: HashMap<String, usize>,
     pub(crate) webhook_specs: Vec<WebhookSpec>,
+    /// What runs after each question, by a hash of the handler's name and the branches.
+    pub(crate) confirmations: HashMap<String, Confirmation>,
     /// Whether this program can enqueue a durable dynamic task.
     pub(crate) dynamic_tasks: bool,
     /// Member and server variables the program reads or writes.
     pub(crate) saved: BTreeSet<(Scope, String)>,
+    /// Whether the program reads or changes the warnings of members.
+    pub(crate) warnings: bool,
+    /// Members chosen in the blocks themselves whose warnings the program uses.
+    pub(crate) warned_members: BTreeSet<u64>,
 }
 
 impl CompiledProgram {
@@ -851,13 +979,13 @@ impl CompiledProgram {
 
     /// Find autocomplete suggestions configured for an option on a slash command or subcommand.
     #[must_use]
-    pub fn autocomplete_choices(
-        &self,
-        command: &str,
-        group: Option<&str>,
-        subcommand: Option<&str>,
-        option_name: &str,
-    ) -> &[String] {
+    pub fn autocomplete_choices(&self, path: &OptionPath<'_>) -> &[String] {
+        let OptionPath {
+            command,
+            group,
+            subcommand,
+            option,
+        } = *path;
         let Some(cmd) = self.commands.iter().find(|spec| spec.name == command) else {
             return &[];
         };
@@ -878,7 +1006,7 @@ impl CompiledProgram {
         };
         options
             .iter()
-            .find(|option| option.name == option_name)
+            .find(|candidate| candidate.name == option)
             .map_or(&[][..], |option| option.autocomplete.as_slice())
     }
 
@@ -906,10 +1034,39 @@ impl CompiledProgram {
         distinct
     }
 
+    /// Distinct calendar times needed by the program, in handler order.
+    #[must_use]
+    pub fn calendars(&self) -> Vec<&CalendarSpec> {
+        let mut distinct = Vec::new();
+        for entry in &self.calendars {
+            if !distinct.contains(&&entry.spec) {
+                distinct.push(&entry.spec);
+            }
+        }
+        distinct
+    }
+
+    fn scheduled_triggers(&self) -> usize {
+        self.schedules.len() + self.at_times.len() + self.calendars.len() + self.feeds.len()
+    }
+
+    /// Static subscriptions and whether to discover a WebSub hub.
+    pub fn feeds(&self) -> impl Iterator<Item = (&str, bool)> {
+        self.feeds
+            .iter()
+            .map(|(url, (websub, _))| (url.as_str(), *websub))
+    }
+
     /// Whether the runtime must keep its durable-task scheduler alive.
     #[must_use]
     pub const fn uses_dynamic_tasks(&self) -> bool {
         self.dynamic_tasks
+    }
+
+    /// Whether a handler runs after a failed run.
+    #[must_use]
+    pub const fn handles_errors(&self) -> bool {
+        self.on_error.is_some()
     }
 
     /// Incoming HTTP webhook endpoints exposed by this program, in handler order.
@@ -927,6 +1084,14 @@ impl CompiledProgram {
     #[must_use]
     pub fn gateway_needs(&self) -> GatewayNeeds {
         GatewayNeeds {
+            servers: !self.thread_create.is_empty()
+                || !self.channel_create.is_empty()
+                || !self.channel_update.is_empty()
+                || !self.channel_delete.is_empty()
+                || !self.role_create.is_empty()
+                || !self.role_update.is_empty()
+                || !self.role_delete.is_empty()
+                || !self.stage_instances.is_empty(),
             members: !self.member_join.is_empty()
                 || !self.member_leave.is_empty()
                 || !self.member_update.is_empty(),
@@ -940,7 +1105,10 @@ impl CompiledProgram {
                 || !self.audit_log_entry_create.is_empty(),
             invites: !self.invite_create.is_empty() || !self.invite_delete.is_empty(),
             scheduled_events: !self.scheduled_events.is_empty(),
-            voice_states: !self.voice_state_update.is_empty(),
+            voice_states: !self.voice_state_update.is_empty()
+                || !self.voice_join.is_empty()
+                || !self.voice_leave.is_empty()
+                || !self.voice_move.is_empty(),
             automod: !self.automod_execution.is_empty(),
             polls: !self.poll_vote_add.is_empty() || !self.poll_vote_remove.is_empty(),
             webhooks: !self.webhooks_update.is_empty(),
@@ -955,6 +1123,29 @@ impl CompiledProgram {
         !self.saved.is_empty()
     }
 
+    /// Whether some handler reads or changes the warnings of members, which the runtime
+    /// then loads before running it.
+    #[must_use]
+    pub const fn uses_warnings(&self) -> bool {
+        self.warnings
+    }
+
+    /// The members whose warnings to load before a run: the ones its event names and the
+    /// ones chosen in the blocks. `payload` is the one of a custom event.
+    #[must_use]
+    pub fn members_to_load(&self, context: &Context<'_>, payload: Option<&Value>) -> Vec<u64> {
+        if !self.warnings {
+            return Vec::new();
+        }
+        let mut members = context.named_members(payload);
+        for member in self.warned_members.iter().take(MAX_NAMED_MEMBERS) {
+            if !members.contains(member) {
+                members.push(*member);
+            }
+        }
+        members
+    }
+
     /// Distinct member and server variables, which plans may cap.
     #[must_use]
     pub fn saved_variable_count(&self) -> usize {
@@ -967,6 +1158,8 @@ enum TriggerKind {
     Slash,
     SlashWithoutGuild,
     SlashSubcommand,
+    Autocomplete,
+    AutocompleteWithoutGuild,
     UserCommand,
     UserCommandWithoutGuild,
     MessageCommand,
@@ -1001,11 +1194,16 @@ enum TriggerKind {
     PollVoteAdd,
     PollVoteRemove,
     VoiceStateUpdate,
+    VoiceJoin,
+    VoiceLeave,
+    VoiceMove,
     ButtonClick,
     SelectMenu,
     Schedule,
     AtTime,
+    RssItem,
     CustomEvent,
+    OnError,
     WebhookReceived,
     SubflowStandalone,
 }
@@ -1014,6 +1212,7 @@ impl TriggerKind {
     const fn name(self) -> &'static str {
         match self {
             Self::Slash | Self::SlashWithoutGuild | Self::SlashSubcommand => "slash command",
+            Self::Autocomplete | Self::AutocompleteWithoutGuild => "suggestions",
             Self::UserCommand | Self::UserCommandWithoutGuild => "user menu command",
             Self::MessageCommand | Self::MessageCommandWithoutGuild => "message menu command",
             Self::ModalSubmit => "modal submit",
@@ -1046,11 +1245,16 @@ impl TriggerKind {
             Self::PollVoteAdd => "poll vote added",
             Self::PollVoteRemove => "poll vote removed",
             Self::VoiceStateUpdate => "voice state update",
+            Self::VoiceJoin => "voice join",
+            Self::VoiceLeave => "voice leave",
+            Self::VoiceMove => "voice move",
             Self::ButtonClick => "button click",
             Self::SelectMenu => "select menu",
             Self::Schedule => "scheduled task",
             Self::AtTime => "scheduled task",
+            Self::RssItem => "RSS item",
             Self::CustomEvent => "custom event",
+            Self::OnError => "failed run",
             Self::WebhookReceived => "incoming webhook",
             Self::SubflowStandalone => "subflow",
         }
@@ -1071,6 +1275,11 @@ impl TriggerKind {
                 | Self::SelectMenu
                 | Self::SubflowStandalone
         )
+    }
+
+    /// Whether the trigger only computes suggestions, without any effect or write.
+    const fn only_reads(self) -> bool {
+        matches!(self, Self::Autocomplete | Self::AutocompleteWithoutGuild)
     }
 
     const fn is_component(self) -> bool {
@@ -1117,6 +1326,7 @@ impl TriggerKind {
                 | Self::WebhooksUpdate
                 | Self::GuildExpressionsUpdate
                 | Self::Schedule
+                | Self::RssItem
                 | Self::AtTime
                 | Self::WebhookReceived
         )
@@ -1126,9 +1336,11 @@ impl TriggerKind {
         !matches!(
             self,
             Self::SlashWithoutGuild
+                | Self::AutocompleteWithoutGuild
                 | Self::UserCommandWithoutGuild
                 | Self::MessageCommandWithoutGuild
                 | Self::Schedule
+                | Self::RssItem
                 | Self::AtTime
                 | Self::WebhookReceived
         )
@@ -1161,6 +1373,7 @@ impl TriggerKind {
             self,
             Self::Slash
                 | Self::SlashSubcommand
+                | Self::Autocomplete
                 | Self::UserCommand
                 | Self::MessageCommand
                 | Self::ButtonClick
@@ -1174,6 +1387,8 @@ impl TriggerKind {
 /// Walks one handler's statements, keeping track of where it is for errors.
 struct Checker<'a> {
     handler: usize,
+    /// The handler as the activity log names it.
+    label: &'a str,
     subflow: Option<usize>,
     trigger: TriggerKind,
     options: &'a [CommandOption],
@@ -1182,9 +1397,13 @@ struct Checker<'a> {
     steps: usize,
     loop_depth: usize,
     can_show_modal: bool,
+    feed_urls: &'a HashSet<&'a str>,
     custom_event_names: &'a HashSet<&'a str>,
     canvases: &'a HashMap<&'a str, Arc<Canvas>>,
     saved: BTreeSet<(Scope, String)>,
+    warnings: bool,
+    warned_members: BTreeSet<u64>,
+    confirmations: HashMap<String, Confirmation>,
     step_refs: Vec<StepRef>,
     expr_path: Vec<usize>,
     embed_loc: Option<EmbedLocation>,
@@ -1294,6 +1513,9 @@ impl Checker<'_> {
             if self.steps > MAX_STEPS {
                 return Err(self.fail_handler(HandlerError::TooManySteps));
             }
+            if matches!(statement, Statement::Confirm { .. }) && index + 1 < statements.len() {
+                return Err(self.fail(StepError::ConfirmNotLast));
+            }
             steps.push(self.statement(statement, nesting)?);
             if record {
                 self.step_refs.pop();
@@ -1304,6 +1526,9 @@ impl Checker<'_> {
 
     fn statement(&mut self, statement: &Statement, nesting: usize) -> Result<Step, CompileFailure> {
         let trigger = self.trigger;
+        if trigger.only_reads() && !is_allowed_in_suggestions(statement) {
+            return Err(self.fail(StepError::SuggestionsOnlyRead));
+        }
         if trigger.is_command_without_guild() && statement_requires_guild_context(statement) {
             return Err(self.fail(StepError::NotAvailable {
                 action: "server action",
@@ -1509,6 +1734,36 @@ impl Checker<'_> {
                     slowmode_seconds: *slowmode_seconds,
                 }
             }
+            Statement::CreateTemporaryVoice {
+                name,
+                category_id,
+                user_limit,
+            } => {
+                // The member must be in voice to be moved. Moving them there is not joining
+                // voice again: a trigger on switches would create channels without end.
+                self.require(
+                    matches!(
+                        trigger,
+                        TriggerKind::VoiceJoin | TriggerKind::SubflowStandalone
+                    ),
+                    "create temporary voice channel",
+                )?;
+                if user_limit.is_some_and(|limit| !(1..=MAX_VOICE_USER_LIMIT).contains(&limit)) {
+                    return Err(self.fail(StepError::InvalidVoiceUserLimit));
+                }
+                Step::CreateTemporaryVoice {
+                    name: self
+                        .required_text(name, MAX_CHANNEL_NAME_LEN, "channel name")
+                        .map_err(|reason| self.fail(reason))?,
+                    category_id: category_id
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|id| !id.is_empty())
+                        .map(|raw| self.id_or_template(raw))
+                        .transpose()?,
+                    user_limit: *user_limit,
+                }
+            }
             Statement::DeleteChannel { channel_id, reason } => Step::DeleteChannel {
                 channel_id: self.id_or_template(channel_id)?,
                 reason: self
@@ -1648,6 +1903,25 @@ impl Checker<'_> {
                     self.moderation_target("remove timeout", member_id, reason)?;
                 Step::RemoveTimeout { member_id, reason }
             }
+            Statement::WarnMember { member_id, reason } => Step::WarnMember {
+                member_id: self
+                    .warned_member("warn member", member_id)
+                    .map_err(|reason| self.fail(reason))?,
+                reason: self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "warning reason")
+                    .map_err(|reason| self.fail(reason))?,
+            },
+            Statement::RemoveWarning { member_id, number } => Step::RemoveWarning {
+                member_id: self
+                    .warned_member("remove warning", member_id)
+                    .map_err(|reason| self.fail(reason))?,
+                number: self.check_expr(number)?,
+            },
+            Statement::ClearWarnings { member_id } => Step::ClearWarnings {
+                member_id: self
+                    .warned_member("clear warnings", member_id)
+                    .map_err(|reason| self.fail(reason))?,
+            },
             Statement::SetNickname {
                 member_id,
                 nickname,
@@ -2694,6 +2968,64 @@ impl Checker<'_> {
                 )
             }
             Statement::Stop {} => Step::Stop,
+            Statement::Suggest {
+                list,
+                only_matching,
+            } => {
+                self.require(
+                    trigger.only_reads() || matches!(trigger, TriggerKind::SubflowStandalone),
+                    "suggest choices",
+                )?;
+                Step::Suggest {
+                    list: self.check_expr(list)?,
+                    only_matching: *only_matching,
+                }
+            }
+            Statement::Confirm {
+                content,
+                ephemeral,
+                yes_label,
+                no_label,
+                style,
+                then,
+                otherwise,
+            } => {
+                self.require(trigger.is_interaction(), "ask for a confirmation")?;
+                let message = self.check_message(content, &[], &[], None, &[], true)?;
+                let mut label = |text: &str| {
+                    self.required_text(text, MAX_BUTTON_LABEL_LEN, "button label")
+                        .map_err(|reason| self.fail(reason))
+                };
+                let (yes_label, no_label) = (label(yes_label)?, label(no_label)?);
+                Step::Confirm {
+                    confirmation: self.confirmation(then, otherwise, nesting)?,
+                    message,
+                    ephemeral: *ephemeral,
+                    yes_label,
+                    no_label,
+                    style: *style,
+                }
+            }
+            Statement::Paginate {
+                title,
+                list,
+                per_page,
+                ephemeral,
+            } => {
+                self.require(trigger.is_interaction(), "show pages")?;
+                self.can_show_modal = false;
+                if !(1..=MAX_PAGE_ITEMS).contains(per_page) {
+                    return Err(self.fail(StepError::InvalidPageItems));
+                }
+                Step::Paginate {
+                    title: self
+                        .required_text(title, MAX_EMBED_TITLE_LEN, "page title")
+                        .map_err(|reason| self.fail(reason))?,
+                    list: self.check_expr(list)?,
+                    per_page: *per_page,
+                    ephemeral: *ephemeral,
+                }
+            }
             Statement::Repeat {
                 count,
                 index_var,
@@ -2713,6 +3045,25 @@ impl Checker<'_> {
                 Step::Repeat {
                     count,
                     index_var,
+                    body: compiled_body?,
+                }
+            }
+            Statement::While {
+                condition,
+                max_turns,
+                body,
+            } => {
+                if !(1..=MAX_REPEAT_COUNT).contains(&usize::from(*max_turns)) {
+                    return Err(self.fail(StepError::InvalidWhileTurns));
+                }
+                let condition = self.check_expr(condition)?;
+                self.can_show_modal = false;
+                self.loop_depth += 1;
+                let compiled_body = self.sub_block(Branch::Then, body, nesting);
+                self.loop_depth -= 1;
+                Step::While {
+                    condition,
+                    max_turns: *max_turns,
                     body: compiled_body?,
                 }
             }
@@ -2882,6 +3233,28 @@ impl Checker<'_> {
                     payload: self.check_expr(payload)?,
                 }
             }
+            Statement::RssSubscription { url, enabled } => {
+                if !self.feed_urls.contains(url.as_str()) {
+                    return Err(self.fail(StepError::UnknownFeed));
+                }
+                Step::RssSubscription {
+                    url: url.clone(),
+                    enabled: *enabled,
+                }
+            }
+            Statement::RssRead { url, event_name } => {
+                if !self.custom_event_names.contains(event_name.as_str()) {
+                    return Err(self.fail(StepError::UnknownCustomEvent(event_name.clone())));
+                }
+                Step::RssRead {
+                    url: self.feed_url(url)?,
+                    event_name: event_name.clone(),
+                }
+            }
+            Statement::WebsubPublish { hub, url } => Step::WebsubPublish {
+                hub: self.feed_url(hub)?,
+                url: self.feed_url(url)?,
+            },
             Statement::HttpRequest {
                 method,
                 url,
@@ -3062,6 +3435,31 @@ impl Checker<'_> {
         })
     }
 
+    /// Compile the branches of a question as runs of their own, and return their key.
+    fn confirmation(
+        &mut self,
+        then: &[Statement],
+        otherwise: &[Statement],
+        nesting: usize,
+    ) -> Result<String, CompileFailure> {
+        // The click is answered before its branch runs, outside of the loops around it.
+        self.can_show_modal = false;
+        let loop_depth = std::mem::take(&mut self.loop_depth);
+        let branches = self
+            .sub_block(Branch::Then, then, nesting)
+            .and_then(|yes| Ok((yes, self.sub_block(Branch::Else, otherwise, nesting)?)));
+        self.loop_depth = loop_depth;
+        let (yes, no) = branches?;
+        let confirmation = Confirmation {
+            label: self.label.to_owned(),
+            yes,
+            no,
+        };
+        let key = hex::encode(Sha256::digest(format!("{confirmation:?}")));
+        self.confirmations.insert(key.clone(), confirmation);
+        Ok(key)
+    }
+
     fn reply_step(
         &mut self,
         content: &str,
@@ -3071,13 +3469,16 @@ impl Checker<'_> {
         poll: Option<&PollSpec>,
         attachments: &[AttachmentSpec],
     ) -> Result<Step, CompileFailure> {
+        // The failed run may come from an interaction: its answer keeps `ephemeral`.
+        let may_answer_interaction =
+            self.trigger.is_interaction() || matches!(self.trigger, TriggerKind::OnError);
         self.require(
-            self.trigger.is_interaction() || self.trigger.has_message(),
+            may_answer_interaction || self.trigger.has_message(),
             "reply",
         )?;
         Ok(Step::Reply {
             message: self.check_message(content, embeds, components, poll, attachments, true)?,
-            ephemeral: ephemeral && self.trigger.is_interaction(),
+            ephemeral: ephemeral && may_answer_interaction,
         })
     }
 
@@ -3269,6 +3670,15 @@ impl Checker<'_> {
         Ok((member_id, reason))
     }
 
+    fn feed_url(&self, raw: &str) -> Result<String, CompileFailure> {
+        if raw.contains("{secret:") || raw.contains('#') {
+            return Err(self.fail(StepError::InvalidHttpUrl(
+                "feed URLs cannot contain secrets or fragments",
+            )));
+        }
+        validate_http_url_template(raw).map_err(|reason| self.fail(reason))
+    }
+
     fn check_expr(&mut self, expr: &Expr) -> Result<Calc, CompileFailure> {
         self.in_expr(0, |this| this.expr(expr, 0))
             .map_err(|reason| self.fail(reason))
@@ -3379,6 +3789,7 @@ fn statement_requires_guild_context(statement: &Statement) -> bool {
     matches!(
         statement,
         Statement::CreateChannel { .. }
+            | Statement::CreateTemporaryVoice { .. }
             | Statement::DeleteChannel { .. }
             | Statement::SetChannelPermission { .. }
             | Statement::UpdateChannel { .. }
@@ -3391,6 +3802,9 @@ fn statement_requires_guild_context(statement: &Statement) -> bool {
             | Statement::Kick { .. }
             | Statement::Ban { .. }
             | Statement::Unban { .. }
+            | Statement::WarnMember { .. }
+            | Statement::RemoveWarning { .. }
+            | Statement::ClearWarnings { .. }
             | Statement::ModerateVoice { .. }
             | Statement::CreateRole { .. }
             | Statement::UpdateRole { .. }
@@ -3448,7 +3862,39 @@ fn is_storage_mutation(statement: &Statement) -> bool {
             | Statement::ReleaseMutex { .. }
             | Statement::SetScore { .. }
             | Statement::ChangeScore { .. }
+            | Statement::WarnMember { .. }
+            | Statement::RemoveWarning { .. }
+            | Statement::ClearWarnings { .. }
     )
+}
+
+/// What a handler that computes suggestions may do: Discord asks for them at each
+/// keystroke, so it changes nothing outside of its own run.
+fn is_allowed_in_suggestions(statement: &Statement) -> bool {
+    match statement {
+        Statement::SetVariable { scope, .. }
+        | Statement::ChangeVariable { scope, .. }
+        | Statement::DeleteVariable { scope, .. }
+        | Statement::AppendVariableList { scope, .. }
+        | Statement::RemoveVariableList { scope, .. }
+        | Statement::SetVariableObjectField { scope, .. } => *scope == Scope::Local,
+        Statement::If { .. }
+        | Statement::Switch { .. }
+        | Statement::TryCatch { .. }
+        | Statement::Assert { .. }
+        | Statement::Throw { .. }
+        | Statement::Repeat { .. }
+        | Statement::While { .. }
+        | Statement::ForEach { .. }
+        | Statement::ForEachValue { .. }
+        | Statement::Break {}
+        | Statement::Continue {}
+        | Statement::CallSubflow { .. }
+        | Statement::Return { .. }
+        | Statement::Stop {}
+        | Statement::Suggest { .. } => true,
+        _ => false,
+    }
 }
 
 /// Parallel branches deliberately exclude replies, mutations and created-resource chains: they
@@ -3659,6 +4105,22 @@ mod discord_limits_fixture {
                 u64::try_from(MAX_COMPONENT_ROWS).expect("a positive limit"),
             ),
             (
+                "MAX_LAYOUT_COMPONENTS",
+                u64::try_from(MAX_LAYOUT_COMPONENTS).expect("a positive limit"),
+            ),
+            (
+                "MAX_LAYOUT_TEXT_LEN",
+                u64::try_from(MAX_LAYOUT_TEXT_LEN).expect("a positive limit"),
+            ),
+            (
+                "MAX_GALLERY_IMAGES",
+                u64::try_from(MAX_GALLERY_IMAGES).expect("a positive limit"),
+            ),
+            (
+                "MAX_IMAGE_DESCRIPTION_LEN",
+                u64::try_from(MAX_IMAGE_DESCRIPTION_LEN).expect("a positive limit"),
+            ),
+            (
                 "MAX_ROW_BUTTONS",
                 u64::try_from(MAX_ROW_BUTTONS).expect("a positive limit"),
             ),
@@ -3744,6 +4206,7 @@ mod discord_limits_fixture {
                 u64::try_from(MAX_CHANNEL_TOPIC_LEN).expect("a positive limit"),
             ),
             ("MAX_SLOWMODE_SECONDS", u64::from(MAX_SLOWMODE_SECONDS)),
+            ("MAX_VOICE_USER_LIMIT", u64::from(MAX_VOICE_USER_LIMIT)),
             (
                 "MAX_NICKNAME_LEN",
                 u64::try_from(MAX_NICKNAME_LEN).expect("a positive limit"),
@@ -3821,6 +4284,10 @@ mod discord_limits_fixture {
             (
                 "MAX_REPEAT_COUNT",
                 u64::try_from(MAX_REPEAT_COUNT).expect("a positive limit"),
+            ),
+            (
+                "MAX_RUN_WORK",
+                u64::try_from(MAX_RUN_WORK).expect("a positive limit"),
             ),
             ("MAX_PARALLEL_ACTIONS", MAX_PARALLEL_ACTIONS as u64),
             (

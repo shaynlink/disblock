@@ -26,7 +26,8 @@ export type TemplateId =
   | "stage_host_manager"
   | "smart_drop_formatter"
   | "logic_flow_toolkit"
-  | "daily_bag_quest";
+  | "daily_bag_quest"
+  | "temporary_voice";
 
 export interface TemplateField {
   key: string;
@@ -41,6 +42,7 @@ export interface TemplateField {
 export interface TemplateInfo {
   id: TemplateId;
   name: string;
+  /** The kind of template, in the reader's language. */
   category: string;
   summary: string;
   highlights: string[];
@@ -338,11 +340,15 @@ const buildCatalog = (say: Say): TemplateInfo[] => [
     plan: "paid",
     freeVariant: "moderation_commands",
     summary: say(
-      "Role-gated `/warn`, `/mute`, `/kick` slash commands with audit logs plus a keyword auto-moderator.",
-      "Commandes `/warn`, `/mute` et `/kick` réservées à un rôle, avec journal d'audit et modération automatique par mot-clé.",
+      "Role-gated `/warn`, `/mute`, `/kick` slash commands with saved warnings, audit logs and a keyword auto-moderator.",
+      "Commandes `/warn`, `/mute` et `/kick` réservées à un rôle, avec avertissements enregistrés, journal d'audit et modération automatique par mot-clé.",
     ),
     highlights: [
       "`/warn`, `/mute` (10m) & `/kick`",
+      say(
+        "Timeout at 3 warnings, `/warnings` & `/unwarn`",
+        "Exclusion temporaire au 3e avertissement, `/warnings` et `/unwarn`",
+      ),
       say("Rich mod-log channel embed", "Embed détaillé dans le salon des logs"),
       say(
         "Auto-delete & DM on filtered words",
@@ -370,11 +376,15 @@ const buildCatalog = (say: Say): TemplateInfo[] => [
     category: say("Safety", "Sécurité"),
     plan: "free",
     summary: say(
-      "Role-gated `/warn`, `/mute` and `/kick` slash commands with a rich mod log.",
-      "Commandes `/warn`, `/mute` et `/kick` réservées à un rôle, avec un journal de modération détaillé.",
+      "Role-gated `/warn`, `/mute` and `/kick` slash commands with saved warnings and a rich mod log.",
+      "Commandes `/warn`, `/mute` et `/kick` réservées à un rôle, avec avertissements enregistrés et un journal de modération détaillé.",
     ),
     highlights: [
       "`/warn`, `/mute` (10m) & `/kick`",
+      say(
+        "Timeout at 3 warnings, `/warnings` & `/unwarn`",
+        "Exclusion temporaire au 3e avertissement, `/warnings` et `/unwarn`",
+      ),
       say("Rich mod-log channel embed", "Embed détaillé dans le salon des logs"),
       say("Moderator role check", "Vérification du rôle modérateur"),
     ],
@@ -437,12 +447,15 @@ const buildCatalog = (say: Say): TemplateInfo[] => [
     category: say("Support", "Support"),
     plan: "free",
     summary: say(
-      "Spawns a private ticket channel per request with role permissions and one-click close.",
-      "Crée un salon privé par demande, avec les permissions de rôle et une fermeture en un clic.",
+      "Spawns a private ticket channel per request, hidden from everyone but the member and your staff, with one-click close.",
+      "Crée un salon privé par demande, caché à tous sauf au membre et à votre équipe, avec une fermeture en un clic.",
     ),
     highlights: [
       say("/ticket command", "Commande /ticket"),
-      "create_channel + permissions",
+      say(
+        "create_channel + permissions that hide it from @everyone",
+        "create_channel + permissions qui le cachent à @everyone",
+      ),
       say("{created.channel.id} chaining", "Enchaînement avec {created.channel.id}"),
     ],
     intents: [],
@@ -467,6 +480,19 @@ const buildCatalog = (say: Say): TemplateInfo[] => [
         hint: say(
           "Allowed to view and reply in created ticket channels.",
           "Peut voir les salons de ticket créés et y répondre.",
+        ),
+        kind: "role",
+      },
+      {
+        key: "botRoleId",
+        label: say("Bot role ID", "ID du rôle du bot"),
+        placeholder: say(
+          "Pick the role named after your bot",
+          "Choisissez le rôle qui porte le nom de votre bot",
+        ),
+        hint: say(
+          "A role your bot has. Ticket channels are hidden from everyone else, so the bot needs it to post in them and close them.",
+          "Un rôle que votre bot possède. Les salons de tickets sont cachés à tous les autres : le bot en a besoin pour y écrire et les fermer.",
         ),
         kind: "role",
       },
@@ -811,6 +837,36 @@ const buildCatalog = (say: Say): TemplateInfo[] => [
     ],
     intents: [],
     fields: [],
+  },
+  {
+    id: "temporary_voice",
+    name: say("Temporary Voice Channels", "Vocaux temporaires"),
+    category: say("Community", "Communauté"),
+    plan: "paid",
+    summary:
+      say("Members join one voice channel to get their own, deleted as soon as the last person leaves.", "Les membres rejoignent un salon vocal pour obtenir le leur, supprimé dès que la dernière personne en sort."),
+    highlights: [
+      say("A voice channel named after the member who asks for it", "Un salon vocal au nom du membre qui le demande"),
+      say("Deleted once empty, even if the bot was offline in between", "Supprimé une fois vide, même si le bot était hors ligne entre-temps"),
+      say("A welcome message in the channel's own chat", "Un message d'accueil dans le chat du salon"),
+    ],
+    intents: [],
+    fields: [
+      {
+        key: "lobbyChannelId",
+        label: say("Voice channel to join", "Salon vocal à rejoindre"),
+        placeholder: say("Voice channel ID (or pick from server)", "ID du salon vocal (ou choisissez-le dans le serveur)"),
+        hint: say("Members who join it get a voice channel of their own.", "Les membres qui le rejoignent obtiennent un salon vocal à eux."),
+        kind: "channel",
+      },
+      {
+        key: "categoryId",
+        label: say("Category of the new channels (optional)", "Catégorie des nouveaux salons (facultatif)"),
+        placeholder: say("Leave blank or paste a category ID", "Laissez vide ou collez l'ID d'une catégorie"),
+        hint: say("Voice channels are created in this category when set.", "Les salons vocaux sont créés dans cette catégorie si elle est choisie."),
+        kind: "channel",
+      },
+    ],
   },
 ];
 

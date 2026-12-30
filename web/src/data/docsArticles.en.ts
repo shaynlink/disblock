@@ -132,7 +132,7 @@ export const DOCS_EN: DocArticles = {
       "Where everything is in the editor: the palette, the canvas, the side panel, templates, history and shortcuts.",
     seoTitle: "The Disblock block editor — Docs",
     seoDescription:
-      "Learn the Disblock block editor: palette and search, stacking blocks, validation, templates, version history, automatic drafts, import and export, and keyboard shortcuts.",
+      "Learn the Disblock block editor: palette and search, stacking blocks, validation, templates, version history, drafts, import, export and shortcuts.",
     sections: [
       {
         id: "layout",
@@ -224,7 +224,7 @@ export const DOCS_EN: DocArticles = {
               ["Reaction Roles", "Role Menu: a select menu that gives or removes a role"],
               [
                 "Moderation",
-                "Moderation Commands: `/warn`, `/mute` and `/kick`, without the keyword filter",
+                "Moderation Commands: warnings, `/mute` and `/kick`, without the keyword filter",
               ],
             ],
           },
@@ -261,6 +261,20 @@ export const DOCS_EN: DocArticles = {
         ],
       },
       {
+        id: "browser-assistant",
+        heading: "Ask your browser's assistant",
+        blocks: [
+          {
+            type: "p",
+            text: 'If your browser has an assistant that supports WebMCP, open a bot\'s blocks and ask it for what you want: "add a /rules command", "why does /ticket not answer?". It reads the blocks on screen, changes them in front of you and tries them in the simulator.',
+          },
+          {
+            type: "p",
+            text: "A notice says what it changed, and **Undo** takes it back in one step. It never saves: your bot only changes when you click **Save**. In Chrome, WebMCP is still being tested and has to be turned on in `chrome://flags`.",
+          },
+        ],
+      },
+      {
         id: "shortcuts",
         heading: "Keyboard shortcuts",
         blocks: [
@@ -286,7 +300,7 @@ export const DOCS_EN: DocArticles = {
     title: "Triggers: commands, components and events",
     summary:
       "Every stack starts with a trigger. Learn which ones exist, what each one receives and what it needs from Discord.",
-    seoTitle: "Discord bot triggers: slash commands, buttons and events — Disblock Docs",
+    seoTitle: "Discord bot triggers: commands, buttons, events — Disblock",
     seoDescription:
       "Slash commands with options, context menus, buttons, select menus, modals, member and message events, schedules and subflows in Disblock.",
     sections: [
@@ -329,6 +343,10 @@ export const DOCS_EN: DocArticles = {
           {
             type: "p",
             text: "Add **options** in the `options` slot: text, number, member, channel, role, true/false… each with its own name. Read the value anywhere with `{option.NAME}`. To design and validate a command's options and JSON against Discord's limits first, use the free [slash command builder](tools/discord-slash-command-builder) and import it directly into Disblock.",
+          },
+          {
+            type: "p",
+            text: "An option can suggest choices while someone types. For a list that never changes, write it in the option's `suggestions` field. To compute it, for example the items of a shop saved in a server variable, leave that field empty and add [[trigger:when someone types in the option …]] with **suggest the choices**. That trigger only reads: it can use logic, values and variables, but no action, and it does not count as an execution.",
           },
           {
             type: "blocks",
@@ -396,6 +414,14 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "p",
+            text: "In voice, [[trigger:when a member joins voice channel …]] and [[trigger:when a member leaves voice channel …]] run once when the member connects or disconnects, not when they mute themselves. With a channel, they also run for a member who comes from another channel or goes to one. [[trigger:when a member switches to voice channel …]] gives the channel they come from in `{voice.previous_channel}`.",
+          },
+          {
+            type: "p",
+            text: "To give each member a voice channel of their own, choose a channel to join in [[trigger:when a member joins voice channel …]] and put [[action:create temporary voice channel …]] under it. The bot creates the channel, moves the member in it and deletes it once nobody is left, bots included. A channel emptied while your bot was offline is deleted within a minute of its return.",
+          },
+          {
+            type: "p",
             text: "Disblock asks Discord only for the events your blocks use. Two families are **privileged** and must also be enabled in the Developer Portal: member events ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile change]]) and message content ([[trigger:when a message contains]], [[trigger:when a message is edited]]). See [intents](discord-setup#privileged-intents).",
           },
           {
@@ -410,7 +436,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. Scheduled triggers are part of the [paid plans](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
+            text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. [[trigger:every day at …]] runs at a local time instead: every day, on some days of the week or on one day of the month, in the time zone you choose. Scheduled triggers are part of the [paid plans](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
           },
         ],
       },
@@ -429,8 +455,8 @@ export const DOCS_EN: DocArticles = {
   "logic-and-variables": {
     title: "Logic and saved variables",
     summary:
-      "Make decisions with conditions, remember values per member or per server, rate-limit with cooldowns and call web APIs.",
-    seoTitle: "Logic, variables and cooldowns for Discord bots — Disblock Docs",
+      "Make decisions with conditions, remember values per member, channel or server, rate-limit with cooldowns and call web APIs.",
+    seoTitle: "Discord bot logic, variables and cooldowns — Disblock",
     seoDescription:
       "Use if/else, comparisons, role checks and loops; store points per member or per server; add cooldowns and HTTPS requests to your Disblock bot.",
     sections: [
@@ -467,18 +493,22 @@ export const DOCS_EN: DocArticles = {
             rows: [
               ["this run", "Until the run ends", "`{var:NAME}`"],
               ["this member", "Forever, one value per member and per server", "`{member:NAME}`"],
-              ["this server", "Forever, one value per server", "`{server:NAME}`"],
+              ["this user", "Forever, one value per user, on every server", "`{user:NAME}`"],
+              ["this server", "Forever, one value per server", "`{guild:NAME}`"],
+              ["this channel", "Forever, one value per channel", "`{channel:NAME}`"],
+              ["this message", "Forever, one value per message", "`{message:NAME}`"],
+              ["the whole bot", "Forever, one value for every server", "`{bot:NAME}`"],
             ],
           },
           {
             type: "p",
-            text: "Member and server variables are **saved variables**: they survive restarts, deploys and new versions of your program. Use them for points, levels, counters or a ticket number.",
+            text: "All but the variables of a run are **saved variables**: they survive restarts, deploys and new versions of your program. Use them for points, levels, counters or a ticket number. `{server:NAME}`, the former name of `{guild:NAME}`, still works.",
           },
           {
             type: "callout",
             tone: "note",
             title: "Free plan limit",
-            text: "A Free bot keeps up to 5 saved variables (member and server ones, counted by name). Run variables do not count. Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
+            text: "A Free bot keeps up to 5 saved variables, counted by scope and name, however many members or channels use them. Run variables do not count. Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
           },
         ],
       },
@@ -488,7 +518,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[flow:cooldown … for … seconds]] rate-limits a flow. Pick a scope (per run, per member or per server) and a name, then put in its `if it is still active` slot what happens while the cooldown runs, typically an ephemeral reply. Inside, `{cooldown.remaining}` gives the seconds left and `{cooldown.until}` a live Discord countdown.",
+            text: "[[flow:cooldown … for … seconds]] rate-limits a flow. Pick a scope (per member, channel or server, for example) and a name, then put in its `if it is still active` slot what happens while the cooldown runs, typically an ephemeral reply. Inside, `{cooldown.remaining}` gives the seconds left and `{cooldown.until}` a live Discord countdown.",
           },
           {
             type: "blocks",
@@ -544,6 +574,10 @@ export const DOCS_EN: DocArticles = {
               "[[action:react with]] adds an emoji to the triggering message; other blocks DM a member, edit or delete messages, pin them or start threads.",
             ],
           },
+          {
+            type: "p",
+            text: "Message texts take Discord's Markdown: bold, headings, quote blocks, code blocks, spoilers. The free [text formatting preview](tools/discord-text-formatting) shows how a message will look and lists every syntax.",
+          },
         ],
       },
       {
@@ -553,6 +587,60 @@ export const DOCS_EN: DocArticles = {
           {
             type: "p",
             text: "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Buttons, menus & forms** blocks, and handle them with their [triggers](triggers#components). To draft one before signing in, the free [embed builder](tools/discord-embed-builder) exports Discord's JSON and opens the embed in Disblock; the [components builder](tools/discord-components-builder) builds button rows and select menus, and the [colour picker](tools/discord-color-picker) checks role and embed colours in dark and light themes.",
+          },
+          {
+            type: "p",
+            text: "For a freer layout, the **Layout** blocks go in the buttons and menus slot of a message: text, a section with an image or a button beside it, an image gallery, a separator, and a coloured container that groups them with your buttons and menus. The message's own text is shown first.",
+          },
+          {
+            type: "list",
+            items: [
+              "Discord refuses an embed or a poll in the same message as a layout block; the editor says so before you save.",
+              "A message holds at most 40 components and 4,000 characters in all, counting what containers and sections hold.",
+              "A message sent with a layout keeps one: editing its buttons, menus or layout replaces everything it shows, and it can never take an embed again. A plain message can become a layout.",
+              "To edit such a message by its ID, use layout blocks as well: with a text alone, Discord refuses the edit.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "warnings",
+        heading: "Warnings",
+        blocks: [
+          {
+            type: "p",
+            text: "[[action:warn member …]] keeps a warning against a member, with its reason, its date and who gave it. [[variable:number of warnings of …]] counts them, including one given just before in the same run: compare it to 3 to time out or kick at the third one. [[variable:warnings of … as …]] gives the list, ready for [[action:show the list … in pages]].",
+          },
+          {
+            type: "list",
+            items: [
+              "The member must be named by the event: who triggered it, its target, or a member given in an option, a menu, a form or the text of the message. You can also choose a member in the block.",
+              "Each warning has a number, shown in the list. [[action:erase warning number …]] uses it, and [[action:erase every warning of …]] starts again from zero.",
+              "Warnings belong to one server, and a member can have up to 100 of them there. They are on every plan, and do not count as saved variables.",
+              "Two moderators can warn the same member at once: both warnings are counted.",
+              "A member warned because of their own message has no moderator on the warning: the bot gave it.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "questions-and-lists",
+        heading: "Questions and long lists",
+        blocks: [
+          {
+            type: "p",
+            text: "[[action:ask to confirm]] shows a question with two buttons, for example before a ban, and runs the actions you place under the one clicked. [[action:show the list … in pages]] replies with a list and buttons to turn its pages, for example a leaderboard or a shop. You add no button and no trigger: Disblock makes these buttons and answers them.",
+          },
+          {
+            type: "list",
+            items: [
+              "Both need someone to click: they work after a command, a button, a menu or a form.",
+              "Only the person who ran the command can use these buttons, for 15 minutes. A question is answered once, even with a double click, and a restart of the bot does not lose it.",
+              "The run ends when it asks to confirm, even inside a condition or a loop: put everything that follows under one of the two buttons. The options, the target and this run's variables are still there; saved variables are read again.",
+              "The click counts as a second execution. Turning a page runs nothing and does not count.",
+              "If you change that command before the answer, nothing is done and the bot asks to run it again.",
+              "Component IDs that start with `disblock:` are reserved for these buttons.",
+            ],
           },
         ],
       },
@@ -575,7 +663,7 @@ export const DOCS_EN: DocArticles = {
               ["`{message.content}`", "The text of the triggering message"],
               ["`{option.NAME}`", "The value of a command option"],
               ["`{selected}`, `{modal.ID}`", "A select menu choice, a modal field"],
-              ["`{var:NAME}`, `{member:NAME}`, `{server:NAME}`", "A variable's value"],
+              ["`{var:NAME}`, `{member:NAME}`, `{guild:NAME}`", "A variable's value"],
               [
                 "`{created.channel}`, `{created.role}`",
                 "A channel or role created earlier in the flow",
@@ -663,13 +751,31 @@ export const DOCS_EN: DocArticles = {
           },
         ],
       },
+      {
+        id: "outgoing-webhooks",
+        heading: "Hear about it on your own server",
+        blocks: [
+          {
+            type: "p",
+            text: "**Settings → Outgoing webhooks** lists addresses Disblock calls when something happens to the bot: a deployment that succeeded or failed, errors gathered every 5 minutes, a token Discord refuses, the monthly run limit, or a suspension. **Send a test** tries the address right away.",
+          },
+          {
+            type: "p",
+            text: "Each request is a signed JSON POST in the [Standard Webhooks](https://www.standardwebhooks.com) format, whose libraries check the signature with the secret shown when you create the webhook. Your server has 10 seconds to answer with a 2xx status.",
+          },
+          {
+            type: "p",
+            text: "Otherwise Disblock tries again up to 6 times over a day and a half. **Show deliveries** says what your server answered, and **Send again** repeats a delivery. After 3 days without a success, the webhook is turned off until you turn it on again.",
+          },
+        ],
+      },
     ],
   },
   "discord-setup": {
     title: "Intents, permissions and HTTP interactions",
     summary:
       "Invite the bot with the right permissions, enable privileged intents, and set up presence, tokens and HTTP interactions.",
-    seoTitle: "Discord intents, permissions and interactions endpoint — Disblock Docs",
+    seoTitle: "Discord intents, permissions, endpoint — Disblock Docs",
     seoDescription:
       "Enable Server Members and Message Content intents, fix role hierarchy, set an Interactions Endpoint URL, presence and token for your Disblock bot.",
     sections: [
@@ -771,7 +877,7 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts.',
+              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts. Choosing it needs a paid plan.',
               "**Hosting**: start or stop the bot from its header. A stopped bot disconnects and does not answer.",
               "**Bot token**: after resetting it in the Developer Portal, paste the new one here. Blocks and variables are kept.",
             ],
@@ -786,7 +892,7 @@ export const DOCS_EN: DocArticles = {
       "What Free, Pro, Ultra and Max include, what counts as a run, how credits work, and how to manage a subscription.",
     seoTitle: "Disblock plans, limits and billing — Docs",
     seoDescription:
-      "Compare Disblock's Free, Pro, Ultra and Max plans: runs per month, servers, saved variables, gateway events and scheduled tasks; prepaid credits; upgrade, change plan or cancel.",
+      "Compare Disblock's Free, Pro, Ultra and Max plans: runs per month, servers, variables, events and schedules; credits; upgrade, change or cancel.",
     sections: [
       {
         id: "plans",
@@ -810,6 +916,7 @@ export const DOCS_EN: DocArticles = {
               ["Program versions", "Last 10", "Last 50", "All", "All"],
               ["Custom status", "—", "Included", "Included", "Included"],
               ["“Made with Disblock” footer", "Yes", "—", "—", "—"],
+              ["Outgoing webhooks", "1", "3", "10", "25"],
               ["Priority support", "—", "—", "Included", "Included"],
             ],
           },
@@ -827,11 +934,12 @@ export const DOCS_EN: DocArticles = {
             type: "list",
             items: [
               "Each time a trigger runs counts as **one run**, whatever it does.",
-              "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
+              "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, or past the monthly credit cap you set on the bot, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
               "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
               "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
               "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
-              "A Free bot adds **Made with Disblock** to the footer of the last embed of each message, after the footer's own text; plain text messages are unchanged. The editor's preview and simulator show it, and upgrading the bot removes it.",
+              "A Free bot adds **Made with Disblock** as the footer of the last embed of each message, unless you give that embed a footer, and as a small last line of a message made with layout blocks; plain text messages are unchanged. The editor's preview and simulator show it.",
+              "A Free bot also shows **Made by Disblock** at the end of its bio, after your own text, and as its status when it has one. Upgrading the bot removes every mention.",
             ],
           },
           {
@@ -853,6 +961,10 @@ export const DOCS_EN: DocArticles = {
           {
             type: "p",
             text: "The same page shows your balance, every top-up and purchase, and each bot's runs this month.",
+          },
+          {
+            type: "p",
+            text: "To keep one bot from emptying your credits, set a **Monthly credit cap** on its Billing page, in steps of €0.50. At the cap, the bot stops until next month even if you have credits left, and the Activity log says so; raising the cap starts it again at once. A cap of 0 never spends credits. Without a cap, only your balance limits it.",
           },
         ],
       },
@@ -937,7 +1049,7 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history and saved variables. Tokens are never included.",
+              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history, saved variables, outgoing webhooks and API access. Tokens and secrets are never included.",
               "**Settings → Remove the bot** stops hosting one bot and deletes its slash commands from Discord. The application stays yours in the Developer Portal.",
               "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone.",
             ],
@@ -1043,7 +1155,7 @@ export const DOCS_EN: DocArticles = {
                 id: "limit-reached",
                 question: 'Activity shows "monthly execution limit reached"',
                 answer: [
-                  "The bot used its runs for the month (1,000 on Free) and your account has no [credits](plans-and-billing#credits) left. It answers again next month, right away once you add credits, or once it is on a higher plan.",
+                  "The bot used its runs for the month (1,000 on Free) and either your account has no [credits](plans-and-billing#credits) left, or the bot spent its monthly credit cap: the message then says so. It answers again next month, right away once you add credits or raise the cap, or once it is on a higher plan.",
                 ],
               },
               {

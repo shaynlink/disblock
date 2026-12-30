@@ -37,7 +37,7 @@ import type {
   ButtonSpec,
   ButtonStyle,
   ChannelFilter,
-  ComponentRow,
+  ActionRowSpec,
   EntitySelectKind,
   SelectOption,
 } from "../../types.ts";
@@ -56,7 +56,7 @@ const CHANNEL_FILTERS: ChannelFilter[] = [
   "media",
 ];
 
-function uniqueId(rows: ComponentRow[], prefix: string): string {
+function uniqueId(rows: ActionRowSpec[], prefix: string): string {
   const used = new Set<string>();
   for (const row of rows) {
     if (row.type === "buttons") {
@@ -81,7 +81,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
   const ui = copy.ui[SLUG];
   const navigate = useNavigate();
   const [content, setContent] = useState(ui.sampleContent);
-  const [rows, setRows] = useState<ComponentRow[]>(() => structuredClone(ui.sampleRows));
+  const [rows, setRows] = useState<ActionRowSpec[]>(() => structuredClone(ui.sampleRows));
   const [importText, setImportText] = useState("");
   const [importStatus, setImportStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const contentId = useId();
@@ -91,7 +91,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
   const adjustments = useMemo(() => componentEditorAdjustments(rows), [rows]);
   const json = useMemo(() => JSON.stringify(exportComponentRowsJson(rows), null, 2), [rows]);
 
-  const updateRow = (index: number, next: ComponentRow) =>
+  const updateRow = (index: number, next: ActionRowSpec) =>
     setRows((current) => current.map((row, i) => (i === index ? next : row)));
 
   const removeRow = (index: number) => setRows((current) => current.filter((_, i) => i !== index));
@@ -414,12 +414,12 @@ function RowEditor({
   onChange,
   onRemove,
 }: {
-  row: ComponentRow;
+  row: ActionRowSpec;
   rowIndex: number;
-  allRows: ComponentRow[];
+  allRows: ActionRowSpec[];
   ui: ComponentsToolUi;
   say: Say;
-  onChange: (next: ComponentRow) => void;
+  onChange: (next: ActionRowSpec) => void;
   onRemove: () => void;
 }) {
   const rowKindLabel =
@@ -661,10 +661,10 @@ function SelectMenuEditor({
   say,
   onChange,
 }: {
-  row: Extract<ComponentRow, { type: "select_menu" }>;
+  row: Extract<ActionRowSpec, { type: "select_menu" }>;
   ui: ComponentsToolUi;
   say: Say;
-  onChange: (next: ComponentRow) => void;
+  onChange: (next: ActionRowSpec) => void;
 }) {
   const ids = { id: useId(), placeholder: useId(), min: useId(), max: useId() };
 
@@ -878,9 +878,9 @@ function EntitySelectEditor({
   ui,
   onChange,
 }: {
-  row: Extract<ComponentRow, { type: "entity_select_menu" }>;
+  row: Extract<ActionRowSpec, { type: "entity_select_menu" }>;
   ui: ComponentsToolUi;
-  onChange: (next: ComponentRow) => void;
+  onChange: (next: ActionRowSpec) => void;
 }) {
   const ids = { kind: useId(), id: useId(), placeholder: useId(), min: useId(), max: useId() };
 

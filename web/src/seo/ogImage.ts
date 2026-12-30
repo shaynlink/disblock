@@ -25,6 +25,7 @@ import {
 } from "../data/publicRoutes.ts";
 import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { PRICING_COPY } from "../data/pricingData.ts";
+import { templateTextsIn } from "../data/templateTextAll.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { toolsCopyIn } from "../data/toolsCopyAll.ts";
 import { escapeHtml } from "./build.ts";
@@ -195,10 +196,11 @@ export function ogCard(locale: Locale, page: PublicPageKind): OgCard {
   }
   if (templateSlugOf(page)) {
     const template = templateOfPage(page, locale);
+    const text = templateTextsIn(locale)[template.id];
     return {
       kicker: `${templates.page.eyebrow(template.category)} · ${template.plan === "free" ? templates.free : templates.pro}`,
-      title: template.name,
-      subtitle: stripInline(template.summary),
+      title: text.name,
+      subtitle: stripInline(text.summary),
     };
   }
   if (isBlockReferencePageKind(page)) {

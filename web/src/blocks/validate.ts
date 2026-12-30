@@ -4,11 +4,13 @@ import { CANVAS_COPY, canvasProblemText } from "../canvas/copy.ts";
 import { canvasProblems } from "../canvas/resolve.ts";
 import type {
   AttachmentSpec,
+  ButtonSpec,
   CommandOption,
   ComponentRow,
   Embed,
   Expr,
   Handler,
+  ImageSpec,
   ModalInputSpec,
   PollSpec,
   Program,
@@ -28,6 +30,8 @@ import {
   generateProgramWithMap,
 } from "./generate.ts";
 import { botCanvases, canvasBlocks } from "./botCanvases.ts";
+import { MAX_PAGE_ITEMS, RESERVED_ID_PREFIX } from "./ownButtons.ts";
+import { calendarLabel, isTimezone } from "./calendar.ts";
 import { unavailableVariables } from "./textVariables.ts";
 import {
   type TranslatableText,
@@ -39,7 +43,7 @@ import {
   translationProblem,
   translationProblemText,
 } from "./translations.ts";
-import { valueWarnings } from "./valueChecks.ts";
+import { endlessLoops, valueWarnings } from "./valueChecks.ts";
 import { APP_COPY, type AppCopy } from "../lib/i18nCopy.ts";
 import { DISCORD_LIMITS, DISCORD_LOCALES } from "../discord/discordLimits.ts";
 import { statementBranches } from "./nestedStatements.ts";
@@ -47,6 +51,13 @@ import { triggerName } from "./triggerNames.ts";
 import { sayIn } from "../lib/say.ts";
 import { actionWord, blockLocale, say, scopeWord } from "./wording.ts";
 import { translated } from "../i18n/catalog.ts";
+import { isLayout, isLayoutComponent, layoutSize } from "../discord/layout.ts";
+import {
+  type AutocompleteTrigger,
+  autocompleteCommand,
+  commandOptions,
+  isAllowedInSuggestions,
+} from "./autocomplete.ts";
 
 export type IssueSeverity = "error" | "warning";
 export type IssueCategory =
@@ -68,6 +79,7 @@ export interface EditorIssue {
 const TRIGGER_BLOCK_TYPES = new Set([
   "slash_command",
   "slash_subcommand",
+  "autocomplete",
   "user_command",
   "message_command",
   "modal_submit",
@@ -97,11 +109,17 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "poll_vote_add",
   "poll_vote_remove",
   "voice_state_update",
+  "voice_join",
+  "voice_leave",
+  "voice_move",
   "button_click",
   "select_menu_trigger",
   "schedule",
+  "rss_item",
   "at_time",
+  "calendar",
   "custom_event",
+  "on_error",
   "webhook_received",
 ]);
 
@@ -113,6 +131,13 @@ const INTERACTION_TRIGGERS = new Set<Trigger["type"]>([
   "modal_submit",
   "button_click",
   "select_menu",
+]);
+
+/** The triggers that read the options of a command. */
+const COMMAND_TRIGGERS = new Set<Trigger["type"]>([
+  "slash_command",
+  "slash_subcommand",
+  "autocomplete",
 ]);
 
 const MESSAGE_TRIGGERS = new Set<Trigger["type"]>([
@@ -137,12 +162,15 @@ const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
   "webhooks_update",
   "guild_expressions_update",
   "schedule",
+  "rss_item",
   "at_time",
+  "calendar",
   "webhook_received",
 ]);
 
 const SERVER_ACTION_TYPES = new Set([
   "create_channel",
+  "create_temporary_voice",
   "delete_channel",
   "update_channel",
   "set_channel_permission",
@@ -155,6 +183,11 @@ const SERVER_ACTION_TYPES = new Set([
   "kick",
   "ban",
   "unban",
+  "warn_member",
+  "remove_warning",
+  "clear_warnings",
+  "warning_count",
+  "warnings",
   "moderate_voice",
   "create_role",
   "update_role",
@@ -180,14 +213,20 @@ function actionsUseServerFeature(value: unknown): boolean {
   );
 }
 
-const NO_GUILD_TRIGGERS = new Set<Trigger["type"]>(["schedule", "at_time", "webhook_received"]);
+/** Triggers that run on a timer, without anyone behind them. */
+const TIMER_TRIGGERS = new Set<Trigger["type"]>(["schedule", "at_time", "calendar"]);
+const NO_GUILD_TRIGGERS = new Set<Trigger["type"]>([
+  ...TIMER_TRIGGERS,
+  "rss_item",
+  "webhook_received",
+]);
 
 function supportsVariableScope(trigger: Trigger | null, scope: Scope): boolean {
   if (!trigger || scope === "local") {
     return true;
   }
   if (scope === "bot") {
-    return trigger.type !== "schedule" && trigger.type !== "at_time";
+    return !TIMER_TRIGGERS.has(trigger.type);
   }
   return !NO_GUILD_TRIGGERS.has(trigger.type);
 }
@@ -240,6 +279,9 @@ function isStorageMutation(statement: Statement): boolean {
     "release_mutex",
     "set_score",
     "change_score",
+    "warn_member",
+    "remove_warning",
+    "clear_warnings",
   ].includes(statement.type);
 }
 
@@ -272,8 +314,22 @@ export function isValidComponentId(value: string): boolean {
     value.length > 0 &&
     trimmed.length > 0 &&
     value === trimmed &&
+    !value.startsWith(RESERVED_ID_PREFIX) &&
     charLen(value) <= DISCORD_LIMITS.MAX_CUSTOM_ID_LEN
   );
+}
+
+/** Why an ID that {@link isValidComponentId} refuses cannot be used. */
+function componentIdProblem(id: string, what: string): string {
+  return id.startsWith(RESERVED_ID_PREFIX)
+    ? say(
+        '{what} cannot start with "{prefix}": Disblock keeps it for its own buttons.',
+        "{what} : un ID ne peut pas commencer par « {prefix} », que Disblock garde pour ses propres boutons.",
+        { what, prefix: RESERVED_ID_PREFIX },
+      )
+    : say("{what} must be 1–100 characters.", "{what} : l'ID doit faire 1 à 100 caractères.", {
+        what,
+      });
 }
 
 export function isValidHexColor(value: string): boolean {
@@ -389,6 +445,12 @@ function triggerSummary(trigger: Trigger): string {
       return `Message contains "${trigger.pattern || "…"}"`;
     case "schedule":
       return `Every ${trigger.interval} ${trigger.unit}`;
+    case "autocomplete":
+      return `Suggestions for "${trigger.option || "…"}" of ${autocompleteCommand(trigger)}`;
+    case "calendar":
+      return calendarLabel(trigger);
+    case "on_error":
+      return "Failed run";
     case "webhook_received":
       return `Webhook "${trigger.name || "…"}"`;
     default:
@@ -417,6 +479,8 @@ function commandPlacementKey(
 
 class Validator {
   readonly issues: EditorIssue[] = [];
+  /** The options that the trigger being checked can read; null for a trigger without command. */
+  options: readonly CommandOption[] | null = null;
   private seenCounter = 0;
 
   push(
@@ -1267,17 +1331,464 @@ function validateEmbeds(
   }
 }
 
-function validateComponents(
+/** The checks of a button, in a row or on the right of a section. */
+function validateButton(
   v: Validator,
-  components: ComponentRow[] | undefined,
-  componentNodes: ComponentRowNode[] | undefined,
-  blockId: string,
+  btn: ButtonSpec,
+  btnBlockId: string,
+  seenIds: Set<string>,
   triggerLabel: string,
 ): void {
+  v.checkOptionalText(
+    btn.label,
+    DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN,
+    say("Button label", "Libellé du bouton"),
+    btnBlockId,
+    triggerLabel,
+  );
+  if (btn.emoji && !isEmojiOrTemplate(btn.emoji)) {
+    v.push(
+      "error",
+      "structure",
+      btnBlockId,
+      triggerLabel,
+      say(
+              '"{emoji}" is not a valid Discord emoji.',
+              "« {emoji} » n'est pas un emoji Discord valide.",
+              { emoji: btn.emoji },
+            ),
+    );
+  }
+  if (!btn.label?.trim() && !btn.emoji?.trim()) {
+    v.push(
+      "error",
+      "missing_value",
+      btnBlockId,
+      triggerLabel,
+      say(
+              "A button needs a label or an emoji.",
+              "Un bouton a besoin d'un libellé ou d'un emoji.",
+            ),
+    );
+  }
+  if (btn.type === "action") {
+    if (!isValidComponentId(btn.id)) {
+      v.push(
+        "error",
+        "missing_value",
+        btnBlockId,
+        triggerLabel,
+        componentIdProblem(btn.id, say("Button ID", "ID du bouton")),
+      );
+    } else if (seenIds.has(btn.id)) {
+      v.push(
+        "error",
+        "structure",
+        btnBlockId,
+        triggerLabel,
+        say(
+                'Component ID "{btnId}" is duplicated in this message.',
+                "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
+                { btnId: btn.id },
+              ),
+      );
+    } else {
+      seenIds.add(btn.id);
+    }
+  } else if (!isValidHttpUrl(btn.url, DISCORD_LIMITS.MAX_BUTTON_URL_LEN)) {
+    v.push(
+      "error",
+      "structure",
+      btnBlockId,
+      triggerLabel,
+      say(
+              "Link button URL must start with http:// or https:// (max 512 chars).",
+              "L'URL du bouton lien doit commencer par http:// ou https:// (512 caractères au maximum).",
+            ),
+    );
+  }
+}
+
+function validateImage(
+  v: Validator,
+  image: ImageSpec,
+  imageBlockId: string,
+  triggerLabel: string,
+): void {
+  if (!image.url.trim()) {
+    v.push(
+      "error",
+      "missing_value",
+      imageBlockId,
+      triggerLabel,
+      say("An image needs a URL starting with http:// or https://.", "Une image a besoin d'une URL qui commence par http:// ou https://."),
+    );
+  } else if (image.url.includes("{")) {
+    v.checkOptionalText(
+      image.url,
+      DISCORD_LIMITS.MAX_URL_LEN,
+      "Image URL",
+      imageBlockId,
+      triggerLabel,
+    );
+  } else if (!isValidHttpUrl(image.url)) {
+    v.push(
+      "error",
+      "structure",
+      imageBlockId,
+      triggerLabel,
+      say(
+          "Image URL must start with http:// or https://.",
+          "L'URL de l'image doit commencer par http:// ou https://.",
+        ),
+    );
+  }
+  v.checkOptionalText(
+    image.description,
+    DISCORD_LIMITS.MAX_IMAGE_DESCRIPTION_LEN,
+    say("Image description", "Description de l'image"),
+    imageBlockId,
+    triggerLabel,
+  );
+}
+
+/** The checks of one component, and of those a container holds. */
+function validateComponent(
+  v: Validator,
+  row: ComponentRow,
+  node: ComponentRowNode | undefined,
+  parentBlockId: string,
+  seenIds: Set<string>,
+  triggerLabel: string,
+): void {
+  const rowBlockId = node?.blockId ?? parentBlockId;
+  if (row.type === "text") {
+    v.checkRequiredText(
+      row.content,
+      DISCORD_LIMITS.MAX_MESSAGE_LEN,
+      say("Text", "Texte"),
+      rowBlockId,
+      triggerLabel,
+    );
+  } else if (row.type === "section") {
+    v.checkRequiredText(
+      row.content,
+      DISCORD_LIMITS.MAX_MESSAGE_LEN,
+      say("Section text", "Texte de la section"),
+      rowBlockId,
+      triggerLabel,
+    );
+    const accessoryBlockId = node?.buttonBlockIds?.[0] ?? rowBlockId;
+    if (row.accessory.type === "image") {
+      validateImage(v, row.accessory.image, accessoryBlockId, triggerLabel);
+    } else {
+      validateButton(v, row.accessory.button, accessoryBlockId, seenIds, triggerLabel);
+    }
+  } else if (row.type === "gallery") {
+    if (row.images.length === 0 || row.images.length > DISCORD_LIMITS.MAX_GALLERY_IMAGES) {
+      v.push(
+        "error",
+        "discord_limit",
+        node?.optionBlockIds?.[DISCORD_LIMITS.MAX_GALLERY_IMAGES] ?? rowBlockId,
+        triggerLabel,
+        say("A gallery needs 1 to {max} images.", "Une galerie a besoin de 1 à {max} images.", { max: DISCORD_LIMITS.MAX_GALLERY_IMAGES }),
+      );
+    }
+    row.images.forEach((image, index) => {
+      validateImage(v, image, node?.optionBlockIds?.[index] ?? rowBlockId, triggerLabel);
+    });
+  } else if (row.type === "container") {
+    if (row.components.length === 0) {
+      v.push(
+        "error",
+        "missing_value",
+        rowBlockId,
+        triggerLabel,
+        say("A container needs at least one component.", "Un conteneur a besoin d'au moins un composant."),
+      );
+    }
+    if (row.color && !isValidHexColor(row.color)) {
+      v.push(
+        "error",
+        "structure",
+        rowBlockId,
+        triggerLabel,
+        say(
+          '"{color}" is not a valid hex color like #5865F2.',
+          "« {color} » n'est pas une couleur hexadécimale valide, comme #5865F2.",
+          { color: row.color },
+        ),
+      );
+    }
+    row.components.forEach((child, index) => {
+      if (child.type === "container") {
+        v.push(
+          "error",
+          "structure",
+          node?.children?.[index]?.blockId ?? rowBlockId,
+          triggerLabel,
+          say("A container cannot hold another container.", "Un conteneur ne peut pas contenir un autre conteneur."),
+        );
+      }
+      validateComponent(v, child, node?.children?.[index], rowBlockId, seenIds, triggerLabel);
+    });
+  } else if (row.type === "buttons") {
+    if (row.buttons.length === 0 || row.buttons.length > DISCORD_LIMITS.MAX_ROW_BUTTONS) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        say(
+            "A button row must have 1 to {max_row_buttons} buttons.",
+            "Une ligne de boutons doit avoir 1 à {max_row_buttons} boutons.",
+            { max_row_buttons: DISCORD_LIMITS.MAX_ROW_BUTTONS },
+          ),
+      );
+    }
+    for (let b = 0; b < row.buttons.length; b += 1) {
+      const btn = row.buttons[b];
+      validateButton(v, btn, node?.buttonBlockIds?.[b] ?? rowBlockId, seenIds, triggerLabel);
+    }
+  } else if (row.type === "select_menu") {
+    if (!isValidComponentId(row.id)) {
+      v.push(
+        "error",
+        "missing_value",
+        rowBlockId,
+        triggerLabel,
+        componentIdProblem(row.id, say("Select menu ID", "ID du menu de choix")),
+      );
+    } else if (seenIds.has(row.id)) {
+      v.push(
+        "error",
+        "structure",
+        rowBlockId,
+        triggerLabel,
+        say(
+                'Component ID "{btnId}" is duplicated in this message.',
+                "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
+                { btnId: row.id },
+              ),
+      );
+    } else {
+      seenIds.add(row.id);
+    }
+    v.checkOptionalText(
+      row.placeholder,
+      DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
+      say("Select placeholder", "Indication du menu"),
+      rowBlockId,
+      triggerLabel,
+    );
+
+    if (row.options.length === 0 || row.options.length > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        say(
+            "A select menu needs 1 to {max_select_options} options.",
+            "Un menu de choix a besoin de 1 à {max_select_options} options.",
+            { max_select_options: DISCORD_LIMITS.MAX_SELECT_OPTIONS },
+          ),
+      );
+    }
+    const min = row.min_values ?? 1;
+    const max = row.max_values ?? 1;
+    if (
+      min === 0 ||
+      max === 0 ||
+      min > max ||
+      (row.options.length > 0 && max > row.options.length)
+    ) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        say(
+            "Select min/max choices ({min}..{max}) must fit within 1..{limit}.",
+            "Les choix min et max du menu ({min}..{max}) doivent rester entre 1 et {limit}.",
+            { min, max, limit: Math.max(1, row.options.length) },
+          ),
+      );
+    }
+    const seenValues = new Set<string>();
+    let defaults = 0;
+    for (let o = 0; o < row.options.length; o += 1) {
+      const option = row.options[o];
+      const optBlockId = node?.optionBlockIds?.[o] ?? rowBlockId;
+      v.checkRequiredText(
+        option.label,
+        DISCORD_LIMITS.MAX_SELECT_OPTION_LABEL_LEN,
+        say("Select option label", "Libellé de l'option de menu"),
+        optBlockId,
+        triggerLabel,
+      );
+      v.checkRequiredText(
+        option.value,
+        DISCORD_LIMITS.MAX_SELECT_OPTION_VALUE_LEN,
+        say("Select option value", "Valeur de l'option de menu"),
+        optBlockId,
+        triggerLabel,
+      );
+      if (option.value.trim()) {
+        if (seenValues.has(option.value)) {
+          v.push(
+            "error",
+            "structure",
+            optBlockId,
+            triggerLabel,
+            say(
+                'Select option value "{optionValue}" is duplicated.',
+                "La valeur d'option de menu « {optionValue} » est en double.",
+                { optionValue: option.value },
+              ),
+          );
+        } else {
+          seenValues.add(option.value);
+        }
+      }
+      v.checkOptionalText(
+        option.description,
+        DISCORD_LIMITS.MAX_SELECT_OPTION_DESCRIPTION_LEN,
+        say("Select option description", "Description de l'option de menu"),
+        optBlockId,
+        triggerLabel,
+      );
+      if (option.emoji && !isEmojiOrTemplate(option.emoji)) {
+        v.push(
+          "error",
+          "structure",
+          optBlockId,
+          triggerLabel,
+          say(
+              '"{emoji}" is not a valid Discord emoji.',
+              "« {emoji} » n'est pas un emoji Discord valide.",
+              { emoji: option.emoji },
+            ),
+        );
+      }
+      if (option.default) {
+        defaults += 1;
+      }
+    }
+    if (defaults > max) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        say(
+            "More select options are marked default than max choices allow.",
+            "Il y a plus d'options présélectionnées que le nombre maximum de choix.",
+          ),
+      );
+    }
+  } else if (row.type === "entity_select_menu") {
+    if (!isValidComponentId(row.id)) {
+      v.push(
+        "error",
+        "missing_value",
+        rowBlockId,
+        triggerLabel,
+        componentIdProblem(row.id, say("Entity select menu ID", "ID du menu Discord")),
+      );
+    } else if (seenIds.has(row.id)) {
+      v.push(
+        "error",
+        "structure",
+        rowBlockId,
+        triggerLabel,
+        say(
+                'Component ID "{btnId}" is duplicated in this message.',
+                "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
+                { btnId: row.id },
+              ),
+      );
+    } else {
+      seenIds.add(row.id);
+    }
+    v.checkOptionalText(
+      row.placeholder,
+      DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
+      say("Select placeholder", "Indication du menu"),
+      rowBlockId,
+      triggerLabel,
+    );
+    const min = row.min_values ?? 1;
+    const max = row.max_values ?? 1;
+    if (min === 0 || max === 0 || min > max || max > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
+      v.push(
+        "error",
+        "discord_limit",
+        rowBlockId,
+        triggerLabel,
+        say(
+            "Entity select min/max ({min}..{max}) must be within 1..25.",
+            "Les choix min et max du menu Discord ({min}..{max}) doivent rester entre 1 et 25.",
+            { min, max },
+          ),
+      );
+    }
+  }
+}
+
+type RichMessage = Extract<Statement, { type: "reply" | "update_message" }>;
+
+/** The components of a message, and what Discord refuses next to layout components. */
+function validateComponents(
+  v: Validator,
+  message: Pick<RichMessage, "content" | "embeds" | "components"> & {
+    poll?: PollSpec;
+    attachments?: AttachmentSpec[];
+  },
+  statementNode: StatementNode,
+  triggerLabel: string,
+): void {
+  const { components } = message;
+  const { blockId, components: componentNodes } = statementNode;
   if (!components || components.length === 0) {
     return;
   }
-  if (components.length > DISCORD_LIMITS.MAX_COMPONENT_ROWS) {
+  if (isLayout(components)) {
+    const layoutBlockId =
+      componentNodes?.[components.findIndex(isLayoutComponent)]?.blockId ?? blockId;
+    if (message.embeds?.length || message.poll) {
+      v.push(
+        "error",
+        "compatibility",
+        layoutBlockId,
+        triggerLabel,
+        say("Layout blocks (text, section, gallery, separator, container) cannot be in the same message as an embed or a poll: Discord refuses it. Move what the embed says into a container, or remove the layout blocks.", "Les blocs de mise en page (texte, section, galerie, séparateur, conteneur) ne peuvent pas être dans le même message qu'un embed ou un sondage : Discord le refuse. Mettez le contenu de l'embed dans un conteneur, ou retirez les blocs de mise en page."),
+      );
+    }
+    const size = layoutSize({
+      content: message.content,
+      components,
+      files: message.attachments?.length ?? 0,
+    });
+    if (size.components > DISCORD_LIMITS.MAX_LAYOUT_COMPONENTS) {
+      v.push(
+        "error",
+        "discord_limit",
+        layoutBlockId,
+        triggerLabel,
+        say("Discord allows at most {max} components per message, counting its text, its files, each button and what containers and sections hold ({count}/{max}).", "Discord autorise au plus {max} composants par message, en comptant son texte, ses fichiers, chaque bouton et ce que contiennent les conteneurs et les sections ({count}/{max}).", { max: DISCORD_LIMITS.MAX_LAYOUT_COMPONENTS, count: size.components }),
+      );
+    }
+    if (size.characters > DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN) {
+      v.push(
+        "error",
+        "discord_limit",
+        layoutBlockId,
+        triggerLabel,
+        say("The texts of one message can total at most {max} characters ({count}/{max}).", "Les textes d'un message font au plus {max} caractères au total ({count}/{max}).", { max: DISCORD_LIMITS.MAX_LAYOUT_TEXT_LEN, count: size.characters }),
+      );
+    }
+  } else if (components.length > DISCORD_LIMITS.MAX_COMPONENT_ROWS) {
     const overflowNode = componentNodes?.[DISCORD_LIMITS.MAX_COMPONENT_ROWS];
     v.push(
       "error",
@@ -1293,291 +1804,9 @@ function validateComponents(
   }
 
   const seenIds = new Set<string>();
-  for (let r = 0; r < components.length; r += 1) {
-    const row = components[r];
-    const node = componentNodes?.[r];
-    const rowBlockId = node?.blockId ?? blockId;
-
-    if (row.type === "buttons") {
-      if (row.buttons.length === 0 || row.buttons.length > DISCORD_LIMITS.MAX_ROW_BUTTONS) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          say(
-            "A button row must have 1 to {max_row_buttons} buttons.",
-            "Une ligne de boutons doit avoir 1 à {max_row_buttons} boutons.",
-            { max_row_buttons: DISCORD_LIMITS.MAX_ROW_BUTTONS },
-          ),
-        );
-      }
-      for (let b = 0; b < row.buttons.length; b += 1) {
-        const btn = row.buttons[b];
-        const btnBlockId = node?.buttonBlockIds?.[b] ?? rowBlockId;
-        v.checkOptionalText(
-          btn.label,
-          DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN,
-          say("Button label", "Libellé du bouton"),
-          btnBlockId,
-          triggerLabel,
-        );
-        if (btn.emoji && !isEmojiOrTemplate(btn.emoji)) {
-          v.push(
-            "error",
-            "structure",
-            btnBlockId,
-            triggerLabel,
-            say(
-              '"{emoji}" is not a valid Discord emoji.',
-              "« {emoji} » n'est pas un emoji Discord valide.",
-              { emoji: btn.emoji },
-            ),
-          );
-        }
-        if (!btn.label?.trim() && !btn.emoji?.trim()) {
-          v.push(
-            "error",
-            "missing_value",
-            btnBlockId,
-            triggerLabel,
-            say(
-              "A button needs a label or an emoji.",
-              "Un bouton a besoin d'un libellé ou d'un emoji.",
-            ),
-          );
-        }
-        if (btn.type === "action") {
-          if (!isValidComponentId(btn.id)) {
-            v.push(
-              "error",
-              "missing_value",
-              btnBlockId,
-              triggerLabel,
-              say(
-                "Button ID must be 1–100 characters.",
-                "L'ID du bouton doit faire 1 à 100 caractères.",
-              ),
-            );
-          } else if (seenIds.has(btn.id)) {
-            v.push(
-              "error",
-              "structure",
-              btnBlockId,
-              triggerLabel,
-              say(
-                'Component ID "{btnId}" is duplicated in this message.',
-                "L'ID « {btnId} » est utilisé plusieurs fois dans ce message.",
-                { btnId: btn.id },
-              ),
-            );
-          } else {
-            seenIds.add(btn.id);
-          }
-        } else if (!isValidHttpUrl(btn.url, DISCORD_LIMITS.MAX_BUTTON_URL_LEN)) {
-          v.push(
-            "error",
-            "structure",
-            btnBlockId,
-            triggerLabel,
-            say(
-              "Link button URL must start with http:// or https:// (max 512 chars).",
-              "L'URL du bouton lien doit commencer par http:// ou https:// (512 caractères au maximum).",
-            ),
-          );
-        }
-      }
-    } else if (row.type === "select_menu") {
-      if (!isValidComponentId(row.id)) {
-        v.push(
-          "error",
-          "missing_value",
-          rowBlockId,
-          triggerLabel,
-          say(
-            "Select menu ID must be 1–100 characters.",
-            "L'ID du menu de choix doit faire 1 à 100 caractères.",
-          ),
-        );
-      } else if (seenIds.has(row.id)) {
-        v.push(
-          "error",
-          "structure",
-          rowBlockId,
-          triggerLabel,
-          say(
-            'Component ID "{rowId}" is duplicated in this message.',
-            "L'ID « {rowId} » est utilisé plusieurs fois dans ce message.",
-            { rowId: row.id },
-          ),
-        );
-      } else {
-        seenIds.add(row.id);
-      }
-      v.checkOptionalText(
-        row.placeholder,
-        DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
-        say("Select placeholder", "Indication du menu"),
-        rowBlockId,
-        triggerLabel,
-      );
-
-      if (row.options.length === 0 || row.options.length > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          say(
-            "A select menu needs 1 to {max_select_options} options.",
-            "Un menu de choix a besoin de 1 à {max_select_options} options.",
-            { max_select_options: DISCORD_LIMITS.MAX_SELECT_OPTIONS },
-          ),
-        );
-      }
-      const min = row.min_values ?? 1;
-      const max = row.max_values ?? 1;
-      if (
-        min === 0 ||
-        max === 0 ||
-        min > max ||
-        (row.options.length > 0 && max > row.options.length)
-      ) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          say(
-            "Select min/max choices ({min}..{max}) must fit within 1..{limit}.",
-            "Les choix min et max du menu ({min}..{max}) doivent rester entre 1 et {limit}.",
-            { min, max, limit: Math.max(1, row.options.length) },
-          ),
-        );
-      }
-      const seenValues = new Set<string>();
-      let defaults = 0;
-      for (let o = 0; o < row.options.length; o += 1) {
-        const option = row.options[o];
-        const optBlockId = node?.optionBlockIds?.[o] ?? rowBlockId;
-        v.checkRequiredText(
-          option.label,
-          DISCORD_LIMITS.MAX_SELECT_OPTION_LABEL_LEN,
-          say("Select option label", "Libellé de l'option de menu"),
-          optBlockId,
-          triggerLabel,
-        );
-        v.checkRequiredText(
-          option.value,
-          DISCORD_LIMITS.MAX_SELECT_OPTION_VALUE_LEN,
-          say("Select option value", "Valeur de l'option de menu"),
-          optBlockId,
-          triggerLabel,
-        );
-        if (option.value.trim()) {
-          if (seenValues.has(option.value)) {
-            v.push(
-              "error",
-              "structure",
-              optBlockId,
-              triggerLabel,
-              say(
-                'Select option value "{optionValue}" is duplicated.',
-                "La valeur d'option de menu « {optionValue} » est en double.",
-                { optionValue: option.value },
-              ),
-            );
-          } else {
-            seenValues.add(option.value);
-          }
-        }
-        v.checkOptionalText(
-          option.description,
-          DISCORD_LIMITS.MAX_SELECT_OPTION_DESCRIPTION_LEN,
-          say("Select option description", "Description de l'option de menu"),
-          optBlockId,
-          triggerLabel,
-        );
-        if (option.emoji && !isEmojiOrTemplate(option.emoji)) {
-          v.push(
-            "error",
-            "structure",
-            optBlockId,
-            triggerLabel,
-            say(
-              '"{emoji}" is not a valid Discord emoji.',
-              "« {emoji} » n'est pas un emoji Discord valide.",
-              { emoji: option.emoji },
-            ),
-          );
-        }
-        if (option.default) {
-          defaults += 1;
-        }
-      }
-      if (defaults > max) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          say(
-            "More select options are marked default than max choices allow.",
-            "Il y a plus d'options présélectionnées que le nombre maximum de choix.",
-          ),
-        );
-      }
-    } else if (row.type === "entity_select_menu") {
-      if (!isValidComponentId(row.id)) {
-        v.push(
-          "error",
-          "missing_value",
-          rowBlockId,
-          triggerLabel,
-          say(
-            "Entity select menu ID must be 1–100 characters.",
-            "L'ID du menu Discord doit faire 1 à 100 caractères.",
-          ),
-        );
-      } else if (seenIds.has(row.id)) {
-        v.push(
-          "error",
-          "structure",
-          rowBlockId,
-          triggerLabel,
-          say(
-            'Component ID "{rowId}" is duplicated in this message.',
-            "L'ID « {rowId} » est utilisé plusieurs fois dans ce message.",
-            { rowId: row.id },
-          ),
-        );
-      } else {
-        seenIds.add(row.id);
-      }
-      v.checkOptionalText(
-        row.placeholder,
-        DISCORD_LIMITS.MAX_SELECT_PLACEHOLDER_LEN,
-        say("Select placeholder", "Indication du menu"),
-        rowBlockId,
-        triggerLabel,
-      );
-      const min = row.min_values ?? 1;
-      const max = row.max_values ?? 1;
-      if (min === 0 || max === 0 || min > max || max > DISCORD_LIMITS.MAX_SELECT_OPTIONS) {
-        v.push(
-          "error",
-          "discord_limit",
-          rowBlockId,
-          triggerLabel,
-          say(
-            "Entity select min/max ({min}..{max}) must be within 1..25.",
-            "Les choix min et max du menu Discord ({min}..{max}) doivent rester entre 1 et 25.",
-            { min, max },
-          ),
-        );
-      }
-    }
-  }
+  components.forEach((component, index) => {
+    validateComponent(v, component, componentNodes?.[index], blockId, seenIds, triggerLabel);
+  });
 }
 
 function validatePoll(
@@ -1773,10 +2002,7 @@ function validateModalInputs(
         "missing_value",
         inputBlockId,
         triggerLabel,
-        say(
-          "Modal input ID must be 1–100 characters.",
-          "L'ID du champ de formulaire doit faire 1 à 100 caractères.",
-        ),
+        componentIdProblem(input.id, say("Modal input ID", "ID du champ de formulaire")),
       );
     } else if (seen.has(input.id)) {
       v.push(
@@ -1814,6 +2040,24 @@ function validateModalInputs(
       inputBlockId,
       triggerLabel,
     );
+    const min = input.min_length ?? 0;
+    const max = input.max_length ?? DISCORD_LIMITS.MAX_MODAL_VALUE_LEN;
+    if (
+      !Number.isInteger(min) ||
+      !Number.isInteger(max) ||
+      min < 0 ||
+      max < 1 ||
+      max > DISCORD_LIMITS.MAX_MODAL_VALUE_LEN ||
+      min > max
+    ) {
+      v.push(
+        "error",
+        "discord_limit",
+        inputBlockId,
+        triggerLabel,
+        `The length of a form field goes from 0 to ${DISCORD_LIMITS.MAX_MODAL_VALUE_LEN} characters, the smallest first.`,
+      );
+    }
   }
 }
 
@@ -2046,6 +2290,10 @@ function validateExpr(
         callBlockId,
       );
       return;
+    case "warning_count":
+    case "warnings":
+      checkWarnedMember(v, expr.member_id, trigger, blockId, triggerLabel, checkIntrinsic);
+      return;
     case "scoreboard":
       if (expr.scope === "local") {
         v.push(
@@ -2090,7 +2338,7 @@ function validateExpr(
       return;
     case "option":
       if (trigger) {
-        if (trigger.type !== "slash_command" && trigger.type !== "slash_subcommand") {
+        if (!COMMAND_TRIGGERS.has(trigger.type)) {
           v.push(
             "error",
             "compatibility",
@@ -2101,7 +2349,7 @@ function validateExpr(
               "Les valeurs d'options ne se lisent que dans une commande slash.",
             ),
           );
-        } else if (!trigger.options.some((opt) => opt.name === expr.name)) {
+        } else if (v.options && !v.options.some((opt) => opt.name === expr.name)) {
           v.push(
             "error",
             "missing_value",
@@ -2148,10 +2396,7 @@ function validateExpr(
           "missing_value",
           blockId,
           triggerLabel,
-          say(
-            "Modal field ID must be 1–100 characters.",
-            "L'ID du champ de formulaire doit faire 1 à 100 caractères.",
-          ),
+          componentIdProblem(expr.id, say("Modal field ID", "ID du champ de formulaire")),
         );
       }
       return;
@@ -2169,8 +2414,32 @@ function validateExpr(
         );
       }
       return;
+    case "rss_field":
+      if (trigger && trigger.type !== "rss_item")
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          say("Use RSS item fields inside a new RSS item trigger.", "Utilisez les champs d'article RSS sous un déclencheur de nouvel article RSS."),
+        );
+      return;
+    case "xml_parse":
+    case "xml_stringify":
+    case "rss_parse":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "custom_event_payload":
-      if (trigger && trigger.type !== "custom_event") {
+      if (trigger && trigger.type !== "custom_event" && trigger.type !== "rss_item") {
         v.push(
           "error",
           "compatibility",
@@ -2295,7 +2564,7 @@ function validateExpr(
       }
       return;
     case "has_permission":
-      if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+      if (trigger && trigger.type !== "autocomplete" && !INTERACTION_TRIGGERS.has(trigger.type)) {
         v.push(
           "error",
           "compatibility",
@@ -2720,7 +2989,7 @@ function validateExpr(
       );
       return;
     case "var_exists":
-      if (trigger && expr.scope !== "local" && trigger.type === "schedule") {
+      if (trigger && expr.scope !== "local" && TIMER_TRIGGERS.has(trigger.type)) {
         v.push(
           "error",
           "compatibility",
@@ -2918,8 +3187,51 @@ interface HandlerWalkState {
   loopDepth: number;
   canShowModal: boolean;
   subflowStack: string[];
+  feedUrls: Set<string>;
   customEventNames: Set<string>;
   callBlockId?: string;
+}
+
+/** Warnings are kept by server, for the members that the event names. */
+function checkWarnedMember(
+  v: Validator,
+  memberId: string,
+  trigger: Trigger | null,
+  blockId: string,
+  triggerLabel: string,
+  checkIntrinsic: boolean,
+): void {
+  if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      say('Warnings exist only on a server: they cannot be used with "{trigger}".', "Les avertissements n'existent que sur un serveur : ils ne peuvent pas servir avec « {trigger} ».", { trigger: triggerLabel }),
+    );
+  }
+  if (checkIntrinsic) {
+    v.checkIdOrTemplate(memberId, say("Member ID", "ID du membre"), blockId, triggerLabel);
+  }
+}
+
+/** Buttons that Disblock answers itself need a person to answer, and their interaction. */
+function requireInteraction(
+  v: Validator,
+  trigger: Trigger | null,
+  blockId: string,
+  triggerLabel: string,
+  action: string,
+): void {
+  if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      say("{action} only works after a command, a button, a menu or a form.", "{action} ne fonctionne qu'après une commande, un bouton, un menu ou un formulaire.", { action }),
+    );
+  }
 }
 
 function validateStatementList(
@@ -2951,6 +3263,20 @@ function validateStatementList(
           { max_steps: DISCORD_LIMITS.MAX_STEPS },
         ),
       );
+    }
+
+    if (trigger?.type === "autocomplete" && !isAllowedInSuggestions(stmt)) {
+      v.push(
+        "error",
+        "compatibility",
+        blockId,
+        triggerLabel,
+        say(
+          "Suggestions are computed at each keystroke: use only logic, values and local variables here. Saved variables can be read, not changed.",
+          "Les suggestions sont calculées à chaque frappe : n'utilisez ici que de la logique, des valeurs et des variables locales. Les variables enregistrées peuvent être lues, pas modifiées.",
+        ),
+      );
+      continue;
     }
 
     switch (stmt.type) {
@@ -2994,6 +3320,7 @@ function validateStatementList(
       case "reply": {
         if (
           trigger &&
+          trigger.type !== "on_error" &&
           !INTERACTION_TRIGGERS.has(trigger.type) &&
           !MESSAGE_TRIGGERS.has(trigger.type)
         ) {
@@ -3021,14 +3348,15 @@ function validateStatementList(
           triggerLabel,
         );
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validateComponents(v, stmt, node, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
         validateAttachments(v, stmt, node, trigger, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
           !stmt.poll &&
-          !stmt.attachments?.length
+          !stmt.attachments?.length &&
+          !isLayout(stmt.components)
         ) {
           v.push(
             "error",
@@ -3069,14 +3397,15 @@ function validateStatementList(
           triggerLabel,
         );
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validateComponents(v, stmt, node, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
         validateAttachments(v, stmt, node, trigger, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
           !stmt.poll &&
-          !stmt.attachments?.length
+          !stmt.attachments?.length &&
+          !isLayout(stmt.components)
         ) {
           v.push(
             "error",
@@ -3116,14 +3445,15 @@ function validateStatementList(
           triggerLabel,
         );
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validateComponents(v, stmt, node, triggerLabel);
         validatePoll(v, stmt.poll, node, triggerLabel);
         validateAttachments(v, stmt, node, trigger, triggerLabel);
         if (
           !stmt.content.trim() &&
           !stmt.embeds?.length &&
           !stmt.poll &&
-          !stmt.attachments?.length
+          !stmt.attachments?.length &&
+          !isLayout(stmt.components)
         ) {
           v.push(
             "error",
@@ -3241,7 +3571,7 @@ function validateStatementList(
           triggerLabel,
         );
         validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-        validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+        validateComponents(v, stmt, node, triggerLabel);
         if (!stmt.content.trim() && !stmt.embeds?.length && !stmt.components?.length) {
           v.push(
             "error",
@@ -3281,7 +3611,7 @@ function validateStatementList(
             triggerLabel,
           );
           validateEmbeds(v, stmt.embeds, node.embeds, blockId, triggerLabel);
-          validateComponents(v, stmt.components, node.components, blockId, triggerLabel);
+          validateComponents(v, stmt, node, triggerLabel);
           if (!stmt.content.trim() && !stmt.embeds?.length && !stmt.components?.length) {
             v.push(
               "error",
@@ -3361,10 +3691,7 @@ function validateStatementList(
             "missing_value",
             blockId,
             triggerLabel,
-            say(
-              "Modal ID must be 1–100 characters.",
-              "L'ID du formulaire doit faire 1 à 100 caractères.",
-            ),
+            componentIdProblem(stmt.id, say("Modal ID", "ID du formulaire")),
           );
         }
         v.checkRequiredText(
@@ -3491,6 +3818,50 @@ function validateStatementList(
       case "join_thread":
         if (checkIntrinsic) {
           v.checkIdOrTemplate(stmt.thread_id, say("Thread ID", "ID du fil"), blockId, triggerLabel);
+        }
+        break;
+      case "create_temporary_voice":
+        if (trigger && trigger.type !== "voice_join") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            say("Create temporary voice channel only works under \"when a member joins voice channel\".", "« Créer un salon vocal temporaire » ne fonctionne que sous « quand un membre rejoint le salon vocal »."),
+          );
+        } else if (trigger && !trigger.channel_id) {
+          v.push(
+            "warning",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            say("Choose a channel in the trigger: without one, every member who connects to voice is moved out of the channel they joined.", "Choisissez un salon dans le déclencheur : sans salon, tout membre qui se connecte en vocal est déplacé hors du salon qu'il a rejoint."),
+          );
+        }
+        if (!checkIntrinsic) {
+          break;
+        }
+        v.checkRequiredText(
+          stmt.name,
+          DISCORD_LIMITS.MAX_CHANNEL_NAME_LEN,
+          say("Channel name", "Nom du salon"),
+          blockId,
+          triggerLabel,
+        );
+        if (stmt.category_id) {
+          v.checkIdOrTemplate(stmt.category_id, say("Category ID", "ID de la catégorie"), blockId, triggerLabel);
+        }
+        if (
+          stmt.user_limit !== undefined &&
+          (stmt.user_limit < 1 || stmt.user_limit > DISCORD_LIMITS.MAX_VOICE_USER_LIMIT)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            say("Voice channel limit must be between 0 and {max} members.", "La limite d'un salon vocal doit être entre 0 et {max} membres.", { max: DISCORD_LIMITS.MAX_VOICE_USER_LIMIT }),
+          );
         }
         break;
       case "create_channel":
@@ -3736,8 +4107,8 @@ function validateStatementList(
             blockId,
             triggerLabel,
             say(
-              "Timeout must last between 1 minute and 28 days.",
-              "L'exclusion temporaire doit durer de 1 minute à 28 jours.",
+              "Timeout must last between 1 second and 28 days.",
+              "L'exclusion temporaire doit durer de 1 seconde à 28 jours.",
             ),
           );
         }
@@ -3786,6 +4157,34 @@ function validateStatementList(
           blockId,
           triggerLabel,
         );
+        break;
+      case "warn_member":
+        checkWarnedMember(v, stmt.member_id, trigger, blockId, triggerLabel, checkIntrinsic);
+        if (checkIntrinsic) {
+          v.checkOptionalText(
+            stmt.reason,
+            DISCORD_LIMITS.MAX_AUDIT_REASON_LEN,
+            say("Warning reason", "Raison de l'avertissement"),
+            blockId,
+            triggerLabel,
+          );
+        }
+        break;
+      case "remove_warning":
+        checkWarnedMember(v, stmt.member_id, trigger, blockId, triggerLabel, checkIntrinsic);
+        validateExpr(
+          v,
+          stmt.number,
+          node?.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        break;
+      case "clear_warnings":
+        checkWarnedMember(v, stmt.member_id, trigger, blockId, triggerLabel, checkIntrinsic);
         break;
       case "unban":
         if (trigger && NO_GUILD_TRIGGERS.has(trigger.type)) {
@@ -6062,6 +6461,109 @@ function validateStatementList(
       }
       case "stop":
         break;
+      case "confirm": {
+        requireInteraction(v, trigger, blockId, triggerLabel, say("Asking for a confirmation", "Demander une confirmation"));
+        if (checkIntrinsic) {
+          v.checkRequiredText(
+            stmt.content,
+            DISCORD_LIMITS.MAX_MESSAGE_LEN,
+            say("Question", "Question"),
+            blockId,
+            triggerLabel,
+          );
+          for (const label of [stmt.yes_label, stmt.no_label]) {
+            v.checkRequiredText(
+              label,
+              DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN,
+              say("Button label", "Libellé du bouton"),
+              blockId,
+              triggerLabel,
+            );
+          }
+          if (i + 1 < statements.length) {
+            v.push(
+              "error",
+              "structure",
+              nodes[i + 1]?.blockId ?? blockId,
+              triggerLabel,
+              say("The run ends when it asks for a confirmation: put what follows under one of its buttons.", "L'exécution s'arrête quand elle demande une confirmation : mettez la suite sous l'un de ses boutons."),
+            );
+          }
+        }
+        state.canShowModal = false;
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            say(
+              "Blocks can be nested at most {max} times.",
+              "Les blocs peuvent être imbriqués au plus {max} fois.",
+              { max: DISCORD_LIMITS.MAX_NESTING },
+            ),
+          );
+          break;
+        }
+        // The click starts another run, outside of the loops around the question.
+        const { loopDepth } = state;
+        state.loopDepth = 0;
+        for (const [branch, branchNodes] of [
+          [stmt.then, node.then],
+          [stmt.else, node.else],
+        ] as const) {
+          validateStatementList(
+            v,
+            branch,
+            branchNodes ?? [],
+            trigger,
+            triggerLabel,
+            nesting + 1,
+            state,
+            subflows,
+          );
+        }
+        state.loopDepth = loopDepth;
+        break;
+      }
+      case "paginate":
+        requireInteraction(v, trigger, blockId, triggerLabel, say("Showing a list in pages", "Afficher une liste en pages"));
+        state.canShowModal = false;
+        if (checkIntrinsic) {
+          v.checkRequiredText(
+            stmt.title,
+            DISCORD_LIMITS.MAX_EMBED_TITLE_LEN,
+            say("List title", "Titre de la liste"),
+            blockId,
+            triggerLabel,
+          );
+          if (stmt.per_page < 1 || stmt.per_page > MAX_PAGE_ITEMS) {
+            v.push(
+              "error",
+              "structure",
+              blockId,
+              triggerLabel,
+              say("A page can hold between 1 and {max} items.", "Une page peut contenir entre 1 et {max} éléments.", { max: MAX_PAGE_ITEMS }),
+            );
+          }
+        }
+        validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
+        break;
+      case "suggest":
+        if (trigger && trigger.type !== "autocomplete") {
+          v.push(
+            "error",
+            "compatibility",
+            blockId,
+            triggerLabel,
+            say(
+              "“Suggest the choices” only works under “when someone types in an option”.",
+              "« suggérer les choix » ne fonctionne que sous « quand quelqu'un écrit dans une option ».",
+            ),
+          );
+        }
+        validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
+        break;
       case "repeat":
         validateExpr(
           v,
@@ -6101,6 +6603,53 @@ function validateStatementList(
               "Les blocs peuvent être imbriqués au plus {max_nesting} fois.",
               { max_nesting: DISCORD_LIMITS.MAX_NESTING },
             ),
+          );
+          break;
+        }
+        state.canShowModal = false;
+        state.loopDepth += 1;
+        validateStatementList(
+          v,
+          stmt.do,
+          node.then ?? [],
+          trigger,
+          triggerLabel,
+          nesting + 1,
+          state,
+          subflows,
+        );
+        state.loopDepth -= 1;
+        break;
+      case "while":
+        validateExpr(
+          v,
+          stmt.condition,
+          node.expr,
+          trigger,
+          triggerLabel,
+          0,
+          blockId,
+          state.callBlockId,
+        );
+        if (
+          checkIntrinsic &&
+          (stmt.max_turns < 1 || stmt.max_turns > DISCORD_LIMITS.MAX_REPEAT_COUNT)
+        ) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `A while loop can run between 1 and ${DISCORD_LIMITS.MAX_REPEAT_COUNT} turns.`,
+          );
+        }
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
           );
           break;
         }
@@ -6596,6 +7145,40 @@ function validateStatementList(
         }
         state.canShowModal = false;
         break;
+      case "rss_subscription":
+        if (checkIntrinsic && !state.feedUrls.has(stmt.url))
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            say("Declare a new RSS item trigger for this URL first.", "Ajoutez d'abord un déclencheur de nouvel article RSS pour cette URL."),
+          );
+        break;
+      case "rss_read":
+      case "websub_publish": {
+        if (!checkIntrinsic) break;
+        for (const url of stmt.type === "rss_read" ? [stmt.url] : [stmt.url, stmt.hub]) {
+          const err = validateHttpUrlTemplate(url);
+          if (err || url.includes("{secret:") || url.includes("#"))
+            v.push(
+              "error",
+              "missing_value",
+              blockId,
+              triggerLabel,
+              err ?? say("Feed URLs cannot contain secrets or fragments.", "L'URL d'un flux ne peut contenir ni secret ni fragment."),
+            );
+        }
+        if (stmt.type === "rss_read" && !state.customEventNames.has(stmt.event_name))
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            say('No custom event named "{event_name}" is defined.', "Aucun événement personnalisé nommé « {event_name} » n'est défini.", { event_name: stmt.event_name }),
+          );
+        break;
+      }
       case "http_request": {
         if (stmt.json_body) {
           validateExpr(v, stmt.json_body, node.expr, trigger, triggerLabel, 0, blockId);
@@ -6993,6 +7576,79 @@ function validateHttpHeaders(raw: string): string | null {
   return null;
 }
 
+/** The option must exist, accept suggestions, and have no other list. */
+function validateAutocomplete(
+  v: Validator,
+  trigger: AutocompleteTrigger,
+  blockId: string,
+  label: string,
+  known: Set<string>,
+): void {
+  const command = autocompleteCommand(trigger);
+  if (!v.options) {
+    v.push("error", "missing_value", blockId, label, say('No slash command named "{command}".', "Aucune commande slash nommée « {command} ».", {
+        command,
+      }));
+    return;
+  }
+  const option = v.options.find((candidate) => candidate.name === trigger.option);
+  if (!option) {
+    v.push(
+      "error",
+      "missing_value",
+      blockId,
+      label,
+      say(
+        '"{command}" has no option named "{option}".',
+        "« {command} » n'a pas d'option nommée « {option} ».",
+        { command, option: trigger.option },
+      ),
+    );
+    return;
+  }
+  if (option.kind !== "string" && option.kind !== "integer" && option.kind !== "number") {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      label,
+      say(
+        'Option "{option}" supports suggestions only for text, integer, or decimal kinds.',
+        "L'option « {option} » n'accepte des suggestions que pour les types texte, entier ou décimal.",
+        { option: option.name },
+      ),
+    );
+  }
+  if (option.choices?.length || option.autocomplete?.length) {
+    v.push(
+      "error",
+      "structure",
+      blockId,
+      label,
+      say(
+        'Option "{option}" already has a list of choices or suggestions: remove it, or this trigger.',
+        "L'option « {option} » a déjà une liste de choix ou de suggestions : retirez-la, ou retirez ce déclencheur.",
+        { option: option.name },
+      ),
+    );
+  }
+  const path = `${command} ${option.name}`;
+  if (known.has(path)) {
+    v.push(
+      "error",
+      "structure",
+      blockId,
+      label,
+      say(
+        'Option "{option}" of "{command}" already has a trigger for its suggestions.',
+        "L'option « {option} » de « {command} » a déjà un déclencheur pour ses suggestions.",
+        { option: option.name, command },
+      ),
+    );
+  }
+  known.add(path);
+}
+
 function validateTrigger(
   v: Validator,
   handler: Handler,
@@ -7015,12 +7671,32 @@ function validateTrigger(
     selects: Set<string>;
     modals: Set<string>;
     schedulesCount: number;
+    handlesErrors: boolean;
+    autocompletes: Set<string>;
+    feeds: Set<string>;
     webhooks: Set<string>;
   },
 ): void {
   const trigger = handler.trigger;
   const blockId = node.triggerBlockId;
   const label = triggerSummary(trigger);
+
+  const countSchedule = (): void => {
+    state.schedulesCount += 1;
+    if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
+      v.push(
+        "error",
+        "discord_limit",
+        blockId,
+        label,
+        say(
+          "A bot can have at most {max_schedules} scheduled triggers.",
+          "Un bot peut avoir au plus {max_schedules} déclencheurs programmés.",
+          { max_schedules: DISCORD_LIMITS.MAX_SCHEDULES },
+        ),
+      );
+    }
+  };
 
   const validateCommandAvailability = (
     command: Extract<
@@ -7414,10 +8090,7 @@ function validateTrigger(
           "missing_value",
           blockId,
           label,
-          say(
-            "Modal ID must be 1–100 characters.",
-            "L'ID du formulaire doit faire 1 à 100 caractères.",
-          ),
+          componentIdProblem(trigger.id, say("Modal ID", "ID du formulaire")),
         );
       } else if (state.modals.has(trigger.id)) {
         v.push(
@@ -7442,10 +8115,7 @@ function validateTrigger(
           "missing_value",
           blockId,
           label,
-          say(
-            "Button ID must be 1–100 characters.",
-            "L'ID du bouton doit faire 1 à 100 caractères.",
-          ),
+          componentIdProblem(trigger.id, say("Button ID", "ID du bouton")),
         );
       } else if (state.buttons.has(trigger.id)) {
         v.push(
@@ -7470,10 +8140,7 @@ function validateTrigger(
           "missing_value",
           blockId,
           label,
-          say(
-            "Select menu ID must be 1–100 characters.",
-            "L'ID du menu de choix doit faire 1 à 100 caractères.",
-          ),
+          componentIdProblem(trigger.id, say("Select menu ID", "ID du menu de choix")),
         );
       } else if (state.selects.has(trigger.id)) {
         v.push(
@@ -7536,6 +8203,23 @@ function validateTrigger(
         );
       }
       break;
+    case "voice_join":
+    case "voice_leave":
+    case "voice_move":
+      if (trigger.channel_id && !isValidSnowflakeId(trigger.channel_id)) {
+        v.push(
+          "error",
+          "id",
+          blockId,
+          label,
+          say(
+            '"{channel_id}" is not a valid Discord channel ID (17–20 digits).',
+            "« {channel_id} » n'est pas un ID de salon Discord valide (17 à 20 chiffres).",
+            { channel_id: trigger.channel_id },
+          ),
+        );
+      }
+      break;
     case "automod_execution":
       if (trigger.rule_id && !isValidSnowflakeId(trigger.rule_id)) {
         v.push(
@@ -7552,7 +8236,6 @@ function validateTrigger(
       }
       break;
     case "schedule": {
-      state.schedulesCount += 1;
       const mult = trigger.unit === "minutes" ? 60 : trigger.unit === "hours" ? 3600 : 86400;
       const totalSeconds = trigger.interval * mult;
       if (
@@ -7571,23 +8254,10 @@ function validateTrigger(
           ),
         );
       }
-      if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
-        v.push(
-          "error",
-          "discord_limit",
-          blockId,
-          label,
-          say(
-            "A bot can have at most {max_schedules} scheduled triggers.",
-            "Un bot peut avoir au plus {max_schedules} déclencheurs programmés.",
-            { max_schedules: DISCORD_LIMITS.MAX_SCHEDULES },
-          ),
-        );
-      }
+      countSchedule();
       break;
     }
     case "at_time":
-      state.schedulesCount += 1;
       if (!Number.isSafeInteger(trigger.timestamp) || trigger.timestamp <= 0) {
         v.push(
           "error",
@@ -7600,20 +8270,71 @@ function validateTrigger(
           ),
         );
       }
-      if (state.schedulesCount > DISCORD_LIMITS.MAX_SCHEDULES) {
+      countSchedule();
+      break;
+    case "calendar": {
+      const { hour, minute, timezone, repeat } = trigger;
+      if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
         v.push(
           "error",
-          "discord_limit",
+          "missing_value",
           blockId,
           label,
           say(
-            "A bot can have at most {max_schedules} scheduled triggers.",
-            "Un bot peut avoir au plus {max_schedules} déclencheurs programmés.",
-            { max_schedules: DISCORD_LIMITS.MAX_SCHEDULES },
+            "The time must be between 00:00 and 23:59.",
+            "L'heure doit être entre 00:00 et 23:59.",
           ),
         );
       }
+      if (!isTimezone(timezone)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          say(
+            '"{timezone}" is not a time zone. Use a name such as Europe/Paris.',
+            "« {timezone} » n'est pas un fuseau horaire. Utilisez un nom comme Europe/Paris.",
+            { timezone },
+          ),
+        );
+      }
+      if (repeat.type === "weekly" && repeat.days.length === 0) {
+        v.push("error", "missing_value", blockId, label, say("Tick at least one day of the week.", "Cochez au moins un jour de la semaine."));
+      }
+      if (repeat.type === "monthly" && (repeat.day < 1 || repeat.day > 31)) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          say(
+            "The day of the month must be between 1 and 31.",
+            "Le jour du mois doit être entre 1 et 31.",
+          ),
+        );
+      }
+      countSchedule();
       break;
+    }
+    case "rss_item": {
+      countSchedule();
+      if (
+        validateHttpUrlTemplate(trigger.url) ||
+        /[{}#]/.test(trigger.url) ||
+        state.feeds.has(trigger.url)
+      ) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          say("Use a unique, static public HTTPS feed URL without a fragment.", "Utilisez une URL de flux HTTPS publique, fixe et unique, sans fragment."),
+        );
+      }
+      state.feeds.add(trigger.url);
+      break;
+    }
     case "custom_event":
       if (!isValidDiscordName(trigger.name)) {
         v.push(
@@ -7628,6 +8349,24 @@ function validateTrigger(
           ),
         );
       }
+      break;
+    case "autocomplete":
+      validateAutocomplete(v, trigger, blockId, label, state.autocompletes);
+      break;
+    case "on_error":
+      if (state.handlesErrors) {
+        v.push(
+          "error",
+          "structure",
+          blockId,
+          label,
+          say(
+            "A bot can have only one trigger for failed runs.",
+            "Un bot ne peut avoir qu'un déclencheur pour les exécutions échouées.",
+          ),
+        );
+      }
+      state.handlesErrors = true;
       break;
     case "webhook_received": {
       if (!isValidDiscordName(trigger.name)) {
@@ -7814,6 +8553,9 @@ export function validateWorkspace(
   for (const { blockId, message } of valueWarnings(workspace, text)) {
     v.push("warning", "compatibility", blockId, text.typeTag, message);
   }
+  for (const blockId of endlessLoops(workspace)) {
+    v.push("warning", "structure", blockId, text.loopTag, text.endlessLoop);
+  }
   for (const { blockId, message } of unavailableVariables(
     workspace,
     variables.problems,
@@ -7838,6 +8580,9 @@ export function validateWorkspace(
   }
 
   const subflows = program.subflows ?? [];
+  const feedUrls = new Set(
+    program.handlers.flatMap((h) => (h.trigger.type === "rss_item" ? [h.trigger.url] : [])),
+  );
   const customEventNames = new Set(
     program.handlers.flatMap((handler) =>
       handler.trigger.type === "custom_event" ? [handler.trigger.name] : [],
@@ -7927,6 +8672,7 @@ export function validateWorkspace(
         loopDepth: 0,
         canShowModal: true,
         subflowStack: subflow.name ? [subflow.name] : [],
+        feedUrls,
         customEventNames,
       },
       subflowsByName,
@@ -7951,6 +8697,9 @@ export function validateWorkspace(
     selects: new Set<string>(),
     modals: new Set<string>(),
     schedulesCount: 0,
+    handlesErrors: false,
+    autocompletes: new Set<string>(),
+    feeds: new Set<string>(),
     webhooks: new Set<string>(),
   };
 
@@ -7974,6 +8723,7 @@ export function validateWorkspace(
         ),
       );
     }
+    v.options = commandOptions(program.handlers, handler.trigger);
     validateTrigger(v, handler, node, triggerState);
     validateStatementList(
       v,
@@ -7988,6 +8738,7 @@ export function validateWorkspace(
         canShowModal:
           INTERACTION_TRIGGERS.has(handler.trigger.type) && handler.trigger.type !== "modal_submit",
         subflowStack: [],
+        feedUrls,
         customEventNames,
       },
       subflowsByName,

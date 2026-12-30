@@ -14,6 +14,47 @@ export const actionBlocks = [
     tooltip: "Answer the command or the message.",
   },
   {
+    type: "ask_confirmation",
+    args0: [
+      { type: "field_multiline_text", name: "CONTENT", text: "Are you sure?", maxLength: 2000 },
+    ],
+    args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: true }],
+    args2: [
+      { type: "field_input", name: "YES_LABEL", text: "Confirm" },
+      {
+        type: "field_dropdown",
+        name: "STYLE",
+        options: [
+          ["red", "danger"],
+          ["green", "success"],
+          ["blue", "primary"],
+          ["grey", "secondary"],
+        ],
+      },
+    ],
+    args3: [{ type: "input_statement", name: "THEN", check: "action" }],
+    args4: [{ type: "field_input", name: "NO_LABEL", text: "Cancel" }],
+    args5: [{ type: "input_statement", name: "ELSE", check: "action" }],
+    previousStatement: "action",
+    tooltip:
+      "Asks the person with two buttons, then runs the actions under the one they click. The run ends with the question: the click starts another one, which counts as an execution and keeps the options, the target and the local variables. Only they can answer, once, within 15 minutes.",
+  },
+  {
+    type: "show_pages",
+    args0: [
+      { type: "input_value", name: "LIST" },
+      { type: "field_number", name: "PER_PAGE", value: 10, min: 1, max: 25, precision: 1 },
+    ],
+    args1: [
+      { type: "field_input", name: "TITLE", text: "List" },
+      { type: "field_checkbox", name: "EPHEMERAL", checked: false },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Replies with a list, one item per line, and buttons to turn its pages. Takes a list, or a text such as “sword, shield”. Turning a page does not count as an execution. Only the person who ran the command can turn them, for 15 minutes.",
+  },
+  {
     type: "reply_rich",
     args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
     args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],
@@ -37,6 +78,10 @@ export const actionBlocks = [
     type: "followup_interaction",
     args0: [{ type: "field_multiline_text", name: "CONTENT", text: "", maxLength: 2000 }],
     args1: [{ type: "field_checkbox", name: "EPHEMERAL", checked: false }],
+    args2: [{ type: "input_statement", name: "EMBEDS", check: "embed" }],
+    args3: [{ type: "input_statement", name: "COMPONENTS", check: "component" }],
+    args4: [{ type: "input_statement", name: "POLL", check: "poll" }],
+    args5: [{ type: "input_statement", name: "ATTACHMENTS", check: "attachment" }],
     previousStatement: "action",
     nextStatement: "action",
     tooltip:
@@ -680,6 +725,30 @@ export const actionBlocks = [
     nextStatement: "action",
     tooltip:
       "Creates a new channel in the server. Leave category or topic blank if optional. Use {created.channel.id} or {created.channel} in later blocks.",
+  },
+  {
+    type: "create_temporary_voice",
+    args0: [
+      { type: "field_input", name: "NAME", text: "🔊 {user.name}" },
+      {
+        type: "field_discord_resource",
+        name: "CATEGORY_ID",
+        text: "",
+        resource: "channel",
+      },
+      {
+        type: "field_number",
+        name: "USER_LIMIT",
+        value: 0,
+        min: 0,
+        max: 99,
+        precision: 1,
+      },
+    ],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      'Creates a voice channel for the member who just joined voice and moves them in it. The channel is deleted as soon as it is empty. Use it under "when a member joins voice channel" with the channel members join to get their own. The limit is a number of members, 0 for none. Up to 50 at a time per server. {created.channel} is the new channel.',
   },
   {
     type: "delete_channel",

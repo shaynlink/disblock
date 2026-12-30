@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_schedules SET last_due_at = to_timestamp($3::bigint) WHERE environment_id = $1 AND schedule = $2 AND last_due_at < to_timestamp($3::bigint)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1cff7b123ecfb86752c5e7fb51a82cb65bab1c2452f731470ef2f48acdfdbeba"
+}
