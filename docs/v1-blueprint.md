@@ -300,11 +300,12 @@ not fit in the message's 6,000 characters.
 `web/public/disblock-icon.png`, linked on `PUBLIC_URL` when it is HTTPS.
 
 Added on 24 December 2026: "Made by Disblock" on the profile of Free bots
-(`crates/runtime/src/attribution.rs`). A line with a link ends the
-application's description, which Discord shows as the bio; the owner's text is
-never cut, so a description without room for the line keeps none. Bots with a
-gateway session also have it as their status, without a link, which Discord does
-not render there. A paid plan or leaving Disblock removes the line.
+(`crates/runtime/src/attribution.rs`). A line with the site's address ends the
+application's description, which Discord shows as the bio; the address is bare
+because Discord does not render Markdown links there. The owner's text is never
+cut, so a description without room for the line keeps none. Bots with a gateway
+session also have it as their status, without a link, which Discord does not
+render there. A paid plan or leaving Disblock removes the line.
 
 ### E. Public site, SEO and GEO
 

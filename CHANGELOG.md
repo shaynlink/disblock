@@ -463,6 +463,9 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The "Made by Disblock" line in the bio of Free bots shows a clickable address.
+  It was a Markdown link, which Discord shows as typed in a bio. The hourly check
+  replaces the line in the bios that already have it.
 - The legal notice no longer shows a note meant for whoever deploys the site.
 - The documentation and the home page list every scope of a variable: member,
   user, channel, message, server and whole bot. They only named two, with
