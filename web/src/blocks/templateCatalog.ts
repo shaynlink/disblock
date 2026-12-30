@@ -249,9 +249,10 @@ export const TEMPLATE_CATALOG: TemplateInfo[] = [
     plan: "paid",
     freeVariant: "moderation_commands",
     summary:
-      "Role-gated `/warn`, `/mute`, `/kick` slash commands with audit logs plus a keyword auto-moderator.",
+      "Role-gated `/warn`, `/mute`, `/kick` slash commands with saved warnings, audit logs and a keyword auto-moderator.",
     highlights: [
       "`/warn`, `/mute` (10m) & `/kick`",
+      "Timeout at 3 warnings, `/warnings` & `/unwarn`",
       "Rich mod-log channel embed",
       "Auto-delete & DM on filtered words",
     ],
@@ -272,9 +273,11 @@ export const TEMPLATE_CATALOG: TemplateInfo[] = [
     name: "Moderation Commands",
     category: "Safety",
     plan: "free",
-    summary: "Role-gated `/warn`, `/mute` and `/kick` slash commands with a rich mod log.",
+    summary:
+      "Role-gated `/warn`, `/mute` and `/kick` slash commands with saved warnings and a rich mod log.",
     highlights: [
       "`/warn`, `/mute` (10m) & `/kick`",
+      "Timeout at 3 warnings, `/warnings` & `/unwarn`",
       "Rich mod-log channel embed",
       "Moderator role check",
     ],

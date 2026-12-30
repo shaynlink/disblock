@@ -187,6 +187,8 @@ async fn write_export(
         write_executions(db, bot.id, out).await?;
         out.raw(r#"],"variables":["#).await?;
         write_variables(db, bot.id, out).await?;
+        out.raw(r#"],"warnings":["#).await?;
+        write_warnings(db, bot.id, out).await?;
         out.raw(r#"],"pending_interactions":["#).await?;
         write_pending_interactions(db, bot.id, out).await?;
         out.raw("]}").await?;
@@ -287,6 +289,50 @@ async fn write_variables(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result<
                     last.user_id,
                     last.scope,
                     last.name,
+                );
+            }
+            _ => return Ok(()),
+        }
+    }
+}
+
+/// The warnings given through the bot. `json_build_object` keeps the texts that `jsonb`
+/// refuses.
+async fn write_warnings(db: &PgPool, bot_id: Uuid, out: &mut Writer) -> Result<(), Stopped> {
+    let mut after = (Uuid::nil(), i64::MIN, i64::MIN, 0);
+    let mut first = true;
+    loop {
+        let page = sqlx::query!(
+            r#"SELECT w.environment_id, w.guild_id, w.member_id, w.number, json_build_object(
+                 'environment', env.slug, 'guild_id', w.guild_id, 'member_id', w.member_id,
+                 'number', w.number, 'moderator_id', w.moderator_id, 'reason', w.reason,
+                 'created_at', w.created_at
+               ) AS "row!"
+               FROM member_warnings w
+               JOIN bot_environments env ON env.id = w.environment_id
+               WHERE env.bot_id = $1
+                 AND (w.environment_id, w.guild_id, w.member_id, w.number) > ($2, $3, $4, $5)
+               ORDER BY w.environment_id, w.guild_id, w.member_id, w.number
+               LIMIT $6"#,
+            bot_id,
+            after.0,
+            after.1,
+            after.2,
+            after.3,
+            PAGE,
+        )
+        .fetch_all(db)
+        .await?;
+        for row in &page {
+            write_item(out, &mut first, &row.row).await?;
+        }
+        match page.last() {
+            Some(last) if is_full(page.len()) => {
+                after = (
+                    last.environment_id,
+                    last.guild_id,
+                    last.member_id,
+                    last.number,
                 );
             }
             _ => return Ok(()),
@@ -485,6 +531,16 @@ mod tests {
         .await
         .expect("variables");
         sqlx::query!(
+            "INSERT INTO member_warnings
+                 (environment_id, guild_id, member_id, number, moderator_id, reason)
+             SELECT $1, 10, n % 3, n, 42, 'reason ' || n
+             FROM generate_series(1, 1500) AS n",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("warnings");
+        sqlx::query!(
             r#"INSERT INTO pending_interactions (id, environment_id, user_id, kind, state, expires_at)
              SELECT gen_random_uuid(), $1, 42, 'pages', '{"title": "nul \u0000"}',
                     now() + (n * 2 - 3) * interval '1 minute'
@@ -581,6 +637,11 @@ mod tests {
                 .count(),
             500
         );
+        let warnings = bots[0]["warnings"].as_array().expect("warnings");
+        assert_eq!(warnings.len(), 1500, "every warning once");
+        assert_eq!(warnings[0]["reason"], "reason 3");
+        assert_eq!(warnings[0]["moderator_id"], 42);
+        assert_eq!(bots[1]["warnings"], Value::Array(Vec::new()));
         let pending = bots[0]["pending_interactions"].as_array().expect("pending");
         assert_eq!(pending.len(), 1, "the expired one is about to be deleted");
         assert_eq!(pending[0]["state"]["title"], "nul \0");

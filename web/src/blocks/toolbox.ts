@@ -109,6 +109,7 @@ const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
     fields: { SCOPE: "guild" },
     inputs: { PARTICIPANT: text("{user.id}"), BY: number(1) },
   },
+  remove_warning: { inputs: { NUMBER: number(1) } },
   storage_transaction: {
     inputs: {
       ACTIONS: {

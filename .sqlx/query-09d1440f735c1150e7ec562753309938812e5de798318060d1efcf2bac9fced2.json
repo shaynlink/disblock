@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.environment_id, w.guild_id, w.member_id, w.number, json_build_object(\n                 'environment', env.slug, 'guild_id', w.guild_id, 'member_id', w.member_id,\n                 'number', w.number, 'moderator_id', w.moderator_id, 'reason', w.reason,\n                 'created_at', w.created_at\n               ) AS \"row!\"\n               FROM member_warnings w\n               JOIN bot_environments env ON env.id = w.environment_id\n               WHERE env.bot_id = $1\n                 AND (w.environment_id, w.guild_id, w.member_id, w.number) > ($2, $3, $4, $5)\n               ORDER BY w.environment_id, w.guild_id, w.member_id, w.number\n               LIMIT $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "environment_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "member_warnings",
+            "name": "environment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "guild_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "member_warnings",
+            "name": "guild_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "member_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "member_warnings",
+            "name": "member_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "member_warnings",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "row!",
+        "type_info": "Json",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "09d1440f735c1150e7ec562753309938812e5de798318060d1efcf2bac9fced2"
+}

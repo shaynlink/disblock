@@ -4,7 +4,6 @@
 mod attribution;
 pub mod commands;
 pub mod dispatch;
-mod gateway_events;
 pub mod interaction_ack;
 pub mod interaction_keys;
 pub mod log;
@@ -38,7 +37,9 @@ use tokio::task::{JoinHandle, JoinSet};
 use tokio_util::sync::CancellationToken;
 
 use twilight_gateway::queue::InMemoryQueue;
-use twilight_gateway::{CloseFrame, ConfigBuilder, EventTypeFlags, Intents, Session, Shard};
+use twilight_gateway::{
+    CloseFrame, ConfigBuilder, EventTypeFlags, Intents, Session, Shard, StreamExt as _,
+};
 use twilight_http::error::ErrorType;
 use twilight_http::request::Request;
 use twilight_http::response::marker::ListBody;
@@ -70,8 +71,6 @@ use schedules::Timer;
 
 /// Events the runtime reacts to. Everything else is skipped before parsing.
 const EVENTS: EventTypeFlags = EventTypeFlags::READY
-    .union(EventTypeFlags::RESUMED)
-    .union(EventTypeFlags::GATEWAY_INVALIDATE_SESSION)
     .union(EventTypeFlags::INTERACTION_CREATE)
     .union(EventTypeFlags::MEMBER_ADD)
     .union(EventTypeFlags::MEMBER_REMOVE)
@@ -85,21 +84,12 @@ const EVENTS: EventTypeFlags = EventTypeFlags::READY
     .union(EventTypeFlags::REACTION_REMOVE)
     .union(EventTypeFlags::THREAD_CREATE)
     .union(EventTypeFlags::CHANNEL_CREATE)
-    .union(EventTypeFlags::CHANNEL_UPDATE)
     .union(EventTypeFlags::CHANNEL_DELETE)
     .union(EventTypeFlags::ROLE_CREATE)
-    .union(EventTypeFlags::ROLE_UPDATE)
     .union(EventTypeFlags::ROLE_DELETE)
     .union(EventTypeFlags::INVITE_CREATE)
     .union(EventTypeFlags::INVITE_DELETE)
     .union(EventTypeFlags::GUILD_SCHEDULED_EVENTS)
-    .union(EventTypeFlags::GUILD_AUDIT_LOG_ENTRY_CREATE)
-    .union(EventTypeFlags::STAGE_INSTANCE_CREATE)
-    .union(EventTypeFlags::STAGE_INSTANCE_UPDATE)
-    .union(EventTypeFlags::STAGE_INSTANCE_DELETE)
-    .union(EventTypeFlags::WEBHOOKS_UPDATE)
-    .union(EventTypeFlags::GUILD_EMOJIS_UPDATE)
-    .union(EventTypeFlags::GUILD_STICKERS_UPDATE)
     .union(EventTypeFlags::AUTO_MODERATION_ACTION_EXECUTION)
     .union(EventTypeFlags::MESSAGE_POLL_VOTE_ADD)
     .union(EventTypeFlags::MESSAGE_POLL_VOTE_REMOVE)
@@ -2358,7 +2348,7 @@ async fn run_shard(
                 }
                 continue;
             }
-            item = gateway_events::next_event(&mut shard, EVENTS) => item,
+            item = shard.next_event(EVENTS) => item,
         };
 
         match item {

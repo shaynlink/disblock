@@ -289,17 +289,18 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       "`/warn`, `/mute` et `/kick` pour vos modérateurs, un journal de chaque action et un filtre qui supprime un mot interdit.",
     highlights: [
       "`/warn`, `/mute` (10 minutes) et `/kick`, chacune avec un motif",
+      "Des avertissements comptés : une heure de sourdine au troisième, `/warnings` pour les lire, `/unwarn` pour en effacer un",
       "Un embed dans votre salon de logs pour chaque action",
       "Les messages contenant le mot interdit supprimés, et leur auteur prévenu",
     ],
     how: [
       "Un modérateur lance une commande avec un membre et un motif. Le bot vérifie qu'il a le rôle modérateur.",
-      "Il avertit le membre en privé, le met en sourdine 10 minutes ou l'expulse.",
+      "Il enregistre l'avertissement et prévient le membre en privé, le met en sourdine 10 minutes ou l'expulse. À partir du troisième avertissement, il le met aussi en sourdine une heure.",
       "Il publie le membre, le modérateur et le motif dans le salon de logs.",
       "Quand un message contient le mot interdit, le bot le supprime, prévient l'auteur en privé et le note. Les modérateurs en sont exemptés.",
     ],
     ideas: [
-      "Comptez les avertissements dans une variable de membre et mettez en sourdine au troisième.",
+      "Changez le nombre d'avertissements qui mène à une sourdine, ou expulsez au cinquième.",
       "Copiez le filtre pour d'autres mots ou liens.",
       "Ajoutez la durée de la sourdine en option de `/mute`.",
     ],
@@ -312,7 +313,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Peut-on modérer avec un bot gratuit ?",
         answer:
-          "Oui. [Commandes de modération](templates/moderation-commands) offre les trois mêmes commandes et le même journal, sans le filtre.",
+          "Oui. [Commandes de modération](templates/moderation-commands) offre les mêmes commandes, avertissements et journal, sans le filtre.",
       },
     ],
     fields: {
@@ -333,19 +334,20 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       "`/warn`, `/mute` et `/kick` pour les membres qui ont votre rôle modérateur, avec un journal de chaque action.",
     highlights: [
       "`/warn`, `/mute` (10 minutes) et `/kick`, chacune avec un motif",
+      "Des avertissements comptés : une heure de sourdine au troisième, `/warnings` pour les lire, `/unwarn` pour en effacer un",
       "Un embed dans votre salon de logs pour chaque action",
       "Commandes refusées à ceux qui n'ont pas le rôle modérateur",
     ],
     how: [
       "Un modérateur lance `/warn`, `/mute` ou `/kick` avec un membre et un motif.",
       "Le bot vérifie le rôle modérateur, et refuse en privé s'il manque.",
-      "Il envoie l'avertissement en privé, met le membre en sourdine 10 minutes ou l'expulse.",
+      "Il enregistre l'avertissement et prévient le membre en privé, le met en sourdine 10 minutes ou l'expulse. À partir du troisième avertissement, il le met aussi en sourdine une heure.",
       "Il publie le membre, le modérateur et le motif dans le salon de logs.",
     ],
     ideas: [
       "Ajoutez une commande `/ban` en copiant `/kick`.",
       "Cachez les commandes aux membres avec la permission de la commande.",
-      "Sauvegardez le nombre d'avertissements de chaque membre et affichez-le avec `/warnings`.",
+      "Changez le nombre d'avertissements qui mène à une sourdine, ou expulsez au cinquième.",
     ],
     faq: [
       {

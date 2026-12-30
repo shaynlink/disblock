@@ -282,7 +282,7 @@ function levelsWorkspace(channelId: string): WorkspaceState {
 }
 
 /**
- * Role-gated `/warn`, `/mute` and `/kick` with a mod log, and with `autoMod`
+ * Role-gated `/warn`, `/warnings`, `/unwarn`, `/mute` and `/kick` with a mod log, and with `autoMod`
  * the keyword filter, which needs message events (a paid plan).
  */
 function moderationWorkspace(values: Record<string, string>, autoMod: boolean): WorkspaceState {
@@ -306,13 +306,19 @@ function moderationWorkspace(values: Record<string, string>, autoMod: boolean): 
     },
   });
 
+  const memberOption = slashOption({
+    name: "member",
+    description: "Target member",
+    kind: "user",
+    required: true,
+  });
+  const warningCount: TemplateBlockState = {
+    type: "warning_count",
+    fields: { MEMBER_ID: "{option.member}" },
+  };
+
   const modOptions = chain([
-    slashOption({
-      name: "member",
-      description: "Target member",
-      kind: "user",
-      required: true,
-    }),
+    memberOption,
     slashOption({
       name: "reason",
       description: "Reason for action",
@@ -326,17 +332,41 @@ function moderationWorkspace(values: Record<string, string>, autoMod: boolean): 
       type: "slash_command",
       x: 40,
       y: 40,
-      fields: { NAME: "warn", DESCRIPTION: "Warn a member via DM and log it" },
+      fields: { NAME: "warn", DESCRIPTION: "Warn a member, and time them out at the third" },
       inputs: {
         OPTIONS: { block: modOptions },
         ACTIONS: {
           block: modGuard(
             chain([
               {
-                type: "direct_message_member",
-                fields: {
-                  MEMBER_ID: "{option.member}",
-                  CONTENT: "You received a warning: {option.reason}",
+                type: "warn_member",
+                fields: { MEMBER_ID: "{option.member}", REASON: "{option.reason}" },
+              },
+              {
+                type: "variable_set",
+                fields: { SCOPE: "local", NAME: "warnings" },
+                inputs: { VALUE: { block: warningCount } },
+              },
+              {
+                type: "logic_if",
+                inputs: {
+                  CONDITION: {
+                    block: {
+                      type: "logic_compare",
+                      fields: { OP: "greater_or_equal" },
+                      inputs: { LEFT: { block: warningCount }, RIGHT: { block: numberValue(3) } },
+                    },
+                  },
+                  THEN: {
+                    block: {
+                      type: "timeout_member",
+                      fields: {
+                        MEMBER_ID: "{option.member}",
+                        MINUTES: 60,
+                        REASON: "{var:warnings} warnings",
+                      },
+                    },
+                  },
                 },
               },
               {
@@ -352,6 +382,7 @@ function moderationWorkspace(values: Record<string, string>, autoMod: boolean): 
                       fields: [
                         { name: "Member", value: "{option.member}", inline: true },
                         { name: "Moderator", value: "{user}", inline: true },
+                        { name: "Warnings", value: "{var:warnings}", inline: true },
                         { name: "Reason", value: "{option.reason}", inline: false },
                       ],
                     }),
@@ -360,7 +391,79 @@ function moderationWorkspace(values: Record<string, string>, autoMod: boolean): 
               },
               {
                 type: "reply",
-                fields: { CONTENT: "⚠️ Warned {option.member}.", EPHEMERAL: true },
+                fields: {
+                  CONTENT: "⚠️ Warned {option.member}. Warnings so far: {var:warnings}.",
+                  EPHEMERAL: true,
+                },
+              },
+              {
+                type: "direct_message_member",
+                fields: {
+                  MEMBER_ID: "{option.member}",
+                  CONTENT: "You received a warning: {option.reason}",
+                },
+              },
+            ]),
+          ),
+        },
+      },
+    },
+    {
+      type: "slash_command",
+      x: 900,
+      y: 40,
+      fields: { NAME: "warnings", DESCRIPTION: "Show the warnings of a member" },
+      inputs: {
+        OPTIONS: { block: memberOption },
+        ACTIONS: {
+          block: modGuard({
+            type: "show_pages",
+            fields: { TITLE: "Warnings", PER_PAGE: 10, EPHEMERAL: true },
+            inputs: {
+              LIST: {
+                block: {
+                  type: "warning_list",
+                  fields: { MEMBER_ID: "{option.member}", FORMAT: "lines" },
+                },
+              },
+            },
+          }),
+        },
+      },
+    },
+    {
+      type: "slash_command",
+      x: 900,
+      y: 820,
+      fields: { NAME: "unwarn", DESCRIPTION: "Erase a warning from its number" },
+      inputs: {
+        OPTIONS: {
+          block: chain([
+            memberOption,
+            slashOption({
+              name: "number",
+              description: "Number shown by /warnings",
+              kind: "integer",
+              required: true,
+            }),
+          ]),
+        },
+        ACTIONS: {
+          block: modGuard(
+            chain([
+              {
+                type: "remove_warning",
+                fields: { MEMBER_ID: "{option.member}" },
+                inputs: {
+                  NUMBER: { block: { type: "value_option", fields: { NAME: "number" } } },
+                },
+              },
+              {
+                type: "reply",
+                fields: {
+                  CONTENT: "Erased warning {option.number} of {option.member}.",
+                  EPHEMERAL: true,
+                },
               },
             ]),
           ),
@@ -370,7 +473,7 @@ function moderationWorkspace(values: Record<string, string>, autoMod: boolean): 
     {
       type: "slash_command",
       x: 40,
-      y: 660,
+      y: 2080,
       fields: { NAME: "mute", DESCRIPTION: "Timeout a member for 10 minutes" },
       inputs: {
         OPTIONS: {
@@ -433,8 +536,8 @@ function moderationWorkspace(values: Record<string, string>, autoMod: boolean): 
     },
     {
       type: "slash_command",
-      x: 40,
-      y: 1280,
+      x: 900,
+      y: 2080,
       fields: { NAME: "kick", DESCRIPTION: "Kick a member from the server" },
       inputs: {
         OPTIONS: {
@@ -497,7 +600,7 @@ function moderationWorkspace(values: Record<string, string>, autoMod: boolean): 
     blocks.push({
       type: "message_contains",
       x: 40,
-      y: 1900,
+      y: 3700,
       fields: { PATTERN: blockedWord, CASE_SENSITIVE: false },
       inputs: {
         ACTIONS: {

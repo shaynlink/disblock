@@ -350,6 +350,16 @@ pub enum ScheduleUnit {
     Days,
 }
 
+/// What each item of a list of warnings is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum WarningFormat {
+    /// A line of text ready to show: number, date, moderator and reason.
+    Lines,
+    /// `{ number, reason, moderator_id, timestamp }`, to read or filter.
+    Details,
+}
+
 /// The days a calendar trigger runs on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -688,6 +698,18 @@ pub enum Statement {
         #[serde(default)]
         reason: String,
     },
+    /// Record a warning against a member of the server, by the member who triggered the run.
+    /// The member must be one the event names: its author, its target, or an ID in what
+    /// was typed or chosen.
+    WarnMember {
+        member_id: String,
+        #[serde(default)]
+        reason: String,
+    },
+    /// Erase one warning of a member, from its number.
+    RemoveWarning { member_id: String, number: Expr },
+    /// Erase every warning of a member.
+    ClearWarnings { member_id: String },
     /// Change or reset a member's server nickname.
     SetNickname {
         member_id: String,
@@ -1774,6 +1796,15 @@ pub enum Expr {
         scope: Scope,
         name: String,
         limit: u16,
+    },
+    /// How many warnings a member named by the event has on the server.
+    WarningCount {
+        member_id: String,
+    },
+    /// Native list of the warnings of a member named by the event, oldest first.
+    Warnings {
+        member_id: String,
+        format: WarningFormat,
     },
     /// A slash command option, empty when it was not given.
     Option {

@@ -255,6 +255,15 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Expulse un membre du serveur. Utilisez {user.id}, {target.id} ou {option.member}. Le bot a besoin de Kick Members.",
   ban_member:
     "Bannit un membre du serveur. Utilisez {user.id}, {target.id} ou {option.member}. Le bot a besoin de Ban Members.",
+  warn_member:
+    "Enregistre un avertissement contre un membre du serveur, avec sa raison, sa date et son auteur. L'événement doit citer le membre : celui qui l'a déclenché, sa cible, ou un membre écrit ou choisi, comme {option.member}.",
+  remove_warning:
+    "Efface un avertissement d'un membre, par le numéro affiché dans la liste des avertissements. L'exécution échoue si cet avertissement n'existe pas.",
+  clear_warnings: "Efface tous les avertissements d'un membre sur le serveur.",
+  warning_count:
+    "Le nombre d'avertissements d'un membre sur le serveur, avec ceux donnés plus tôt dans la même exécution. Comparez-le pour sanctionner au troisième.",
+  warning_list:
+    "Les avertissements d'un membre, du plus ancien au plus récent. En lignes, chaque élément a le numéro, la date, le modérateur et la raison, prêt pour « afficher une liste en pages ». En détails, chaque élément est {number, reason, moderator_id, timestamp}.",
   unban_user: "Lève le bannissement d'un utilisateur par son ID. Le bot a besoin de Ban Members.",
   create_automod_rule:
     "Crée une règle AutoMod qui bloque des mots-clés (séparés par des virgules), avec un salon d'alerte facultatif.",

@@ -1,8 +1,11 @@
-//! Persistent bot variables, separated by their Discord context.
+//! Persistent bot variables, separated by their Discord context, and the warnings of
+//! members.
 
 use std::collections::BTreeMap;
 
-use disblock_program::{Execution, SavedVariables, Scope, Value, VariableWrite};
+use disblock_program::{
+    Execution, SavedVariables, Scope, Value, VariableWrite, Warning, WarningWrite,
+};
 use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -150,33 +153,39 @@ pub async fn save_with_context(
     transaction.commit().await
 }
 
-/// Read what the event's context saved, without waiting for the runs that write it.
+/// Read what the event's context saved, and the warnings of `members`, without waiting
+/// for the runs that write it.
 pub async fn read(
     db: &PgPool,
     environment_id: Uuid,
     context: VariableContext,
+    members: &[u64],
 ) -> Result<SavedVariables, sqlx::Error> {
     let keys = read_keys(context)?;
-    Ok(saved_from_rows(
-        query_saved(db, environment_id, &keys).await?,
-    ))
+    let mut saved = saved_from_rows(query_saved(db, environment_id, &keys).await?);
+    saved.warnings = query_warnings(db, environment_id, context.guild_id, members).await?;
+    Ok(saved)
 }
 
 /// Read, plan, reserve all matching executions, and persist their writes in one transaction.
 /// The environment-wide advisory lock keeps global, guild, channel, member, user and message
 /// values atomic; the executions are reserved against the bot's quota, which its environments
-/// share.
+/// share. The warnings of `members` are read and saved with them, so that two moderators
+/// who warn the same member at once are both counted.
 pub async fn plan_and_save(
     db: &PgPool,
     bot_id: Uuid,
     environment_id: Uuid,
     context: VariableContext,
+    members: &[u64],
     plan: impl FnOnce(&SavedVariables) -> Vec<Execution>,
 ) -> Result<Result<Vec<Execution>, Refusal>, sqlx::Error> {
     let mut transaction = db.begin().await?;
     lock(&mut transaction, environment_id).await?;
     let keys = read_keys(context)?;
-    let saved = saved_from_rows(query_saved(&mut *transaction, environment_id, &keys).await?);
+    let mut saved = saved_from_rows(query_saved(&mut *transaction, environment_id, &keys).await?);
+    saved.warnings =
+        query_warnings(&mut *transaction, environment_id, context.guild_id, members).await?;
     let mut executions = plan(&saved);
     let count =
         i32::try_from(executions.len()).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
@@ -192,6 +201,10 @@ pub async fn plan_and_save(
     save_tx(&mut transaction, environment_id, context, &writes).await?;
     for execution in &mut executions {
         execution.writes.clear();
+        if let Some(guild_id) = context.guild_id {
+            let warnings = std::mem::take(&mut execution.warnings);
+            save_warnings(&mut transaction, environment_id, guild_id, &warnings).await?;
+        }
     }
     transaction.commit().await?;
     Ok(Ok(executions))
@@ -279,6 +292,119 @@ fn saved_from_rows(rows: Vec<SavedRow>) -> SavedVariables {
         }
     }
     saved
+}
+
+/// The warnings of each of `members` on the server, oldest first: a member without any
+/// has an empty list.
+async fn query_warnings(
+    executor: impl PgExecutor<'_>,
+    environment_id: Uuid,
+    guild_id: Option<u64>,
+    members: &[u64],
+) -> Result<BTreeMap<u64, Vec<Warning>>, sqlx::Error> {
+    // A number typed in a message may be too big to be an ID.
+    let members: Vec<i64> = members
+        .iter()
+        .filter_map(|id| i64::try_from(*id).ok())
+        .collect();
+    let mut warnings: BTreeMap<u64, Vec<Warning>> = members
+        .iter()
+        .map(|id| (id.cast_unsigned(), Vec::new()))
+        .collect();
+    let (Some(guild_id), false) = (guild_id, members.is_empty()) else {
+        return Ok(BTreeMap::new());
+    };
+    let rows = sqlx::query!(
+        "SELECT member_id, number, moderator_id, reason, created_at
+         FROM member_warnings
+         WHERE environment_id = $1 AND guild_id = $2 AND member_id = ANY($3)
+         ORDER BY member_id, number",
+        environment_id,
+        snowflake(guild_id)?,
+        &members,
+    )
+    .fetch_all(executor)
+    .await?;
+    for row in rows {
+        warnings
+            .entry(row.member_id.cast_unsigned())
+            .or_default()
+            .push(Warning {
+                number: row.number.cast_unsigned(),
+                moderator_id: row.moderator_id.map(i64::cast_unsigned),
+                reason: row.reason,
+                created_at: row.created_at.unix_timestamp(),
+            });
+    }
+    Ok(warnings)
+}
+
+/// Save what one run changed: a number it erased may be the one of a warning it added.
+async fn save_warnings(
+    transaction: &mut Transaction<'_, Postgres>,
+    environment_id: Uuid,
+    guild_id: u64,
+    writes: &[WarningWrite],
+) -> Result<(), sqlx::Error> {
+    let guild_id = snowflake(guild_id)?;
+    let mut removed_members = Vec::new();
+    let mut removed_numbers = Vec::new();
+    let mut members = Vec::new();
+    let mut numbers = Vec::new();
+    let mut moderators = Vec::new();
+    let mut reasons = Vec::new();
+    let mut dates = Vec::new();
+    for write in writes {
+        let member_id = snowflake(write.member_id)?;
+        for number in &write.removed {
+            removed_members.push(member_id);
+            removed_numbers.push(number.cast_signed());
+        }
+        for warning in &write.added {
+            members.push(member_id);
+            numbers.push(warning.number.cast_signed());
+            moderators.push(warning.moderator_id.map(snowflake).transpose()?);
+            reasons.push(warning.reason.as_deref());
+            dates.push(
+                OffsetDateTime::from_unix_timestamp(warning.created_at)
+                    .map_err(|error| sqlx::Error::Encode(Box::new(error)))?,
+            );
+        }
+    }
+    if !removed_numbers.is_empty() {
+        sqlx::query!(
+            "DELETE FROM member_warnings AS warning
+             USING UNNEST($3::int8[], $4::int4[]) AS removed (member_id, number)
+             WHERE warning.environment_id = $1 AND warning.guild_id = $2
+               AND warning.member_id = removed.member_id AND warning.number = removed.number",
+            environment_id,
+            guild_id,
+            &removed_members,
+            &removed_numbers,
+        )
+        .execute(&mut **transaction)
+        .await?;
+    }
+    if numbers.is_empty() {
+        return Ok(());
+    }
+    sqlx::query!(
+        "INSERT INTO member_warnings
+             (environment_id, guild_id, member_id, number, moderator_id, reason, created_at)
+         SELECT $1, $2, w.member_id, w.number, w.moderator_id, w.reason, w.created_at
+         FROM UNNEST($3::int8[], $4::int4[], $5::int8[], $6::text[], $7::timestamptz[])
+              AS w (member_id, number, moderator_id, reason, created_at)",
+        environment_id,
+        guild_id,
+        &members,
+        &numbers,
+        &moderators as &[Option<i64>],
+        &reasons as &[Option<&str>],
+        &dates,
+    )
+    .execute(&mut **transaction)
+    .await?;
+    Ok(())
 }
 
 async fn save_tx(
@@ -415,7 +541,7 @@ mod tests {
         )
         .await
         .expect("save");
-        let saved = read(&db, bot, context).await.expect("load");
+        let saved = read(&db, bot, context, &[]).await.expect("load");
         assert_eq!(saved.bot.get("maintenance"), Some(&Value::Bool(true)));
         assert_eq!(saved.guild.get("joins"), Some(&Value::Number(1)));
         assert_eq!(
@@ -459,7 +585,7 @@ mod tests {
         )
         .await
         .expect("delete");
-        let saved = read(&db, bot, VariableContext::member(10, 20))
+        let saved = read(&db, bot, VariableContext::member(10, 20), &[])
             .await
             .expect("load");
         assert!(!saved.member.contains_key("remove"));
@@ -477,7 +603,7 @@ mod tests {
         )
         .await
         .expect("save");
-        let saved = read(&db, bot, VariableContext::bot_only())
+        let saved = read(&db, bot, VariableContext::bot_only(), &[])
             .await
             .expect("load");
         assert_eq!(saved.bot.get("webhook_count"), Some(&Value::Number(7)));
@@ -494,7 +620,7 @@ mod tests {
             .await
             .expect("save");
 
-        let saved = read(&db, bot, VariableContext::member(10, 20))
+        let saved = read(&db, bot, VariableContext::member(10, 20), &[])
             .await
             .expect("load");
         assert!(!saved.member.contains_key("code"));
@@ -525,8 +651,10 @@ mod tests {
         .await
         .expect("production write");
 
-        let production = read(&db, fixture.production, context).await.expect("load");
-        let test = read(&db, fixture.test, context).await.expect("load");
+        let production = read(&db, fixture.production, context, &[])
+            .await
+            .expect("load");
+        let test = read(&db, fixture.test, context, &[]).await.expect("load");
         assert_eq!(production.member.get("xp"), Some(&Value::Number(1)));
         assert_eq!(test.member.get("xp"), Some(&Value::Number(99)));
     }
@@ -544,7 +672,7 @@ mod tests {
         .await
         .expect("production write");
 
-        let seen = plan_and_save(&db, fixture.bot, fixture.test, context, |saved| {
+        let seen = plan_and_save(&db, fixture.bot, fixture.test, context, &[], |saved| {
             assert!(
                 !saved.bot.contains_key("mode"),
                 "a test run must not read production's values"
@@ -582,11 +710,13 @@ mod tests {
                 fixture.bot,
                 fixture.production,
                 VariableContext::bot_only(),
+                &[],
                 |_| {
                     vec![Execution {
                         trigger: "/ping".to_owned(),
                         effects: Vec::new(),
                         writes: Vec::new(),
+                        warnings: Vec::new(),
                         error: None,
                     }]
                 },

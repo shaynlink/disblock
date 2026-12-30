@@ -27,7 +27,7 @@ export interface FaqItem {
 }
 
 /** Blocks in the editor: `landing.test.tsx` checks it against the block reference. */
-export const BLOCK_COUNT = 339;
+export const BLOCK_COUNT = 344;
 
 const TEMPLATE_COUNT = TEMPLATE_CATALOG.length;
 const FREE_VERSIONS = gridLimits("free").versions ?? 0;
@@ -265,7 +265,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           id: "moderation_commands",
           name: "Moderation",
-          text: "/warn, /mute and /kick for your moderators, each one written to a log.",
+          text: "/warn, /mute and /kick for your moderators, with a log and warnings that add up.",
           blocks: [
             { kind: "trigger", label: "when /", detail: "warn" },
             { kind: "option", label: "option", detail: "member", indent: 1 },
@@ -554,7 +554,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           id: "moderation_commands",
           name: "Modération",
-          text: "/warn, /mute et /kick pour vos modérateurs, chaque action notée dans un journal.",
+          text: "/warn, /mute et /kick pour vos modérateurs, avec un journal et des avertissements comptés.",
           blocks: [
             { kind: "trigger", label: "quand /", detail: "warn" },
             { kind: "option", label: "option", detail: "membre", indent: 1 },

@@ -78,6 +78,8 @@ export const VALUE_SIGNATURES: Readonly<Record<string, ValueSignature>> = {
   value_selected: { output: text },
   value_modal_field: { output: text },
   value_member_roles: { output: list },
+  warning_count: { output: number },
+  warning_list: { output: list },
   value_message_attachment_urls: { output: list },
   value_message_embeds: { output: list },
   value_current_context: { output: null },
@@ -205,6 +207,7 @@ export const VALUE_SIGNATURES: Readonly<Record<string, ValueSignature>> = {
   variable_object_set: { slots: { KEY: text, VALUE: any } },
   mutex_acquire: { slots: { TTL: number } },
   mutex_release: { slots: { TOKEN: optional } },
+  remove_warning: { slots: { NUMBER: number } },
   score_set: { slots: { PARTICIPANT: text, SCORE: number } },
   score_change: { slots: { PARTICIPANT: text, BY: number } },
 

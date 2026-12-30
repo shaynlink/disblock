@@ -724,7 +724,6 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "tokio",
- "tokio-stream",
  "tokio-util",
  "tracing",
  "twilight-gateway",

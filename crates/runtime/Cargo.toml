@@ -19,7 +19,6 @@ sentry.workspace = true
 sqlx.workspace = true
 time.workspace = true
 tokio.workspace = true
-tokio-stream = "0.1.19"
 tokio-util.workspace = true
 tracing.workspace = true
 twilight-gateway = { version = "0.18.0", default-features = false, features = ["rustls-webpki-roots", "zstd", "twilight-http"] }

@@ -139,7 +139,7 @@ async fn load_database_telemetry(db: &PgPool) -> Result<DatabaseTelemetry, sqlx:
              AND c.relkind = 'r'
              AND c.relname IN (
                'users', 'bots', 'executions', 'bot_variables',
-               'bot_scheduled_tasks', 'pending_interactions', 'sessions', 'credit_ledger', 'admin_audit'
+               'bot_scheduled_tasks', 'pending_interactions', 'member_warnings', 'sessions', 'credit_ledger', 'admin_audit'
              )
            ORDER BY pg_total_relation_size(c.oid) DESC"#,
     )

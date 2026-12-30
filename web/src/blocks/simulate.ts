@@ -19,6 +19,14 @@ import { serverTriggerLabel } from "./activity.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
 import { type ListPages, answerButtons, listPage, pageItems } from "./ownButtons.ts";
 import { type PreviewMessage, triggerLabel } from "./preview.ts";
+import {
+  type SimWarning,
+  type SimWarnings,
+  warnedMember,
+  warningDetails,
+  warningLine,
+  withWarning,
+} from "./simulateWarnings.ts";
 import { isLayout } from "../discord/layout.ts";
 import { type Watermark, applyLayoutWatermark, applyWatermark } from "./watermark.ts";
 
@@ -94,6 +102,8 @@ export interface SimulationInput {
   reactionEmojiId?: string;
   options: Record<string, string>;
   variables: Record<string, SimValue>;
+  /** The warnings that members have before the run. */
+  warnings?: SimWarnings;
   selected?: string;
   /** The bot's plan adds "Made with Disblock" to its embeds. */
   watermark?: Watermark | null;
@@ -139,6 +149,8 @@ export interface SimulationResult {
   messages: PreviewMessage[];
   actions: SimulatedAction[];
   variableWrites: SimulatedVariableWrite[];
+  /** The warnings that members have after the run. */
+  warnings: SimWarnings;
   trace: SimulatedTraceStep[];
   webhookResponse?: {
     status: number;
@@ -169,6 +181,8 @@ interface SimState {
   locals: Map<string, SimValue>;
   persistentVars: Map<Exclude<Scope, "local">, Map<string, SimValue>>;
   writes: Map<string, SimulatedVariableWrite>;
+  /** Replaced at each change, never modified. */
+  warnings: SimWarnings;
   createdChannelId?: string;
   createdChannelName?: string;
   createdRoleId?: string;
@@ -703,6 +717,11 @@ const BYTES_PER_WORK = 1_000;
 const TOO_MUCH_WORK =
   "This run does too much: its loops run too many blocks or its values get too big.";
 
+/** The warnings of the member that a rendered text names. */
+function warningsOf(state: SimState, member: string): readonly SimWarning[] {
+  return state.warnings[warnedMember(member)] ?? [];
+}
+
 function setVar(state: SimState, scope: Scope, name: string, value: SimValue): void {
   if (typeof value === "string") {
     state.work += Math.floor(value.length / BYTES_PER_WORK);
@@ -773,6 +792,14 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
           .map((entry, index) => ({ ...entry, rank: index + 1 })),
       );
     }
+    case "warning_count":
+      return warningsOf(state, renderSimText(expr.member_id, input, state)).length;
+    case "warnings":
+      return encodeNative(
+        warningsOf(state, renderSimText(expr.member_id, input, state)).map((warning) =>
+          expr.format === "lines" ? warningLine(warning) : warningDetails(warning),
+        ),
+      );
     case "option":
       return input.options[expr.name] ?? "";
     case "selected":
@@ -2146,6 +2173,7 @@ export function simulateHandler(
       messages: [],
       actions: [],
       variableWrites: [],
+      warnings: input.warnings ?? {},
       trace: [],
       error: "No handler found at the selected index.",
     };
@@ -2186,6 +2214,7 @@ export function simulateHandler(
       ["server", new Map()],
     ]),
     writes: new Map(),
+    warnings: input.warnings ?? {},
     subflowDepth: 0,
     customEventDepth: 0,
     returning: false,
@@ -2391,11 +2420,13 @@ export function simulateHandler(
             [...state.persistentVars].map(([scope, values]) => [scope, new Map(values)]),
           );
           const writes = new Map(state.writes);
+          const warnings = state.warnings;
           const transactionError = runStatements(stmt.actions, node?.then);
           if (transactionError) {
             state.locals = locals;
             state.persistentVars = persistentVars;
             state.writes = writes;
+            state.warnings = warnings;
             pushTrace(blockId, stmt.type, "error", "Storage writes rolled back");
             return transactionError;
           }
@@ -2425,6 +2456,48 @@ export function simulateHandler(
           } else {
             pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} was not released`);
           }
+          break;
+        }
+        case "warn_member": {
+          const member = warnedMember(renderSimText(stmt.member_id, input, state));
+          const added = withWarning(warningsOf(state, member), {
+            moderatorId: member === input.userId ? "" : input.userId,
+            reason: renderSimText(stmt.reason, input, state),
+            createdAt: Math.floor(Date.now() / 1000),
+          });
+          if (typeof added === "string") {
+            pushTrace(blockId, stmt.type, "error", added);
+            return added;
+          }
+          state.warnings = { ...state.warnings, [member]: added };
+          state.work += added.length;
+          const summary = `Warned ${member}: warning number ${added.at(-1)?.number}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "remove_warning": {
+          const member = warnedMember(renderSimText(stmt.member_id, input, state));
+          const number = asNumber(evalExpr(stmt.number, input, state));
+          const before = warningsOf(state, member);
+          const kept = before.filter((warning) => warning.number !== number);
+          if (kept.length === before.length) {
+            const missing = `The member has no warning number ${number}.`;
+            pushTrace(blockId, stmt.type, "error", missing);
+            return missing;
+          }
+          state.warnings = { ...state.warnings, [member]: kept };
+          const summary = `Erased warning number ${number} of ${member}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "clear_warnings": {
+          const member = warnedMember(renderSimText(stmt.member_id, input, state));
+          state.warnings = { ...state.warnings, [member]: [] };
+          const summary = `Erased every warning of ${member}.`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "set_score": {
@@ -3540,6 +3613,7 @@ export function simulateHandler(
     });
   }
   const writes = new Map(state.writes);
+  let warnings = state.warnings;
   const onError = program.handlers.findIndex((item) => item.trigger.type === "on_error");
   if (error && onError >= 0 && onError !== handlerIndex && !completed) {
     const saved = [...writes].filter(([, write]) => write.scope !== "local");
@@ -3552,6 +3626,7 @@ export function simulateHandler(
           ...input.variables,
           ...Object.fromEntries(saved.map(([key, write]) => [key, write.value])),
         },
+        warnings,
         failedRun: {
           message: error,
           trigger: serverTriggerLabel(handler.trigger),
@@ -3563,6 +3638,7 @@ export function simulateHandler(
     messages.push(...followed.messages);
     actions.push(...followed.actions);
     trace.push(...followed.trace);
+    warnings = followed.warnings;
     for (const write of followed.variableWrites) {
       writes.set(`${write.scope}:${write.name}`, write);
     }
@@ -3572,6 +3648,7 @@ export function simulateHandler(
     messages,
     actions,
     variableWrites: [...writes.values()],
+    warnings,
     trace,
     ...(state.webhookResponse ? { webhookResponse: state.webhookResponse } : {}),
     ...(waiting ? { waiting } : {}),

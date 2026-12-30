@@ -9,6 +9,15 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Warnings of members: blocks to warn a member with a reason, count their
+  warnings, list them, and erase one or all of them. "At the third warning, time
+  out" works in a single flow, and two moderators who warn the same member at
+  once are both counted. Up to 100 warnings per member and server, on every plan,
+  and they do not count as saved variables. The simulator keeps them between runs.
+- The Moderation templates save the warnings: `/warn` times the member out at the
+  third one, `/warnings` lists them and `/unwarn` erases one.
+- The account export includes the warnings given through each bot, and the
+  privacy policy mentions them.
 - "Ask to confirm" shows a question with two buttons and runs the actions under
   the one clicked, with the options, the target and the variables of the command.
   Only the person who ran it can answer, once, within 15 minutes, even if the bot
@@ -454,12 +463,6 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
-- Six triggers never ran, because the bot dropped the Discord events they wait
-  for: when a channel is updated, when a role is updated, when an audit log entry
-  is created, on a stage event, when webhooks are updated, and when the server's
-  emojis or stickers are updated. Bots that already use them start running them.
-- A bot whose only triggers are about threads, channels, roles or stages now
-  connects to Discord. It showed as online, but never received anything.
 - The legal notice no longer shows a note meant for whoever deploys the site.
 - The documentation and the home page list every scope of a variable: member,
   user, channel, message, server and whole bot. They only named two, with

@@ -10,7 +10,8 @@ use crate::model::{
     PollSpec, ScheduleUnit, ScheduledEventKind, Scope, StageEventKind, Statement, Subflow,
     SwitchCase, VoiceModAction, WebhookSignatureAlgorithm,
 };
-use crate::template::MAX_MESSAGE_LEN;
+use crate::template::{Context, MAX_MESSAGE_LEN, MAX_NAMED_MEMBERS};
+use crate::value::Value;
 
 use self::commands::check_name;
 use self::messages::check_component_id;
@@ -169,6 +170,7 @@ pub(crate) const MAX_RUN_WORK: usize = 10_000;
 pub(crate) const MAX_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_VARIABLE_TTL_SECONDS: i64 = 30 * 24 * 60 * 60;
 pub(crate) const MAX_LIST_ITEMS: usize = 100;
+pub(crate) const MAX_WARNINGS_PER_MEMBER: usize = 100;
 const MAX_HTTP_HEADERS: usize = 10;
 const MAX_HTTP_QUERY_PARAMETERS: usize = 20;
 pub(crate) const MAX_HTTP_QUERY_VALUE_LEN: usize = 256;
@@ -826,9 +828,6 @@ impl ScheduleSpec {
 /// What the gateway connection must subscribe to for a program to work.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct GatewayNeeds {
-    /// Thread, channel, role and Stage events. Every connection receives them
-    /// (`GUILDS` intent), but a bot with no other trigger still needs one.
-    pub servers: bool,
     /// Member join, leave, and update events (privileged `GUILD_MEMBERS` intent).
     pub members: bool,
     /// Message content triggers (privileged `MESSAGE_CONTENT` intent).
@@ -912,6 +911,10 @@ pub struct CompiledProgram {
     pub(crate) dynamic_tasks: bool,
     /// Member and server variables the program reads or writes.
     pub(crate) saved: BTreeSet<(Scope, String)>,
+    /// Whether the program reads or changes the warnings of members.
+    pub(crate) warnings: bool,
+    /// Members chosen in the blocks themselves whose warnings the program uses.
+    pub(crate) warned_members: BTreeSet<u64>,
 }
 
 impl CompiledProgram {
@@ -1027,14 +1030,6 @@ impl CompiledProgram {
     #[must_use]
     pub fn gateway_needs(&self) -> GatewayNeeds {
         GatewayNeeds {
-            servers: !self.thread_create.is_empty()
-                || !self.channel_create.is_empty()
-                || !self.channel_update.is_empty()
-                || !self.channel_delete.is_empty()
-                || !self.role_create.is_empty()
-                || !self.role_update.is_empty()
-                || !self.role_delete.is_empty()
-                || !self.stage_instances.is_empty(),
             members: !self.member_join.is_empty()
                 || !self.member_leave.is_empty()
                 || !self.member_update.is_empty(),
@@ -1061,6 +1056,29 @@ impl CompiledProgram {
     #[must_use]
     pub fn uses_saved_variables(&self) -> bool {
         !self.saved.is_empty()
+    }
+
+    /// Whether some handler reads or changes the warnings of members, which the runtime
+    /// then loads before running it.
+    #[must_use]
+    pub const fn uses_warnings(&self) -> bool {
+        self.warnings
+    }
+
+    /// The members whose warnings to load before a run: the ones its event names and the
+    /// ones chosen in the blocks. `payload` is the one of a custom event.
+    #[must_use]
+    pub fn members_to_load(&self, context: &Context<'_>, payload: Option<&Value>) -> Vec<u64> {
+        if !self.warnings {
+            return Vec::new();
+        }
+        let mut members = context.named_members(payload);
+        for member in self.warned_members.iter().take(MAX_NAMED_MEMBERS) {
+            if !members.contains(member) {
+                members.push(*member);
+            }
+        }
+        members
     }
 
     /// Distinct member and server variables, which plans may cap.
@@ -1306,6 +1324,8 @@ struct Checker<'a> {
     can_show_modal: bool,
     custom_event_names: &'a HashSet<&'a str>,
     saved: BTreeSet<(Scope, String)>,
+    warnings: bool,
+    warned_members: BTreeSet<u64>,
     confirmations: HashMap<String, Confirmation>,
     step_refs: Vec<StepRef>,
     expr_path: Vec<usize>,
@@ -1771,6 +1791,25 @@ impl Checker<'_> {
                     self.moderation_target("remove timeout", member_id, reason)?;
                 Step::RemoveTimeout { member_id, reason }
             }
+            Statement::WarnMember { member_id, reason } => Step::WarnMember {
+                member_id: self
+                    .warned_member("warn member", member_id)
+                    .map_err(|reason| self.fail(reason))?,
+                reason: self
+                    .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "warning reason")
+                    .map_err(|reason| self.fail(reason))?,
+            },
+            Statement::RemoveWarning { member_id, number } => Step::RemoveWarning {
+                member_id: self
+                    .warned_member("remove warning", member_id)
+                    .map_err(|reason| self.fail(reason))?,
+                number: self.check_expr(number)?,
+            },
+            Statement::ClearWarnings { member_id } => Step::ClearWarnings {
+                member_id: self
+                    .warned_member("clear warnings", member_id)
+                    .map_err(|reason| self.fail(reason))?,
+            },
             Statement::SetNickname {
                 member_id,
                 nickname,
@@ -3606,6 +3645,9 @@ fn statement_requires_guild_context(statement: &Statement) -> bool {
             | Statement::Kick { .. }
             | Statement::Ban { .. }
             | Statement::Unban { .. }
+            | Statement::WarnMember { .. }
+            | Statement::RemoveWarning { .. }
+            | Statement::ClearWarnings { .. }
             | Statement::ModerateVoice { .. }
             | Statement::CreateRole { .. }
             | Statement::UpdateRole { .. }
@@ -3663,6 +3705,9 @@ fn is_storage_mutation(statement: &Statement) -> bool {
             | Statement::ReleaseMutex { .. }
             | Statement::SetScore { .. }
             | Statement::ChangeScore { .. }
+            | Statement::WarnMember { .. }
+            | Statement::RemoveWarning { .. }
+            | Statement::ClearWarnings { .. }
     )
 }
 

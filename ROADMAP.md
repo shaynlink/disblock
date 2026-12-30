@@ -2,12 +2,12 @@
 
 Today: Discord login, bot hosting over HTTP interactions with a gateway
 session sized to each program's intents, a block editor covering the Discord
-platform (program v2: 339 blocks with logic, scoped variables, scores, storage
-transactions, custom events, durable tasks, loops, retries, external HTTPS
-calls, incoming webhooks and encrypted secrets), an in-editor simulator with
-saved test scenarios, version history, usage stats, Free, Pro, Ultra and Max
-plans with prepaid credits on Stripe, a public site with free Discord tools,
-and an English and French interface. P0 is done and P1 is done except the
+platform (program v2: 344 blocks with logic, scoped variables, scores, member
+warnings, storage transactions, custom events, durable tasks, loops, retries,
+external HTTPS calls, incoming webhooks and encrypted secrets), an in-editor
+simulator with saved test scenarios, version history, usage stats, Free, Pro,
+Ultra and Max plans with prepaid credits on Stripe, a public site with free
+Discord tools, and an English and French interface. P0 is done and P1 is done except the
 support channels (18).
 
 ## Defaults until decided otherwise

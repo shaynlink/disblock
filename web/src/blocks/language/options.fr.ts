@@ -238,6 +238,8 @@ export const OPTION_TEXT_FR: Readonly<Record<string, string>> = {
   "online member count": "le nombre de membres en ligne",
   "effective channel permissions": "les permissions réelles dans un salon",
   "compare role hierarchy": "la hiérarchie entre deux rôles",
+  "lines ready to show": "lignes prêtes à afficher",
+  "details to read": "détails à lire",
 };
 
 export const OPTION_OVERRIDES_FR: Readonly<Record<string, Readonly<Record<string, string>>>> = {

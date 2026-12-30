@@ -63,6 +63,7 @@ import type {
   Trigger,
   VoiceModAction,
   WebhookSignatureAlgorithm,
+  WarningFormat,
 } from "../types.ts";
 
 /** A block the program cannot be built from, to point the user at. */
@@ -235,6 +236,7 @@ const SCOPES: readonly Scope[] = [
   "server",
 ];
 const HTTP_METHODS: readonly HttpMethod[] = ["get", "post", "put", "patch", "delete"];
+const WARNING_FORMATS: readonly WarningFormat[] = ["lines", "details"];
 const DISCORD_READ_KINDS: readonly DiscordReadKind[] = [
   "guild",
   "channel",
@@ -950,6 +952,14 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         node: { blockId: block.id, children: [participant.node] },
       };
     }
+    case "warning_count":
+      return leaf({ type: "warning_count", member_id: text(block, "MEMBER_ID").trim() });
+    case "warning_list":
+      return leaf({
+        type: "warnings",
+        member_id: text(block, "MEMBER_ID").trim(),
+        format: oneOf(block, "FORMAT", WARNING_FORMATS),
+      });
     case "scoreboard":
       return leaf({
         type: "scoreboard",
@@ -2955,6 +2965,31 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
           member_id: text(block, "MEMBER_ID").trim(),
           reason: text(block, "REASON"),
         },
+        node: { blockId: block.id },
+      };
+    case "warn_member":
+      return {
+        statement: {
+          type: "warn_member",
+          member_id: text(block, "MEMBER_ID").trim(),
+          reason: text(block, "REASON"),
+        },
+        node: { blockId: block.id },
+      };
+    case "remove_warning": {
+      const number = value(block, "NUMBER");
+      return {
+        statement: {
+          type: "remove_warning",
+          member_id: text(block, "MEMBER_ID").trim(),
+          number: number.expr,
+        },
+        node: { blockId: block.id, expr: number.node },
+      };
+    }
+    case "clear_warnings":
+      return {
+        statement: { type: "clear_warnings", member_id: text(block, "MEMBER_ID").trim() },
         node: { blockId: block.id },
       };
     case "unban_user": {

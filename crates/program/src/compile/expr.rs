@@ -23,6 +23,23 @@ impl Checker<'_> {
         result
     }
 
+    /// A member whose warnings the program reads or changes, on the server of the event.
+    pub(super) fn warned_member(
+        &mut self,
+        action: &'static str,
+        member_id: &str,
+    ) -> Result<String, StepError> {
+        if !self.trigger.has_guild() {
+            return Err(StepError::NotAvailable {
+                action,
+                trigger: self.trigger.name(),
+            });
+        }
+        self.warnings = true;
+        self.warned_members.extend(parse_id(member_id.trim()).ok());
+        self.member_id(member_id)
+    }
+
     pub(super) fn expr(&mut self, expr: &Expr, depth: usize) -> Result<Calc, StepError> {
         if depth > MAX_EXPR_DEPTH {
             return Err(StepError::ExpressionTooDeep);
@@ -98,6 +115,12 @@ impl Checker<'_> {
                     return Err(StepError::InvalidScoreboardLimit);
                 }
                 Calc::Scoreboard(*scope, self.variable(*scope, name)?, *limit)
+            }
+            Expr::WarningCount { member_id } => {
+                Calc::WarningCount(self.warned_member("warning count", member_id)?)
+            }
+            Expr::Warnings { member_id, format } => {
+                Calc::Warnings(self.warned_member("warnings", member_id)?, *format)
             }
             Expr::Option { name } => {
                 if !matches!(
