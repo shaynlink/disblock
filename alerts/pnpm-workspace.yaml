@@ -3,5 +3,5 @@ allowBuilds:
   esbuild: true
   workerd: true
 overrides:
-  # Same pin as web/: ws 8.21.0 is open to memory exhaustion (GHSA-3924-r96c-gp9w).
-  miniflare>ws: 8.23.0
+  # Same pin as web/: ws <8.23.2 is open to memory exhaustion (GHSA-3924-r96c-gp9w, GHSA-rx28-c24h-x234).
+  miniflare>ws: 8.23.4
