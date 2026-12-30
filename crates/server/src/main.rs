@@ -268,6 +268,14 @@ async fn security_txt(State(state): State<AppState>) -> Redirect {
     Redirect::temporary(&format!("{}{SECURITY_TXT_PATH}", state.config.public_url))
 }
 
+async fn health() -> impl axum::response::IntoResponse {
+    let release = std::env::var("RELEASE_VERSION")
+        .ok()
+        .filter(|value| value.len() == 40 && value.bytes().all(|b| b.is_ascii_hexdigit()))
+        .unwrap_or_else(|| "unknown".to_owned());
+    ([("x-disblock-revision", release)], "ok")
+}
+
 fn build_public_app(state: AppState) -> Router {
     let api = Router::new()
         .merge(auth::routes())
@@ -285,7 +293,7 @@ fn build_public_app(state: AppState) -> Router {
                 .merge(public_api::routes())
                 .layer(oauth::cors()),
         )
-        .route("/health", routing::get(|| async { "ok" }));
+        .route("/health", routing::get(health));
     Router::new()
         .merge(interactions::routes())
         // Outside /api: the Worker never forwards these from the app's host.
@@ -630,6 +638,7 @@ mod tests {
             .await
             .expect("public health");
         assert_eq!(public_health.status(), StatusCode::OK);
+        assert!(public_health.headers().contains_key("x-disblock-revision"));
         for (name, value) in [
             ("content-security-policy", super::API_RESPONSE_POLICY),
             ("x-content-type-options", "nosniff"),

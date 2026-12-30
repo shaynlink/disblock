@@ -34,6 +34,10 @@ jobs:
        github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'staging' }}
+    outputs:
+      pending: ${{ steps.release.outputs.pending }}
+      version: ${{ steps.release.outputs.version }}
+      site: ${{ steps.release.outputs.site }}
     # Secrets reach only the steps that use them: never `pnpm install`, whose
     # dependencies run their own scripts.
     env:
@@ -99,6 +103,31 @@ jobs:
             echo "::error::GitHub variables missing for production:$missing (scripts/configure-secrets.sh production sets them)"
             exit 1
           fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.29.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Plan production release before changing either service
+        id: release
+        if: env.TARGET == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          git merge-base --is-ancestor HEAD origin/main
+          if [ ! -f releases.json ]; then
+            # Keep rollback to images built before versioning was introduced.
+            test -z "$(git log -1 --format=%H -- releases.json)"
+            echo "::warning::Legacy rollback without release publication"
+            exit 0
+          fi
+          node scripts/release.mjs plan >> "$GITHUB_OUTPUT"
+          echo "site=$SITE_URL" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -133,20 +162,14 @@ jobs:
         run: |
           curl --fail --show-error --silent --retry 6 --retry-all-errors \
             --retry-delay 5 "${HEALTH_URL%/}/api/health"
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 11.29.0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
       - name: Install web dependencies
         working-directory: web
         run: pnpm install --frozen-lockfile
-      - name: Build web worker
+      - name: Build web worker with previously published notes
         working-directory: web
-        env:
+        env: &web-build
+          PREVIOUS_DATES: ${{ steps.release.outputs.dates || '{}' }}
+          FINAL_DATES: ${{ steps.release.outputs.final }}
           # Same release name as the API, so one release covers both projects.
           VITE_RELEASE_VERSION: ${{ env.RELEASE_VERSION }}
           VITE_SENTRY_DSN: ${{ vars.SENTRY_WEB_DSN }}
@@ -171,10 +194,11 @@ jobs:
           # The build uploads its source maps to Sentry.
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_PROJECT: disblock-web
-        run: pnpm run build
+        run: |
+          DISBLOCK_RELEASE_DATES="$PREVIOUS_DATES" pnpm run build
       - name: Source maps stay out of the deployed assets
         working-directory: web
-        run: |
+        run: &no-maps |
           maps=$(find dist -name '*.map')
           if [ -n "$maps" ]; then
             echo "::error::source maps left in dist: $maps"
@@ -196,6 +220,33 @@ jobs:
           config=wrangler.staging.jsonc
           if [ "$TARGET" = production ]; then config=wrangler.jsonc; fi
           pnpm exec wrangler deploy --config "$config"
+      - name: Verify the live API and web revision before announcing
+        if: steps.release.outputs.pending == 'true'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: node scripts/verify-deploy.mjs
+      - name: Include the verified release in the blog and app
+        if: steps.release.outputs.pending == 'true'
+        working-directory: web
+        env: *web-build
+        run: |
+          DISBLOCK_RELEASE_DATES="$FINAL_DATES" pnpm run build
+      - name: Check release assets for source maps
+        if: steps.release.outputs.pending == 'true'
+        working-directory: web
+        run: *no-maps
+      - name: Deploy synchronized release notes
+        if: steps.release.outputs.pending == 'true'
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec wrangler deploy --config wrangler.jsonc
+      - name: Verify the release pages, blog links and RSS in both languages
+        if: steps.release.outputs.version != ''
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          PRODUCT_VERSION: ${{ steps.release.outputs.version }}
+        run: node scripts/verify-deploy.mjs
       # Search engines come back on their own: a failure here does not fail the deployment.
       - name: Tell IndexNow which pages changed
         if: ${{ env.TARGET == 'production' }}
@@ -227,3 +278,30 @@ jobs:
             -H 'content-type: application/json' \
             --data "$(jq -nc --arg text "$message" '{text: $text, content: $text}')" \
             "$ALERT_WEBHOOK"
+
+  publish:
+    needs: deploy
+    if: needs.deploy.outputs.pending == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ inputs.version || github.sha }}
+      PRODUCT_VERSION: ${{ needs.deploy.outputs.version }}
+      SITE_URL: ${{ needs.deploy.outputs.site }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_VERSION }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      # A retry of just this job may be hours after the original deployment.
+      - run: node scripts/verify-deploy.mjs
+      - name: Tag the exact deployed SHA and publish bilingual notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs publish

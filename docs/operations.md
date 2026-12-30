@@ -21,6 +21,13 @@ tests, and pushes it to `ghcr.io/shaynlink/disblock-server` as
 same manifest to the target app's Fly registry and deploys it: staging and
 production run the same binary, and Fly compiles nothing.
 
+## Production releases
+
+Follow [the release guide](releases.md) to prepare a stable version, check the
+bilingual notes and promote a commit. Each new production SHA needs a new
+product version. The Deploy workflow verifies both services and both blog
+languages before tagging the commit on GitHub.
+
 ## Roll back
 
 Run the **Deploy** workflow with the target and, as `version`, the full hash of

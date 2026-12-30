@@ -1,3 +1,4 @@
+import releases from "../releases.json" with { type: "json" };
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -5,6 +6,22 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { type Plugin, createServer, defineConfig, lazyPlugins } from "vite-plus";
+
+// The prerenderer and the browser must see exactly the same published versions.
+const dates: Record<string, string> = JSON.parse(process.env.DISBLOCK_RELEASE_DATES ?? "{}");
+const preview = process.env.DISBLOCK_PREVIEW_RELEASES === "1";
+const visible = releases.filter(({ version }) => preview || dates[version]);
+const releaseDefines = {
+  __RELEASES__: JSON.stringify(
+    visible.map(({ version }) => ({
+      version,
+      slug: `release-${version.replaceAll(".", "-")}`,
+      published: dates[version] ?? new Date().toISOString().slice(0, 10),
+    })),
+  ),
+  __RELEASES_EN__: JSON.stringify(visible.map((entry) => entry.en)),
+  __RELEASES_FR__: JSON.stringify(visible.map((entry) => entry.fr)),
+};
 
 /** The modules of `src/seo` the build runs, loaded through Vite's SSR loader. */
 interface SeoModules {
@@ -184,6 +201,7 @@ function disblockSeoPlugin(): Plugin {
       const server = await createServer({
         root: rootDir,
         configFile: false,
+        define: releaseDefines,
         plugins: [react()],
         appType: "custom",
         logLevel: "silent",
@@ -379,6 +397,7 @@ function blocklyReloadPlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: releaseDefines,
   test: {
     include: ["src/**/*.test.{ts,tsx}", "worker/**/*.test.ts", "scripts/**/*.test.ts"],
   },

@@ -3,6 +3,7 @@
  * the sitemap and robots.txt. `disblock-seo-prerender` in `vite.config.ts`
  * loads this module and writes its output to `dist/`.
  */
+import { latestRelease } from "../data/releasePosts.ts";
 import { BLOG_COPY } from "../data/blogData.ts";
 import { BLOG_META, isBlogTagIndexable } from "../data/blogMeta.ts";
 import {
@@ -143,6 +144,8 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
 
   return [
     `<link rel="canonical" href="${escapeHtml(canonical)}" />`,
+    `<meta name="disblock-revision" content="${escapeHtml(import.meta.env.VITE_RELEASE_VERSION ?? "local")}" />`,
+    `<meta name="disblock-version" content="${latestRelease?.version ?? ""}" />`,
     ...robots,
     ...rss,
     ...alternates(siteUrl, page, "link"),

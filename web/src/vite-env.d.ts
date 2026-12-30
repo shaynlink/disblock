@@ -12,3 +12,7 @@ interface ImportMetaEnv {
   readonly VITE_POSTHOG_HOST?: string;
   readonly VITE_WEBMCP_TRIAL_TOKEN?: string;
 }
+
+declare const __RELEASES__: import("./data/releasePosts.ts").ReleaseMeta[];
+declare const __RELEASES_EN__: import("./data/releasePosts.ts").ReleaseNotes[];
+declare const __RELEASES_FR__: import("./data/releasePosts.ts").ReleaseNotes[];

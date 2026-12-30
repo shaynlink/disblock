@@ -132,6 +132,7 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
       hosting: "Hosting",
       comparison: "Comparisons",
       moderation: "Moderation",
+      changelog: "Release notes",
       support: "Support",
     },
     docTitles: {
@@ -231,6 +232,7 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
       hosting: "Hébergement",
       comparison: "Comparatifs",
       moderation: "Modération",
+      changelog: "Notes de version",
       support: "Support",
     },
     docTitles: {

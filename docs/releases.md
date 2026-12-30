@@ -1,0 +1,65 @@
+# Disblock releases
+
+A product version covers the API and web app together. The newest entry of
+[`releases.json`](../releases.json) gives the stable version and the public copy
+in English and French. The Git commit still identifies the image, the Sentry
+build and the exact code to deploy. Bot program versions are independent.
+
+## Prepare a version
+
+Keep one candidate at a time. If the first entry has no published GitHub
+Release yet, update it in place and run `pnpm release:sync`. The initial
+candidate is `0.1.0`.
+
+After that version ships, prepare a JSON file containing the next entry's
+`en` and `fr` objects. Each has a short `title`, a `summary` of 31–160 characters
+and a nonempty `changes` list. Write one line per change in each language.
+From the repository root, run the following commands with Node 26 and pnpm.
+
+```sh
+pnpm release:prepare minor /path/to/notes.json
+pnpm release:check
+DISBLOCK_PREVIEW_RELEASES=1 pnpm --dir web dev
+```
+
+Choose `patch` for fixes, `minor` for compatible features or `major` for breaking
+changes. The prepare command increments the version and regenerates the
+managed section of [CHANGELOG.md](../CHANGELOG.md). Commit both files.
+CI validates the copy, the version order and the generated changelog, then
+previews the articles in the web tests. Preview URLs include
+`/blog/tag/changelog/` and `/fr/blog/tag/changelog/`.
+
+## Promote from main
+
+1. Wait for the main CI image and verify staging. Staging never publishes
+   release announcements. The deploy job requires the existing
+   [production configuration](operations.md), including the HTTPS `SITE_URL`.
+2. Run **Deploy** from `main` with target `production` and the full commit SHA
+   in `version`. Follow the existing production approval process.
+3. The workflow compares the history with published GitHub Releases and their
+   Git tags. It rejects a reused version on a different commit, any gap and
+   changes to shipped notes before touching Fly or Cloudflare.
+4. Production first serves the API and a web build with the previous notes.
+   The workflow checks the API response and revision through the public host,
+   then checks the revision and canonical URL on both blog indexes.
+5. On success a second web build adds the article, archive, RSS entries,
+   sitemap URLs and bell. Opening the article clears the unread badge for
+   that version in the current browser. The app and site share this state.
+6. The workflow checks the article, index link and RSS entry in each language.
+   A separate job with `contents: write` rechecks the live deployment and
+   creates `vX.Y.Z` at the deployed SHA with bilingual GitHub Release notes.
+   Allow this job to create release tags in repository rules.
+
+## Retry or roll back
+
+A failed initial check leaves the new article hidden. If publication fails
+after the second Worker deploy, the article may already be visible and its
+GitHub link may be pending. Retry the failed job for that same SHA. It checks
+what is live again before tagging. Re-running a published SHA rebuilds its
+blog without creating a duplicate release. If a standalone tag or draft
+already reserves the version, reconcile it on GitHub before retrying.
+
+For a [rollback](operations.md#roll-back), supply the original commit of a
+published version. The site returns to the history available in that commit.
+GitHub retains later releases. Older images from before versioning still use
+the legacy deploy path without a new announcement.

@@ -103,7 +103,9 @@ describe("blog metadata", () => {
       expect(count, tag).toBeGreaterThan(0);
       expect(isBlogTagIndexable(tag), tag).toBe(count >= BLOG_INDEXABLE_TAG_MIN);
     }
-    expect(BLOG_TAGS.filter(isBlogTagIndexable)).toEqual(["no-code"]);
+    expect(BLOG_TAGS.filter((tag) => tag !== "changelog" && isBlogTagIndexable(tag))).toEqual([
+      "no-code",
+    ]);
   });
 
   it("matches doc and tool titles with their canonical copy", () => {
