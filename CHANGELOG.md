@@ -477,6 +477,9 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- The "Made by Disblock" line in the bio of Free bots shows a clickable address.
+  It was a Markdown link, which Discord shows as typed in a bio. The hourly check
+  replaces the line in the bios that already have it.
 - Six triggers never ran, because the bot dropped the Discord events they wait
   for: when a channel is updated, when a role is updated, when an audit log entry
   is created, on a stage event, when webhooks are updated, and when the server's

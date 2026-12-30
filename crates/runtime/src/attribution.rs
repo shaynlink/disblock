@@ -6,8 +6,16 @@ use twilight_http::Client;
 
 use super::{BotPresence, RuntimeError};
 
-/// The line of the bio. Discord renders the link in a bot's description.
-const BIO_LINE: &str = "Made by [Disblock](https://disblock.org)";
+/// The line of the bio. Discord links a bare address there, but shows a
+/// Markdown link as it is typed.
+const BIO_LINE: &str = "Made by Disblock · https://disblock.org/";
+
+/// The Markdown lines written before, which `BIO_LINE` replaces. None is
+/// shorter than it, so the replacement always fits.
+const RETIRED_BIO_LINES: [&str; 2] = [
+    "Made by [Disblock](https://disblock.org)",
+    "Made by [Disblock](https://disblock.org/)",
+];
 
 /// A status is plain text: Discord renders no link in it.
 const STATUS_TEXT: &str = "Made by Disblock · disblock.org";
@@ -28,7 +36,8 @@ pub(super) fn locked_presence() -> BotPresence {
 /// is as wanted. The owner's own text is never cut: a description without room
 /// for the line stays as it is.
 fn revised(description: &str, credited: bool) -> Option<String> {
-    let is_credit = |line: &str| line.trim() == BIO_LINE;
+    let is_retired = |line: &str| RETIRED_BIO_LINES.contains(&line.trim());
+    let is_credit = |line: &str| line.trim() == BIO_LINE || is_retired(line);
     if !credited {
         return description.lines().any(is_credit).then(|| {
             let own: Vec<&str> = description
@@ -37,6 +46,13 @@ fn revised(description: &str, credited: bool) -> Option<String> {
                 .collect();
             own.join("\n").trim().to_owned()
         });
+    }
+    if description.lines().any(is_retired) {
+        let lines: Vec<&str> = description
+            .lines()
+            .map(|line| if is_retired(line) { BIO_LINE } else { line })
+            .collect();
+        return Some(lines.join("\n"));
     }
     if description.contains(BIO_LINE) {
         return None;
@@ -111,6 +127,19 @@ mod tests {
             revised(&format!("Above\n{BIO_LINE}\nBelow"), false).as_deref(),
             Some("Above\nBelow")
         );
+    }
+
+    #[test]
+    fn replaces_the_markdown_line_in_place() {
+        for retired in RETIRED_BIO_LINES {
+            assert!(BIO_LINE.chars().count() <= retired.chars().count());
+            assert_eq!(revised(retired, true).as_deref(), Some(BIO_LINE));
+            let bio = format!("Above\n\n{retired}\nBelow");
+            let replaced = revised(&bio, true).expect("replaced");
+            assert_eq!(replaced, format!("Above\n\n{BIO_LINE}\nBelow"));
+            assert_eq!(revised(&replaced, true), None);
+            assert_eq!(revised(&bio, false).as_deref(), Some("Above\n\nBelow"));
+        }
     }
 
     #[test]
