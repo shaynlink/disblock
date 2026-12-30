@@ -574,8 +574,11 @@ with a password of its own:
 
 ```sql
 CREATE ROLE disblock_backup LOGIN PASSWORD '…';
+GRANT CONNECT ON DATABASE neondb TO disblock_backup;
 GRANT pg_read_all_data TO disblock_backup;
 ```
+
+`neondb` lets no role connect by default, hence the first grant.
 
 `pg_dump` refuses a server newer than itself: after a major upgrade of the Neon
 project, change `POSTGRES_VERSION` in both workflows.
