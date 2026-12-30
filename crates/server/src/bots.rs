@@ -1295,6 +1295,15 @@ fn parse_snowflake(raw: &str) -> Option<Id<GuildMarker>> {
     raw.parse().ok().and_then(Id::new_checked)
 }
 
+pub fn server_id(raw: &str) -> Result<Id<GuildMarker>, ApiError> {
+    parse_snowflake(raw).ok_or_else(|| {
+        ApiError::BadRequest(Bilingual::new(
+            format!("`{raw}` is not a Discord server id"),
+            format!("`{raw}` n'est pas un ID de serveur Discord"),
+        ))
+    })
+}
+
 /// Check requested targets against the deployed commands: every command must
 /// exist, be listed once, and be one Discord accepts as a server command.
 fn parse_targets(
@@ -1328,14 +1337,7 @@ fn parse_targets(
         let mut guilds = input
             .guild_ids
             .iter()
-            .map(|raw| {
-                parse_snowflake(raw).ok_or_else(|| {
-                    ApiError::BadRequest(Bilingual::new(
-                        format!("`{raw}` is not a Discord server id"),
-                        format!("`{raw}` n'est pas un ID de serveur Discord"),
-                    ))
-                })
-            })
+            .map(|raw| server_id(raw))
             .collect::<Result<Vec<_>, _>>()?;
         guilds.sort_unstable();
         guilds.dedup();
@@ -2524,7 +2526,7 @@ fn percent_rate(part: i64, total: i64) -> i32 {
     i32::try_from((part * 100 + total / 2) / total).unwrap_or(100)
 }
 
-fn runtime_error(error: RuntimeError) -> ApiError {
+pub fn runtime_error(error: RuntimeError) -> ApiError {
     match error {
         RuntimeError::NotFound => ApiError::NotFound,
         RuntimeError::Database(error) => ApiError::Database(error),

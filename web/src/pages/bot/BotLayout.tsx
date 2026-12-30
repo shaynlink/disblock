@@ -203,6 +203,7 @@ export function BotLayout() {
     blocks: copy.nav.blocks,
     activity: copy.nav.activity,
     environments: copy.nav.environments,
+    servers: copy.nav.servers,
     billing: copy.nav.billing,
     settings: copy.nav.settings,
   };

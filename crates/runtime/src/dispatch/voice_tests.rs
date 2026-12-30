@@ -118,3 +118,20 @@ async fn muting_and_bots_run_nothing(db: PgPool) {
     assert_eq!(said(&harness), Vec::<String>::new());
     assert_eq!(harness.recorded().await, []);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_run_is_recorded_with_its_server(db: PgPool) {
+    let harness = Harness::new(db.clone()).await;
+    let change = VoiceChange {
+        from: None,
+        to: Some(Id::new(LOBBY)),
+    };
+    let arrival = state(Some(LOBBY), false);
+    on_voice_state_update(&harness.bot, &program(), &arrival, Some(change)).await;
+    harness.recorded().await;
+    let servers: Vec<Option<i64>> = sqlx::query_scalar("SELECT guild_id FROM executions")
+        .fetch_all(&db)
+        .await
+        .expect("executions");
+    assert_eq!(servers, [Some(700)]);
+}

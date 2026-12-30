@@ -13,6 +13,7 @@ export interface AppCopy {
     blocks: string;
     activity: string;
     environments: string;
+    servers: string;
     billing: string;
     settings: string;
     main: string;
@@ -1046,6 +1047,41 @@ export interface AppCopy {
       registeredDescription: string;
       historyDescription: string;
     };
+    servers: {
+      title: string;
+      description: string;
+      members: string;
+      online: string;
+      administrator: string;
+      search: string;
+      sortLabel: string;
+      sortName: string;
+      partial: string;
+      loadMore: string;
+      loadFailed: string;
+      empty: string;
+      noMatch: string;
+      owner: string;
+      joined: string;
+      created: string;
+      language: string;
+      channels: string;
+      roles: string;
+      boosts: string;
+      boostsValue: (count: string, level: number) => string;
+      serverId: string;
+      copyId: string;
+      openInDiscord: string;
+      runs: string;
+      nickname: string;
+      botRoles: string;
+      noRoles: string;
+      permissions: string;
+      missing: (permissions: string) => string;
+      activityTitle: (days: number) => string;
+      lastRun: string;
+      noRuns: string;
+    };
     settings: {
       title: string;
       description: string;
@@ -1094,6 +1130,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       blocks: "Editor",
       activity: "Activity",
       environments: "Deployments",
+      servers: "Servers",
       billing: "Plan & usage",
       settings: "Settings",
       main: "Main",
@@ -2443,6 +2480,41 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         registeredDescription: "What Discord has for this environment right now.",
         historyDescription: "The last deployments of this environment.",
       },
+      servers: {
+        title: "Servers",
+        description: "Every Discord server your bot is in. Open one to see its details.",
+        members: "Members",
+        online: "Online",
+        administrator: "Administrator",
+        search: "Search by name or ID",
+        sortLabel: "Sort servers",
+        sortName: "Name",
+        partial: "Totals, search and sorting only cover the servers loaded so far.",
+        loadMore: "Load more servers",
+        loadFailed: "Could not load the servers.",
+        empty: "Your bot is not in any server yet.",
+        noMatch: "No server matches your search.",
+        owner: "Owner",
+        joined: "Bot added on",
+        created: "Created on",
+        language: "Main language",
+        channels: "Channels",
+        roles: "Roles",
+        boosts: "Boosts",
+        boostsValue: message.en("{count} (level {level})", "count", "level"),
+        serverId: "Server ID",
+        copyId: "Copy ID",
+        openInDiscord: "Open in Discord",
+        runs: "Runs",
+        nickname: "Nickname",
+        botRoles: "The bot's roles",
+        noRoles: "None besides @everyone",
+        permissions: "The bot's permissions",
+        missing: message.en("The bot may lack permissions it needs: {permissions}.", "permissions"),
+        activityTitle: message.en("Runs in this server over the last {days} days", "days"),
+        lastRun: "Last run",
+        noRuns: "No run recorded in this server yet.",
+      },
       settings: {
         title: "Settings",
         description: "How your bot looks on Discord, how it connects, and what it can reach.",
@@ -2491,6 +2563,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       blocks: "Éditeur",
       activity: "Activité",
       environments: "Déploiements",
+      servers: "Serveurs",
       billing: "Offre & usage",
       settings: "Paramètres",
       main: "Principal",
@@ -3886,6 +3959,48 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         registeredTitle: "Enregistrées sur Discord",
         registeredDescription: "Ce que Discord connaît pour cet environnement en ce moment.",
         historyDescription: "Les derniers déploiements de cet environnement.",
+      },
+      servers: {
+        title: "Serveurs",
+        description:
+          "Tous les serveurs Discord où se trouve votre bot. Ouvrez-en un pour voir ses détails.",
+        members: "Membres",
+        online: "En ligne",
+        administrator: "Administrateur",
+        search: "Rechercher par nom ou ID",
+        sortLabel: "Trier les serveurs",
+        sortName: "Nom",
+        partial: "Les totaux, la recherche et le tri ne portent que sur les serveurs déjà chargés.",
+        loadMore: "Charger plus de serveurs",
+        loadFailed: "Impossible de charger les serveurs.",
+        empty: "Votre bot n'est encore dans aucun serveur.",
+        noMatch: "Aucun serveur ne correspond à votre recherche.",
+        owner: "Propriétaire",
+        joined: "Bot ajouté le",
+        created: "Créé le",
+        language: "Langue principale",
+        channels: "Salons",
+        roles: "Rôles",
+        boosts: "Boosts",
+        boostsValue: message.fr("{count} (niveau {level})", "count", "level"),
+        serverId: "ID du serveur",
+        copyId: "Copier l'ID",
+        openInDiscord: "Ouvrir dans Discord",
+        runs: "Exécutions",
+        nickname: "Pseudo",
+        botRoles: "Rôles du bot",
+        noRoles: "Aucun en dehors de @everyone",
+        permissions: "Permissions du bot",
+        missing: message.fr(
+          "Il manque peut-être au bot des permissions dont il a besoin : {permissions}.",
+          "permissions",
+        ),
+        activityTitle: message.fr(
+          "Exécutions dans ce serveur sur les {days} derniers jours",
+          "days",
+        ),
+        lastRun: "Dernière exécution",
+        noRuns: "Aucune exécution enregistrée dans ce serveur pour l'instant.",
       },
       settings: {
         title: "Paramètres",

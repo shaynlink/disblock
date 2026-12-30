@@ -16,6 +16,7 @@ pub mod pending;
 mod permits;
 mod quota;
 mod schedules;
+pub mod servers;
 pub mod sessions;
 mod tasks;
 #[cfg(test)]
