@@ -82,7 +82,9 @@ WebSub notification and the 60-second poll overlap. A poll can see the public
 article before the GitHub tag is created.
 
 The first embed uses the English title, summary and change list. The second
-links to the same article in every language. When adding a locale or changing
+links to the same article in every language. Each label includes the flag of
+the locale’s formatting region. Latin American Spanish uses 🌎 because it
+covers several countries. When adding a locale or changing
 a route prefix, run `node scripts/release.mjs discord-links` and paste the
 result into the second embed in the bot editor. The release check validates
 the English text and all links against Discord's embed limits.

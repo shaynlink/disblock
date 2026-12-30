@@ -37,6 +37,17 @@ test("only complete, translated stable versions in descending order", () => {
   }
 });
 
+test("Discord links display each locale’s flag or a globe for Latin America", () => {
+  const links = discordLinks("release-0-3-1");
+  const flags = [...links.matchAll(/\[(\p{Regional_Indicator}{2}|🌎) [^\]]+\]\(/gu)];
+  assert.equal(flags.length, SUPPORTED_LOCALES.length);
+  assert(links.includes("[🇬🇧 English](https://disblock.org/blog/release-0-3-1/)"));
+  assert(links.includes("[🇫🇷 Français](https://disblock.org/fr/blog/release-0-3-1/)"));
+  assert(links.includes("[🇪🇸 Español](https://disblock.org/es/blog/release-0-3-1/)"));
+  assert(links.includes("[🌎 Español LATAM](https://disblock.org/es-419/blog/release-0-3-1/)"));
+  assert(links.includes("[🇧🇷 Português BR](https://disblock.org/pt-br/blog/release-0-3-1/)"));
+});
+
 test("Discord embeds link to each language once and fit the message limits", () => {
   const urls = [...discordLinks().matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]);
   assert.deepEqual(urls, SUPPORTED_LOCALES.map((locale) =>
