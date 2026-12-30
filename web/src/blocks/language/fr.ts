@@ -93,6 +93,18 @@ export const BLOCK_TEXT_FR: Readonly<Record<string, readonly string[]>> = {
     "dans le fuseau {TIMEZONE}",
     "faire {ACTIONS}",
   ],
+  rss_item: [
+    "quand un article paraît dans le flux RSS ou Atom {URL}",
+    "s’abonner via WebSub si disponible {WEBSUB}",
+    "faire {ACTIONS}",
+  ],
+  rss_subscription: ["abonnement au flux RSS {URL}", "activé {ENABLED}"],
+  rss_read: ["lire le flux RSS ou Atom {URL}", "envoyer le résultat à l’événement {NAME}"],
+  websub_publish: ["publier le flux {URL}", "via le hub WebSub {HUB}"],
+  value_rss_field: ["champ {PATH} du nouvel article RSS"],
+  value_rss_parse: ["analyser le flux RSS ou Atom {VALUE}"],
+  value_xml_parse: ["convertir le XML {VALUE} en objet"],
+  value_xml_stringify: ["convertir l’objet {VALUE} en XML"],
   custom_event: ["quand l'événement personnalisé {NAME} est envoyé", "faire {ACTIONS}"],
   webhook_received: [
     "quand le webhook {NAME} est reçu",

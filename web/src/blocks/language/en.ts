@@ -89,6 +89,18 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
     "in time zone {TIMEZONE}",
     "do {ACTIONS}",
   ],
+  rss_item: [
+    "when a new item appears in RSS or Atom {URL}",
+    "subscribe via WebSub when available {WEBSUB}",
+    "do {ACTIONS}",
+  ],
+  rss_subscription: ["set RSS subscription {URL}", "enabled {ENABLED}"],
+  rss_read: ["read RSS or Atom feed {URL}", "send the result to event {NAME}"],
+  websub_publish: ["publish feed {URL}", "to WebSub hub {HUB}"],
+  value_rss_field: ["new RSS item field {PATH}"],
+  value_rss_parse: ["parse RSS or Atom {VALUE}"],
+  value_xml_parse: ["convert XML {VALUE} to an object"],
+  value_xml_stringify: ["convert object {VALUE} to XML"],
   custom_event: ["when custom event {NAME} is sent", "do {ACTIONS}"],
   webhook_received: [
     "when webhook {NAME} is received",

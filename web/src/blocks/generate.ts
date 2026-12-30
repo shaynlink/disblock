@@ -753,6 +753,15 @@ function readTriggerWithMap(
         },
         optionBlockIds: [],
       };
+    case "rss_item":
+      return {
+        trigger: {
+          type: "rss_item",
+          url: text(block, "URL").trim(),
+          websub: checked(block, "WEBSUB"),
+        },
+        optionBlockIds: [],
+      };
     case "custom_event":
       return {
         trigger: { type: "custom_event", name: text(block, "NAME").trim() },
@@ -1547,6 +1556,31 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
         expr: { type: "list_remove_at", list: list.expr, index: index.expr },
         node: { blockId: block.id, children: [list.node, index.node] },
       };
+    }
+    case "value_rss_field":
+      return leaf({
+        type: "rss_field",
+        path: oneOf(block, "PATH", [
+          "title",
+          "link",
+          "description",
+          "published",
+          "author",
+          "id",
+          "feed",
+        ] as const),
+      });
+    case "value_xml_parse":
+    case "value_xml_stringify":
+    case "value_rss_parse": {
+      const inner = value(block, "VALUE");
+      const expr: Expr =
+        block.type === "value_xml_parse"
+          ? { type: "xml_parse", value: inner.expr }
+          : block.type === "value_rss_parse"
+            ? { type: "rss_parse", value: inner.expr }
+            : { type: "xml_stringify", value: inner.expr };
+      return { expr, node: { blockId: block.id, children: [inner.node] } };
     }
     case "value_json_parse": {
       const inner = value(block, "VALUE");
@@ -2402,6 +2436,33 @@ function readModalInput(block: Blockly.Block): ModalInputSpec {
 
 export function readStatement(block: Blockly.Block): { statement: Statement; node: StatementNode } {
   switch (block.type) {
+    case "rss_subscription":
+      return {
+        statement: {
+          type: "rss_subscription",
+          url: text(block, "URL").trim(),
+          enabled: checked(block, "ENABLED"),
+        },
+        node: { blockId: block.id },
+      };
+    case "rss_read":
+      return {
+        statement: {
+          type: "rss_read",
+          url: text(block, "URL").trim(),
+          event_name: text(block, "NAME").trim(),
+        },
+        node: { blockId: block.id },
+      };
+    case "websub_publish":
+      return {
+        statement: {
+          type: "websub_publish",
+          url: text(block, "URL").trim(),
+          hub: text(block, "HUB").trim(),
+        },
+        node: { blockId: block.id },
+      };
     case "emit_custom_event": {
       const payload = value(block, "PAYLOAD");
       return {

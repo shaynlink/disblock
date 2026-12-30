@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_feed_cursors SET seen=$3 WHERE environment_id=$1 AND feed_key=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ae389180cec6348871d8d0ac79b7e967df810e87e0bf2d0303543d389a0983f7"
+}

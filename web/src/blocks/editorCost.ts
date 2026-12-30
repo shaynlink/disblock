@@ -37,6 +37,7 @@ const NO_DISCORD_REQUEST = new Set<Statement["type"]>([
   "warn_member",
   "remove_warning",
   "clear_warnings",
+  "rss_subscription",
   "schedule_task",
   "cancel_task",
   "wait",
@@ -62,7 +63,11 @@ const NO_DISCORD_REQUEST = new Set<Statement["type"]>([
 
 function visit(statements: readonly Statement[], estimate: EditorCostEstimate): void {
   for (const statement of statements) {
-    if (statement.type === "http_request") {
+    if (
+      statement.type === "http_request" ||
+      statement.type === "rss_read" ||
+      statement.type === "websub_publish"
+    ) {
       estimate.httpRequests += 1;
       continue;
     }
@@ -121,7 +126,12 @@ export function estimateEditorCost(program: Program | null): EditorCostEstimate 
 }
 
 export function costLabelForBlock(type: string): string | null {
-  if (type === "flow_http_request" || type === "flow_http_json_request") {
+  if (
+    type === "rss_read" ||
+    type === "websub_publish" ||
+    type === "flow_http_request" ||
+    type === "flow_http_json_request"
+  ) {
     return `1 HTTP request · maximum ${HTTP_LIMIT_PER_RUN} per run`;
   }
   if (type === "flow_discord_read") return "1 Discord API read";

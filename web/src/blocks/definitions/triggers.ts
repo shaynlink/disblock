@@ -390,6 +390,16 @@ export const triggerBlocks = [
       "Runs at this local time every day, on the days of the week you tick, or on one day of the month (the last day of shorter months). The time zone, such as Europe/Paris or UTC, follows daylight-saving changes. If the bot was offline at that time, it runs when it comes back within the hour.",
   },
   {
+    type: "rss_item",
+    args0: [
+      { type: "field_input", name: "URL", text: "https://disblock.org/blog/changelog/rss.xml" },
+    ],
+    args1: [{ type: "field_checkbox", name: "WEBSUB", checked: true }],
+    args2: [{ type: "input_statement", name: "ACTIONS", check: "action" }],
+    tooltip:
+      "Subscribe to public RSS or Atom. After the first read, each new item starts a run. Check every minute and use WebSub when the feed advertises a hub.",
+  },
+  {
     type: "custom_event",
     args0: [{ type: "field_input", name: "NAME", text: "member_verified" }],
     args1: [{ type: "input_statement", name: "ACTIONS", check: "action" }],

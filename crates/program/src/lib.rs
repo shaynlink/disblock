@@ -14,6 +14,7 @@
 
 mod capabilities;
 mod compile;
+pub mod feeds;
 mod model;
 mod resume;
 mod run;
@@ -35,13 +36,13 @@ pub use model::{
     ChannelPermissionPreset, CommandAvailability, CommandContext, CommandIntegrationType,
     CommandOption, CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat,
     DatePart, DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec,
-    EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind, GuildChannelKind, Handler, HttpAuth,
-    HttpMethod, HttpPagination, HttpRetryPolicy, Localizations, MathOp, MessageTransferKind,
-    ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind,
-    PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit, ScheduledEventKind, Scope,
-    SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField, TextInputStyle,
-    TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction, WarningFormat,
-    WebhookSignatureAlgorithm, Weekday,
+    EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind, FeedField, GuildChannelKind, Handler,
+    HttpAuth, HttpMethod, HttpPagination, HttpRetryPolicy, Localizations, MathOp,
+    MessageTransferKind, ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind,
+    PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit,
+    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
+    TextInputStyle, TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction,
+    WarningFormat, WebhookSignatureAlgorithm, Weekday,
 };
 pub use resume::PausedRun;
 pub use run::{

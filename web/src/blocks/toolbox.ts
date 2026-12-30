@@ -74,6 +74,10 @@ const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
   value_list_remove: { inputs: { ITEM: text("a"), LIST: text("a, b") } },
   value_list_split: { inputs: { TEXT: text("a,b,c") } },
   value_list_slice: { inputs: { LENGTH: number(3) } },
+  value_xml_parse: { inputs: { VALUE: text('<note lang="en">Hello</note>') } },
+  value_rss_parse: {
+    inputs: { VALUE: text("<rss><channel><item><title>Hello</title></item></channel></rss>") },
+  },
   value_json_parse: { inputs: { VALUE: text('{"points": 10}') } },
   value_json_path: { inputs: { PATH: text("user.name") } },
   value_list_of: {

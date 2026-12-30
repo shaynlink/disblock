@@ -191,7 +191,9 @@ impl Checker<'_> {
             Expr::CustomEventPayload { path } => {
                 if !matches!(
                     self.trigger,
-                    TriggerKind::CustomEvent | TriggerKind::SubflowStandalone
+                    TriggerKind::RssItem
+                        | TriggerKind::CustomEvent
+                        | TriggerKind::SubflowStandalone
                 ) {
                     return Err(StepError::NotAvailable {
                         action: "custom event payload",
@@ -482,6 +484,29 @@ impl Checker<'_> {
             }
             Expr::ListRemoveAt { list, index } => {
                 Calc::ListRemoveAt(self.boxed(0, list, next)?, self.boxed(1, index, next)?)
+            }
+            Expr::XmlParse { value } => Calc::XmlParse(self.boxed(0, value, next)?),
+            Expr::XmlStringify { value } => Calc::XmlStringify(self.boxed(0, value, next)?),
+            Expr::RssParse { value } => Calc::RssParse(self.boxed(0, value, next)?),
+            Expr::RssField { path } => {
+                if !matches!(
+                    self.trigger,
+                    TriggerKind::RssItem | TriggerKind::SubflowStandalone
+                ) {
+                    return Err(StepError::NotAvailable {
+                        action: "RSS item field",
+                        trigger: self.trigger.name(),
+                    });
+                }
+                Calc::RssField(match path {
+                    crate::FeedField::Title => "title",
+                    crate::FeedField::Link => "link",
+                    crate::FeedField::Description => "description",
+                    crate::FeedField::Published => "published",
+                    crate::FeedField::Author => "author",
+                    crate::FeedField::Id => "id",
+                    crate::FeedField::Feed => "feed",
+                })
             }
             Expr::JsonParse { value } => Calc::JsonParse(self.boxed(0, value, next)?),
             Expr::JsonStringify { value } => Calc::JsonStringify(self.boxed(0, value, next)?),

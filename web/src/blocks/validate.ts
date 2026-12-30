@@ -107,6 +107,7 @@ const TRIGGER_BLOCK_TYPES = new Set([
   "button_click",
   "select_menu_trigger",
   "schedule",
+  "rss_item",
   "at_time",
   "calendar",
   "custom_event",
@@ -153,6 +154,7 @@ const NO_MEMBER_TRIGGERS = new Set<Trigger["type"]>([
   "webhooks_update",
   "guild_expressions_update",
   "schedule",
+  "rss_item",
   "at_time",
   "calendar",
   "webhook_received",
@@ -205,7 +207,11 @@ function actionsUseServerFeature(value: unknown): boolean {
 
 /** Triggers that run on a timer, without anyone behind them. */
 const TIMER_TRIGGERS = new Set<Trigger["type"]>(["schedule", "at_time", "calendar"]);
-const NO_GUILD_TRIGGERS = new Set<Trigger["type"]>([...TIMER_TRIGGERS, "webhook_received"]);
+const NO_GUILD_TRIGGERS = new Set<Trigger["type"]>([
+  ...TIMER_TRIGGERS,
+  "rss_item",
+  "webhook_received",
+]);
 
 function supportsVariableScope(trigger: Trigger | null, scope: Scope): boolean {
   if (!trigger || scope === "local") {
@@ -2014,8 +2020,32 @@ function validateExpr(
         );
       }
       return;
+    case "rss_field":
+      if (trigger && trigger.type !== "rss_item")
+        v.push(
+          "error",
+          "compatibility",
+          blockId,
+          triggerLabel,
+          "Use RSS item fields inside a new RSS item trigger.",
+        );
+      return;
+    case "xml_parse":
+    case "xml_stringify":
+    case "rss_parse":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
     case "custom_event_payload":
-      if (trigger && trigger.type !== "custom_event") {
+      if (trigger && trigger.type !== "custom_event" && trigger.type !== "rss_item") {
         v.push(
           "error",
           "compatibility",
@@ -2720,6 +2750,7 @@ interface HandlerWalkState {
   loopDepth: number;
   canShowModal: boolean;
   subflowStack: string[];
+  feedUrls: Set<string>;
   customEventNames: Set<string>;
   callBlockId?: string;
 }
@@ -5790,6 +5821,40 @@ function validateStatementList(
         }
         state.canShowModal = false;
         break;
+      case "rss_subscription":
+        if (checkIntrinsic && !state.feedUrls.has(stmt.url))
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            "Declare a new RSS item trigger for this URL first.",
+          );
+        break;
+      case "rss_read":
+      case "websub_publish": {
+        if (!checkIntrinsic) break;
+        for (const url of stmt.type === "rss_read" ? [stmt.url] : [stmt.url, stmt.hub]) {
+          const err = validateHttpUrlTemplate(url);
+          if (err || url.includes("{secret:") || url.includes("#"))
+            v.push(
+              "error",
+              "missing_value",
+              blockId,
+              triggerLabel,
+              err ?? "Feed URLs cannot contain secrets or fragments.",
+            );
+        }
+        if (stmt.type === "rss_read" && !state.customEventNames.has(stmt.event_name))
+          v.push(
+            "error",
+            "missing_value",
+            blockId,
+            triggerLabel,
+            `No custom event named "${stmt.event_name}" is defined.`,
+          );
+        break;
+      }
       case "http_request": {
         if (stmt.json_body) {
           validateExpr(v, stmt.json_body, node.expr, trigger, triggerLabel, 0, blockId);
@@ -6176,6 +6241,7 @@ function validateTrigger(
     schedulesCount: number;
     handlesErrors: boolean;
     autocompletes: Set<string>;
+    feeds: Set<string>;
     webhooks: Set<string>;
   },
 ): void {
@@ -6676,6 +6742,24 @@ function validateTrigger(
       countSchedule();
       break;
     }
+    case "rss_item": {
+      countSchedule();
+      if (
+        validateHttpUrlTemplate(trigger.url) ||
+        /[{}#]/.test(trigger.url) ||
+        state.feeds.has(trigger.url)
+      ) {
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          "Use a unique, static public HTTPS feed URL without a fragment.",
+        );
+      }
+      state.feeds.add(trigger.url);
+      break;
+    }
     case "custom_event":
       if (!isValidDiscordName(trigger.name)) {
         v.push(
@@ -6866,6 +6950,9 @@ export function validateWorkspace(
   }
 
   const subflows = program.subflows ?? [];
+  const feedUrls = new Set(
+    program.handlers.flatMap((h) => (h.trigger.type === "rss_item" ? [h.trigger.url] : [])),
+  );
   const customEventNames = new Set(
     program.handlers.flatMap((handler) =>
       handler.trigger.type === "custom_event" ? [handler.trigger.name] : [],
@@ -6938,6 +7025,7 @@ export function validateWorkspace(
         loopDepth: 0,
         canShowModal: true,
         subflowStack: subflow.name ? [subflow.name] : [],
+        feedUrls,
         customEventNames,
       },
       subflowsByName,
@@ -6964,6 +7052,7 @@ export function validateWorkspace(
     schedulesCount: 0,
     handlesErrors: false,
     autocompletes: new Set<string>(),
+    feeds: new Set<string>(),
     webhooks: new Set<string>(),
   };
 
@@ -6998,6 +7087,7 @@ export function validateWorkspace(
         canShowModal:
           INTERACTION_TRIGGERS.has(handler.trigger.type) && handler.trigger.type !== "modal_submit",
         subflowStack: [],
+        feedUrls,
         customEventNames,
       },
       subflowsByName,

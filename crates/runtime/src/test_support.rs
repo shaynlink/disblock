@@ -187,6 +187,7 @@ impl Harness {
             db: db.clone(),
             cipher: TokenCipher::new(&[7; 32]),
             log,
+            feed_wakeups: Arc::default(),
             task_wakeups: Arc::default(),
         };
         (bot, writer)

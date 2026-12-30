@@ -145,6 +145,7 @@ export type Trigger =
       timezone: string;
       repeat: CalendarRepeat;
     }
+  | { type: "rss_item"; url: string; websub: boolean }
   | { type: "custom_event"; name: string }
   | { type: "on_error" }
   | {
@@ -789,6 +790,9 @@ export type Statement =
   | { type: "wait"; seconds: number }
   | { type: "wait_until"; timestamp: Expr }
   | { type: "call_subflow"; name: string; arguments?: Expr[] }
+  | { type: "rss_subscription"; url: string; enabled: boolean }
+  | { type: "rss_read"; url: string; event_name: string }
+  | { type: "websub_publish"; hub: string; url: string }
   | { type: "emit_custom_event"; name: string; payload: Expr }
   | { type: "return"; value?: Expr }
   | { type: "stop" }
@@ -987,6 +991,13 @@ export type Expr =
   | { type: "list_concat"; left: Expr; right: Expr }
   | { type: "list_remove_value"; list: Expr; item: Expr }
   | { type: "list_remove_at"; list: Expr; index: Expr }
+  | {
+      type: "rss_field";
+      path: "title" | "link" | "description" | "published" | "author" | "id" | "feed";
+    }
+  | { type: "rss_parse"; value: Expr }
+  | { type: "xml_parse"; value: Expr }
+  | { type: "xml_stringify"; value: Expr }
   | { type: "json_parse"; value: Expr }
   | { type: "json_stringify"; value: Expr }
   | { type: "json_path"; value: Expr; path: Expr }

@@ -5507,3 +5507,52 @@ fn pages_show_the_items_of_a_list() {
         Some(RunError::InvalidPages)
     );
 }
+
+#[test]
+fn rss_events_have_native_fields_and_http_actions() {
+    let url = "https://disblock.org/blog/changelog/rss.xml";
+    let compiled = program(
+        r#"{"handlers":[
+      {"trigger":{"type":"rss_item","url":"https://disblock.org/blog/changelog/rss.xml","websub":true},
+       "actions":[{"type":"set_variable","scope":"local","name":"article","value":{"type":"rss_field","path":"link"}},
+                  {"type":"websub_publish","hub":"https://hub.example.org/","url":"{var:article}"},
+                  {"type":"rss_read","url":"https://example.org/rss.xml","event_name":"loaded"}]},
+      {"trigger":{"type":"custom_event","name":"loaded"},"actions":[{"type":"debug_log","message":"done"}]}
+    ]}"#,
+    );
+    assert_eq!(compiled.feeds().collect::<Vec<_>>(), vec![(url, true)]);
+    assert!(compiled.uses_dynamic_tasks());
+    let payload = crate::feeds::parse_feed(
+        "<rss><channel><item><link>https://example.org/new</link></item></channel></rss>",
+    )
+    .unwrap()
+    .items
+    .remove(0);
+    let run = |url| {
+        compiled.handle(
+            &Event {
+                kind: EventKind::RssItem {
+                    url,
+                    payload: &payload,
+                },
+                context: Context::default(),
+            },
+            &SavedVariables::default(),
+            &mut Highest,
+        )
+    };
+    assert!(run("https://elsewhere.org/").is_empty());
+    assert_eq!(
+        run(url)[0].effects,
+        vec![
+            Effect::WebsubPublish {
+                hub: "https://hub.example.org/".into(),
+                url: "https://example.org/new".into()
+            },
+            Effect::RssRead {
+                url: "https://example.org/rss.xml".into(),
+                event_name: "loaded".into()
+            }
+        ]
+    );
+}

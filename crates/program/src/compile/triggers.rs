@@ -79,6 +79,15 @@ impl Program {
             }
         }
 
+        let feed_urls: HashSet<&str> = self
+            .handlers
+            .iter()
+            .filter_map(|handler| match &handler.trigger {
+                Trigger::RssItem { url, .. } => Some(url.as_str()),
+                _ => None,
+            })
+            .collect();
+
         let custom_event_names: HashSet<&str> = self
             .handlers
             .iter()
@@ -100,6 +109,7 @@ impl Program {
                 steps: 0,
                 loop_depth: 0,
                 can_show_modal: true,
+                feed_urls: &feed_urls,
                 custom_event_names: &custom_event_names,
                 saved: BTreeSet::new(),
                 warnings: false,
@@ -118,7 +128,10 @@ impl Program {
         for (index, handler) in self.handlers.iter().enumerate() {
             if matches!(
                 handler.trigger,
-                Trigger::Schedule { .. } | Trigger::AtTime { .. } | Trigger::Calendar { .. }
+                Trigger::RssItem { .. }
+                    | Trigger::Schedule { .. }
+                    | Trigger::AtTime { .. }
+                    | Trigger::Calendar { .. }
             ) && compiled.scheduled_triggers() == MAX_SCHEDULES
                 && overflow_schedule.is_none()
             {
@@ -129,6 +142,7 @@ impl Program {
                 index,
                 &self.handlers,
                 &subflows,
+                &feed_urls,
                 &custom_event_names,
             )?;
         }
@@ -219,6 +233,7 @@ pub(super) fn compile_handler(
     index: usize,
     handlers: &[Handler],
     subflows: &HashMap<&str, (usize, &Subflow)>,
+    feed_urls: &HashSet<&str>,
     custom_event_names: &HashSet<&str>,
 ) -> Result<(), CompileFailure> {
     let handler = &handlers[index];
@@ -237,6 +252,7 @@ pub(super) fn compile_handler(
         steps: 0,
         loop_depth: 0,
         can_show_modal: kind.can_open_modal(),
+        feed_urls,
         custom_event_names,
         saved: BTreeSet::new(),
         warnings: false,
@@ -262,7 +278,7 @@ pub(super) fn compile_handler(
 
 pub(super) fn steps_use_dynamic_tasks(steps: &[Step]) -> bool {
     steps.iter().any(|step| match step {
-        Step::ScheduleTask { .. } => true,
+        Step::ScheduleTask { .. } | Step::RssRead { .. } => true,
         Step::If {
             then_steps,
             else_steps,
@@ -737,6 +753,23 @@ pub(super) fn compile_trigger<'a>(
                 handler: index,
             });
             (TriggerKind::Schedule, label, &[])
+        }
+        Trigger::RssItem { url, websub } => {
+            if url.contains(['{', '}', '#'])
+                || url.trim() != url
+                || super::validate_http_url_template(url).is_err()
+                || compiled
+                    .feeds
+                    .insert(url.clone(), (*websub, index))
+                    .is_some()
+            {
+                return Err(at_trigger(HandlerError::InvalidFeed));
+            }
+            (
+                TriggerKind::RssItem,
+                format!("RSS item #{}", index + 1),
+                &[],
+            )
         }
         Trigger::CustomEvent { name } => {
             check_name(name).map_err(at_trigger)?;

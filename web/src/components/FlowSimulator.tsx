@@ -1,3 +1,4 @@
+import { SAMPLE_FEED } from "../blocks/feeds.ts";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -112,13 +113,19 @@ function parseVariableOverrides(raw: string): Record<string, SimValue> {
   return result;
 }
 
-function statementsContainHttpRequest(statements: Statement[]): boolean {
+function statementsContainHttpRequest(
+  statements: Statement[],
+  kind: "rss_read" | "http_request" = "http_request",
+): boolean {
   for (const stmt of statements) {
-    if (stmt.type === "http_request") {
+    if (stmt.type === kind) {
       return true;
     }
     if (stmt.type === "if" || stmt.type === "confirm") {
-      if (statementsContainHttpRequest(stmt.then) || statementsContainHttpRequest(stmt.else)) {
+      if (
+        statementsContainHttpRequest(stmt.then, kind) ||
+        statementsContainHttpRequest(stmt.else, kind)
+      ) {
         return true;
       }
     } else if (
@@ -127,11 +134,11 @@ function statementsContainHttpRequest(statements: Statement[]): boolean {
       stmt.type === "for_each" ||
       stmt.type === "for_each_value"
     ) {
-      if (statementsContainHttpRequest(stmt.do)) {
+      if (statementsContainHttpRequest(stmt.do, kind)) {
         return true;
       }
     } else if (stmt.type === "cooldown") {
-      if (statementsContainHttpRequest(stmt.on_cooldown)) {
+      if (statementsContainHttpRequest(stmt.on_cooldown, kind)) {
         return true;
       }
     }
@@ -152,6 +159,7 @@ function buildInput(params: {
   selectedValue: string;
   modalValues?: Record<string, string>;
   httpStatus?: number;
+  feedXml?: string;
   httpBody?: string;
   webhook?: {
     name?: string;
@@ -229,6 +237,7 @@ function buildInput(params: {
       ...params.sessionVars,
       ...parseVariableOverrides(params.variablesText),
     },
+    ...(params.feedXml !== undefined ? { feedXml: params.feedXml } : {}),
     warnings: params.warnings,
     selected: params.selectedValue.trim() || "option_1",
     ...(params.watermark ? { watermark: params.watermark } : {}),
@@ -285,6 +294,7 @@ export function FlowSimulator({
   const [selectedValue, setSelectedValue] = useState("support");
   const [variablesText, setVariablesText] = useState("");
   const [httpStatusText, setHttpStatusText] = useState("200");
+  const [feedXml, setFeedXml] = useState<string>(SAMPLE_FEED);
   const [httpBodyText, setHttpBodyText] = useState(
     '{"user":{"name":"Ada"},"items":[{"score":42}]}',
   );
@@ -381,6 +391,10 @@ export function FlowSimulator({
       (program.subflows ?? []).some((s) => statementsContainHttpRequest(s.actions))
     );
   }, [program]);
+  const usesFeed =
+    activeHandler?.trigger.type === "rss_item" ||
+    program?.handlers.some((h) => statementsContainHttpRequest(h.actions, "rss_read")) ||
+    program?.subflows?.some((s) => statementsContainHttpRequest(s.actions, "rss_read"));
   const isWebhookTrigger = activeHandler?.trigger.type === "webhook_received";
 
   const executeHandler = (
@@ -409,6 +423,7 @@ export function FlowSimulator({
       selectedValue: nextSelected,
       modalValues: overrides?.modalValues,
       httpStatus: Number.isFinite(parsedStatus) ? parsedStatus : 200,
+      feedXml: usesFeed ? feedXml : undefined,
       httpBody: httpBodyText,
       ...(activeHandler?.trigger.type === "webhook_received"
         ? {
@@ -480,6 +495,7 @@ export function FlowSimulator({
         variablesText,
         warnings: sessionWarnings,
         selectedValue,
+        feedXml: usesFeed ? feedXml : undefined,
         ...(activeHandler.trigger.type === "webhook_received"
           ? {
               webhook: {
@@ -824,6 +840,17 @@ export function FlowSimulator({
                 </div>
               </div>
 
+              {usesFeed && (
+                <label className="block space-y-1.5">
+                  <span className={FIELD_LABEL}>RSS / Atom · XML</span>
+                  <textarea
+                    rows={4}
+                    value={feedXml}
+                    onChange={(event) => setFeedXml(event.target.value)}
+                    className={cn(FIELD, "h-auto py-1 font-mono text-[11px]")}
+                  />
+                </label>
+              )}
               {isWebhookTrigger && (
                 <div className="space-y-1.5">
                   <span className={FIELD_LABEL}>Mock incoming webhook ({`{webhook.*}`})</span>
