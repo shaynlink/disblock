@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Pirmojo boto kūrimas ir talpinimas",
+  "common.docTitles.block-editor": "Pažintis su blokų redaktoriumi",
+  "common.docTitles.triggers": "Paleidikliai: komandos, komponentai ir įvykiai",
+  "common.docTitles.logic-and-variables": "Logika ir įrašyti kintamieji",
+  "common.docTitles.messages-and-placeholders": "Žinutės, įterptasis turinys ir vietos rezervavimo ženklai",
+  "common.docTitles.testing-and-activity": "Testavimas, imitavimas ir veiklos žurnalo peržiūra",
+  "common.docTitles.discord-setup": "„Intents“, leidimai ir HTTP sąveikos",
+  "common.docTitles.plans-and-billing": "Planai, apribojimai ir mokėjimai",
+  "common.docTitles.security-and-data": "Saugumas ir jūsų duomenys",
+  "common.docTitles.troubleshooting": "Trikčių šalinimas",
+  "tools.discord-embed-builder.name": "Įterptųjų žinučių kūrimo įrankis",
+  "tools.discord-permissions-calculator.name": "Leidimų skaičiuoklė",
+  "tools.discord-timestamp-generator.name": "Laiko žymų generatorius",
+  "tools.discord-text-formatting.name": "Teksto formatavimo peržiūra",
+  "tools.discord-components-builder.name": "Komponentų kūrimo įrankis",
+  "tools.discord-snowflake-decoder.name": "„Snowflake“ ID dekoderis",
+  "tools.discord-color-picker.name": "Spalvų parinkiklis",
+  "tools.discord-slash-command-builder.name": "Komandų su pasviruoju brūkšniu kūrimo įrankis"
+}

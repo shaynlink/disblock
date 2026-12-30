@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Izrada i hosting prvog bota",
+  "common.docTitles.block-editor": "Upoznavanje s uređivačem blokova",
+  "common.docTitles.triggers": "Okidači: naredbe, komponente i događaji",
+  "common.docTitles.logic-and-variables": "Logika i spremljene varijable",
+  "common.docTitles.messages-and-placeholders": "Poruke, ugrađeni sadržaj i rezervirana mjesta",
+  "common.docTitles.testing-and-activity": "Testiranje, simulacija i pregled zapisnika aktivnosti",
+  "common.docTitles.discord-setup": "Intenti, dopuštenja i HTTP interakcije",
+  "common.docTitles.plans-and-billing": "Paketi, ograničenja i naplata",
+  "common.docTitles.security-and-data": "Sigurnost i vaši podaci",
+  "common.docTitles.troubleshooting": "Rješavanje problema",
+  "tools.discord-embed-builder.name": "Alat za izradu ugrađenih poruka",
+  "tools.discord-permissions-calculator.name": "Kalkulator dozvola",
+  "tools.discord-timestamp-generator.name": "Generator vremenskih oznaka",
+  "tools.discord-text-formatting.name": "Pregled oblikovanja teksta",
+  "tools.discord-components-builder.name": "Alat za izradu komponenti",
+  "tools.discord-snowflake-decoder.name": "Dekoder Snowflake ID-jeva",
+  "tools.discord-color-picker.name": "Odabir boja",
+  "tools.discord-slash-command-builder.name": "Alat za izradu naredbi s kosom crtom"
+}

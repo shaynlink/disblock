@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Tworzenie i hostowanie pierwszego bota",
+  "block-editor.title": "Przegląd edytora bloków",
+  "triggers.title": "Wyzwalacze: komendy, komponenty i zdarzenia",
+  "logic-and-variables.title": "Logika i zapisane zmienne",
+  "messages-and-placeholders.title": "Wiadomości, osadzone treści i symbole zastępcze",
+  "testing-and-activity.title": "Testy, symulacje i przeglądanie dziennika aktywności",
+  "discord-setup.title": "Intencje, uprawnienia i interakcje HTTP",
+  "plans-and-billing.title": "Plany, limity i rozliczenia",
+  "security-and-data.title": "Bezpieczeństwo i Twoje dane",
+  "troubleshooting.title": "Rozwiązywanie problemów"
+}

@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Az első botod elkészítése és üzemeltetése",
+  "block-editor.title": "A blokkszerkesztő bemutatása",
+  "triggers.title": "Triggerek: parancsok, komponensek és események",
+  "logic-and-variables.title": "Logika és mentett változók",
+  "messages-and-placeholders.title": "Üzenetek, beágyazások és helyőrzők",
+  "testing-and-activity.title": "Tesztelés, szimuláció és a tevékenységnapló olvasása",
+  "discord-setup.title": "Intentek, jogosultságok és HTTP-interakciók",
+  "plans-and-billing.title": "Csomagok, korlátok és számlázás",
+  "security-and-data.title": "Biztonság és az adataid",
+  "troubleshooting.title": "Hibaelhárítás"
+}

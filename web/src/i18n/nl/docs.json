@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Je eerste bot maken en hosten",
+  "block-editor.title": "Rondleiding door de blokeditor",
+  "triggers.title": "Triggers: commando’s, componenten en gebeurtenissen",
+  "logic-and-variables.title": "Logica en opgeslagen variabelen",
+  "messages-and-placeholders.title": "Berichten, embeds en plaatshouders",
+  "testing-and-activity.title": "Testen, simuleren en het activiteitenlogboek bekijken",
+  "discord-setup.title": "Intents, machtigingen en HTTP-interacties",
+  "plans-and-billing.title": "Abonnementen, limieten en facturering",
+  "security-and-data.title": "Beveiliging en je gegevens",
+  "troubleshooting.title": "Problemen oplossen"
+}

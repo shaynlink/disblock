@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Buat dan jalankan bot pertama Anda di layanan hosting",
+  "block-editor.title": "Tur editor blok",
+  "triggers.title": "Pemicu: perintah, komponen, dan peristiwa",
+  "logic-and-variables.title": "Logika dan variabel tersimpan",
+  "messages-and-placeholders.title": "Pesan, embed, dan placeholder",
+  "testing-and-activity.title": "Uji, simulasikan, dan baca log aktivitas",
+  "discord-setup.title": "Intent, izin, dan interaksi HTTP",
+  "plans-and-billing.title": "Paket, batasan, dan penagihan",
+  "security-and-data.title": "Keamanan dan data Anda",
+  "troubleshooting.title": "Pemecahan masalah"
+}

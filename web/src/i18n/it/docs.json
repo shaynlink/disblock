@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Crea e ospita il tuo primo bot",
+  "block-editor.title": "Panoramica dell’editor a blocchi",
+  "triggers.title": "Trigger: comandi, componenti ed eventi",
+  "logic-and-variables.title": "Logica e variabili salvate",
+  "messages-and-placeholders.title": "Messaggi, embed e segnaposto",
+  "testing-and-activity.title": "Test, simulazione e lettura del registro attività",
+  "discord-setup.title": "Intent, permessi e interazioni HTTP",
+  "plans-and-billing.title": "Piani, limiti e fatturazione",
+  "security-and-data.title": "Sicurezza e protezione dei dati",
+  "troubleshooting.title": "Risoluzione dei problemi"
+}

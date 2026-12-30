@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Buat dan jalankan bot pertama Anda di layanan hosting",
+  "common.docTitles.block-editor": "Tur editor blok",
+  "common.docTitles.triggers": "Pemicu: perintah, komponen, dan peristiwa",
+  "common.docTitles.logic-and-variables": "Logika dan variabel tersimpan",
+  "common.docTitles.messages-and-placeholders": "Pesan, embed, dan placeholder",
+  "common.docTitles.testing-and-activity": "Uji, simulasikan, dan baca log aktivitas",
+  "common.docTitles.discord-setup": "Intent, izin, dan interaksi HTTP",
+  "common.docTitles.plans-and-billing": "Paket, batasan, dan penagihan",
+  "common.docTitles.security-and-data": "Keamanan dan data Anda",
+  "common.docTitles.troubleshooting": "Pemecahan masalah",
+  "tools.discord-embed-builder.name": "Pembuat embed",
+  "tools.discord-permissions-calculator.name": "Kalkulator izin",
+  "tools.discord-timestamp-generator.name": "Pembuat stempel waktu",
+  "tools.discord-text-formatting.name": "Pratinjau pemformatan teks",
+  "tools.discord-components-builder.name": "Pembuat komponen",
+  "tools.discord-snowflake-decoder.name": "Dekoder Snowflake",
+  "tools.discord-color-picker.name": "Pemilih warna",
+  "tools.discord-slash-command-builder.name": "Pembuat perintah slash"
+}

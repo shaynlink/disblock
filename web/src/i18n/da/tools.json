@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Opret og host din første bot",
+  "common.docTitles.block-editor": "Rundvisning i blokeditoren",
+  "common.docTitles.triggers": "Udløsere: kommandoer, komponenter og hændelser",
+  "common.docTitles.logic-and-variables": "Logik og gemte variabler",
+  "common.docTitles.messages-and-placeholders": "Beskeder, embeds og pladsholdere",
+  "common.docTitles.testing-and-activity": "Test, simulér og læs aktivitetsloggen",
+  "common.docTitles.discord-setup": "Intents, tilladelser og HTTP-interaktioner",
+  "common.docTitles.plans-and-billing": "Abonnementer, grænser og fakturering",
+  "common.docTitles.security-and-data": "Sikkerhed og dine data",
+  "common.docTitles.troubleshooting": "Fejlfinding",
+  "tools.discord-embed-builder.name": "Embed-bygger",
+  "tools.discord-permissions-calculator.name": "Tilladelsesberegner",
+  "tools.discord-timestamp-generator.name": "Tidsstempelgenerator",
+  "tools.discord-text-formatting.name": "Forhåndsvisning af tekstformatering",
+  "tools.discord-components-builder.name": "Komponentbygger",
+  "tools.discord-snowflake-decoder.name": "Snowflake-dekoder",
+  "tools.discord-color-picker.name": "Farvevælger",
+  "tools.discord-slash-command-builder.name": "Opret skråstregskommandoer"
+}

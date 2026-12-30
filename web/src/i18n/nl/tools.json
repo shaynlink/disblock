@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Je eerste bot maken en hosten",
+  "common.docTitles.block-editor": "Rondleiding door de blokeditor",
+  "common.docTitles.triggers": "Triggers: commando’s, componenten en gebeurtenissen",
+  "common.docTitles.logic-and-variables": "Logica en opgeslagen variabelen",
+  "common.docTitles.messages-and-placeholders": "Berichten, embeds en plaatshouders",
+  "common.docTitles.testing-and-activity": "Testen, simuleren en het activiteitenlogboek bekijken",
+  "common.docTitles.discord-setup": "Intents, machtigingen en HTTP-interacties",
+  "common.docTitles.plans-and-billing": "Abonnementen, limieten en facturering",
+  "common.docTitles.security-and-data": "Beveiliging en je gegevens",
+  "common.docTitles.troubleshooting": "Problemen oplossen",
+  "tools.discord-embed-builder.name": "Embed maken",
+  "tools.discord-permissions-calculator.name": "Machtigingen berekenen",
+  "tools.discord-timestamp-generator.name": "Tijdstempels genereren",
+  "tools.discord-text-formatting.name": "Tekstopmaak bekijken",
+  "tools.discord-components-builder.name": "Componenten maken",
+  "tools.discord-snowflake-decoder.name": "Snowflake-ID ontleden",
+  "tools.discord-color-picker.name": "Kleurkiezer",
+  "tools.discord-slash-command-builder.name": "Slashcommando maken"
+}

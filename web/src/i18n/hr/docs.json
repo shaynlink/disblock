@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Izrada i hosting prvog bota",
+  "block-editor.title": "Upoznavanje s uređivačem blokova",
+  "triggers.title": "Okidači: naredbe, komponente i događaji",
+  "logic-and-variables.title": "Logika i spremljene varijable",
+  "messages-and-placeholders.title": "Poruke, ugrađeni sadržaj i rezervirana mjesta",
+  "testing-and-activity.title": "Testiranje, simulacija i pregled zapisnika aktivnosti",
+  "discord-setup.title": "Intenti, dopuštenja i HTTP interakcije",
+  "plans-and-billing.title": "Paketi, ograničenja i naplata",
+  "security-and-data.title": "Sigurnost i vaši podaci",
+  "troubleshooting.title": "Rješavanje problema"
+}

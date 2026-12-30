@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Crea e ospita il tuo primo bot",
+  "common.docTitles.block-editor": "Panoramica dell’editor a blocchi",
+  "common.docTitles.triggers": "Trigger: comandi, componenti ed eventi",
+  "common.docTitles.logic-and-variables": "Logica e variabili salvate",
+  "common.docTitles.messages-and-placeholders": "Messaggi, embed e segnaposto",
+  "common.docTitles.testing-and-activity": "Test, simulazione e lettura del registro attività",
+  "common.docTitles.discord-setup": "Intent, permessi e interazioni HTTP",
+  "common.docTitles.plans-and-billing": "Piani, limiti e fatturazione",
+  "common.docTitles.security-and-data": "Sicurezza e protezione dei dati",
+  "common.docTitles.troubleshooting": "Risoluzione dei problemi",
+  "tools.discord-embed-builder.name": "Editor di embed",
+  "tools.discord-permissions-calculator.name": "Calcolatore dei permessi",
+  "tools.discord-timestamp-generator.name": "Generatore di timestamp",
+  "tools.discord-text-formatting.name": "Anteprima della formattazione del testo",
+  "tools.discord-components-builder.name": "Editor di componenti",
+  "tools.discord-snowflake-decoder.name": "Decodificatore di ID Snowflake",
+  "tools.discord-color-picker.name": "Selettore di colori",
+  "tools.discord-slash-command-builder.name": "Editor di comandi slash"
+}

@@ -1,0 +1,20 @@
+{
+  "common.docTitles.getting-started": "Az első botod elkészítése és üzemeltetése",
+  "common.docTitles.block-editor": "A blokkszerkesztő bemutatása",
+  "common.docTitles.triggers": "Triggerek: parancsok, komponensek és események",
+  "common.docTitles.logic-and-variables": "Logika és mentett változók",
+  "common.docTitles.messages-and-placeholders": "Üzenetek, beágyazások és helyőrzők",
+  "common.docTitles.testing-and-activity": "Tesztelés, szimuláció és a tevékenységnapló olvasása",
+  "common.docTitles.discord-setup": "Intentek, jogosultságok és HTTP-interakciók",
+  "common.docTitles.plans-and-billing": "Csomagok, korlátok és számlázás",
+  "common.docTitles.security-and-data": "Biztonság és az adataid",
+  "common.docTitles.troubleshooting": "Hibaelhárítás",
+  "tools.discord-embed-builder.name": "Beágyazott üzenetek szerkesztője",
+  "tools.discord-permissions-calculator.name": "Jogosultságkalkulátor",
+  "tools.discord-timestamp-generator.name": "Időbélyeg-generátor",
+  "tools.discord-text-formatting.name": "Szövegformázás előnézete",
+  "tools.discord-components-builder.name": "Komponensszerkesztő",
+  "tools.discord-snowflake-decoder.name": "Snowflake-azonosító dekódolása",
+  "tools.discord-color-picker.name": "Színválasztó",
+  "tools.discord-slash-command-builder.name": "Perjeles parancsok szerkesztője"
+}

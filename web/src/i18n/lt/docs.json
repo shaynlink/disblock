@@ -1,0 +1,12 @@
+{
+  "getting-started.title": "Pirmojo boto kūrimas ir talpinimas",
+  "block-editor.title": "Pažintis su blokų redaktoriumi",
+  "triggers.title": "Paleidikliai: komandos, komponentai ir įvykiai",
+  "logic-and-variables.title": "Logika ir įrašyti kintamieji",
+  "messages-and-placeholders.title": "Žinutės, įterptasis turinys ir vietos rezervavimo ženklai",
+  "testing-and-activity.title": "Testavimas, imitavimas ir veiklos žurnalo peržiūra",
+  "discord-setup.title": "„Intents“, leidimai ir HTTP sąveikos",
+  "plans-and-billing.title": "Planai, apribojimai ir mokėjimai",
+  "security-and-data.title": "Saugumas ir jūsų duomenys",
+  "troubleshooting.title": "Trikčių šalinimas"
+}
