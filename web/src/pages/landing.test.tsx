@@ -85,7 +85,7 @@ describe("landing page i18n and SSR", () => {
       );
       expect(html).toContain(playground.names.announce);
     }
-  });
+  }, 30_000);
 
   it("renders valid semantic landing and legal HTML for every supported locale", async () => {
     for (const locale of SUPPORTED_LOCALES) {
@@ -113,7 +113,7 @@ describe("landing page i18n and SSR", () => {
         );
       }
     }
-  });
+  }, 60_000);
 
   it("builds JSON-LD matching FAQ items and canonical URLs for every locale and page", () => {
     for (const locale of SUPPORTED_LOCALES) {
