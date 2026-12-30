@@ -45,7 +45,8 @@ previews the articles in the web tests. Preview URLs include
 5. On success a second web build adds the article, archive, RSS entries,
    sitemap URLs and bell. Opening the article clears the unread badge for
    that version in the current browser. The app and site share this state.
-6. The workflow checks the article, index link and RSS entry in each language.
+6. The workflow checks each localized article's build, version, canonical URL
+   and HTML language. It also checks the English and French index links and RSS entries.
    A separate job with `contents: write` rechecks the live deployment and
    creates `vX.Y.Z` at the deployed SHA with bilingual GitHub Release notes.
    Allow this job to create release tags in repository rules.
@@ -70,6 +71,25 @@ reloading the editor. Opening that link loads the new version of the site.
 If the hub fails three times, the publish job fails visibly. Retry that job for
 the same deployment to resend the notification. The release already exists
 and the RSS feeds remain available. No hub request runs on preview or staging.
+
+### Discord announcements
+
+The Disblock bot follows the English changelog in the Disblock server and
+posts to [#changelog](https://discord.com/channels/1427467027928453181/1580238313670058028).
+Keep one **RSS item** trigger with WebSub enabled. The first read records
+existing entries. Subsequent reads deduplicate by item ID, including when a
+WebSub notification and the 60-second poll overlap. A poll can see the public
+article before the GitHub tag is created.
+
+The first embed uses the English title, summary and change list. The second
+links to the same article in every language. When adding a locale or changing
+a route prefix, run `node scripts/release.mjs discord-links` and paste the
+result into the second embed in the bot editor. The release check validates
+the English text and all links against Discord's embed limits.
+Use lowercase variable names in
+both the imported blocks and their placeholders. Simulate with a real English
+RSS item and check both embeds before saving. Keep the existing verification
+handlers and grant the bot Send Messages and Embed Links in this channel.
 
 ## Retry or roll back
 

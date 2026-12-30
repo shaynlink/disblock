@@ -4,6 +4,7 @@
  * loads this module and writes its output to `dist/`.
  */
 import { latestRelease } from "../data/releasePosts.ts";
+import { changelogFeedLabel, changelogFeedLocale } from "../data/changelogFeed.ts";
 import { BLOG_COPY } from "../data/blogData.ts";
 import { BLOG_META, isBlogTagIndexable } from "../data/blogMeta.ts";
 import {
@@ -132,7 +133,7 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
   const rss = isBlogPageKind(page)
     ? [
         `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(translated(BLOG_COPY, "blogPage", locale).rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
-        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(translated(BLOG_COPY, "blogPage", locale).changelogRss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale, "changelog"))}" />`,
+        `<link rel="alternate" type="application/rss+xml" hreflang="${changelogFeedLocale(locale)}" title="${escapeHtml(changelogFeedLabel(locale, translated(BLOG_COPY, "blogPage", locale).changelogRss.title))}" href="${escapeHtml(rssUrl(siteUrl, locale, "changelog"))}" />`,
       ]
     : [];
   if (releasePage) rss.reverse();

@@ -1,3 +1,4 @@
+import { LOCALE_META, SUPPORTED_LOCALES } from "../web/src/i18n/locales.ts";
 import { CHANGELOG_FEEDS, WEBSUB_HUB } from "../web/src/data/changelogFeed.ts";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -17,8 +18,8 @@ export async function verify(site, revision, version, request = fetch) {
   const health = await get("/api/health");
   assert.equal(health.headers.get("x-disblock-revision"), revision, "Unexpected API revision");
   assert.equal(await health.text(), "ok");
-  for (const [locale, feed] of Object.entries(CHANGELOG_FEEDS)) {
-    const prefix = locale === "en" ? "" : `/${locale}`;
+  async function checkLocale(locale) {
+    const { routePrefix: prefix, htmlLang } = LOCALE_META[locale];
     const blog = `${prefix}/blog/`;
     const path = version ? `${blog}release-${version.replaceAll(".", "-")}/` : blog;
     const html = await (await get(path)).text();
@@ -28,7 +29,15 @@ export async function verify(site, revision, version, request = fetch) {
     );
     assert(html.includes(`rel="canonical" href="${origin}${path}"`), `Wrong page at ${path}`);
     if (version) {
-      assert(html.includes(`name="disblock-version" content="${version}"`), "Wrong release");
+      assert(
+        html.includes(`name="disblock-version" content="${version}"`),
+        `Wrong release at ${path}`,
+      );
+      const openingTag = html.match(/<html\b[^>]*>/i)?.[0];
+      assert(openingTag?.includes(` lang="${htmlLang}"`), `Wrong language at ${path}`);
+      // Discord links to every translation. Only the two source languages have their own feed.
+      const feed = CHANGELOG_FEEDS[locale];
+      if (!feed) return;
       const index = await (await get(blog)).text();
       assert(index.includes(`href="${path}"`), `Missing release in ${blog}`);
       const rss = await (await get(`${blog}rss.xml`)).text();
@@ -46,6 +55,11 @@ export async function verify(site, revision, version, request = fetch) {
       const latest = xml.match(/<item>([\s\S]*?)<\/item>/)?.[1];
       assert(latest?.includes(`<link>${origin}${path}</link>`), `Stale release at ${feed}`);
     }
+  }
+
+  const locales = version ? SUPPORTED_LOCALES : Object.keys(CHANGELOG_FEEDS);
+  for (let i = 0; i < locales.length; i += 4) {
+    await Promise.all(locales.slice(i, i + 4).map(checkLocale));
   }
 }
 

@@ -18,7 +18,11 @@ import {
   type BlogTag,
   blogPostsForTag,
 } from "../data/blogMeta.ts";
-import { changelogFeedPath } from "../data/changelogFeed.ts";
+import {
+  changelogFeedLabel,
+  changelogFeedLocale,
+  changelogFeedPath,
+} from "../data/changelogFeed.ts";
 import { readingMinutes } from "../data/docsData.ts";
 import {
   type PublicPageKind,
@@ -106,9 +110,13 @@ export function BlogIndexPage({ locale, tag, signedIn = false }: BlogIndexPagePr
             </a>
           )}
           {(!tag || changelog) && (
-            <a href={changelogFeedPath(locale)} className={siteButtonClass("line", "sm")}>
+            <a
+              href={changelogFeedPath(locale)}
+              hrefLang={changelogFeedLocale(locale)}
+              className={siteButtonClass("line", "sm")}
+            >
               <Rss aria-hidden="true" />
-              <span>{copy.changelogRss.label}</span>
+              <span>{changelogFeedLabel(locale, copy.changelogRss.label)}</span>
             </a>
           )}
           <CommunityLink

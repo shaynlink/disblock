@@ -1,6 +1,7 @@
+import { LOCALE_META, SUPPORTED_LOCALES, localeOfSegment } from "../web/src/i18n/locales.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bump, changelog, plan, validate } from "./release.mjs";
+import { bump, changelog, checkAnnouncement, discordLinks, plan, validate } from "./release.mjs";
 import { notifyChangelog } from "./notify-changelog.mjs";
 import { verify } from "./verify-deploy.mjs";
 
@@ -34,6 +35,18 @@ test("only complete, translated stable versions in descending order", () => {
   ]) {
     assert.throws(() => validate(entries));
   }
+});
+
+test("Discord embeds link to each language once and fit the message limits", () => {
+  const urls = [...discordLinks().matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]);
+  assert.deepEqual(urls, SUPPORTED_LOCALES.map((locale) =>
+    `https://disblock.org${LOCALE_META[locale].routePrefix}/blog/{var:releaseslug}/`
+  ));
+  checkAnnouncement(first);
+  const check = (en) => checkAnnouncement({ ...first, en: { ...notes, ...en } });
+  assert.throws(() => check({ title: "x".repeat(256) }), /title/);
+  assert.throws(() => check({ changes: ["x".repeat(4096)] }), /notes/);
+  assert.throws(() => check({ title: "x".repeat(210), changes: ["x".repeat(4050)] }), /both embeds/);
 });
 
 test("sync preserves pending and historical notes and is idempotent", () => {
@@ -93,7 +106,8 @@ const site = "https://disblock.example";
 function mockSite(broken = "") {
   return (url) => {
     const path = new URL(url).pathname;
-    const prefix = path.startsWith("/fr/") ? "/fr" : "";
+    const prefix = path.split("/blog/")[0];
+    const lang = localeOfSegment(prefix.slice(1)) ?? "en";
     const article = `${prefix}/blog/release-0-9-0/`;
     if (path === "/api/health") {
       return new Response("ok", {
@@ -118,7 +132,7 @@ function mockSite(broken = "") {
       );
     }
     if (path.endsWith("rss.xml")) return new Response(`<link>${site}${article}</link>`);
-    return new Response(`<link rel="canonical" href="${site}${path}">
+    return new Response(`<html lang="${broken === "wrong-lang" && lang === "ja" ? "en" : lang}"><link rel="canonical" href="${site}${path}">
       <meta name="disblock-revision" content="${broken === "web" ? "old" : sha}">
       <meta name="disblock-version" content="0.9.0"><a href="${article}">Notes</a>`);
   };
@@ -135,6 +149,9 @@ test("a stale service, a fallback page or a missing translated feed blocks publi
     "web",
     "/fr/blog/",
     "/blog/release-0-9-0/",
+    "/es-419/blog/release-0-9-0/",
+    "/zh-tw/blog/release-0-9-0/",
+    "wrong-lang",
     "/fr/blog/rss.xml",
     "/fr/blog/changelog/rss.xml",
     "stale",
