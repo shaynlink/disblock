@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock की कीमतें — मुफ़्त Discord बॉट, Pro €6 से",
-  "seo.description": "Disblock के Free, Pro, Ultra और Max प्लान की तुलना करें: प्रति बॉट कीमत, हर महीने के रन, सर्वर, सेव किए गए वेरिएबल, इवेंट ट्रिगर, इतिहास और प्रीपेड क्रेडिट।",
+  "seo.title": "Disblock की कीमतें — मुफ़्त Discord बॉट, Nano €1.99 से",
+  "seo.description": "Disblock के Free से Max तक के प्लान की तुलना करें: प्रति बॉट कीमत, हर महीने के रन, सर्वर, सेव किए गए वेरिएबल, इवेंट ट्रिगर, इतिहास और प्रीपेड क्रेडिट।",
   "breadcrumb": "कीमत",
   "hero.eyebrow": "कीमत",
   "hero.title": "शुरू करना मुफ़्त है। जैसे-जैसे आप बढ़ते हैं, कीमत हर बॉट के हिसाब से लगती है।",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "“Made with Disblock” फ़ुटर",
   "table.rows.13.label": "सपोर्ट",
   "table.words.included": "शामिल",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (उचित उपयोग)} other {}}",
   "table.words.unlimitedServers": "असीमित",
   "table.words.unlimitedVariables": "असीमित",
   "table.words.days(days)": "{days} दिन",

@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblockin hinnat – ilmaiset Discord-botit, Pro alkaen 6 €",
-  "seo.description": "Vertaa Disblockin Free-, Pro-, Ultra- ja Max-paketteja: hinta/botti, suoritukset kuussa, palvelimet, tapahtumalaukaisimet ja ennakkomaksetut krediitit.",
+  "seo.title": "Disblockin hinnat – ilmaiset Discord-botit, Nano 1,99 €",
+  "seo.description": "Vertaa Disblockin Free–Max-paketteja: hinta/botti, suoritukset kuussa, palvelimet, tapahtumalaukaisimet ja ennakkomaksetut krediitit.",
   "breadcrumb": "Hinnoittelu",
   "hero.eyebrow": "Hinnoittelu",
   "hero.title": "Aloitus on ilmainen. Hinta määräytyy botin mukaan, kun kasvat.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "”Made with Disblock” -alatunniste",
   "table.rows.13.label": "Tuki",
   "table.words.included": "Mukana",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (kohtuullinen käyttö)} other {}}",
   "table.words.unlimitedServers": "Rajattomasti",
   "table.words.unlimitedVariables": "Rajattomasti",
   "table.words.days(days)": "{days} päivää",

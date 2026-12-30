@@ -1,6 +1,6 @@
 {
-  "seo.title": "Cijene Disblocka — besplatni Discord botovi, Pro od 6 €",
-  "seo.description": "Usporedite planove Disblocka Free, Pro, Ultra i Max: cijena po botu, izvršavanja mjesečno, serveri, varijable, okidači i unaprijed uplaćeni krediti.",
+  "seo.title": "Cijene Disblocka — besplatni Discord botovi, Nano od 1,99 €",
+  "seo.description": "Usporedite planove Disblocka od Free do Max: cijena po botu, izvršavanja mjesečno, serveri, varijable, okidači i unaprijed uplaćeni krediti.",
   "breadcrumb": "Cijene",
   "hero.eyebrow": "Cijene",
   "hero.title": "Besplatno za početak. Cijena po botu kako rastete.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Podnožje „Made with Disblock”",
   "table.rows.13.label": "Podrška",
   "table.words.included": "Uključeno",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (pošteno korištenje)} other {}}",
   "table.words.unlimitedServers": "Neograničeno",
   "table.words.unlimitedVariables": "Neograničeno",
   "table.words.days(days)": "{days} dana",

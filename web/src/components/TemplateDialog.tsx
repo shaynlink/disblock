@@ -43,7 +43,7 @@ export function TemplateDialog({
   hasCustomBlocks: boolean;
   intents: BotIntents | null;
   resources: BotResources | null;
-  /** The bot can save paid templates: a paid plan, or Free within its gateway grace. */
+  /** The bot can save paid templates: its plan has events, or it is within its gateway grace. */
   paidTemplatesAllowed?: boolean;
   onUpgrade?: () => void;
   /** The template to show first; otherwise the first one the bot can save. */

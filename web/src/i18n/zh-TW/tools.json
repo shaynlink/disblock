@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "我已經有一個嵌入，能匯入嗎？",
   "tools.discord-embed-builder.faq.2.answer": "可以：在匯入框中貼上一則訊息的 JSON，或單一嵌入物件。建構器會保留第一個嵌入以及訊息中的動作按鈕。",
   "tools.discord-embed-builder.faq.3.question": "Disblock 機器人會在我的嵌入中加入內容嗎？",
-  "tools.discord-embed-builder.faq.3.answer": "在免費方案中，若訊息的最後一則嵌入沒有頁尾，Disblock 會在頁尾加上一行小字「Made with Disblock」。Pro、Ultra 與 Max 可將其移除。",
+  "tools.discord-embed-builder.faq.3.answer": "在免費方案中，若訊息的最後一則嵌入沒有頁尾，Disblock 會在頁尾加上一行小字「Made with Disblock」。Nano、Starter、Pro、Ultra 與 Max 可將其移除。",
   "tools.discord-permissions-calculator.name": "權限計算機",
   "tools.discord-permissions-calculator.summary": "勾選 Discord 權限即可得到對應的整數，也能將整數解碼，並建立機器人邀請連結。",
   "tools.discord-permissions-calculator.seoTitle": "Discord 權限計算機與機器人邀請 | Disblock",

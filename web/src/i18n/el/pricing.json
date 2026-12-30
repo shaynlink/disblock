@@ -1,6 +1,6 @@
 {
-  "seo.title": "Τιμές Disblock — δωρεάν bots Discord, Pro από 6 €",
-  "seo.description": "Συγκρίνετε τα προγράμματα Free, Pro, Ultra και Max του Disblock: τιμή ανά bot, εκτελέσεις τον μήνα, διακομιστές, μεταβλητές, ιστορικό και πιστώσεις.",
+  "seo.title": "Τιμές Disblock — δωρεάν bots Discord, Nano από 1,99 €",
+  "seo.description": "Συγκρίνετε τα προγράμματα από Free έως Max του Disblock: τιμή ανά bot, εκτελέσεις τον μήνα, διακομιστές, μεταβλητές, ιστορικό και πιστώσεις.",
   "breadcrumb": "Τιμές",
   "hero.eyebrow": "Τιμές",
   "hero.title": "Ξεκινήστε δωρεάν. Η τιμή υπολογίζεται ανά bot, καθώς μεγαλώνετε.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Υποσέλιδο “Made with Disblock”",
   "table.rows.13.label": "Υποστήριξη",
   "table.words.included": "Περιλαμβάνεται",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (δίκαιη χρήση)} other {}}",
   "table.words.unlimitedServers": "Απεριόριστοι",
   "table.words.unlimitedVariables": "Απεριόριστες",
   "table.words.days(days)": "{days} ημέρες",

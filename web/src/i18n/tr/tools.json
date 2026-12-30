@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Zaten sahip olduğum bir embed'i içe aktarabilir miyim?",
   "tools.discord-embed-builder.faq.2.answer": "Evet: içe aktarma kutusuna bir mesajın JSON'unu ya da tek bir embed nesnesini yapıştırın. Oluşturucu ilk embed'i ve mesajın eylem düğmelerini korur.",
   "tools.discord-embed-builder.faq.3.question": "Bir Disblock botu embed'ime bir şey ekler mi?",
-  "tools.discord-embed-builder.faq.3.answer": "Free planında Disblock, bir mesajın son embed'inde alt bilgi yoksa küçük bir “Made with Disblock” notu ekler. Pro, Ultra ve Max bunu kaldırır.",
+  "tools.discord-embed-builder.faq.3.answer": "Free planında Disblock, bir mesajın son embed'inde alt bilgi yoksa küçük bir “Made with Disblock” notu ekler. Nano, Starter, Pro, Ultra ve Max bunu kaldırır.",
   "tools.discord-permissions-calculator.name": "İzin hesaplayıcı",
   "tools.discord-permissions-calculator.summary": "Discord izinlerini işaretleyerek tam sayılarını alın, bir tam sayıyı çözün ve bir bot davet bağlantısı oluşturun.",
   "tools.discord-permissions-calculator.seoTitle": "Discord izin hesaplayıcı ve bot daveti | Disblock",

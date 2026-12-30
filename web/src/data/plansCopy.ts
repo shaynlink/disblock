@@ -1,5 +1,6 @@
 /** The plan cards of the landing and the pricing page. */
-import { type SourceCopy } from "../i18n/catalog.ts";
+import { filled, type SourceCopy } from "../i18n/catalog.ts";
+import { PLAN_GRID } from "./planGrid.ts";
 
 export interface LandingPlan {
   name: string;
@@ -16,12 +17,14 @@ export interface LandingPlan {
 export interface PlansCopy {
   title: string;
   subtitle: string;
-  /** Free, Pro, Ultra and Max, in that order (section 3 of docs/v1-blueprint.md). */
+  /** Free, Nano, Starter, Pro, Ultra and Max, in that order (section 3 of docs/v1-blueprint.md). */
   plans: LandingPlan[];
   credits: { title: string; text: string };
   /** Link to the pricing page's full comparison. */
   compareAll: string;
 }
+
+const FREE_BOTS = PLAN_GRID.free_bots_per_account;
 
 export const PLANS_COPY: SourceCopy<PlansCopy> = {
   en: {
@@ -36,7 +39,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         period: "forever",
         description: "Commands, buttons, menus and modals, answered over HTTP interactions.",
         features: [
-          "3 Free bots per account",
+          filled.en("{freeBots} Free bots per account", { freeBots: FREE_BOTS }),
           "1,000 runs a month per bot",
           "Up to 50 servers per bot",
           "5 saved variables, 7 days of history",
@@ -46,30 +49,54 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         cta: "Start free with Discord",
       },
       {
-        name: "Pro",
-        badge: "Recommended",
-        price: "€6",
-        period: "/ bot / month, or €60 / year",
-        description: "Everything a community bot needs, events and schedules included.",
+        name: "Nano",
+        price: "€1.99",
+        period: "/ bot / month, or €20 / year",
+        description: "More room for a bot that answers commands, buttons and menus.",
+        features: [
+          "5,000 runs a month",
+          "Up to 100 servers per bot",
+          "25 saved variables, 7 days of history",
+          "No “Made with Disblock” footer",
+        ],
+        cta: "Start free, upgrade any bot",
+      },
+      {
+        name: "Starter",
+        price: "€3.99",
+        period: "/ bot / month, or €40 / year",
+        description: "Events and scheduled tasks for your first community bot.",
         features: [
           "Gateway events: joins, messages, reactions, bans",
           "Scheduled tasks and a custom status",
-          "25,000 runs a month, up to 2,500 servers",
-          "Unlimited saved variables, 30 days of history",
+          "10,000 runs a month, up to 250 servers",
+          "100 saved variables, 14 days of history",
           "No “Made with Disblock” footer",
+        ],
+        cta: "Start free, upgrade any bot",
+      },
+      {
+        name: "Pro",
+        badge: "Recommended",
+        price: "€7.99",
+        period: "/ bot / month, or €80 / year",
+        description: "Everything a community bot needs, events and schedules included.",
+        features: [
+          "Everything in Starter",
+          "25,000 runs a month, up to 1,000 servers",
+          "Unlimited saved variables, 30 days of history",
         ],
         cta: "Start free, upgrade any bot",
         featured: true,
       },
       {
         name: "Ultra",
-        price: "€20",
-        period: "/ bot / month, or €200 / year",
+        price: "€15.99",
+        period: "/ bot / month, or €160 / year",
         description: "For busy servers and bots in many communities.",
         features: [
           "Everything in Pro",
-          "100,000 runs a month",
-          "Unlimited servers",
+          "60,000 runs a month, up to 5,000 servers",
           "90 days of history, every version kept",
           "Priority support",
         ],
@@ -77,12 +104,12 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
       },
       {
         name: "Max",
-        price: "€50",
-        period: "/ bot / month, or €500 / year",
+        price: "€31.99",
+        period: "/ bot / month, or €320 / year",
         description: "For the largest public bots.",
         features: [
           "Everything in Ultra",
-          "1,000,000 runs a month (fair use)",
+          "150,000 runs a month, up to 25,000 servers",
           "180 days of history",
           "Priority support",
         ],
@@ -107,7 +134,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         period: "pour toujours",
         description: "Commandes, boutons, menus et modales, via les interactions HTTP.",
         features: [
-          "3 bots Free par compte",
+          filled.fr("{freeBots} bots Free par compte", { freeBots: FREE_BOTS }),
           "1 000 exécutions par mois et par bot",
           "Jusqu'à 50 serveurs par bot",
           "5 variables sauvegardées, 7 jours d'historique",
@@ -117,32 +144,56 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         cta: "Démarrer gratuitement avec Discord",
       },
       {
+        name: "Nano",
+        price: "1,99 €",
+        period: "/ bot / mois, ou 20 € / an",
+        description: "Plus de marge pour un bot qui répond aux commandes, boutons et menus.",
+        features: [
+          "5 000 exécutions par mois",
+          "Jusqu'à 100 serveurs par bot",
+          "25 variables sauvegardées, 7 jours d'historique",
+          "Sans pied « Made with Disblock »",
+        ],
+        cta: "Démarrer gratuitement",
+      },
+      {
+        name: "Starter",
+        price: "3,99 €",
+        period: "/ bot / mois, ou 40 € / an",
+        description: "Événements et tâches planifiées pour votre premier bot communautaire.",
+        features: [
+          "Événements gateway : arrivées, messages, réactions, bannissements",
+          "Tâches planifiées et statut personnalisé",
+          "10 000 exécutions par mois, jusqu'à 250 serveurs",
+          "100 variables sauvegardées, 14 jours d'historique",
+          "Sans pied « Made with Disblock »",
+        ],
+        cta: "Démarrer gratuitement",
+      },
+      {
         name: "Pro",
         badge: "Recommandé",
-        price: "6 €",
-        period: "/ bot / mois, ou 60 € / an",
+        price: "7,99 €",
+        period: "/ bot / mois, ou 80 € / an",
         description:
           "Tout ce qu'il faut à un bot communautaire, événements et planifications compris.",
         features: [
-          "Événements gateway : arrivées, messages, réactions, bannissements",
-          "Tâches planifiées et statut personnalisé",
-          "25 000 exécutions par mois, jusqu'à 2 500 serveurs",
+          "Tout Starter",
+          "25 000 exécutions par mois, jusqu'à 1 000 serveurs",
           "Variables sauvegardées illimitées, 30 jours d'historique",
-          "Sans pied « Made with Disblock »",
         ],
         cta: "Démarrer gratuitement",
         featured: true,
       },
       {
         name: "Ultra",
-        price: "20 €",
-        period: "/ bot / mois, ou 200 € / an",
+        price: "15,99 €",
+        period: "/ bot / mois, ou 160 € / an",
         description:
           "Pour les serveurs très actifs et les bots présents dans de nombreuses communautés.",
         features: [
           "Tout Pro",
-          "100 000 exécutions par mois",
-          "Serveurs illimités",
+          "60 000 exécutions par mois, jusqu'à 5 000 serveurs",
           "90 jours d'historique, toutes les versions conservées",
           "Support prioritaire",
         ],
@@ -150,12 +201,12 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
       },
       {
         name: "Max",
-        price: "50 €",
-        period: "/ bot / mois, ou 500 € / an",
+        price: "31,99 €",
+        period: "/ bot / mois, ou 320 € / an",
         description: "Pour les plus grands bots publics.",
         features: [
           "Tout Ultra",
-          "1 000 000 d'exécutions par mois (usage raisonnable)",
+          "150 000 exécutions par mois, jusqu'à 25 000 serveurs",
           "180 jours d'historique",
           "Support prioritaire",
         ],

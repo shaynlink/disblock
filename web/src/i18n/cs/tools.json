@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Můžu importovat embed, který už mám?",
   "tools.discord-embed-builder.faq.2.answer": "Ano: do pole pro import vložte JSON zprávy nebo jeden objekt embedu. Tvůrce si ponechá první embed a akční tlačítka zprávy.",
   "tools.discord-embed-builder.faq.3.question": "Přidá bot Disblock do mého embedu něco navíc?",
-  "tools.discord-embed-builder.faq.3.answer": "V tarifu Free přidá Disblock malou zmínku „Made with Disblock“ jako zápatí posledního embedu zprávy, pokud žádné nemá. Pro, Ultra a Max ji odstraní.",
+  "tools.discord-embed-builder.faq.3.answer": "V tarifu Free přidá Disblock malou zmínku „Made with Disblock“ jako zápatí posledního embedu zprávy, pokud žádné nemá. Nano, Starter, Pro, Ultra a Max ji odstraní.",
   "tools.discord-permissions-calculator.name": "Kalkulačka oprávnění",
   "tools.discord-permissions-calculator.summary": "Zaškrtněte oprávnění Discordu a získejte jeho celé číslo, dekódujte celé číslo a vytvořte odkaz na pozvání bota.",
   "tools.discord-permissions-calculator.seoTitle": "Kalkulačka oprávnění pro Discord a pozvánka bota | Disblock",

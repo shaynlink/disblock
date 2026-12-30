@@ -180,7 +180,7 @@ Billing"); staging uses test-mode prices with the same amounts.
 
 - **Tier changes**: a bot that already has a plan changes tier in the Customer
   Portal. In Stripe, Settings → Billing → Customer portal: turn on "Customers
-  can switch plans", add the Pro, Ultra and Max products with their monthly and
+  can switch plans", add the Nano, Starter, Pro, Ultra and Max products with their monthly and
   yearly prices, and prorate. The webhook reads the new tier from the
   subscription's price, so the bot changes plan with the next
   `customer.subscription.updated`.
@@ -205,10 +205,10 @@ Billing"); staging uses test-mode prices with the same amounts.
   `stripe listen --forward-to localhost:8080/api/stripe/webhook` and use its
   signing secret as `STRIPE_WEBHOOK_SECRET`. Then, with the card
   `4242 4242 4242 4242`:
-  1. a Free bot subscribes to Pro from its Billing page: the page shows Pro and
-     the bot can save a gateway trigger;
-  2. the portal switches it to Ultra: after `customer.subscription.updated`
-     the page shows Ultra;
+  1. a Free bot subscribes to Nano from its Billing page: the page shows Nano
+     and the bot still cannot save a gateway trigger;
+  2. the portal switches it to Starter: after `customer.subscription.updated`
+     the page shows Starter and the bot can save a gateway trigger;
   3. a €5 top-up from Account → Billing shows a €5.00 balance, once even if
      `stripe events resend` delivers the event again;
   4. canceling in the portal shows the end-of-period notice; after

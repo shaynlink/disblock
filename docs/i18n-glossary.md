@@ -7,8 +7,8 @@ site.
 
 ## Every language
 
-- **Never translated:** Disblock, Discord, the plan names (Free, Pro, Ultra, Max),
-  “Made with Disblock”, what is between backticks, `{placeholders}`, link targets, the
+- **Never translated:** Disblock, Discord, the plan names (Free, Nano, Starter,
+  Pro, Ultra, Max), “Made with Disblock”, what is between backticks, `{placeholders}`, link targets, the
   `[[kind:` of an inline block, Markdown, emojis, HTTP, JSON, API, URL, ID.
 - **Messages:** `{name}` and `{name, number}` stay as they are. In a `plural` or a `select`,
   only the text of the options is translated. A plural offers the categories of the

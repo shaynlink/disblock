@@ -27,6 +27,8 @@ pub const MAX_CREDIT_CAP_CENTS: i64 = 100_000;
 #[serde(rename_all = "snake_case")]
 pub enum Plan {
     Free,
+    Nano,
+    Starter,
     Pro,
     Ultra,
     Max,
@@ -58,7 +60,18 @@ const fn per_minute(requests: u32) -> NonZeroU32 {
 }
 
 impl Plan {
-    pub const ALL: [Self; 4] = [Self::Free, Self::Pro, Self::Ultra, Self::Max];
+    /// From the cheapest to the dearest.
+    pub const ALL: [Self; 6] = [
+        Self::Free,
+        Self::Nano,
+        Self::Starter,
+        Self::Pro,
+        Self::Ultra,
+        Self::Max,
+    ];
+
+    /// The plans on sale: every plan but Free.
+    pub const PAID: [Self; 5] = [Self::Nano, Self::Starter, Self::Pro, Self::Ultra, Self::Max];
 
     #[must_use]
     pub const fn limits(self) -> Limits {
@@ -78,11 +91,41 @@ impl Plan {
                 api_requests_per_minute: per_minute(60),
                 outgoing_webhooks: 1,
             },
+            Self::Nano => Limits {
+                price_month_cents: 199,
+                price_year_cents: 2_000,
+                monthly_executions: 5_000,
+                max_guilds: Some(100),
+                saved_variables: Some(25),
+                history_days: 7,
+                versions: Some(20),
+                gateway: false,
+                presence: false,
+                watermark: false,
+                priority_support: false,
+                api_requests_per_minute: per_minute(60),
+                outgoing_webhooks: 1,
+            },
+            Self::Starter => Limits {
+                price_month_cents: 399,
+                price_year_cents: 4_000,
+                monthly_executions: 10_000,
+                max_guilds: Some(250),
+                saved_variables: Some(100),
+                history_days: 14,
+                versions: Some(30),
+                gateway: true,
+                presence: true,
+                watermark: false,
+                priority_support: false,
+                api_requests_per_minute: per_minute(90),
+                outgoing_webhooks: 2,
+            },
             Self::Pro => Limits {
-                price_month_cents: 600,
-                price_year_cents: 6_000,
+                price_month_cents: 799,
+                price_year_cents: 8_000,
                 monthly_executions: 25_000,
-                max_guilds: Some(2_500),
+                max_guilds: Some(1_000),
                 saved_variables: None,
                 history_days: 30,
                 versions: Some(50),
@@ -94,10 +137,10 @@ impl Plan {
                 outgoing_webhooks: 3,
             },
             Self::Ultra => Limits {
-                price_month_cents: 2_000,
-                price_year_cents: 20_000,
-                monthly_executions: 100_000,
-                max_guilds: None,
+                price_month_cents: 1_599,
+                price_year_cents: 16_000,
+                monthly_executions: 60_000,
+                max_guilds: Some(5_000),
                 saved_variables: None,
                 history_days: 90,
                 versions: None,
@@ -109,10 +152,10 @@ impl Plan {
                 outgoing_webhooks: 10,
             },
             Self::Max => Limits {
-                price_month_cents: 5_000,
-                price_year_cents: 50_000,
-                monthly_executions: 1_000_000,
-                max_guilds: None,
+                price_month_cents: 3_199,
+                price_year_cents: 32_000,
+                monthly_executions: 150_000,
+                max_guilds: Some(25_000),
                 saved_variables: None,
                 history_days: 180,
                 versions: None,
@@ -131,6 +174,8 @@ impl Plan {
     pub const fn subscription_value(self) -> Option<&'static str> {
         match self {
             Self::Free => None,
+            Self::Nano => Some("nano"),
+            Self::Starter => Some("starter"),
             Self::Pro => Some("pro"),
             Self::Ultra => Some("ultra"),
             Self::Max => Some("max"),
@@ -140,12 +185,9 @@ impl Plan {
     /// The plan stored on a subscription row.
     #[must_use]
     pub fn from_subscription(plan: &str) -> Option<Self> {
-        match plan {
-            "pro" => Some(Self::Pro),
-            "ultra" => Some(Self::Ultra),
-            "max" => Some(Self::Max),
-            _ => None,
-        }
+        Self::PAID
+            .into_iter()
+            .find(|paid| paid.subscription_value() == Some(plan))
     }
 
     /// Whether a bot in `guilds` servers is over this plan's server count.
@@ -157,10 +199,25 @@ impl Plan {
         }
     }
 
+    /// The cheapest plan that keeps `variables` saved variables.
+    #[must_use]
+    pub fn for_variables(variables: usize) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|plan| {
+                plan.limits()
+                    .saved_variables
+                    .is_none_or(|limit| variables <= limit)
+            })
+            .unwrap_or(Self::Max)
+    }
+
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::Free => "Free",
+            Self::Nano => "Nano",
+            Self::Starter => "Starter",
             Self::Pro => "Pro",
             Self::Ultra => "Ultra",
             Self::Max => "Max",
@@ -212,7 +269,7 @@ impl BotPlan {
         }))
     }
 
-    /// Whether gateway triggers run: on a paid plan, or on Free during the
+    /// Whether gateway triggers run: from Starter, or below it during the
     /// grace period of bots that existed when plans shipped.
     #[must_use]
     pub fn allows_gateway(&self, now: OffsetDateTime) -> bool {
@@ -235,15 +292,15 @@ impl BotPlan {
         }
         Err(PlanRequired {
             message: Bilingual::new(
-                "a custom status needs Pro: upgrade this bot to set its presence",
-                "un statut personnalisé demande Pro : passez ce bot à Pro pour régler sa présence",
+                "a custom status needs Starter: upgrade this bot to set its presence",
+                "un statut personnalisé demande Starter : passez ce bot à Starter pour régler sa présence",
             ),
-            plan: Plan::Pro,
+            plan: Plan::Starter,
             location: None,
         })
     }
 
-    /// Refuse a program that needs a paid plan, pointing at the first
+    /// Refuse a program that needs a higher plan, pointing at the first
     /// trigger the plan does not allow.
     pub fn check_program(
         &self,
@@ -260,17 +317,23 @@ impl BotPlan {
         {
             let message = match transport {
                 Transport::Schedule => Bilingual::new(
-                    "scheduled tasks need Pro: upgrade this bot to save this trigger",
-                    "les tâches programmées demandent Pro : passez ce bot à Pro pour enregistrer ce déclencheur",
+                    "scheduled tasks need Starter: upgrade this bot to save this trigger",
+                    "les tâches programmées demandent Starter : passez ce bot à Starter pour enregistrer ce déclencheur",
                 ),
                 _ => Bilingual::new(
-                    "Free bots answer interactions only: upgrade this bot to Pro to use gateway events",
-                    "les bots Free ne répondent qu'aux interactions : passez ce bot à Pro pour utiliser les événements de la passerelle",
+                    format!(
+                        "{} bots answer interactions only: upgrade this bot to Starter to use gateway events",
+                        self.plan.name()
+                    ),
+                    format!(
+                        "les bots {} ne répondent qu'aux interactions : passez ce bot à Starter pour utiliser les événements de la passerelle",
+                        self.plan.name()
+                    ),
                 ),
             };
             return Err(PlanRequired {
                 message,
-                plan: Plan::Pro,
+                plan: Plan::Starter,
                 location: Some(Box::new(ErrorLocation {
                     handler,
                     ..ErrorLocation::default()
@@ -281,18 +344,20 @@ impl BotPlan {
         if let Some(limit) = self.plan.limits().saved_variables
             && variables > limit
         {
+            let needed = Plan::for_variables(variables);
+            let needed_name = needed.name();
             return Err(PlanRequired {
                 message: Bilingual::new(
                     format!(
-                        "the {} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro",
+                        "the {} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to {needed_name}",
                         self.plan.name()
                     ),
                     format!(
-                        "l'offre {} garde jusqu'à {limit} variables enregistrées et ce programme en utilise {variables} : passez ce bot à Pro",
+                        "l'offre {} garde jusqu'à {limit} variables enregistrées et ce programme en utilise {variables} : passez ce bot à {needed_name}",
                         self.plan.name()
                     ),
                 ),
-                plan: Plan::Pro,
+                plan: needed,
                 location: None,
             });
         }
@@ -351,12 +416,16 @@ pub async fn delete_expired_executions(db: &PgPool) -> Result<u64, sqlx::Error> 
            ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
          WHERE e.bot_id = b.id
            AND e.created_at < now() - make_interval(days => CASE s.plan
-             WHEN 'pro' THEN $2::int4
-             WHEN 'ultra' THEN $3::int4
-             WHEN 'max' THEN $4::int4
+             WHEN 'nano' THEN $2::int4
+             WHEN 'starter' THEN $3::int4
+             WHEN 'pro' THEN $4::int4
+             WHEN 'ultra' THEN $5::int4
+             WHEN 'max' THEN $6::int4
              ELSE $1::int4
            END)",
         Plan::Free.limits().history_days,
+        Plan::Nano.limits().history_days,
+        Plan::Starter.limits().history_days,
         Plan::Pro.limits().history_days,
         Plan::Ultra.limits().history_days,
         Plan::Max.limits().history_days,
@@ -421,14 +490,21 @@ mod tests {
         }
     }
 
+    fn paid(plan: Plan) -> BotPlan {
+        BotPlan {
+            plan,
+            gateway_grace_until: None,
+        }
+    }
+
     fn refused_handler(result: Result<(), PlanRequired>) -> Option<usize> {
         match result {
             Err(PlanRequired {
-                plan: Plan::Pro,
+                plan: Plan::Starter,
                 location,
                 ..
             }) => location.map(|location| location.handler),
-            other => panic!("expected a Pro requirement, got {other:?}"),
+            other => panic!("expected a Starter requirement, got {other:?}"),
         }
     }
 
@@ -470,11 +546,43 @@ mod tests {
         assert_eq!((free.history_days, free.versions), (7, Some(10)));
         assert!(!free.gateway && !free.presence && free.watermark);
 
+        let nano = Plan::Nano.limits();
+        assert_eq!(
+            (nano.price_month_cents, nano.price_year_cents),
+            (199, 2_000)
+        );
+        assert_eq!(
+            (
+                nano.monthly_executions,
+                nano.max_guilds,
+                nano.saved_variables
+            ),
+            (5_000, Some(100), Some(25))
+        );
+        assert_eq!((nano.history_days, nano.versions), (7, Some(20)));
+        assert!(!nano.gateway && !nano.presence && !nano.watermark);
+
+        let starter = Plan::Starter.limits();
+        assert_eq!(
+            (starter.price_month_cents, starter.price_year_cents),
+            (399, 4_000)
+        );
+        assert_eq!(
+            (
+                starter.monthly_executions,
+                starter.max_guilds,
+                starter.saved_variables
+            ),
+            (10_000, Some(250), Some(100))
+        );
+        assert_eq!((starter.history_days, starter.versions), (14, Some(30)));
+        assert!(starter.gateway && starter.presence && !starter.watermark);
+
         let pro = Plan::Pro.limits();
-        assert_eq!((pro.price_month_cents, pro.price_year_cents), (600, 6_000));
+        assert_eq!((pro.price_month_cents, pro.price_year_cents), (799, 8_000));
         assert_eq!(
             (pro.monthly_executions, pro.max_guilds),
-            (25_000, Some(2_500))
+            (25_000, Some(1_000))
         );
         assert_eq!((pro.history_days, pro.versions), (30, Some(50)));
         assert!(pro.gateway && pro.presence && !pro.watermark && !pro.priority_support);
@@ -482,11 +590,11 @@ mod tests {
         let ultra = Plan::Ultra.limits();
         assert_eq!(
             (ultra.price_month_cents, ultra.price_year_cents),
-            (2_000, 20_000)
+            (1_599, 16_000)
         );
         assert_eq!(
             (ultra.monthly_executions, ultra.max_guilds),
-            (100_000, None)
+            (60_000, Some(5_000))
         );
         assert_eq!((ultra.history_days, ultra.versions), (90, None));
         assert!(ultra.priority_support);
@@ -494,30 +602,65 @@ mod tests {
         let max = Plan::Max.limits();
         assert_eq!(
             (max.price_month_cents, max.price_year_cents),
-            (5_000, 50_000)
+            (3_199, 32_000)
         );
-        assert_eq!((max.monthly_executions, max.max_guilds), (1_000_000, None));
+        assert_eq!(
+            (max.monthly_executions, max.max_guilds),
+            (150_000, Some(25_000))
+        );
         assert_eq!((max.history_days, max.versions), (180, None));
         assert!(max.priority_support);
 
         assert_eq!(
             Plan::ALL.map(|plan| plan.limits().api_requests_per_minute.get()),
-            [60, 120, 300, 600]
+            [60, 60, 90, 120, 300, 600]
         );
         assert_eq!(
             Plan::ALL.map(|plan| plan.limits().outgoing_webhooks),
-            [1, 3, 10, 25]
+            [1, 1, 2, 3, 10, 25]
         );
 
         assert_eq!(FREE_BOTS_PER_ACCOUNT, 3);
         assert_eq!((CREDIT_BLOCK_EXECUTIONS, CREDIT_BLOCK_CENTS), (1_000, 50));
         assert_eq!(CREDIT_TOP_UPS_CENTS, [500, 1_000, 2_000]);
-        for plan in [Plan::Pro, Plan::Ultra, Plan::Max] {
+        for plan in Plan::PAID {
             let value = plan.subscription_value().expect("paid plans are stored");
             assert_eq!(Plan::from_subscription(value), Some(plan));
         }
         assert_eq!(Plan::Free.subscription_value(), None);
-        assert!(Plan::Free < Plan::Pro && Plan::Pro < Plan::Ultra && Plan::Ultra < Plan::Max);
+        assert_eq!(Plan::from_subscription("free"), None);
+        assert!(Plan::ALL.is_sorted());
+        assert_eq!(Plan::ALL[1..], Plan::PAID);
+    }
+
+    /// `None`, unlimited, is above every number.
+    fn cap<T: TryInto<u64>>(limit: Option<T>) -> u64 {
+        limit.map_or(u64::MAX, |limit| limit.try_into().unwrap_or(u64::MAX))
+    }
+
+    #[test]
+    fn a_dearer_plan_never_allows_less() {
+        for [lower, higher] in Plan::ALL.array_windows() {
+            let (low, high) = (lower.limits(), higher.limits());
+            assert!(low.price_month_cents < high.price_month_cents);
+            assert!(low.price_year_cents < high.price_year_cents);
+            assert!(low.monthly_executions < high.monthly_executions);
+            assert!(cap(low.max_guilds) < cap(high.max_guilds));
+            assert!(cap(low.saved_variables) <= cap(high.saved_variables));
+            assert!(low.history_days <= high.history_days);
+            assert!(cap(low.versions) <= cap(high.versions));
+            assert!(low.api_requests_per_minute <= high.api_requests_per_minute);
+            assert!(low.outgoing_webhooks <= high.outgoing_webhooks);
+            assert!(low.gateway <= high.gateway && low.presence <= high.presence);
+            assert!(low.priority_support <= high.priority_support);
+            assert!(low.watermark >= high.watermark);
+        }
+        let first = |allows: fn(super::Limits) -> bool| {
+            Plan::ALL.into_iter().find(|plan| allows(plan.limits()))
+        };
+        // The plan that refusals name.
+        assert_eq!(first(|limits| limits.gateway), Some(Plan::Starter));
+        assert_eq!(first(|limits| limits.presence), Some(Plan::Starter));
     }
 
     #[test]
@@ -564,45 +707,70 @@ mod tests {
         let (program5, compiled5) = build(&[COMMAND], 5);
         assert!(free(None).check_program(&program5, &compiled5, now).is_ok());
         let (program6, compiled6) = build(&[COMMAND], 6);
-        assert_eq!(
-            refused_handler(free(None).check_program(&program6, &compiled6, now)),
-            None
+        let refusal = free(None)
+            .check_program(&program6, &compiled6, now)
+            .expect_err("over the limit");
+        assert_eq!((refusal.plan, refusal.location), (Plan::Nano, None));
+        assert!(refusal.message.en.ends_with("upgrade this bot to Nano"));
+        assert!(
+            paid(Plan::Nano)
+                .check_program(&program6, &compiled6, now)
+                .is_ok()
         );
-        let pro = BotPlan {
-            plan: Plan::Pro,
-            gateway_grace_until: None,
-        };
-        assert!(pro.check_program(&program6, &compiled6, now).is_ok());
     }
 
     #[test]
-    fn presence_needs_a_paid_plan() {
-        assert!(matches!(
-            free(Some(Duration::days(30))).check_presence(),
-            Err(PlanRequired {
-                plan: Plan::Pro,
-                ..
-            })
-        ));
-        for plan in [Plan::Pro, Plan::Ultra, Plan::Max] {
-            let bot_plan = BotPlan {
-                plan,
-                gateway_grace_until: None,
-            };
-            assert!(bot_plan.check_presence().is_ok());
+    fn a_refused_variable_names_the_first_plan_that_keeps_them() {
+        for (variables, plan) in [
+            (5, Plan::Free),
+            (6, Plan::Nano),
+            (25, Plan::Nano),
+            (26, Plan::Starter),
+            (100, Plan::Starter),
+            (101, Plan::Pro),
+            (100_000, Plan::Pro),
+        ] {
+            assert_eq!(Plan::for_variables(variables), plan, "{variables}");
         }
     }
 
     #[test]
-    fn paid_plans_save_every_trigger() {
+    fn nano_bots_save_interactions_only() {
+        let now = OffsetDateTime::now_utc();
+        for trigger in [JOIN, HOURLY] {
+            let (program, compiled) = build(&[COMMAND, trigger], 0);
+            assert_eq!(
+                refused_handler(paid(Plan::Nano).check_program(&program, &compiled, now)),
+                Some(1)
+            );
+        }
+        let (mut program, _) = build(&[COMMAND, JOIN, HOURLY], 0);
+        paid(Plan::Nano).retain_allowed(&mut program, now);
+        assert_eq!(program.handlers.len(), 1);
+    }
+
+    #[test]
+    fn presence_starts_with_starter() {
+        for refused in [free(Some(Duration::days(30))), paid(Plan::Nano)] {
+            assert!(matches!(
+                refused.check_presence(),
+                Err(PlanRequired {
+                    plan: Plan::Starter,
+                    ..
+                })
+            ));
+        }
+        for plan in [Plan::Starter, Plan::Pro, Plan::Ultra, Plan::Max] {
+            assert!(paid(plan).check_presence().is_ok());
+        }
+    }
+
+    #[test]
+    fn starter_and_above_save_every_trigger() {
         let now = OffsetDateTime::now_utc();
         let (program, compiled) = build(&[COMMAND, JOIN, HOURLY], 0);
-        for plan in [Plan::Pro, Plan::Ultra, Plan::Max] {
-            let bot_plan = BotPlan {
-                plan,
-                gateway_grace_until: None,
-            };
-            assert!(bot_plan.check_program(&program, &compiled, now).is_ok());
+        for plan in [Plan::Starter, Plan::Pro, Plan::Ultra, Plan::Max] {
+            assert!(paid(plan).check_program(&program, &compiled, now).is_ok());
         }
     }
 
@@ -621,10 +789,16 @@ mod tests {
         assert!(!Plan::Free.exceeds_guilds(Some(50)));
         assert!(Plan::Free.exceeds_guilds(Some(51)));
         assert!(!Plan::Free.exceeds_guilds(None));
-        assert!(!Plan::Pro.exceeds_guilds(Some(2_500)));
-        assert!(Plan::Pro.exceeds_guilds(Some(2_501)));
-        assert!(!Plan::Ultra.exceeds_guilds(Some(1_000_000)));
-        assert!(!Plan::Max.exceeds_guilds(Some(1_000_000)));
+        for (plan, servers) in [
+            (Plan::Nano, 100),
+            (Plan::Starter, 250),
+            (Plan::Pro, 1_000),
+            (Plan::Ultra, 5_000),
+            (Plan::Max, 25_000),
+        ] {
+            assert!(!plan.exceeds_guilds(Some(servers)));
+            assert!(plan.exceeds_guilds(Some(servers + 1)));
+        }
     }
 
     async fn user(db: &PgPool) -> Uuid {

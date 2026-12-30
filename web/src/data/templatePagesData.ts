@@ -55,7 +55,7 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
     seo: {
       indexTitle: "Discord bot templates you edit as blocks | Disblock",
       indexDescription:
-        "Ready-made Discord bot templates you can add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Pro.",
+        "Ready-made Discord bot templates to add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Starter+.",
     },
     breadcrumb: "Templates",
     hero: {
@@ -65,14 +65,14 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
         "Pick a template, fill in a channel or a role, and your bot is ready. Every template is made of blocks you can change afterwards.",
     },
     freeVsPro: {
-      title: "Free and Pro templates",
-      text: "Free templates answer commands, buttons and menus, so any bot can use them. Pro templates listen to server events such as members joining or messages, which need Pro, Ultra or Max. The popular Pro templates have a Free version.",
+      title: "Free and Starter+ templates",
+      text: "Free templates answer commands, buttons and menus, so any bot can use them. Starter+ templates listen to server events such as members joining or messages, which need Starter, Pro, Ultra or Max. The popular Starter+ templates have a Free version.",
       pricingLink: "Compare plans",
     },
     free: "Free",
-    pro: "Pro",
+    pro: "Starter+",
     freeHint: "Works on every plan",
-    proHint: "Needs Pro, Ultra or Max",
+    proHint: "Needs Starter, Pro, Ultra or Max",
     open: message.en("Open the {name} template", "name"),
     page: {
       eyebrow: message.en("Template · {category}", "category"),
@@ -85,7 +85,7 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
       setupNone: "Nothing: it works as soon as you add it.",
       plan: "Plan",
       freePlan: "Free: it answers interactions only, so it works on every plan.",
-      paidPlan: "Pro: it listens to server events, which need Pro, Ultra or Max.",
+      paidPlan: "Starter+: it listens to server events, which need Starter, Pro, Ultra or Max.",
       freeVersion: message.en("On a Free bot, use its Free version: {name}", "name"),
       proVersion: message.en("Free version of {name}", "name"),
       intents: "Discord intents",
@@ -114,7 +114,7 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
     seo: {
       indexTitle: "Modèles de bot Discord prêts à modifier | Disblock",
       indexDescription:
-        "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Pro.",
+        "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Starter+.",
     },
     breadcrumb: "Modèles",
     hero: {
@@ -124,14 +124,14 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
         "Choisissez un modèle, indiquez un salon ou un rôle, et votre bot est prêt. Chaque modèle est fait de blocs que vous pouvez modifier ensuite.",
     },
     freeVsPro: {
-      title: "Modèles Free et Pro",
-      text: "Les modèles Free répondent aux commandes, boutons et menus : tous les bots peuvent les utiliser. Les modèles Pro écoutent les événements du serveur, comme l'arrivée d'un membre ou les messages, qui demandent Pro, Ultra ou Max. Les modèles Pro les plus utilisés ont une version Free.",
+      title: "Modèles Free et Starter+",
+      text: "Les modèles Free répondent aux commandes, boutons et menus : tous les bots peuvent les utiliser. Les modèles Starter+ écoutent les événements du serveur, comme l'arrivée d'un membre ou les messages, qui demandent Starter, Pro, Ultra ou Max. Les modèles Starter+ les plus utilisés ont une version Free.",
       pricingLink: "Comparer les offres",
     },
     free: "Free",
-    pro: "Pro",
+    pro: "Starter+",
     freeHint: "Fonctionne avec toutes les offres",
-    proHint: "Nécessite Pro, Ultra ou Max",
+    proHint: "Nécessite Starter, Pro, Ultra ou Max",
     open: message.fr("Ouvrir le modèle {name}", "name"),
     page: {
       eyebrow: message.fr("Modèle · {category}", "category"),
@@ -145,7 +145,8 @@ export const TEMPLATE_PAGES_COPY: SourceCopy<TemplatePagesCopy> = {
       plan: "Offre",
       freePlan:
         "Free : il ne répond qu'aux interactions, il fonctionne donc avec toutes les offres.",
-      paidPlan: "Pro : il écoute les événements du serveur, qui demandent Pro, Ultra ou Max.",
+      paidPlan:
+        "Starter+ : il écoute les événements du serveur, qui demandent Starter, Pro, Ultra ou Max.",
       freeVersion: message.fr("Sur un bot Free, utilisez sa version Free : {name}", "name"),
       proVersion: message.fr("Version Free de {name}", "name"),
       intents: "Intents Discord",

@@ -1,4 +1,4 @@
-import type { Plan, PlanLimits } from "../api.ts";
+import type { PlanLimits } from "../api.ts";
 import type { FaqItem } from "./landingData.ts";
 import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import { formatCount, formatEuros } from "../lib/plan.ts";
@@ -6,7 +6,7 @@ import { PLAN_GRID } from "./planGrid.ts";
 import { filled, message, type SourceCopy } from "../i18n/catalog.ts";
 
 /** When the plans or this page last changed: the sitemap's `lastmod`. */
-export const PRICING_UPDATED = "2026-12-27";
+export const PRICING_UPDATED = "2026-12-30";
 
 /** What a row of the plan comparison table shows of each plan. */
 export type PricingValue =
@@ -34,8 +34,6 @@ export interface PricingRow {
 /** The words of the comparison table's cells. */
 export interface PricingWords {
   included: string;
-  /** `plan` is the plan's ID: Max's runs are under fair use. */
-  runs: (runs: number, plan: string) => string;
   unlimitedServers: string;
   unlimitedVariables: string;
   days: (days: number) => string;
@@ -51,7 +49,6 @@ export interface PricingWords {
 export function pricingValue(
   value: PricingValue,
   limits: PlanLimits,
-  plan: Plan,
   words: PricingWords,
   locale: Locale,
 ): string {
@@ -65,7 +62,7 @@ export function pricingValue(
     case "gateway":
       return limits.gateway ? words.included : "—";
     case "runs":
-      return words.runs(limits.monthly_executions, plan);
+      return formatCount(limits.monthly_executions, locale);
     case "servers":
       return limits.max_guilds === null
         ? words.unlimitedServers
@@ -134,9 +131,9 @@ const creditValues = {
 export const PRICING_COPY: SourceCopy<PricingCopy> = {
   en: {
     seo: {
-      title: "Disblock pricing — Free Discord bots, Pro from €6",
+      title: "Disblock pricing — Free Discord bots, Nano from €1.99",
       description:
-        "Compare Disblock's Free, Pro, Ultra and Max plans: price per bot, runs per month, servers, saved variables, event triggers, history and prepaid credits.",
+        "Compare Disblock's plans, from Free to Max: price per bot, runs per month, servers, saved variables, event triggers, history and prepaid credits.",
     },
     breadcrumb: "Pricing",
     hero: {
@@ -170,11 +167,6 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
       ],
       words: {
         included: "Included",
-        runs: message.en(
-          "{runs, number}{plan, select, max { (fair use)} other {}}",
-          "runs",
-          "plan",
-        ),
         unlimitedServers: "Unlimited",
         unlimitedVariables: "Unlimited",
         days: message.en("{days} days", "days"),
@@ -244,9 +236,9 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
   },
   fr: {
     seo: {
-      title: "Tarifs Disblock — Bots Discord gratuits, Pro dès 6 €",
+      title: "Tarifs Disblock — Bots Discord gratuits, Nano dès 1,99 €",
       description:
-        "Comparez les offres Free, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables, événements et crédits prépayés.",
+        "Comparez les offres Free, Nano, Starter, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables, événements et crédits prépayés.",
     },
     breadcrumb: "Tarifs",
     hero: {
@@ -280,11 +272,6 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
       ],
       words: {
         included: "Inclus",
-        runs: message.fr(
-          "{runs, number}{plan, select, max { (usage raisonnable)} other {}}",
-          "runs",
-          "plan",
-        ),
         unlimitedServers: "Illimités",
         unlimitedVariables: "Illimitées",
         days: message.fr("{days} jours", "days"),

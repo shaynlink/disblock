@@ -62,8 +62,8 @@
     "fr": "Ce qu'un bot gratuit exécute"
   },
   "rows.2.disblock": {
-    "en": "Slash commands, buttons, menus and modals, with no Disblock limit on how many; event triggers need a paid plan",
-    "fr": "Commandes slash, boutons, menus et modales, sans limite de nombre côté Disblock ; les déclencheurs d'événements demandent une offre payante"
+    "en": "Slash commands, buttons, menus and modals, with no Disblock limit on how many; event triggers need Starter, Pro, Ultra or Max",
+    "fr": "Commandes slash, boutons, menus et modales, sans limite de nombre côté Disblock ; les déclencheurs d'événements demandent Starter, Pro, Ultra ou Max"
   },
   "rows.2.botghost": {
     "en": "3 custom commands and 3 custom events live at once, plus 31 ready-made modules",
@@ -111,8 +111,8 @@
     "fr": "Offre payante pour un bot"
   },
   "rows.6.disblock": {
-    "en": "Pro: {month} a month, or {year} a year",
-    "fr": "Pro : {month} par mois, ou {year} par an",
+    "en": "Starter: {month} a month, or {year} a year",
+    "fr": "Starter : {month} par mois, ou {year} par an",
     "note": "Filled with month, year."
   },
   "rows.6.botghost": {

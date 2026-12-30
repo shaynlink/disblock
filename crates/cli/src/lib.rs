@@ -71,8 +71,7 @@ enum Command {
     Logs(LogsArgs),
     /// Show how often a bot ran and failed.
     Stats(StatsArgs),
-    /// Manage the addresses Disblock calls when something happens to a bot,
-    /// from Pro.
+    /// Manage the addresses Disblock calls when something happens to a bot.
     #[command(subcommand)]
     Webhooks(WebhooksCommand),
 }

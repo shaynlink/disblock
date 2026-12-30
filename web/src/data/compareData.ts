@@ -60,16 +60,16 @@ export interface CompareCopy {
 }
 
 const free = gridLimits("free");
-const pro = gridLimits("pro");
+const starter = gridLimits("starter");
 const freeBots = PLAN_GRID.free_bots_per_account;
 
 /** When BotGhost's facts were checked, as a date of the reader's language. */
 const checkedOn = (locale: Locale) => longDate(COMPARE_CHECKED_ON, locale);
 
-/** Pro's prices, in euros as the reader's language writes them. */
-const proPrices = {
-  month: (locale: Locale) => formatEuros(pro.price_month_cents, locale),
-  year: (locale: Locale) => formatEuros(pro.price_year_cents, locale),
+/** Starter's prices, in euros as the reader's language writes them. */
+const starterPrices = {
+  month: (locale: Locale) => formatEuros(starter.price_month_cents, locale),
+  year: (locale: Locale) => formatEuros(starter.price_year_cents, locale),
 };
 
 /** "4 December 2026" or "4 décembre 2026". */
@@ -122,7 +122,7 @@ export const COMPARE_COPY: SourceCopy<CompareCopy> = {
         id: "capabilities",
         topic: "What a free bot runs",
         disblock:
-          "Slash commands, buttons, menus and modals, with no Disblock limit on how many; event triggers need a paid plan",
+          "Slash commands, buttons, menus and modals, with no Disblock limit on how many; event triggers need Starter, Pro, Ultra or Max",
         botghost: "3 custom commands and 3 custom events live at once, plus 31 ready-made modules",
       },
       {
@@ -147,7 +147,7 @@ export const COMPARE_COPY: SourceCopy<CompareCopy> = {
       {
         id: "onePaidBot",
         topic: "Paid plan for one bot",
-        disblock: filled.en("Pro: {month} a month, or {year} a year", proPrices),
+        disblock: filled.en("Starter: {month} a month, or {year} a year", starterPrices),
         botghost: "Premium: $12.50 a month, or $75 a year",
       },
       {
@@ -242,7 +242,7 @@ export const COMPARE_COPY: SourceCopy<CompareCopy> = {
         id: "capabilities",
         topic: "Ce qu'un bot gratuit exécute",
         disblock:
-          "Commandes slash, boutons, menus et modales, sans limite de nombre côté Disblock ; les déclencheurs d'événements demandent une offre payante",
+          "Commandes slash, boutons, menus et modales, sans limite de nombre côté Disblock ; les déclencheurs d'événements demandent Starter, Pro, Ultra ou Max",
         botghost:
           "3 commandes et 3 événements personnalisés actifs à la fois, plus 31 modules prêts à l'emploi",
       },
@@ -269,7 +269,7 @@ export const COMPARE_COPY: SourceCopy<CompareCopy> = {
       {
         id: "onePaidBot",
         topic: "Offre payante pour un bot",
-        disblock: filled.fr("Pro : {month} par mois, ou {year} par an", proPrices),
+        disblock: filled.fr("Starter : {month} par mois, ou {year} par an", starterPrices),
         botghost: "Premium : 12,50 $ par mois, ou 75 $ par an",
       },
       {

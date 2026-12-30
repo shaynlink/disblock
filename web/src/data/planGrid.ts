@@ -23,6 +23,8 @@ export const PLAN_GRID = grid as PlanGrid;
 /** How the public pages name each plan. */
 export const PLAN_NAMES: Record<Plan, string> = {
   free: "Free",
+  nano: "Nano",
+  starter: "Starter",
   pro: "Pro",
   ultra: "Ultra",
   max: "Max",

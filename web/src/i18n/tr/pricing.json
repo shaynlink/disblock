@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock fiyatları — Ücretsiz Discord botları, Pro 6 €'dan",
-  "seo.description": "Disblock'un Free, Pro, Ultra ve Max planlarını karşılaştır: bot başına fiyat, ayda çalıştırma, sunucu, değişkenler, olay tetikleyicileri, geçmiş ve krediler.",
+  "seo.title": "Disblock fiyatları — Ücretsiz Discord botu, Nano 1,99 €'dan",
+  "seo.description": "Disblock'un Free'den Max'e tüm planlarını karşılaştır: bot başına fiyat, ayda çalıştırma, sunucu, değişkenler, olay tetikleyicileri, geçmiş ve krediler.",
   "breadcrumb": "Fiyatlandırma",
   "hero.eyebrow": "Fiyatlandırma",
   "hero.title": "Ücretsiz başla. Büyüdükçe bot başına fiyatlandırılır.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "“Made with Disblock” alt bilgisi",
   "table.rows.13.label": "Destek",
   "table.words.included": "Dahil",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (adil kullanım)} other {}}",
   "table.words.unlimitedServers": "Sınırsız",
   "table.words.unlimitedVariables": "Sınırsız",
   "table.words.days(days)": "{days} gün",

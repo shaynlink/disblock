@@ -1,6 +1,6 @@
 {
-  "seo.title": "Preços Disblock — Bots Discord grátis, Pro a partir de 6 €",
-  "seo.description": "Compare os planos Free, Pro, Ultra e Max do Disblock: preço por bot, execuções por mês, servidores, variáveis, gatilhos de eventos e créditos pré-pagos.",
+  "seo.title": "Preços Disblock — Bots Discord grátis, Nano desde 1,99 €",
+  "seo.description": "Compare os planos do Free ao Max do Disblock: preço por bot, execuções por mês, servidores, variáveis, gatilhos de eventos e créditos pré-pagos.",
   "breadcrumb": "Preços",
   "hero.eyebrow": "Preços",
   "hero.title": "Grátis para começar. Preço por bot conforme você cresce.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Rodapé “Made with Disblock”",
   "table.rows.13.label": "Suporte",
   "table.words.included": "Incluído",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (uso justo)} other {}}",
   "table.words.unlimitedServers": "Ilimitados",
   "table.words.unlimitedVariables": "Ilimitadas",
   "table.words.days(days)": "{days} dias",

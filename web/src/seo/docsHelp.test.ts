@@ -74,11 +74,11 @@ describe("block reference pages", () => {
     expect(html).toContain("Modération");
   });
 
-  it("marks Pro blocks and privileged intents", async () => {
+  it("marks Starter+ blocks and privileged intents", async () => {
     const html = await renderPublicPageHtml(blockCategoryPageKind("gateway-events"), "en");
     expect(html).toContain("GUILD_MEMBERS");
     expect(html).toContain("Privileged: turn it on in the Discord Developer Portal.");
-    expect(html).toContain("This block needs Pro, Ultra or Max.");
+    expect(html).toContain("This block needs Starter, Pro, Ultra or Max.");
   });
 
   it("lists every category on the index with its block count", async () => {

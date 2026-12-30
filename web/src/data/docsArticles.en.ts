@@ -210,11 +210,11 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "p",
-            text: "Each template is tagged **Free** or **Pro**. Free templates answer commands, buttons and menus only, so any bot can save them. Pro templates use gateway events, which need [Pro, Ultra or Max](plans-and-billing#plans); on a Free bot their buttons are disabled and the dialog offers the Free version instead:",
+            text: "Each template is tagged **Free** or **Starter+**. Free templates answer commands, buttons and menus only, so any bot can save them. Starter+ templates use gateway events, which need [Starter, Pro, Ultra or Max](plans-and-billing#plans); on a Free or Nano bot their buttons are disabled and the dialog offers the Free version instead:",
           },
           {
             type: "table",
-            head: ["Pro template", "Free version"],
+            head: ["Starter+ template", "Free version"],
             rows: [
               [
                 "Welcome & Goodbye",
@@ -320,9 +320,13 @@ export const DOCS_EN: DocArticles = {
               [
                 "Gateway events",
                 "member joins or leaves, message contains, reactions, bans, channels, roles, voice, polls, AutoMod",
-                "A paid plan; some need a [privileged intent](discord-setup#privileged-intents)",
+                "Starter, Pro, Ultra or Max; some need a [privileged intent](discord-setup#privileged-intents)",
               ],
-              ["Schedules", "[[trigger:every … minutes / hours / days]]", "A paid plan"],
+              [
+                "Schedules",
+                "[[trigger:every … minutes / hours / days]]",
+                "Starter, Pro, Ultra or Max",
+              ],
               [
                 "Subflows",
                 "[[flow:subflow …]], started by [[flow:run subflow …]]",
@@ -426,7 +430,7 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "p",
-            text: "Event triggers need a connection to Discord that stays open, so they are part of the [paid plans](plans-and-billing#plans): Pro, Ultra and Max. A Free bot answers commands, buttons, menus and modals, and can't save an event trigger.",
+            text: "Event triggers need a connection to Discord that stays open, so they are part of these [plans](plans-and-billing#plans): Starter, Pro, Ultra and Max. A Free or Nano bot answers commands, buttons, menus and modals, and can't save an event trigger.",
           },
         ],
       },
@@ -436,7 +440,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. [[trigger:every day at …]] runs at a local time instead: every day, on some days of the week or on one day of the month, in the time zone you choose. Scheduled triggers are part of the [paid plans](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
+            text: "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. [[trigger:every day at …]] runs at a local time instead: every day, on some days of the week or on one day of the month, in the time zone you choose. Scheduled triggers are part of these [plans](plans-and-billing#plans): Starter, Pro, Ultra and Max. A Free or Nano bot cannot save a program that contains one.",
           },
         ],
       },
@@ -508,7 +512,7 @@ export const DOCS_EN: DocArticles = {
             type: "callout",
             tone: "note",
             title: "Free plan limit",
-            text: "A Free bot keeps up to 5 saved variables, counted by scope and name, however many members or channels use them. Run variables do not count. Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
+            text: "A Free bot keeps up to 5 saved variables, counted by scope and name, however many members or channels use them. Run variables do not count. Nano keeps 25, Starter 100; Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
           },
         ],
       },
@@ -877,7 +881,7 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts. Choosing it needs a paid plan.',
+              '**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as "Watching server tickets". It applies live and survives restarts. Choosing it needs Starter, Pro, Ultra or Max.',
               "**Hosting**: start or stop the bot from its header. A stopped bot disconnects and does not answer.",
               "**Bot token**: after resetting it in the Developer Portal, paste the new one here. Blocks and variables are kept.",
             ],
@@ -889,14 +893,14 @@ export const DOCS_EN: DocArticles = {
   "plans-and-billing": {
     title: "Plans, limits and billing",
     summary:
-      "What Free, Pro, Ultra and Max include, what counts as a run, how credits work, and how to manage a subscription.",
+      "What Free, Nano, Starter, Pro, Ultra and Max include, what counts as a run, how credits work, and how to manage a subscription.",
     seoTitle: "Disblock plans, limits and billing — Docs",
     seoDescription:
-      "Compare Disblock's Free, Pro, Ultra and Max plans: runs per month, servers, variables, events and schedules; credits; upgrade, change or cancel.",
+      "Compare Disblock's plans, from Free to Max: runs per month, servers, variables, events and schedules; credits; upgrade, change or cancel.",
     sections: [
       {
         id: "plans",
-        heading: "Free, Pro, Ultra and Max",
+        heading: "Free, Nano, Starter, Pro, Ultra and Max",
         blocks: [
           {
             type: "p",
@@ -904,20 +908,28 @@ export const DOCS_EN: DocArticles = {
           },
           {
             type: "table",
-            head: ["", "Free", "Pro", "Ultra", "Max"],
+            head: ["", "Free", "Nano", "Starter", "Pro", "Ultra", "Max"],
             rows: [
-              ["Price per month", "€0", "€6", "€20", "€50"],
-              ["Price per year", "€0", "€60", "€200", "€500"],
-              ["Triggers", "Interactions", "All", "All", "All"],
-              ["Runs per month", "1,000", "25,000", "100,000", "1,000,000 (fair use)"],
-              ["Servers", "50", "2,500", "Unlimited", "Unlimited"],
-              ["Saved variables", "5", "Unlimited", "Unlimited", "Unlimited"],
-              ["Execution history", "7 days", "30 days", "90 days", "180 days"],
-              ["Program versions", "Last 10", "Last 50", "All", "All"],
-              ["Custom status", "—", "Included", "Included", "Included"],
-              ["“Made with Disblock” footer", "Yes", "—", "—", "—"],
-              ["Outgoing webhooks", "1", "3", "10", "25"],
-              ["Priority support", "—", "—", "Included", "Included"],
+              ["Price per month", "€0", "€1.99", "€3.99", "€7.99", "€15.99", "€31.99"],
+              ["Price per year", "€0", "€20", "€40", "€80", "€160", "€320"],
+              ["Triggers", "Interactions", "Interactions", "All", "All", "All", "All"],
+              ["Runs per month", "1,000", "5,000", "10,000", "25,000", "60,000", "150,000"],
+              ["Servers", "50", "100", "250", "1,000", "5,000", "25,000"],
+              ["Saved variables", "5", "25", "100", "Unlimited", "Unlimited", "Unlimited"],
+              [
+                "Execution history",
+                "7 days",
+                "7 days",
+                "14 days",
+                "30 days",
+                "90 days",
+                "180 days",
+              ],
+              ["Program versions", "Last 10", "Last 20", "Last 30", "Last 50", "All", "All"],
+              ["Custom status", "—", "—", "Included", "Included", "Included", "Included"],
+              ["“Made with Disblock” footer", "Yes", "—", "—", "—", "—", "—"],
+              ["Outgoing webhooks", "1", "1", "2", "3", "10", "25"],
+              ["Priority support", "—", "—", "—", "—", "Included", "Included"],
             ],
           },
           {
@@ -935,7 +947,7 @@ export const DOCS_EN: DocArticles = {
             items: [
               "Each time a trigger runs counts as **one run**, whatever it does.",
               "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, or past the monthly credit cap you set on the bot, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
-              "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
+              "Saving a program that needs a higher plan (an event trigger or a schedule below Starter, or more saved variables than the plan keeps) is refused: the editor selects the block and offers **Upgrade this bot**.",
               "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
               "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
               "A Free bot adds **Made with Disblock** as the footer of the last embed of each message, unless you give that embed a footer, and as a small last line of a message made with layout blocks; plain text messages are unchanged. The editor's preview and simulator show it.",
@@ -981,7 +993,7 @@ export const DOCS_EN: DocArticles = {
                 text: "Monthly, or yearly to get two months free.",
               },
               {
-                title: "Choose Pro, Ultra or Max",
+                title: "Choose Nano, Starter, Pro, Ultra or Max",
                 text: "Pay on Stripe's secure page. The plan applies as soon as Stripe confirms the payment.",
               },
             ],
@@ -1148,7 +1160,7 @@ export const DOCS_EN: DocArticles = {
                 id: "save-refused",
                 question: "Saving is refused because of the Free plan",
                 answer: [
-                  "Programs with an event trigger, a scheduled trigger, or more than 5 saved variables need a [paid plan](plans-and-billing#upgrade). The editor selects the block that needs it: remove it or merge variables, or upgrade the bot.",
+                  "Programs with an event trigger, a scheduled trigger, or more saved variables than the plan keeps need a [higher plan](plans-and-billing#upgrade). The editor selects the block that needs it: remove it or merge variables, or upgrade the bot.",
                 ],
               },
               {

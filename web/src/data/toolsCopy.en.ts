@@ -148,7 +148,7 @@ export const TOOLS_EN: ToolsCopy = {
         {
           question: "Does a Disblock bot add anything to my embed?",
           answer:
-            'On the Free plan, Disblock adds a small "Made with Disblock" mention as the footer of a message\'s last embed when it has none. Pro, Ultra and Max remove it.',
+            'On the Free plan, Disblock adds a small "Made with Disblock" mention as the footer of a message\'s last embed when it has none. Nano, Starter, Pro, Ultra and Max remove it.',
         },
       ],
     },

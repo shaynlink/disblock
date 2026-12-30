@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Czy mogę zaimportować embed, który już mam?",
   "tools.discord-embed-builder.faq.2.answer": "Tak: wklej JSON wiadomości albo pojedynczy obiekt embedu w polu importu. Kreator zachowuje pierwszy embed i przyciski akcji wiadomości.",
   "tools.discord-embed-builder.faq.3.question": "Czy bot Disblock dodaje coś do mojego embedu?",
-  "tools.discord-embed-builder.faq.3.answer": "W planie Free Disblock dodaje małą wzmiankę „Made with Disblock” jako stopkę ostatniego embedu wiadomości, gdy go nie ma. Plany Pro, Ultra i Max ją usuwają.",
+  "tools.discord-embed-builder.faq.3.answer": "W planie Free Disblock dodaje małą wzmiankę „Made with Disblock” jako stopkę ostatniego embedu wiadomości, gdy go nie ma. Plany Nano, Starter, Pro, Ultra i Max ją usuwają.",
   "tools.discord-permissions-calculator.name": "Kalkulator uprawnień",
   "tools.discord-permissions-calculator.summary": "Zaznacz uprawnienia Discorda, aby uzyskać ich liczbę, odkoduj liczbę i utwórz link zapraszający bota.",
   "tools.discord-permissions-calculator.seoTitle": "Kalkulator uprawnień Discord i zaproszenie bota | Disblock",

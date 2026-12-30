@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Create Disblock's products and prices in Stripe **test mode**, and let the
-# customer portal switch a bot between Pro, Ultra and Max.
+# customer portal switch a bot between the paid plans.
 #
 # Safe to run again: products have fixed ids and prices fixed lookup keys, so
-# existing ones are reused. Amounts come from section 3 of docs/v1-blueprint.md
+# existing ones are reused. A Stripe price cannot change its amount: when one
+# differs, a new price takes over its lookup key and the old one keeps serving
+# the subscriptions that use it. Amounts come from section 3 of docs/v1-blueprint.md
 # (crates/core/src/plans.rs), tax included.
 #
 # Requirements: the Stripe CLI logged in to the account (`stripe login`), jq.
@@ -59,18 +61,20 @@ ensure_product() {
 }
 
 # ensure_price LOOKUP_KEY PRODUCT CENTS [month|year]: print the price id,
-# reused by lookup key or created (recurring when an interval is given).
+# reused by lookup key and amount or created (recurring when an interval is
+# given).
 ensure_price() {
   local key="$1" product="$2" cents="$3" interval="${4:-}"
   local existing
-  existing="$(stripe_request prices list --lookup-keys "$key" | jq -r '.data[0].id // empty')" || exit 1
+  existing="$(stripe_request prices list --lookup-keys "$key" |
+    jq -r --argjson cents "$cents" '.data[0] | select(.unit_amount == $cents) | .id')" || exit 1
   if [ -n "$existing" ]; then
     echo "price $key: exists ($existing)" >&2
     printf '%s\n' "$existing"
     return
   fi
   local args=(prices create --product "$product" --currency eur --unit-amount "$cents"
-    -d "lookup_key=$key" -d "tax_behavior=inclusive")
+    -d "lookup_key=$key" -d "transfer_lookup_key=true" -d "tax_behavior=inclusive")
   if [ -n "$interval" ]; then
     args+=(-d "recurring[interval]=$interval")
   fi
@@ -80,37 +84,44 @@ ensure_price() {
   printf '%s\n' "$created"
 }
 
-ensure_product disblock_pro "Disblock Pro"
-ensure_product disblock_ultra "Disblock Ultra"
-ensure_product disblock_max "Disblock Max"
+# PLAN NAME MONTH_CENTS YEAR_CENTS, from the cheapest to the dearest.
+plans=(
+  "nano Nano 199 2000"
+  "starter Starter 399 4000"
+  "pro Pro 799 8000"
+  "ultra Ultra 1599 16000"
+  "max Max 3199 32000"
+)
+plan_variables=()
+portal_products=()
+for index in "${!plans[@]}"; do
+  read -r plan name month_cents year_cents <<<"${plans[$index]}"
+  product="disblock_$plan"
+  ensure_product "$product" "Disblock $name"
+  month="$(ensure_price "${product}_month" "$product" "$month_cents" month)"
+  year="$(ensure_price "${product}_year" "$product" "$year_cents" year)"
+  variable="STRIPE_PRICE_$(tr '[:lower:]' '[:upper:]' <<<"$plan")"
+  plan_variables+=("${variable}_MONTH=$month" "${variable}_YEAR=$year")
+  portal_products+=(
+    -d "features[subscription_update][products][$index][product]=$product"
+    -d "features[subscription_update][products][$index][prices][0]=$month"
+    -d "features[subscription_update][products][$index][prices][1]=$year"
+  )
+done
 ensure_product disblock_credits "Disblock credits"
 
-pro_month="$(ensure_price disblock_pro_month disblock_pro 600 month)"
-pro_year="$(ensure_price disblock_pro_year disblock_pro 6000 year)"
-ultra_month="$(ensure_price disblock_ultra_month disblock_ultra 2000 month)"
-ultra_year="$(ensure_price disblock_ultra_year disblock_ultra 20000 year)"
-max_month="$(ensure_price disblock_max_month disblock_max 5000 month)"
-max_year="$(ensure_price disblock_max_year disblock_max 50000 year)"
 credits_5="$(ensure_price disblock_credits_5 disblock_credits 500)"
 credits_10="$(ensure_price disblock_credits_10 disblock_credits 1000)"
 credits_20="$(ensure_price disblock_credits_20 disblock_credits 2000)"
 
 # The server opens portal sessions with the account's default configuration:
-# let it change tier between the six subscription prices, cancel at the end of
+# let it change tier between the ten subscription prices, cancel at the end of
 # the period, update the card and list invoices.
 portal_settings=(
   -d "features[subscription_update][enabled]=true"
   -d "features[subscription_update][default_allowed_updates][0]=price"
   -d "features[subscription_update][proration_behavior]=create_prorations"
-  -d "features[subscription_update][products][0][product]=disblock_pro"
-  -d "features[subscription_update][products][0][prices][0]=$pro_month"
-  -d "features[subscription_update][products][0][prices][1]=$pro_year"
-  -d "features[subscription_update][products][1][product]=disblock_ultra"
-  -d "features[subscription_update][products][1][prices][0]=$ultra_month"
-  -d "features[subscription_update][products][1][prices][1]=$ultra_year"
-  -d "features[subscription_update][products][2][product]=disblock_max"
-  -d "features[subscription_update][products][2][prices][0]=$max_month"
-  -d "features[subscription_update][products][2][prices][1]=$max_year"
+  "${portal_products[@]}"
   -d "features[subscription_cancel][enabled]=true"
   -d "features[subscription_cancel][mode]=at_period_end"
   -d "features[payment_method_update][enabled]=true"
@@ -128,13 +139,8 @@ else
     "default in Dashboard → Settings → Billing → Customer portal." >&2
 fi
 
+printf '%s\n' "${plan_variables[@]}"
 cat <<EOF
-STRIPE_PRICE_PRO_MONTH=$pro_month
-STRIPE_PRICE_PRO_YEAR=$pro_year
-STRIPE_PRICE_ULTRA_MONTH=$ultra_month
-STRIPE_PRICE_ULTRA_YEAR=$ultra_year
-STRIPE_PRICE_MAX_MONTH=$max_month
-STRIPE_PRICE_MAX_YEAR=$max_year
 STRIPE_PRICE_CREDITS_5=$credits_5
 STRIPE_PRICE_CREDITS_10=$credits_10
 STRIPE_PRICE_CREDITS_20=$credits_20

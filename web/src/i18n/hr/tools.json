@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Mogu li uvesti embed koji već imam?",
   "tools.discord-embed-builder.faq.2.answer": "Da: u okvir za uvoz zalijepite JSON poruke ili pojedinačni objekt embeda. Izrađivač zadržava prvi embed i gumbe radnji poruke.",
   "tools.discord-embed-builder.faq.3.question": "Dodaje li Disblock bot nešto mom embedu?",
-  "tools.discord-embed-builder.faq.3.answer": "Na planu Free Disblock dodaje malu oznaku „Made with Disblock” kao podnožje zadnjeg embeda poruke ako ga nema. Pro, Ultra i Max je uklanjaju.",
+  "tools.discord-embed-builder.faq.3.answer": "Na planu Free Disblock dodaje malu oznaku „Made with Disblock” kao podnožje zadnjeg embeda poruke ako ga nema. Nano, Starter, Pro, Ultra i Max je uklanjaju.",
   "tools.discord-permissions-calculator.name": "Kalkulator dozvola",
   "tools.discord-permissions-calculator.summary": "Označite Discord dopuštenja da dobijete njihov cijeli broj, dekodirajte cijeli broj i izradite poveznicu za pozivanje bota.",
   "tools.discord-permissions-calculator.seoTitle": "Kalkulator Discord dopuštenja i poziv bota | Disblock",

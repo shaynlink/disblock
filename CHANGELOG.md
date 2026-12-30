@@ -6,6 +6,13 @@ record which versions passed production checks.
 
 ## [Unreleased]
 
+### Added
+
+- Two new plans sit between Free and Pro. Nano (€1.99 a month or €20 a year)
+  gives a bot 5,000 runs a month, 100 servers and 25 saved variables, without
+  the “Made with Disblock” footer. Starter (€3.99 a month or €40 a year) adds
+  Gateway events, scheduled tasks and a custom status, with 10,000 runs a month,
+  250 servers, 100 saved variables and 14 days of history.
 - Each bot has an Analytics page: runs, failures and durations over up to 90
   days compared with the period before, busiest triggers, most frequent errors,
   slowest actions and the bot's counters, within the history its plan keeps.
@@ -14,8 +21,21 @@ record which versions passed production checks.
   that failed, recorded from this version on. Monitoring shows the connection,
   the last run and failure, waiting tasks and deployments.
 
+### Changed
+
+- Pro, Ultra and Max have new prices and limits. Pro is €7.99 a month or €80 a
+  year for 25,000 runs and 1,000 servers. Ultra is €15.99 a month or €160 a year
+  for 60,000 runs and 5,000 servers. Max is €31.99 a month or €320 a year for
+  150,000 runs and 25,000 servers. Saved variables stay unlimited on all three.
+- Event triggers, scheduled tasks and a custom status now start at Starter
+  instead of Pro.
+- A referral earns its €5 of credits when the person you invited subscribes to
+  Pro, Ultra or Max.
+
 ### Fixed
 
+- The Free plan card always shows how many free bots an account can have. In 29
+  languages, the pricing page could show `{freeBots}` instead of the number.
 - The daily backup of the production database works: it had never succeeded.
   Encrypted backups are stored in Cloudflare R2, where they cannot be deleted or
   overwritten for 35 days, and for a year for the first one of each month. The

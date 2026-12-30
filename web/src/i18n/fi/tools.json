@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Voinko tuoda olemassa olevan upotuksen?",
   "tools.discord-embed-builder.faq.2.answer": "Kyllä: liitä viestin JSON tai yksittäinen upotusobjekti tuontikenttään. Rakentaja säilyttää ensimmäisen upotuksen ja viestin toimintopainikkeet.",
   "tools.discord-embed-builder.faq.3.question": "Lisääkö Disblock-botti upotukseeni jotain?",
-  "tools.discord-embed-builder.faq.3.answer": "Free-paketissa Disblock lisää pienen ”Made with Disblock” -maininnan viestin viimeisen upotuksen alatunnisteeksi, jos sellaista ei ole. Pro, Ultra ja Max poistavat sen.",
+  "tools.discord-embed-builder.faq.3.answer": "Free-paketissa Disblock lisää pienen ”Made with Disblock” -maininnan viestin viimeisen upotuksen alatunnisteeksi, jos sellaista ei ole. Nano, Starter, Pro, Ultra ja Max poistavat sen.",
   "tools.discord-permissions-calculator.name": "Käyttöoikeuslaskuri",
   "tools.discord-permissions-calculator.summary": "Valitse Discord-oikeudet saadaksesi niiden kokonaisluvun, dekoodaa kokonaisluku ja luo botin kutsulinkki.",
   "tools.discord-permissions-calculator.seoTitle": "Discord-käyttöoikeuslaskuri ja botin kutsu | Disblock",

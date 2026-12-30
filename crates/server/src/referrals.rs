@@ -1,7 +1,7 @@
 //! Referral tracking (#33) and promotional campaign attribution.
 //!
-//! Referral credits (€5 per referred account after its first paid checkout or
-//! subscription, capped at 20 per UTC calendar year per referrer) and promo
+//! Referral credits (€5 per referred account once it subscribes to Pro or
+//! above, capped at 20 per UTC calendar year per referrer) and promo
 //! redemptions write atomically through `credits::apply_ledger_delta`.
 
 use axum::extract::State;
@@ -16,8 +16,12 @@ use crate::AppState;
 use crate::auth::CurrentUser;
 use disblock_core::credits;
 use disblock_core::error::ApiError;
+use disblock_core::plans::Plan;
 
 pub const REFERRAL_REWARD_CENTS: i64 = 500;
+/// The first plan whose subscription rewards the referrer: a cheaper one
+/// brings in less than the reward.
+pub const FIRST_REWARDED_PLAN: Plan = Plan::Pro;
 pub const MAX_REWARDED_REFERRALS_PER_YEAR: i64 = 20;
 
 pub fn routes() -> Router<AppState> {
@@ -209,12 +213,13 @@ pub async fn apply_signup_attribution(
     Ok(referrer_id)
 }
 
-/// Settle a pending referral when the referred account completes its first paid
-/// subscription or credit purchase. Enforces anti-abuse checks and the annual cap of 20.
-pub async fn settle_first_payment(
+/// Settle a pending referral when the referred account subscribes to
+/// `FIRST_REWARDED_PLAN` or above. Enforces anti-abuse checks and the annual
+/// cap of 20.
+pub async fn settle_subscription(
     transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     referred_user_id: Uuid,
-    stripe_customer_id: Option<&str>,
+    stripe_customer_id: &str,
     stripe_event_id: &str,
 ) -> Result<Option<(Uuid, Uuid, i64)>, sqlx::Error> {
     let Some(pending) = sqlx::query!(
@@ -230,29 +235,27 @@ pub async fn settle_first_payment(
         return Ok(None);
     };
 
-    if let Some(cus_id) = stripe_customer_id {
-        let same_customer = sqlx::query_scalar!(
-            r#"SELECT EXISTS(
-                 SELECT 1 FROM stripe_customers
-                 WHERE user_id = $1 AND stripe_customer_id = $2
-               ) AS "exists!""#,
-            pending.referrer_id,
-            cus_id,
+    let same_customer = sqlx::query_scalar!(
+        r#"SELECT EXISTS(
+             SELECT 1 FROM stripe_customers
+             WHERE user_id = $1 AND stripe_customer_id = $2
+           ) AS "exists!""#,
+        pending.referrer_id,
+        stripe_customer_id,
+    )
+    .fetch_one(&mut **transaction)
+    .await?;
+    if same_customer {
+        sqlx::query!(
+            "UPDATE referral_rewards
+             SET status = 'rejected', rejection_reason = 'same_stripe_customer', stripe_event_id = $2
+             WHERE id = $1",
+            pending.id,
+            stripe_event_id,
         )
-        .fetch_one(&mut **transaction)
+        .execute(&mut **transaction)
         .await?;
-        if same_customer {
-            sqlx::query!(
-                "UPDATE referral_rewards
-                 SET status = 'rejected', rejection_reason = 'same_stripe_customer', stripe_event_id = $2
-                 WHERE id = $1",
-                pending.id,
-                stripe_event_id,
-            )
-            .execute(&mut **transaction)
-            .await?;
-            return Ok(None);
-        }
+        return Ok(None);
     }
 
     let rewarded_this_year = sqlx::query_scalar!(
@@ -542,7 +545,7 @@ mod tests {
 
     use super::{
         MAX_REWARDED_REFERRALS_PER_YEAR, REFERRAL_REWARD_CENTS, SignupAttribution,
-        apply_signup_attribution, mask_username, settle_first_payment,
+        apply_signup_attribution, mask_username, settle_subscription,
     };
 
     #[test]
@@ -603,7 +606,7 @@ mod tests {
         assert_eq!(linked, Some(referrer));
 
         let mut tx = db.begin().await.expect("tx");
-        let settled = settle_first_payment(&mut tx, referred, Some("cus_diff"), "evt_1")
+        let settled = settle_subscription(&mut tx, referred, "cus_diff", "evt_1")
             .await
             .expect("settle");
         assert_eq!(
@@ -612,7 +615,7 @@ mod tests {
         );
         // Repeated payments by same referred user never reward twice.
         assert!(
-            settle_first_payment(&mut tx, referred, Some("cus_diff"), "evt_2")
+            settle_subscription(&mut tx, referred, "cus_diff", "evt_2")
                 .await
                 .expect("second settle")
                 .is_none()

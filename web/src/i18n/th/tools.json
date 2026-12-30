@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "นำเข้าเอ็มเบดที่มีอยู่แล้วได้ไหม",
   "tools.discord-embed-builder.faq.2.answer": "ได้ วางJSON ของข้อความ หรือออบเจ็กต์เอ็มเบดเดียวในช่องนำเข้า ตัวสร้างจะเก็บเอ็มเบดแรกและปุ่มการทำงานของข้อความไว้",
   "tools.discord-embed-builder.faq.3.question": "บอท Disblock เพิ่มอะไรลงในเอ็มเบดของฉันหรือไม่",
-  "tools.discord-embed-builder.faq.3.answer": "ในแพ็กเกจ Free Disblock จะเพิ่มข้อความเล็กๆ “Made with Disblock” เป็นส่วนท้ายของเอ็มเบดสุดท้ายในข้อความ หากเอ็มเบดนั้นไม่มีส่วนท้าย Pro, Ultra และ Max จะลบข้อความนี้ออก",
+  "tools.discord-embed-builder.faq.3.answer": "ในแพ็กเกจ Free Disblock จะเพิ่มข้อความเล็กๆ “Made with Disblock” เป็นส่วนท้ายของเอ็มเบดสุดท้ายในข้อความ หากเอ็มเบดนั้นไม่มีส่วนท้าย Nano, Starter, Pro, Ultra และ Max จะลบข้อความนี้ออก",
   "tools.discord-permissions-calculator.name": "เครื่องมือคำนวณสิทธิ์",
   "tools.discord-permissions-calculator.summary": "ทำเครื่องหมายสิทธิ์ของ Discord เพื่อรับตัวเลขจำนวนเต็มของสิทธิ์ ถอดรหัสตัวเลขจำนวนเต็ม และสร้างลิงก์เชิญบอท",
   "tools.discord-permissions-calculator.seoTitle": "เครื่องคิดเลขสิทธิ์ Discord และลิงก์เชิญบอต | Disblock",

@@ -1,6 +1,6 @@
 {
-  "seo.title": "Prețuri Disblock — Boți Discord gratuiți, Pro de la 6 €",
-  "seo.description": "Compară planurile Free, Pro, Ultra și Max ale Disblock: prețul pe bot, execuțiile pe lună, serverele, declanșatorii de evenimente și creditele plătite în avans.",
+  "seo.title": "Prețuri Disblock — Boți Discord gratuiți, Nano de la 1,99 €",
+  "seo.description": "Compară planurile de la Free la Max ale Disblock: prețul pe bot, execuțiile pe lună, serverele, declanșatorii de evenimente și creditele plătite în avans.",
   "breadcrumb": "Prețuri",
   "hero.eyebrow": "Prețuri",
   "hero.title": "Gratuit la început. Prețul se calculează pe bot, pe măsură ce crești.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Subsolul „Made with Disblock”",
   "table.rows.13.label": "Suport",
   "table.words.included": "Inclus",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (utilizare rezonabilă)} other {}}",
   "table.words.unlimitedServers": "Nelimitate",
   "table.words.unlimitedVariables": "Nelimitate",
   "table.words.days(days)": "{days} zile",

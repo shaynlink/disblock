@@ -1,6 +1,6 @@
 {
-  "seo.title": "Priser för Disblock: gratis Discord-bottar, Pro från 6 €",
-  "seo.description": "Jämför Disblocks abonnemang Free, Pro, Ultra och Max: pris per bot, körningar i månaden, servrar, variabler, händelseutlösare, historik och krediter.",
+  "seo.title": "Priser för Disblock: gratis Discord-bottar, Nano från 1,99 €",
+  "seo.description": "Jämför Disblocks abonnemang från Free till Max: pris per bot, körningar i månaden, servrar, variabler, händelseutlösare, historik och krediter.",
   "breadcrumb": "Priser",
   "hero.eyebrow": "Priser",
   "hero.title": "Gratis att börja med. Prissatt per bot när du växer.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "“Made with Disblock”-sidfot",
   "table.rows.13.label": "Support",
   "table.words.included": "Ingår",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (rimlig användning)} other {}}",
   "table.words.unlimitedServers": "Obegränsat",
   "table.words.unlimitedVariables": "Obegränsade",
   "table.words.days(days)": "{days} dagar",

@@ -1,6 +1,6 @@
 {
-  "seo.title": "ราคา Disblock — บอท Discord ฟรี Pro เริ่มที่ €6",
-  "seo.description": "เปรียบเทียบแพ็กเกจ Free, Pro, Ultra และ Max ของ Disblock: ราคาต่อบอท การรันต่อเดือน เซิร์ฟเวอร์ ตัวแปร ทริกเกอร์อีเวนต์ ประวัติ และเครดิตเติมเงินล่วงหน้า",
+  "seo.title": "ราคา Disblock — บอท Discord ฟรี Nano เริ่มที่ €1.99",
+  "seo.description": "เปรียบเทียบแพ็กเกจ ตั้งแต่ Free ถึง Max ของ Disblock: ราคาต่อบอท การรันต่อเดือน เซิร์ฟเวอร์ ตัวแปร ทริกเกอร์อีเวนต์ ประวัติ และเครดิตเติมเงินล่วงหน้า",
   "breadcrumb": "ราคา",
   "hero.eyebrow": "ราคา",
   "hero.title": "เริ่มต้นฟรี และคิดราคาต่อบอทเมื่อคุณขยายขึ้น",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "ส่วนท้าย “Made with Disblock”",
   "table.rows.13.label": "การช่วยเหลือ",
   "table.words.included": "รวมอยู่แล้ว",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (การใช้งานอย่างเหมาะสม)} other {}}",
   "table.words.unlimitedServers": "ไม่จำกัด",
   "table.words.unlimitedVariables": "ไม่จำกัด",
   "table.words.days(days)": "{days} วัน",

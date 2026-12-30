@@ -4,8 +4,8 @@
     "fr": "Modèles de bot Discord prêts à modifier | Disblock"
   },
   "seo.indexDescription": {
-    "en": "Ready-made Discord bot templates you can add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Pro.",
-    "fr": "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Pro."
+    "en": "Ready-made Discord bot templates to add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Starter+.",
+    "fr": "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Starter+."
   },
   "breadcrumb": {
     "en": "Templates",
@@ -24,12 +24,12 @@
     "fr": "Choisissez un modèle, indiquez un salon ou un rôle, et votre bot est prêt. Chaque modèle est fait de blocs que vous pouvez modifier ensuite."
   },
   "freeVsPro.title": {
-    "en": "Free and Pro templates",
-    "fr": "Modèles Free et Pro"
+    "en": "Free and Starter+ templates",
+    "fr": "Modèles Free et Starter+"
   },
   "freeVsPro.text": {
-    "en": "Free templates answer commands, buttons and menus, so any bot can use them. Pro templates listen to server events such as members joining or messages, which need Pro, Ultra or Max. The popular Pro templates have a Free version.",
-    "fr": "Les modèles Free répondent aux commandes, boutons et menus : tous les bots peuvent les utiliser. Les modèles Pro écoutent les événements du serveur, comme l'arrivée d'un membre ou les messages, qui demandent Pro, Ultra ou Max. Les modèles Pro les plus utilisés ont une version Free."
+    "en": "Free templates answer commands, buttons and menus, so any bot can use them. Starter+ templates listen to server events such as members joining or messages, which need Starter, Pro, Ultra or Max. The popular Starter+ templates have a Free version.",
+    "fr": "Les modèles Free répondent aux commandes, boutons et menus : tous les bots peuvent les utiliser. Les modèles Starter+ écoutent les événements du serveur, comme l'arrivée d'un membre ou les messages, qui demandent Starter, Pro, Ultra ou Max. Les modèles Starter+ les plus utilisés ont une version Free."
   },
   "freeVsPro.pricingLink": {
     "en": "Compare plans",
@@ -40,16 +40,16 @@
     "fr": "Free"
   },
   "pro": {
-    "en": "Pro",
-    "fr": "Pro"
+    "en": "Starter+",
+    "fr": "Starter+"
   },
   "freeHint": {
     "en": "Works on every plan",
     "fr": "Fonctionne avec toutes les offres"
   },
   "proHint": {
-    "en": "Needs Pro, Ultra or Max",
-    "fr": "Nécessite Pro, Ultra ou Max"
+    "en": "Needs Starter, Pro, Ultra or Max",
+    "fr": "Nécessite Starter, Pro, Ultra ou Max"
   },
   "open(name)": {
     "en": "Open the {name} template",
@@ -96,8 +96,8 @@
     "fr": "Free : il ne répond qu'aux interactions, il fonctionne donc avec toutes les offres."
   },
   "page.paidPlan": {
-    "en": "Pro: it listens to server events, which need Pro, Ultra or Max.",
-    "fr": "Pro : il écoute les événements du serveur, qui demandent Pro, Ultra ou Max."
+    "en": "Starter+: it listens to server events, which need Starter, Pro, Ultra or Max.",
+    "fr": "Starter+ : il écoute les événements du serveur, qui demandent Starter, Pro, Ultra ou Max."
   },
   "page.freeVersion(name)": {
     "en": "On a Free bot, use its Free version: {name}",

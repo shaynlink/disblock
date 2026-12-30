@@ -41,7 +41,7 @@ test.describe("Public site", () => {
 
     await page.goto("/pricing");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    for (const plan of ["Free", "Pro", "Ultra", "Max"]) {
+    for (const plan of ["Free", "Nano", "Starter", "Pro", "Ultra", "Max"]) {
       await expect(page.getByRole("columnheader", { name: plan, exact: true })).toBeVisible();
     }
     await expect(page.getByRole("rowheader", { name: "Runs per month" })).toBeVisible();

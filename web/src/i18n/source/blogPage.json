@@ -24,8 +24,8 @@
     "fr": "Guides pour créer et héberger des bots Discord"
   },
   "index.hero.subtitle": {
-    "en": "Step-by-step tutorials, architecture trade-offs and honest comparisons of Free vs Pro workflows—written by the Disblock team.",
-    "fr": "Tutoriels étape par étape, choix d'architecture et comparaison honnête entre Free et Pro, rédigés par l'équipe Disblock."
+    "en": "Step-by-step tutorials, architecture trade-offs and honest comparisons of Free vs Starter workflows—written by the Disblock team.",
+    "fr": "Tutoriels étape par étape, choix d'architecture et comparaison honnête entre Free et Starter, rédigés par l'équipe Disblock."
   },
   "index.allTags": {
     "en": "All topics",
@@ -116,8 +116,8 @@
     "fr": "Free"
   },
   "post.proTag": {
-    "en": "Pro",
-    "fr": "Pro"
+    "en": "Starter+",
+    "fr": "Starter+"
   },
   "post.pagerLabel": {
     "en": "Blog articles",
@@ -140,8 +140,8 @@
     "fr": "Créez votre bot sans gérer de serveur"
   },
   "cta.subtitle": {
-    "en": "Start on the Free plan with 3 bots that never sleep on HTTP interactions, or upgrade a bot to Pro for €6/month when you need events and schedules.",
-    "fr": "Démarrez en Free avec 3 bots qui ne s'endorment jamais grâce aux interactions HTTP, ou passez un bot en Pro à 6 €/mois pour les événements et planifications."
+    "en": "Start on the Free plan with 3 bots that never sleep on HTTP interactions, or upgrade a bot to Starter for €3.99/month when you need events and schedules.",
+    "fr": "Démarrez en Free avec 3 bots qui ne s'endorment jamais grâce aux interactions HTTP, ou passez un bot en Starter à 3,99 €/mois pour les événements et planifications."
   },
   "cta.button": {
     "en": "Start free with Discord",

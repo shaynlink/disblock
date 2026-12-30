@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "すでに持っている埋め込みを読み込めますか？",
   "tools.discord-embed-builder.faq.2.answer": "はい。読み込み欄にメッセージの JSON か、単一の埋め込みオブジェクトを貼り付けてください。ビルダーは最初の埋め込みとメッセージのアクションボタンを残します。",
   "tools.discord-embed-builder.faq.3.question": "Disblock のボットは埋め込みに何か追加しますか？",
-  "tools.discord-embed-builder.faq.3.answer": "無料プランでは、メッセージの最後の埋め込みにフッターがない場合、Disblock が小さな「Made with Disblock」の表記をフッターに追加します。Pro、Ultra、Max ではこれを削除できます。",
+  "tools.discord-embed-builder.faq.3.answer": "無料プランでは、メッセージの最後の埋め込みにフッターがない場合、Disblock が小さな「Made with Disblock」の表記をフッターに追加します。Nano、Starter、Pro、Ultra、Max ではこれを削除できます。",
   "tools.discord-permissions-calculator.name": "権限計算ツール",
   "tools.discord-permissions-calculator.summary": "Discord の権限にチェックを入れると整数が得られ、整数を解読したり、ボットの招待リンクを作成したりできます。",
   "tools.discord-permissions-calculator.seoTitle": "Discord 権限計算ツールとボット招待 | Disblock",

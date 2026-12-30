@@ -209,7 +209,7 @@ export function BillingPage() {
           }
         />
         <PanelBody>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {plans.map((offer) => {
               const current = offer.plan === billing.plan;
               const cents =

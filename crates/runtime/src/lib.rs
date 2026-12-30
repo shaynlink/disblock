@@ -1473,11 +1473,7 @@ impl Runtime {
             program: program.compile()?,
             guild_targets: load_guild_targets(&self.inner.db, id).await?,
             custom_presence: limits.presence && chosen_presence != BotPresence::default(),
-            presence: if limits.presence {
-                chosen_presence
-            } else {
-                attribution::locked_presence()
-            },
+            presence: attribution::presence(&limits, chosen_presence),
             over_server_limit: bot_plan.plan.exceeds_guilds(row.approximate_guild_count),
             paid: bot_plan.plan != Plan::Free,
             watermark: limits.watermark,

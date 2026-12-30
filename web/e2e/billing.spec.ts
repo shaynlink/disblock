@@ -2,24 +2,24 @@ import { expect, test } from "@playwright/test";
 import { DEMO_BOT_ID, watchPageErrors } from "./helpers.ts";
 
 test.describe("Plans and credits (mock mode)", () => {
-  test("a Pro bot shows its plan, the four tiers and the account's credits", async ({ page }) => {
+  test("a Pro bot shows its plan, the six tiers and the account's credits", async ({ page }) => {
     const errors = watchPageErrors(page);
 
     await page.goto(`/bots/${DEMO_BOT_ID}/billing?mock=1`);
     const plans = page.getByRole("region", { name: "Plans" });
-    for (const plan of ["Free", "Pro", "Ultra", "Max"]) {
+    for (const plan of ["Free", "Nano", "Starter", "Pro", "Ultra", "Max"]) {
       await expect(plans.getByRole("heading", { name: plan, exact: true })).toBeVisible();
     }
     await expect(plans.getByRole("button", { name: "Current plan" })).toBeDisabled();
-    await expect(plans.getByText("€60", { exact: true })).toBeVisible();
+    await expect(plans.getByText("€80", { exact: true })).toBeVisible();
     await page
       .getByRole("group", { name: "Billing period" })
       .getByRole("button", {
         name: "Monthly",
       })
       .click();
-    await expect(plans.getByText("€6", { exact: true })).toBeVisible();
-    await expect(plans.getByText("1,000,000 runs a month")).toBeVisible();
+    await expect(plans.getByText("€7.99", { exact: true })).toBeVisible();
+    await expect(plans.getByText("150,000 runs a month")).toBeVisible();
     await expect(
       plans.getByRole("button", { name: "Change in billing portal" }).first(),
     ).toBeVisible();
@@ -77,10 +77,32 @@ test.describe("Plans and credits (mock mode)", () => {
 
     await page.goto(`/bots/${DEMO_BOT_ID}/settings?mock=1&mockPlan=free`);
     await expect(
-      page.getByText("A custom status and activity need Pro, Ultra or Max."),
+      page.getByText("A custom status and activity need Starter, Pro, Ultra or Max."),
     ).toBeVisible();
     await expect(page.getByLabel("Status", { exact: true })).toBeDisabled();
     await expect(page.getByText("Made by Disblock · disblock.org")).toBeVisible();
+
+    errors.assertClean();
+  });
+
+  test("a Nano bot has no watermark but no event template either", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    const dialog = page.getByRole("dialog", { name: "Ready-made templates" });
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/billing?mock=1&mockPlan=nano`);
+    const plans = page.getByRole("region", { name: "Plans" });
+    await expect(plans.getByRole("button", { name: "Current plan" })).toBeDisabled();
+    await expect(plans.getByRole("button", { name: "Change in billing portal" })).toHaveCount(5);
+
+    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1&mockPlan=nano`);
+    await expect(page.locator(".blocklySvg").first()).toBeVisible();
+    await page.getByRole("button", { name: "Templates" }).click();
+    await dialog
+      .getByRole("list", { name: "Available templates" })
+      .getByRole("button", { name: /Reaction Roles/ })
+      .click();
+    await expect(dialog.getByText("This template needs Starter, Pro, Ultra or Max")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Use template" })).toBeDisabled();
 
     errors.assertClean();
   });
@@ -119,7 +141,7 @@ test.describe("Plans and credits (mock mode)", () => {
     await expect(dialog.getByRole("heading", { name: "Verification Gate" })).toBeVisible();
 
     await list.getByRole("button", { name: /Reaction Roles/ }).click();
-    await expect(dialog.getByText("This template needs Pro, Ultra or Max")).toBeVisible();
+    await expect(dialog.getByText("This template needs Starter, Pro, Ultra or Max")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Use template" })).toBeDisabled();
     await expect(dialog.getByRole("button", { name: "Upgrade this bot" })).toBeVisible();
 

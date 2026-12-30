@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { BillingStatus, Plan } from "../api.ts";
+import { PLANS, type BillingStatus, type Plan } from "../api.ts";
 import {
   allowsGateway,
   creditCapReached,
@@ -9,32 +9,20 @@ import {
   formatUtcDay,
   gatewayGraceEnd,
   isFreePlan,
+  lacksGateway,
   parseCreditCap,
   planFeatures,
   serverLimitExceeded,
 } from "./plan.ts";
 import { APP_COPY } from "./i18nCopy.ts";
+import { gridLimits } from "../data/planGrid.ts";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 
 function status(plan: Plan, overrides: Partial<BillingStatus> = {}): BillingStatus {
   return {
     plan,
-    limits: {
-      price_month_cents: 0,
-      price_year_cents: 0,
-      monthly_executions: 1000,
-      max_guilds: plan === "free" ? 50 : null,
-      saved_variables: 5,
-      history_days: 7,
-      versions: 10,
-      gateway: plan !== "free",
-      presence: plan !== "free",
-      watermark: plan === "free",
-      priority_support: plan === "ultra" || plan === "max",
-      api_requests_per_minute: 60,
-      outgoing_webhooks: plan === "free" ? 1 : 3,
-    },
+    limits: gridLimits(plan),
     status: null,
     cancel_at_period_end: false,
     executions_this_month: 0,
@@ -51,10 +39,10 @@ describe("plan hints", () => {
   it("knows a Free bot only once its plan is loaded", () => {
     expect(isFreePlan(null)).toBe(false);
     expect(isFreePlan(status("free"))).toBe(true);
-    expect(isFreePlan(status("ultra"))).toBe(false);
+    expect(isFreePlan(status("nano"))).toBe(false);
   });
 
-  it("reports the gateway grace of a Free bot until it ends", () => {
+  it("reports the gateway grace of a bot without events until it ends", () => {
     const grace = "2027-01-02T00:00:00Z";
     expect(gatewayGraceEnd(status("free", { gateway_grace_until: grace }), NOW)).toEqual(
       new Date(grace),
@@ -62,7 +50,10 @@ describe("plan hints", () => {
     expect(
       gatewayGraceEnd(status("free", { gateway_grace_until: "2026-12-01T00:00:00Z" }), NOW),
     ).toBeNull();
-    expect(gatewayGraceEnd(status("pro", { gateway_grace_until: grace }), NOW)).toBeNull();
+    expect(gatewayGraceEnd(status("nano", { gateway_grace_until: grace }), NOW)).toEqual(
+      new Date(grace),
+    );
+    expect(gatewayGraceEnd(status("starter", { gateway_grace_until: grace }), NOW)).toBeNull();
     expect(gatewayGraceEnd(status("free"), NOW)).toBeNull();
   });
 
@@ -72,7 +63,7 @@ describe("plan hints", () => {
       limit: 50,
     });
     expect(serverLimitExceeded(status("free", { approximate_guild_count: 50 }))).toBeNull();
-    expect(serverLimitExceeded(status("max", { approximate_guild_count: 90_000 }))).toBeNull();
+    expect(serverLimitExceeded(status("max", { approximate_guild_count: 25_000 }))).toBeNull();
     expect(serverLimitExceeded(status("free"))).toBeNull();
   });
 
@@ -94,16 +85,24 @@ describe("plan hints", () => {
 
     const ultra = planFeatures(status("ultra").limits, APP_COPY.fr, "fr");
     expect(ultra).toContain("Événements gateway et tâches planifiées");
-    expect(ultra).toContain("Serveurs illimités");
-    expect(ultra).toContain("3 webhooks sortants");
+    expect(ultra).toContain("Jusqu'à 5 000 serveurs");
+    expect(ultra).toContain("10 webhooks sortants");
     expect(ultra).toContain("Support prioritaire");
   });
 });
 
+describe("lacksGateway", () => {
+  it("is true of the plans without events, and false before the plan is known", () => {
+    expect(PLANS.filter(lacksGateway)).toEqual(["free", "nano"]);
+    expect(lacksGateway(null)).toBe(false);
+  });
+});
+
 describe("allowsGateway", () => {
-  it("allows gateway triggers on paid plans, during a Free grace and before the plan is known", () => {
+  it("allows gateway triggers from Starter, during a grace and before the plan is known", () => {
     expect(allowsGateway(null, NOW)).toBe(true);
-    expect(allowsGateway(status("pro"), NOW)).toBe(true);
+    expect(allowsGateway(status("starter"), NOW)).toBe(true);
+    expect(allowsGateway(status("nano"), NOW)).toBe(false);
     expect(
       allowsGateway(status("free", { gateway_grace_until: "2026-12-20T00:00:00Z" }), NOW),
     ).toBe(true);

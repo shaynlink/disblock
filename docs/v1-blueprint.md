@@ -31,13 +31,13 @@ period for gateway triggers on existing Free bots were decided by the owner on
 V1 is the version that can be sold and promoted publicly:
 
 1. The pricing in [Pricing and hosting strategy](../ROADMAP.md) is live: Free
-   on HTTP interactions, Pro, Ultra and Max per bot, prepaid credits, with the
+   on HTTP interactions, Nano, Starter, Pro, Ultra and Max per bot, prepaid credits, with the
    server enforcing every limit and the cost guards in place.
 2. Public pages rank and get cited: landing, pricing, docs, blog, developer
    tools, each prerendered with complete SEO and GEO metadata.
 3. Users can find help without contacting us: Docs & Help pages, a support
    Discord server, a status page.
-4. Free bots advertise Disblock through an embed footer watermark that Pro
+4. Free bots advertise Disblock through an embed footer watermark that a paid plan
    removes.
 5. Operations are ready: backups, alerts, error tracking, a runbook
    ([docs/operations.md](operations.md)).
@@ -76,20 +76,25 @@ Change an amount here first, then in code and copy.
 Every paid plan is sold per bot. `crates/core/src/plans.rs` holds these
 amounts; the web app reads them from `GET /billing/plans`.
 
-| Item | Free | Pro | Ultra | Max |
-| --- | --- | --- | --- | --- |
-| Price | €0 | €6/month, €60/year | €20/month, €200/year | €50/month, €500/year |
-| Bots | 3 Free bots per account | per bot | per bot | per bot |
-| Triggers | interactions only: slash and context-menu commands, buttons, select menus, modals | + gateway events, scheduled tasks | same as Pro | same as Pro |
-| Executions per month | 1,000 | 25,000 | 100,000 | 1,000,000 (fair use) |
-| Servers | 50 | 2,500 | unlimited | unlimited |
-| Saved variables | 5 | unlimited | unlimited | unlimited |
-| Execution history kept | 7 days | 30 days | 90 days | 180 days |
-| Version history | last 10 | last 50 | unlimited | unlimited |
-| Public API, requests per minute for the account's best plan | 60 | 120 | 300 | 600 |
-| Bot presence (status) | no | yes | yes | yes |
-| Embed footer watermark | yes | removed | removed | removed |
-| Support | community | community | priority | priority |
+| Item | Free | Nano | Starter | Pro | Ultra | Max |
+| --- | --- | --- | --- | --- | --- | --- |
+| Price per month | €0 | €1.99 | €3.99 | €7.99 | €15.99 | €31.99 |
+| Price per year | €0 | €20 | €40 | €80 | €160 | €320 |
+| Bots | 3 Free bots per account | per bot | per bot | per bot | per bot | per bot |
+| Triggers | interactions only: slash and context-menu commands, buttons, select menus, modals | same as Free | + gateway events, scheduled tasks | same as Starter | same as Starter | same as Starter |
+| Executions per month | 1,000 | 5,000 | 10,000 | 25,000 | 60,000 | 150,000 |
+| Servers | 50 | 100 | 250 | 1,000 | 5,000 | 25,000 |
+| Saved variables | 5 | 25 | 100 | unlimited | unlimited | unlimited |
+| Execution history kept | 7 days | 7 days | 14 days | 30 days | 90 days | 180 days |
+| Version history | last 10 | last 20 | last 30 | last 50 | unlimited | unlimited |
+| Public API, requests per minute for the account's best plan | 60 | 60 | 90 | 120 | 300 | 600 |
+| Outgoing webhooks | 1 | 1 | 2 | 3 | 10 | 25 |
+| Bot presence (status) | no | no | yes | yes | yes | yes |
+| Embed footer watermark | yes | removed | removed | removed | removed | removed |
+| Support | community | community | community | community | priority | priority |
+
+Nano and Starter, and the amounts of Pro, Ultra and Max, were decided on
+30 December 2026.
 
 - Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
   In V1 they buy extra executions only (1,000 executions = €0.50), spent when
@@ -105,10 +110,11 @@ amounts; the web app reads them from `GET /billing/plans`.
 - Existing bots keep their gateway triggers for 30 days on Free after
   workstream B ships, with a dashboard notice (there is no production yet,
   so no grandfathered prices).
-- Referral: when a referred account makes its first payment, the referrer
-  gets €5 of credits and the referred account 50% off its first month. Cap:
-  20 rewarded referrals per account per year.
-- Positioning: Pro at about half of BotGhost (Premium $12.50 per bot), a
+- Referral: when a referred account first subscribes to Pro or above, the
+  referrer gets €5 of credits; a cheaper plan or a top-up earns less than the
+  reward, so neither grants it. The referred account gets 50% off its first
+  month on any plan. Cap: 20 rewarded referrals per account per year.
+- Positioning: events from Starter, well below BotGhost (Premium $12.50 per bot), a
   Free plan that never sleeps, a simulator and version history BotGhost
   lacks.
 
@@ -221,15 +227,15 @@ a gateway trigger switches to the gateway on save.
 Goal: the plans of section 3, enforced by the server, sold through Stripe.
 
 Tasks:
-1. Plan model per bot (Free, Pro, Ultra, Max); migrations; limits from one
+1. Plan model per bot (Free, Nano, Starter, Pro, Ultra, Max); migrations; limits from one
    Rust module (`crates/core/src/plans.rs`, used by `billing.rs` and
    `runtime/quota.rs`) with the amounts of section 3.
 2. Save-time checks: refuse gateway triggers, scheduled tasks, presence and
-   extra variables on Free bots, with an error on the offending block and an
+   extra variables on the plans without them, with an error on the offending block and an
    "Upgrade this bot" action.
-3. Editor: Pro badge on gateway, schedule and presence blocks in the palette
+3. Editor: Starter+ badge on gateway, schedule and presence blocks in the palette
    and block search; capability row in the block inspector.
-4. Stripe: monthly and yearly prices for Pro, Ultra and Max, credit top-ups
+4. Stripe: monthly and yearly prices for each paid plan, credit top-ups
    (one-time payments); checkout, customer portal (tier changes), webhooks
    updating plans and credit balances.
 5. Credits wallet: balance per account, ledger table, spent when a bot passes
@@ -669,7 +675,7 @@ Tasks:
    checks), linked from the footer and help page (ROADMAP #18).
 3. Referral (#33): referral link per account on the account page, tracking
    at sign-up, rewards from section 3 granted by the Stripe webhook on the
-   referred account's first payment, abuse checks (same payment method,
+   referred account's first subscription from Pro up, abuse checks (same payment method,
    self-referral).
 4. Landing and pricing copy updated to section 3, with the watermark and the
    Free plan described honestly.

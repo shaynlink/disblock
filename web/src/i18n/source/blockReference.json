@@ -48,8 +48,8 @@
     "fr": "Événements"
   },
   "categories.gateway-events.intro": {
-    "en": "What starts a run when something happens on the server: a message, a reaction, a member joining, a date, a webhook. They need the bot connected to Discord, so Pro, Ultra or Max.",
-    "fr": "Ce qui démarre une exécution quand il se passe quelque chose sur le serveur : un message, une réaction, l'arrivée d'un membre, une date, un webhook. Le bot doit être connecté à Discord : ils nécessitent Pro, Ultra ou Max."
+    "en": "What starts a run when something happens on the server: a message, a reaction, a member joining, a date, a webhook. They need the bot connected to Discord, so Starter, Pro, Ultra or Max.",
+    "fr": "Ce qui démarre une exécution quand il se passe quelque chose sur le serveur : un message, une réaction, l'arrivée d'un membre, une date, un webhook. Le bot doit être connecté à Discord : ils nécessitent Starter, Pro, Ultra ou Max."
   },
   "categories.logic-and-state.name": {
     "en": "Logic",
@@ -212,12 +212,12 @@
     "fr": "Les bots Free peuvent utiliser ce bloc."
   },
   "block.pro": {
-    "en": "Pro",
-    "fr": "Pro"
+    "en": "Starter+",
+    "fr": "Starter+"
   },
   "block.proHint": {
-    "en": "This block needs Pro, Ultra or Max.",
-    "fr": "Ce bloc nécessite Pro, Ultra ou Max."
+    "en": "This block needs Starter, Pro, Ultra or Max.",
+    "fr": "Ce bloc nécessite Starter, Pro, Ultra ou Max."
   },
   "block.discord": {
     "en": "Discord",

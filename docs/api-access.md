@@ -93,8 +93,8 @@ editor is refused in the same way when a later version exists, and offers to
 open it or to replace it.
 
 **Limits** apply to the account, whatever the number of tokens, and follow the
-best plan among its bots: 60 requests a minute in Free, 120 in Pro, 300 in Ultra
-and 600 in Max. Past that the answer is `429` with `Retry-After`. The numbers
+best plan among its bots: 60 requests a minute in Free and Nano, 90 in
+Starter, 120 in Pro, 300 in Ultra and 600 in Max. Past that the answer is `429` with `Retry-After`. The numbers
 are in `crates/core/src/plans.rs` and `plan-grid.json`.
 
 ## Command line
@@ -241,8 +241,8 @@ In Chrome, WebMCP is an origin trial:
 
 ## Outgoing webhooks
 
-A bot tells addresses of its owner what happens to it: 1 in Free, 3 in Pro, 10 in
-Ultra, 25 in Max. They are managed in **Settings → Outgoing webhooks**, through
+A bot tells addresses of its owner what happens to it: 1 in Free and Nano, 2 in
+Starter, 3 in Pro, 10 in Ultra, 25 in Max. They are managed in **Settings → Outgoing webhooks**, through
 the API or with `disblock webhooks`. The code is in
 `crates/server/src/outgoing_webhooks/`.
 

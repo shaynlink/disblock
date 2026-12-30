@@ -160,7 +160,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
       `Visual editor with ${BLOCK_COUNT} blocks, in the browser`,
       "Hosting included, 24/7, without a server to rent",
       "Slash commands, buttons, select menus and modals on every plan",
-      "Gateway events and scheduled tasks on Pro, Ultra and Max",
+      "Gateway events and scheduled tasks on Starter, Pro, Ultra and Max",
       "Saved variables per member and per server",
       "Simulator to test a bot before it goes live",
       `${TEMPLATE_COUNT} ready-made bot templates`,
@@ -365,7 +365,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
       subtitle:
         "Disblock and BotGhost side by side: what you get for free, then the price of one paid bot.",
       tradeoff:
-        "BotGhost's free plan also has things ours does not: 3 event triggers and ready-made modules. On Disblock, events such as a member joining start with Pro.",
+        "BotGhost's free plan also has things ours does not: 3 event triggers and ready-made modules. On Disblock, events such as a member joining start with Starter.",
       link: "Read the full comparison and its sources",
     },
     security: {
@@ -425,7 +425,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         {
           question: "How much does Disblock cost?",
           answer:
-            "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Pro (€6 a month), Ultra (€20) or Max (€50), chosen per bot. Prepaid credits cover extra runs.",
+            "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Starter (€3.99 a month), Pro (€7.99), Ultra (€15.99) or Max (€31.99), chosen per bot. Prepaid credits cover extra runs.",
         },
         {
           question: "Is this the same Disblock as the old Discord bot?",
@@ -456,7 +456,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
       `Éditeur visuel de ${BLOCK_COUNT} blocs, dans le navigateur`,
       "Hébergement inclus, 24/7, sans serveur à louer",
       "Commandes slash, boutons, menus et modales avec toutes les offres",
-      "Événements gateway et tâches planifiées avec Pro, Ultra et Max",
+      "Événements gateway et tâches planifiées avec Starter, Pro, Ultra et Max",
       "Variables sauvegardées par membre et par serveur",
       "Simulateur pour tester un bot avant sa mise en ligne",
       `${TEMPLATE_COUNT} modèles de bots prêts à l'emploi`,
@@ -664,7 +664,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
       subtitle:
         "Disblock et BotGhost côte à côte : ce que vous avez gratuitement, puis le prix d'un bot payant.",
       tradeoff:
-        "L'offre gratuite de BotGhost contient aussi ce que la nôtre n'a pas : 3 déclencheurs d'événements et des modules prêts à l'emploi. Sur Disblock, les événements comme l'arrivée d'un membre commencent avec Pro.",
+        "L'offre gratuite de BotGhost contient aussi ce que la nôtre n'a pas : 3 déclencheurs d'événements et des modules prêts à l'emploi. Sur Disblock, les événements comme l'arrivée d'un membre commencent avec Starter.",
       link: "Lire le comparatif complet et ses sources",
     },
     security: {
@@ -724,7 +724,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         {
           question: "Combien coûte Disblock ?",
           answer:
-            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
+            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Starter (3,99 € par mois), Pro (7,99 €), Ultra (15,99 €) ou Max (31,99 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
         },
         {
           question: "Est-ce le même Disblock que l'ancien bot Discord ?",

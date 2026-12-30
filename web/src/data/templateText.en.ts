@@ -182,7 +182,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Reaction roles or a role menu?",
         answer:
-          "A menu confirms each choice privately, holds up to 25 options and works on a Free bot. Reactions are quicker to spot, but need Pro. The [comparison guide](blog/reaction-roles-vs-select-menu-roles) covers both.",
+          "A menu confirms each choice privately, holds up to 25 options and works on a Free bot. Reactions are quicker to spot, but need Starter. The [comparison guide](blog/reaction-roles-vs-select-menu-roles) covers both.",
       },
       {
         question: "Can I use a custom emoji?",
@@ -218,7 +218,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Do self roles need a paid bot?",
         answer:
-          "No. A menu is an interaction, like a slash command, so it works on the Free plan without a privileged intent. Only [reaction roles](templates/reaction-roles) need Pro.",
+          "No. A menu is an interaction, like a slash command, so it works on the Free plan without a privileged intent. Only [reaction roles](templates/reaction-roles) need Starter.",
       },
       {
         question: "Which permission does the bot need?",
@@ -297,7 +297,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "Can it delete messages on its own?",
         answer:
-          "Not this one: reading messages needs an event, which is part of Pro. See the full [Moderation](templates/moderation) template, or Discord's own AutoMod.",
+          "Not this one: reading messages needs an event, which is part of Starter. See the full [Moderation](templates/moderation) template, or Discord's own AutoMod.",
       },
     ],
   }),

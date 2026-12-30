@@ -19,7 +19,18 @@ const TRANSLATOR_NOTES = new Set(["wordTable"]);
 
 /** Names that are the same in both languages. */
 const NAMES = new Set([
-  ...["Disblock", "Discord", "Free", "Pro", "Ultra", "Max", "Made with Disblock"],
+  ...[
+    "Disblock",
+    "Discord",
+    "Free",
+    "Nano",
+    "Starter",
+    "Starter+",
+    "Pro",
+    "Ultra",
+    "Max",
+    "Made with Disblock",
+  ],
   // The status the runtime gives the bots of the Free plan, in every language.
   "Made by Disblock · disblock.org",
   // The assistants the dashboard helps to connect, and what to type in them.

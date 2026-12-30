@@ -117,7 +117,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
         {
           heading: "1. Service scope and beta status",
           paragraphs: [
-            "Disblock is currently provided in beta. Each bot runs on a plan: Free (up to 3 Free bots per account, interactions only) or a paid plan, Pro, Ultra or Max. The limits of each plan are listed on the pricing page and in the documentation, and are enforced by the service. Features, limits, and prices may evolve before commercial launch.",
+            "Disblock is currently provided in beta. Each bot runs on a plan: Free (up to 3 Free bots per account, interactions only) or a paid plan, Nano, Starter, Pro, Ultra or Max. The limits of each plan are listed on the pricing page and in the documentation, and are enforced by the service. Features, limits, and prices may evolve before commercial launch.",
           ],
         },
         {
@@ -145,7 +145,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
         {
           heading: "5. Paid plans, credits, price, and cancellation",
           paragraphs: [
-            "Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
+            "Nano, Starter, Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
             "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, as the footer of the last embed of each message they send, unless that embed has a footer of its own, and as a last line of small text, without the icon, in each message made with layout blocks; other messages are not changed. Disblock also adds “Made by Disblock”, with a link to disblock.org, to the description of their Discord application, which Discord shows as the bot's bio, and sets it as their status. Pro, Ultra and Max remove these mentions for as long as the bot's subscription is active.",
             "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes its monthly runs, 1,000 runs at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",
             "Consumer rights, including withdrawal rights where applicable, are not limited by these terms.",
@@ -238,7 +238,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
         {
           heading: "1. Périmètre du service et phase bêta",
           paragraphs: [
-            "Disblock est actuellement proposé en version bêta. Chaque bot relève d'une offre : Free (jusqu'à 3 bots Free par compte, interactions uniquement) ou une offre payante, Pro, Ultra ou Max. Les limites de chaque offre sont indiquées sur la page des tarifs et dans la documentation, et appliquées par le service. Les fonctionnalités, limites et prix pourront évoluer avant le lancement commercial.",
+            "Disblock est actuellement proposé en version bêta. Chaque bot relève d'une offre : Free (jusqu'à 3 bots Free par compte, interactions uniquement) ou une offre payante, Nano, Starter, Pro, Ultra ou Max. Les limites de chaque offre sont indiquées sur la page des tarifs et dans la documentation, et appliquées par le service. Les fonctionnalités, limites et prix pourront évoluer avant le lancement commercial.",
           ],
         },
         {
@@ -266,7 +266,7 @@ export const LEGAL_COPY: SourceCopy<LegalCopy> = {
         {
           heading: "5. Offres payantes, crédits, prix et résiliation",
           paragraphs: [
-            "Les offres Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée.",
+            "Les offres Nano, Starter, Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée.",
             "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, en pied du dernier embed de chaque message qu'ils envoient, sauf si cet embed a son propre pied, et en dernière ligne en petit texte, sans l'icône, de chaque message fait avec des blocs de mise en page ; les autres messages ne sont pas modifiés. Disblock ajoute aussi « Made by Disblock », avec un lien vers disblock.org, à la description de leur application Discord, que Discord affiche comme bio du bot, et en fait leur statut. Pro, Ultra et Max retirent ces mentions tant que l'abonnement du bot est actif.",
             "Les crédits sont des recharges prépayées de 5 €, 10 € ou 20 € achetées via Stripe Checkout pour votre compte. Ils ne sont utilisés que lorsqu'un de vos bots dépasse ses exécutions mensuelles, par tranches de 1 000 exécutions, au prix affiché sur la page des tarifs. Rien n'est facturé après coup : sans crédits, un bot s'arrête à sa limite jusqu'au mois suivant.",
             "Les droits du consommateur, y compris le droit de rétractation lorsqu'il est applicable, ne sont pas limités par les présentes conditions.",

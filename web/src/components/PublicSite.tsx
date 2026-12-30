@@ -252,7 +252,7 @@ export function PlanCards({
   action: (className: string, label: string) => ReactNode;
 }) {
   return (
-    <div className="-mb-4 grid grid-cols-1 gap-x-4 md:grid-cols-2 xl:grid-cols-[1fr_1.12fr_1fr_1fr]">
+    <div className="-mb-4 grid grid-cols-1 gap-x-4 md:grid-cols-2 xl:grid-cols-3">
       {plans.map((plan) => (
         <article
           key={plan.name}

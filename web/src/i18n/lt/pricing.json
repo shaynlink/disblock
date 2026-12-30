@@ -1,6 +1,6 @@
 {
-  "seo.title": "„Disblock“ kainos – nemokami Discord botai, „Pro“ nuo 6 €",
-  "seo.description": "Palyginkite Disblock planus Free, Pro, Ultra ir Max: kaina vienam botui, vykdymai per mėnesį, serveriai, kintamieji, įvykių trigeriai, istorija ir kreditai.",
+  "seo.title": "„Disblock“ kainos – nemokami Discord botai, Nano nuo 1,99 €",
+  "seo.description": "Palyginkite Disblock planus nuo Free iki Max: kaina vienam botui, vykdymai per mėnesį, serveriai, kintamieji, įvykių trigeriai, istorija ir kreditai.",
   "breadcrumb": "Kainos",
   "hero.eyebrow": "Kainos",
   "hero.title": "Pradėti galima nemokamai. Kaina skaičiuojama pagal botą, kai augate.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Poraštė „Made with Disblock“",
   "table.rows.13.label": "Pagalba",
   "table.words.included": "Įskaityta",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (sąžiningas naudojimas)} other {}}",
   "table.words.unlimitedServers": "Neriboti",
   "table.words.unlimitedVariables": "Neriboti",
   "table.words.days(days)": "{days} dienų",

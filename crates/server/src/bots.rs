@@ -392,7 +392,7 @@ async fn create(
                     "un compte héberge jusqu'à {FREE_BOTS_PER_ACCOUNT} bots Free : passez l'un d'eux à une offre payante pour en ajouter un autre"
                 ),
             ),
-            plan: Plan::Pro,
+            plan: Plan::Nano,
             location: None,
         });
     }

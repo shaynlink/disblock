@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.slug, c.name, c.channel, c.utm_source, c.utm_medium, c.utm_campaign,\n                  c.target_path, c.promo_code, c.bonus_credits_cents,\n                  c.stripe_coupon_id, c.stripe_promotion_code_id, c.budget_cents, c.active,\n                  c.notes, c.created_at,\n                  COALESCE((SELECT count(*) FROM users u WHERE u.campaign_code = c.slug), 0)::int8 AS \"signups!\",\n                  COALESCE((SELECT count(DISTINCT u.id) FROM users u JOIN bots b ON b.owner_id = u.id JOIN bot_subscriptions s ON s.bot_id = b.id WHERE u.campaign_code = c.slug AND s.status IN ('active', 'trialing')), 0)::int8 AS \"paying_users!\",\n                  COALESCE((SELECT count(*) FROM marketing_promo_redemptions r WHERE r.campaign_id = c.id), 0)::int8 AS \"redemptions!\",\n                  COALESCE((\n                    SELECT sum(CASE s.plan WHEN 'pro' THEN 600 WHEN 'ultra' THEN 2000 WHEN 'max' THEN 5000 ELSE 0 END)\n                    FROM users u JOIN bots b ON b.owner_id = u.id JOIN bot_subscriptions s ON s.bot_id = b.id\n                    WHERE u.campaign_code = c.slug AND s.status IN ('active', 'trialing')\n                  ), 0)::int8 AS \"mrr_cents!\"\n           FROM marketing_campaigns c\n           ORDER BY c.created_at DESC",
+  "query": "SELECT c.id, c.slug, c.name, c.channel, c.utm_source, c.utm_medium, c.utm_campaign,\n                  c.target_path, c.promo_code, c.bonus_credits_cents,\n                  c.stripe_coupon_id, c.stripe_promotion_code_id, c.budget_cents, c.active,\n                  c.notes, c.created_at,\n                  COALESCE((SELECT count(*) FROM users u WHERE u.campaign_code = c.slug), 0)::int8 AS \"signups!\",\n                  COALESCE((SELECT count(DISTINCT u.id) FROM users u JOIN bots b ON b.owner_id = u.id JOIN bot_subscriptions s ON s.bot_id = b.id WHERE u.campaign_code = c.slug AND s.status IN ('active', 'trialing')), 0)::int8 AS \"paying_users!\",\n                  COALESCE((SELECT count(*) FROM marketing_promo_redemptions r WHERE r.campaign_id = c.id), 0)::int8 AS \"redemptions!\",\n                  COALESCE((\n                    SELECT sum(price.cents)\n                    FROM users u JOIN bots b ON b.owner_id = u.id JOIN bot_subscriptions s ON s.bot_id = b.id\n                    JOIN unnest($1::text[], $2::int8[]) AS price (plan, cents) ON price.plan = s.plan\n                    WHERE u.campaign_code = c.slug AND s.status IN ('active', 'trialing')\n                  ), 0)::int8 AS \"mrr_cents!\"\n           FROM marketing_campaigns c\n           ORDER BY c.created_at DESC",
   "describe": {
     "columns": [
       {
@@ -205,7 +205,10 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "TextArray",
+        "Int8Array"
+      ]
     },
     "nullable": [
       false,
@@ -230,5 +233,5 @@
       null
     ]
   },
-  "hash": "9e295d2ad7c32373ea4e18bda13fff6d22f0743bb8d5f468e1f8e99cf257b858"
+  "hash": "632db3812793697555f266134dd4f266319114acc9de320bf05cd2f934944e55"
 }

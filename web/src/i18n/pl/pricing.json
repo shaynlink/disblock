@@ -1,6 +1,6 @@
 {
-  "seo.title": "Cennik Disblock – darmowe boty Discord, Pro od 6 €",
-  "seo.description": "Porównaj plany Free, Pro, Ultra i Max w Disblock: cena za bota, wykonania miesięcznie, serwery, zapisane zmienne, wyzwalacze zdarzeń i przedpłacone kredyty.",
+  "seo.title": "Cennik Disblock – darmowe boty Discord, Nano od 1,99 €",
+  "seo.description": "Porównaj plany od Free do Max w Disblock: cena za bota, wykonania miesięcznie, serwery, zapisane zmienne, wyzwalacze zdarzeń i przedpłacone kredyty.",
   "breadcrumb": "Cennik",
   "hero.eyebrow": "Cennik",
   "hero.title": "Za darmo na start. Cena zależy od liczby botów, gdy rośniesz.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Stopka „Made with Disblock”",
   "table.rows.13.label": "Wsparcie",
   "table.words.included": "W cenie",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (uczciwe użycie)} other {}}",
   "table.words.unlimitedServers": "Nieograniczona",
   "table.words.unlimitedVariables": "Nieograniczone",
   "table.words.days(days)": "{days} dni",

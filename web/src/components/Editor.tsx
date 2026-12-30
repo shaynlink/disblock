@@ -50,7 +50,7 @@ import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { trackEvent } from "../lib/analytics.ts";
 import { clearPendingImport, pendingImport } from "../lib/pendingImport.ts";
-import { formatPercent } from "../lib/plan.ts";
+import { formatPercent, lacksGateway } from "../lib/plan.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import {
@@ -340,9 +340,9 @@ export function Editor({
   onSaved,
 }: {
   bot: BotDetail;
-  /** The bot's plan, once known: a Free bot gets "Pro" hints on gateway and schedule blocks. */
+  /** The bot's plan, once known: one without events gets hints on gateway and schedule blocks. */
   plan?: Plan | null;
-  /** The bot can save gateway triggers: a paid plan, or Free within its grace. */
+  /** The bot can save gateway triggers: its plan includes them, or it is within its grace. */
   allowsGateway?: boolean;
   /** A save or a restore went live. */
   onSaved: (workspace: object, program: Program, saved: SavedProgram) => void;
@@ -2513,7 +2513,7 @@ export function Editor({
             open={true}
             initialMode={searchMode}
             workspaceBlocks={workspaceBlocks}
-            markPaidBlocks={plan === "free"}
+            markPaidBlocks={lacksGateway(plan)}
             favoriteBlockTypes={favoriteBlockTypes}
             blockAliases={blockAliases}
             onClose={() => setSearchMode(null)}

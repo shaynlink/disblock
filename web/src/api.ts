@@ -52,9 +52,9 @@ import type {
 } from "./types.ts";
 import { serverText } from "./i18n/serverText.ts";
 
-export type Plan = "free" | "pro" | "ultra" | "max";
+export type Plan = "free" | "nano" | "starter" | "pro" | "ultra" | "max";
 
-export const PLANS: readonly Plan[] = ["free", "pro", "ultra", "max"];
+export const PLANS: readonly Plan[] = ["free", "nano", "starter", "pro", "ultra", "max"];
 
 /** A plan's prices and limits, as the server enforces them. `null` means unlimited. */
 export type ProgramFormat =
@@ -359,7 +359,7 @@ async function accountExport(): Promise<Blob> {
   return response.blob();
 }
 
-/** How often a Pro subscription renews. */
+/** How often a subscription renews. */
 export type BillingInterval = "month" | "year";
 
 export const api = {

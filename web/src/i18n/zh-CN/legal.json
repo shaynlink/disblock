@@ -38,7 +38,7 @@
   "terms.updatedLabel": "测试版声明 — 最后更新：2026 年 12 月 28 日",
   "terms.intro": "登录 Disblock 并连接 Discord 机器人，即表示你同意以下涵盖测试版服务的条款。",
   "terms.sections.0.heading": "一、服务范围与测试版状态",
-  "terms.sections.0.paragraphs.0": "Disblock 目前以测试版形式提供。每个机器人均使用一种方案：Free（每个账户最多 3 个 Free 机器人，仅限交互功能），或付费方案 Pro、Ultra 或 Max。各方案的限额列于价格页面和文档中，并由本服务执行。功能、限额和价格在正式商业推出之前可能会有变动。",
+  "terms.sections.0.paragraphs.0": "Disblock 目前以测试版形式提供。每个机器人均使用一种方案：Free（每个账户最多 3 个 Free 机器人，仅限交互功能），或付费方案 Nano、Starter、Pro、Ultra 或 Max。各方案的限额列于价格页面和文档中，并由本服务执行。功能、限额和价格在正式商业推出之前可能会有变动。",
   "terms.sections.1.heading": "二、你的责任与 Discord 合规",
   "terms.sections.1.paragraphs.0": "你应对所连接的机器人及所发布的积木程序独自承担全部责任。你必须遵守 Discord 服务条款和开发者政策，并且仅可连接你拥有或获授权管理的机器人应用。",
   "terms.sections.1.bullets.0": "不得将 Disblock 用于垃圾信息、自动化滥用、骚扰或未经授权的数据收集。",
@@ -48,7 +48,7 @@
   "terms.sections.3.heading": "四、可用性与终止",
   "terms.sections.3.paragraphs.0": "我们力求全天候 24/7 不间断运行，但测试版托管按“现状”提供，不附带正式的服务等级协议（SLA）。对于违反本条款或威胁平台稳定性的机器人或账户，我们可能予以暂停；你可随时断开并移除你的机器人。",
   "terms.sections.4.heading": "五、付费方案、额度、价格与取消",
-  "terms.sections.4.paragraphs.0": "Pro、Ultra 和 Max 以机器人为单位，通过 Stripe Checkout 按月或按年销售。适用的价格、税费、续订周期及付款条款会在你下单前以及 Stripe 客户门户中显示。更改方案、管理及取消订阅可在该机器人的“账单”页面进行；已取消的订阅将持续有效至已付费期间结束。",
+  "terms.sections.4.paragraphs.0": "Nano、Starter、Pro、Ultra 和 Max 以机器人为单位，通过 Stripe Checkout 按月或按年销售。适用的价格、税费、续订周期及付款条款会在你下单前以及 Stripe 客户门户中显示。更改方案、管理及取消订阅可在该机器人的“账单”页面进行；已取消的订阅将持续有效至已付费期间结束。",
   "terms.sections.4.paragraphs.1": "Free 套餐的机器人会在其发送的每条消息中最后一个嵌入的页脚处添加带有 Disblock 图标的“Made with Disblock”，除非该嵌入自带页脚；在每条用布局积木制作的消息中，则会在末尾添加一行不带图标的小字。其他消息不做改动。Disblock 还会在机器人的 Discord 应用描述中添加“Made by Disblock”及指向 disblock.org 的链接（Discord 会将其显示为机器人简介），并将其设为机器人状态。只要机器人的订阅有效，Pro、Ultra 和 Max 便会移除这些提及。",
   "terms.sections.4.paragraphs.2": "额度是为你的账户通过 Stripe Checkout 购买的 €5、€10 或 €20 预付充值。仅当你的某个机器人超出每月运行次数时才会消耗额度，每次消耗 1,000 次运行，价格以价格页面所示为准。绝不会事后计费：没有额度时，机器人将在达到上限后停止运行，直至下个月。",
   "terms.sections.4.paragraphs.3": "包括适用情况下的撤回权在内的消费者权利，不受本条款限制。"

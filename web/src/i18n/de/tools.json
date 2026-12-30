@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Kann ich ein Embed importieren, das ich schon habe?",
   "tools.discord-embed-builder.faq.2.answer": "Ja: Füge das JSON einer Nachricht oder ein einzelnes Embed-Objekt in das Importfeld ein. Der Builder behält das erste Embed und die Aktionsschaltflächen der Nachricht.",
   "tools.discord-embed-builder.faq.3.question": "Fügt ein Disblock-Bot meinem Embed etwas hinzu?",
-  "tools.discord-embed-builder.faq.3.answer": "Im Free-Tarif fügt Disblock als Fußzeile des letzten Embeds einer Nachricht einen kleinen Hinweis „Made with Disblock“ hinzu, wenn es keine hat. Pro, Ultra und Max entfernen ihn.",
+  "tools.discord-embed-builder.faq.3.answer": "Im Free-Tarif fügt Disblock als Fußzeile des letzten Embeds einer Nachricht einen kleinen Hinweis „Made with Disblock“ hinzu, wenn es keine hat. Nano, Starter, Pro, Ultra und Max entfernen ihn.",
   "tools.discord-permissions-calculator.name": "Berechtigungsrechner",
   "tools.discord-permissions-calculator.summary": "Markiere Discord-Berechtigungen, um ihre Ganzzahl zu erhalten, dekodiere eine Ganzzahl und erstelle einen Einladungslink für einen Bot.",
   "tools.discord-permissions-calculator.seoTitle": "Discord-Berechtigungsrechner & Bot-Einladung | Disblock",

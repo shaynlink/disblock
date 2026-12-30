@@ -3,13 +3,14 @@ import type {
   AccountReferral,
   BillingStatus,
   Plan,
-  PlanLimits,
   PlanOffer,
   ProgramCheck,
   ProgramFormat,
   PromoRedeemResult,
 } from "./api.ts";
+import { PLANS } from "./api.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
+import { PLAN_GRID, gridLimits } from "./data/planGrid.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
 import { analyticsAnswer } from "./devMockAnalytics.ts";
 import type { RemoteDraft, RemoteDraftState } from "./lib/drafts.ts";
@@ -50,69 +51,6 @@ import type {
 
 const DEV_MOCK_STORAGE_KEY = "disblock_dev_mock";
 
-/** The server's plan catalog (`crates/core/src/plans.rs`), for local development. */
-const PLAN_LIMITS: Record<Plan, PlanLimits> = {
-  free: {
-    price_month_cents: 0,
-    price_year_cents: 0,
-    monthly_executions: 1_000,
-    max_guilds: 50,
-    saved_variables: 5,
-    history_days: 7,
-    versions: 10,
-    gateway: false,
-    presence: false,
-    watermark: true,
-    priority_support: false,
-    api_requests_per_minute: 60,
-    outgoing_webhooks: 1,
-  },
-  pro: {
-    price_month_cents: 600,
-    price_year_cents: 6_000,
-    monthly_executions: 25_000,
-    max_guilds: 2_500,
-    saved_variables: null,
-    history_days: 30,
-    versions: 50,
-    gateway: true,
-    presence: true,
-    watermark: false,
-    priority_support: false,
-    api_requests_per_minute: 120,
-    outgoing_webhooks: 3,
-  },
-  ultra: {
-    price_month_cents: 2_000,
-    price_year_cents: 20_000,
-    monthly_executions: 100_000,
-    max_guilds: null,
-    saved_variables: null,
-    history_days: 90,
-    versions: null,
-    gateway: true,
-    presence: true,
-    watermark: false,
-    priority_support: true,
-    api_requests_per_minute: 300,
-    outgoing_webhooks: 10,
-  },
-  max: {
-    price_month_cents: 5_000,
-    price_year_cents: 50_000,
-    monthly_executions: 1_000_000,
-    max_guilds: null,
-    saved_variables: null,
-    history_days: 180,
-    versions: null,
-    gateway: true,
-    presence: true,
-    watermark: false,
-    priority_support: true,
-    api_requests_per_minute: 600,
-    outgoing_webhooks: 25,
-  },
-};
 const DEMO_BOT_ID = "11111111-1111-1111-1111-111111111111";
 
 /** Webhooks have their own origin; locally the API serves it on the loopback address. */
@@ -1034,7 +972,7 @@ export function createDevMockHandler(
         return analyticsAnswer(path.slice(analyticsPath.length), executions, {
           status: bot.status,
           token_rejected: bot.token_rejected,
-          historyDays: PLAN_LIMITS[plan].history_days,
+          historyDays: gridLimits(plan).history_days,
         }) as T;
       }
       if (method === "GET" && path.startsWith(`/bots/${bot.id}/stats`)) {
@@ -1043,10 +981,7 @@ export function createDevMockHandler(
         return computeUsageStatsFromEntries(executions, days) as T;
       }
       if (method === "GET" && path === "/billing/plans") {
-        const plans: PlanOffer[] = (Object.keys(PLAN_LIMITS) as Plan[]).map((plan) => ({
-          plan,
-          limits: PLAN_LIMITS[plan],
-        }));
+        const plans: PlanOffer[] = PLAN_GRID.plans;
         return plans as T;
       }
       if (path === `/billing/bots/${bot.id}` || path === `/billing/bots/${bot.id}/credit-cap`) {
@@ -1055,7 +990,7 @@ export function createDevMockHandler(
         }
         const status: BillingStatus = {
           plan,
-          limits: PLAN_LIMITS[plan],
+          limits: gridLimits(plan),
           status: plan === "free" ? null : "active",
           cancel_at_period_end: false,
           executions_this_month: executions.length,
@@ -1180,7 +1115,7 @@ export function createDevMockHandler(
               plan,
               executions_this_month: executions.length,
               extra_executions: 1_000,
-              monthly_executions: PLAN_LIMITS[plan].monthly_executions,
+              monthly_executions: gridLimits(plan).monthly_executions,
             },
           ],
         };
@@ -1407,10 +1342,10 @@ function rememberApiVersion(): void {
 /** How long the mock takes to "receive" Discord's PING after a bot connects. */
 const MOCK_ENDPOINT_CHECK_MS = 8000;
 
-/** `?mockPlan=free` previews the dashboard of a Free bot; Pro otherwise. */
+/** `?mockPlan=free` previews the dashboard of a Free bot, and so on for each plan; Pro otherwise. */
 function mockPlan(): Plan {
   const param = new URLSearchParams(window.location.search).get("mockPlan");
-  return param === "free" || param === "ultra" || param === "max" ? param : "pro";
+  return PLANS.find((plan) => plan === param) ?? "pro";
 }
 
 /** Checks and persists explicit `?mock=1` / `?mock=0` opt-in during local development. */

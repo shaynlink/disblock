@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock árak – ingyenes Discord-botok, Pro havi 6 €-tól",
-  "seo.description": "Vesd össze a Disblock Free, Pro, Ultra és Max csomagjait: ár botonként, futtatások havonta, szerverek, változók, eseménytriggerek és előre fizetett kredit.",
+  "seo.title": "Disblock árak – ingyenes Discord-botok, Nano havi 1,99 €-tól",
+  "seo.description": "Vesd össze a Disblock Free és Max közötti csomagjait: ár botonként, futtatások havonta, szerverek, változók, eseménytriggerek és előre fizetett kredit.",
   "breadcrumb": "Árak",
   "hero.eyebrow": "Árak",
   "hero.title": "Kezdés ingyen. Ahogy nő, botonként fizetsz.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "„Made with Disblock” lábléc",
   "table.rows.13.label": "Támogatás",
   "table.words.included": "Benne van",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (méltányos használat)} other {}}",
   "table.words.unlimitedServers": "Korlátlan",
   "table.words.unlimitedVariables": "Korlátlan",
   "table.words.days(days)": "{days} nap",

@@ -76,7 +76,7 @@
   "tools.discord-embed-builder.faq.2.question": "Pot importa un embed pe care îl am deja?",
   "tools.discord-embed-builder.faq.2.answer": "Da: lipește JSON-ul unui mesaj sau un singur obiect embed în caseta de import. Constructorul păstrează primul embed și butoanele de acțiune ale mesajului.",
   "tools.discord-embed-builder.faq.3.question": "Un bot Disblock adaugă ceva la embed-ul meu?",
-  "tools.discord-embed-builder.faq.3.answer": "În planul Free, Disblock adaugă o mențiune mică „Made with Disblock” ca subsol al ultimului embed al unui mesaj, când nu are unul. Pro, Ultra și Max o elimină.",
+  "tools.discord-embed-builder.faq.3.answer": "În planul Free, Disblock adaugă o mențiune mică „Made with Disblock” ca subsol al ultimului embed al unui mesaj, când nu are unul. Nano, Starter, Pro, Ultra și Max o elimină.",
   "tools.discord-permissions-calculator.name": "Calculator de permisiuni",
   "tools.discord-permissions-calculator.summary": "Bifează permisiunile Discord ca să obții numărul întreg, decodează un număr întreg și creează un link de invitație pentru bot.",
   "tools.discord-permissions-calculator.seoTitle": "Calculator de permisiuni Discord și invitație | Disblock",

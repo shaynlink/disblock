@@ -156,8 +156,8 @@
     "fr": "1. Périmètre du service et phase bêta"
   },
   "terms.sections.0.paragraphs.0": {
-    "en": "Disblock is currently provided in beta. Each bot runs on a plan: Free (up to 3 Free bots per account, interactions only) or a paid plan, Pro, Ultra or Max. The limits of each plan are listed on the pricing page and in the documentation, and are enforced by the service. Features, limits, and prices may evolve before commercial launch.",
-    "fr": "Disblock est actuellement proposé en version bêta. Chaque bot relève d'une offre : Free (jusqu'à 3 bots Free par compte, interactions uniquement) ou une offre payante, Pro, Ultra ou Max. Les limites de chaque offre sont indiquées sur la page des tarifs et dans la documentation, et appliquées par le service. Les fonctionnalités, limites et prix pourront évoluer avant le lancement commercial."
+    "en": "Disblock is currently provided in beta. Each bot runs on a plan: Free (up to 3 Free bots per account, interactions only) or a paid plan, Nano, Starter, Pro, Ultra or Max. The limits of each plan are listed on the pricing page and in the documentation, and are enforced by the service. Features, limits, and prices may evolve before commercial launch.",
+    "fr": "Disblock est actuellement proposé en version bêta. Chaque bot relève d'une offre : Free (jusqu'à 3 bots Free par compte, interactions uniquement) ou une offre payante, Nano, Starter, Pro, Ultra ou Max. Les limites de chaque offre sont indiquées sur la page des tarifs et dans la documentation, et appliquées par le service. Les fonctionnalités, limites et prix pourront évoluer avant le lancement commercial."
   },
   "terms.sections.1.heading": {
     "en": "2. Your responsibilities and Discord compliance",
@@ -196,8 +196,8 @@
     "fr": "5. Offres payantes, crédits, prix et résiliation"
   },
   "terms.sections.4.paragraphs.0": {
-    "en": "Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
-    "fr": "Les offres Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée."
+    "en": "Nano, Starter, Pro, Ultra and Max are sold per bot through Stripe Checkout, monthly or yearly. The applicable price, taxes, renewal interval, and payment terms are shown before you place an order and in the Stripe customer portal. Changing plan, managing and cancelling a subscription are available from the bot's Billing page; a cancelled subscription stays active until the end of the paid period.",
+    "fr": "Les offres Nano, Starter, Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée."
   },
   "terms.sections.4.paragraphs.1": {
     "en": "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, as the footer of the last embed of each message they send, unless that embed has a footer of its own, and as a last line of small text, without the icon, in each message made with layout blocks; other messages are not changed. Disblock also adds “Made by Disblock”, with a link to disblock.org, to the description of their Discord application, which Discord shows as the bot's bio, and sets it as their status. Pro, Ultra and Max remove these mentions for as long as the bot's subscription is active.",

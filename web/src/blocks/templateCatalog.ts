@@ -48,7 +48,7 @@ export interface TemplateInfo {
   highlights: string[];
   /**
    * The plans it can be saved on: "free" uses interactions only and at most 5
-   * saved variables; "paid" needs Pro, Ultra or Max (gateway events).
+   * saved variables; "paid" needs Starter, Pro, Ultra or Max (gateway events).
    */
   plan: "free" | "paid";
   /** The Free template that does the same job over interactions. */
@@ -929,7 +929,7 @@ export function templateInfo(id: TemplateId, locale: Locale): TemplateInfo {
   return template;
 }
 
-/** The Pro template a Free one stands in for, in `locale`, or null. */
+/** The Starter+ template a Free one stands in for, in `locale`, or null. */
 export function paidOriginal(id: TemplateId, locale: Locale): TemplateInfo | null {
   return templateCatalog(locale).find((template) => template.freeVariant === id) ?? null;
 }

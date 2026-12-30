@@ -1,6 +1,6 @@
 {
-  "seo.title": "Тарифи Disblock — безплатні Discord-боти, Pro від 6 €",
-  "seo.description": "Порівняйте тарифи Disblock Free, Pro, Ultra і Max: ціна за бота, запуски на місяць, сервери, збережені змінні, тригери подій, історія та передплачені кредити.",
+  "seo.title": "Тарифи Disblock — безплатні Discord-боти, Nano від 1,99 €",
+  "seo.description": "Порівняйте тарифи Disblock від Free до Max: ціна за бота, запуски на місяць, сервери, збережені змінні, тригери подій, історія та передплачені кредити.",
   "breadcrumb": "Тарифи",
   "hero.eyebrow": "Тарифи",
   "hero.title": "Почати можна безкоштовно. Ціна — за кожного бота, у міру зростання.",
@@ -24,7 +24,6 @@
   "table.rows.12.label": "Підпис «Made with Disblock»",
   "table.rows.13.label": "Підтримка",
   "table.words.included": "Включено",
-  "table.words.runs(runs,plan)": "{runs, number}{plan, select, max { (добросовісне використання)} other {}}",
   "table.words.unlimitedServers": "Необмежено",
   "table.words.unlimitedVariables": "Необмежено",
   "table.words.days(days)": "{days} дн.",

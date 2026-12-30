@@ -27,6 +27,7 @@ import { useSay } from "../lib/useSay.ts";
 import type { Bot as BotRecord, BotResources, Program } from "../types.ts";
 import { getPreviewMessages } from "../blocks/preview.ts";
 import { planWatermark } from "../blocks/watermark.ts";
+import { lacksGateway } from "../lib/plan.ts";
 import { costLabelForBlock } from "../blocks/editorCost.ts";
 import type { StaticValuePreview } from "../blocks/valuePreview.ts";
 import { DiscordPreview } from "./DiscordPreview.tsx";
@@ -481,9 +482,9 @@ export function EditorRightPane({
                       </CapabilityRow>
                     )}
                   </dl>
-                  {plan === "free" && requiresPaidPlan(selectedBlock.type) && (
+                  {plan && lacksGateway(plan) && requiresPaidPlan(selectedBlock.type) && (
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-spark-soft px-3 py-2 text-xs text-ink">
-                      <span>{copy.plans.inspectorLocked}</span>
+                      <span>{copy.plans.inspectorLocked(copy.plans.names[plan])}</span>
                       {onUpgrade && (
                         <Button variant="outline" size="sm" onClick={onUpgrade}>
                           {copy.plans.upgradeBot}

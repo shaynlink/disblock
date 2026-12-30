@@ -11,7 +11,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::AdminUser;
-use super::overview::{PlanBots, estimate_mrr_cents, plan_bots};
+use super::overview::{PlanBots, estimate_mrr_cents, paid_plan_prices, plan_bots};
 use crate::AppState;
 use crate::providers::posthog::run_hogql;
 use disblock_core::credits;
@@ -405,6 +405,7 @@ async fn overview(
     .fetch_all(&state.db)
     .await?;
 
+    let (paid_plans, plan_prices) = paid_plan_prices();
     let attr_rows = sqlx::query!(
         r#"SELECT
              COALESCE(NULLIF(u.signup_source, ''), 'direct') AS "source!",
@@ -417,17 +418,18 @@ async fn overview(
                   OR EXISTS (SELECT 1 FROM credit_ledger l WHERE l.user_id = u.id AND l.reason = 'top_up')
              )::int8 AS "paying_users!",
              COALESCE(sum(DISTINCT CASE
-               WHEN s.status IN ('active', 'trialing') AND s.plan = 'pro' THEN 600
-               WHEN s.status IN ('active', 'trialing') AND s.plan = 'ultra' THEN 2000
-               WHEN s.status IN ('active', 'trialing') AND s.plan = 'max' THEN 5000
+               WHEN s.status IN ('active', 'trialing') THEN price.cents
                ELSE 0
              END), 0)::int8 AS "mrr_cents!"
            FROM users u
            LEFT JOIN bots b ON b.owner_id = u.id
            LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
+           LEFT JOIN unnest($1::text[], $2::int8[]) AS price (plan, cents) ON price.plan = s.plan
            GROUP BY 1, 2
            ORDER BY count(DISTINCT u.id) DESC
            LIMIT 25"#,
+        &paid_plans,
+        &plan_prices,
     )
     .fetch_all(&state.db)
     .await?;
@@ -457,12 +459,15 @@ async fn overview(
                   COALESCE((SELECT count(DISTINCT u.id) FROM users u JOIN bots b ON b.owner_id = u.id JOIN bot_subscriptions s ON s.bot_id = b.id WHERE u.campaign_code = c.slug AND s.status IN ('active', 'trialing')), 0)::int8 AS "paying_users!",
                   COALESCE((SELECT count(*) FROM marketing_promo_redemptions r WHERE r.campaign_id = c.id), 0)::int8 AS "redemptions!",
                   COALESCE((
-                    SELECT sum(CASE s.plan WHEN 'pro' THEN 600 WHEN 'ultra' THEN 2000 WHEN 'max' THEN 5000 ELSE 0 END)
+                    SELECT sum(price.cents)
                     FROM users u JOIN bots b ON b.owner_id = u.id JOIN bot_subscriptions s ON s.bot_id = b.id
+                    JOIN unnest($1::text[], $2::int8[]) AS price (plan, cents) ON price.plan = s.plan
                     WHERE u.campaign_code = c.slug AND s.status IN ('active', 'trialing')
                   ), 0)::int8 AS "mrr_cents!"
            FROM marketing_campaigns c
            ORDER BY c.created_at DESC"#,
+        &paid_plans,
+        &plan_prices,
     )
     .fetch_all(&state.db)
     .await?;
