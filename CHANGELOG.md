@@ -8,6 +8,18 @@ record which versions passed production checks.
 
 <!-- releases:start -->
 
+## [0.2.0]
+
+### RSS and Atom alerts for Discord
+
+Use eight new blocks to announce new posts in Discord, manage WebSub subscriptions and convert XML to and from objects.
+
+- With Pro, connect a public RSS or Atom feed to a new item event. The bot skips existing posts and can send each new title and link to a Discord channel.
+- Pause and resume a subscription from a flow. When you resume, the bot skips posts published during the pause.
+- Receive signed WebSub notifications from compatible hubs. The bot also checks the feed every minute. A separate block lets you notify a hub when you publish.
+- Read a feed on demand and send the result to a custom event, or parse RSS and Atom directly from XML. Try the new item event in the simulator with sample XML.
+- Convert XML to an object and back while keeping attributes and the order of text and child elements.
+
 ## [0.1.0]
 
 ### Temporary voice channels and moderation warnings
