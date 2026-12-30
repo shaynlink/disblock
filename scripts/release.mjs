@@ -67,7 +67,7 @@ export function plan(entries, published, sha, tagCommit, notesAt) {
     if (tag === `v${current}`) assert(!draft && !prerelease, "Release already reserved");
     if (draft || prerelease || !tag.startsWith("v") || !semver.test(tag.slice(1))) continue;
     const version = tag.slice(1);
-    dates[version] = published_at.slice(0, 10);
+    dates[version] = published_at;
   }
   const pending = !dates[current];
   if (pending) {
@@ -135,7 +135,7 @@ function main(command) {
     (tag) => JSON.parse(run("git", "show", `refs/tags/${tag}:releases.json`)),
   );
   if (command === "plan") {
-    const final = pending ? { ...dates, [current]: new Date().toISOString().slice(0, 10) } : dates;
+    const final = pending ? { ...dates, [current]: new Date().toISOString() } : dates;
     console.log(
       `version=${current}\npending=${pending}\ndates=${JSON.stringify(dates)}\nfinal=${JSON.stringify(final)}`,
     );

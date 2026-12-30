@@ -16,6 +16,7 @@
  * it also tells the server the browser's IP, for per-client rate limits.
  */
 
+import { CHANGELOG_FEEDS, WEBSUB_HUB } from "../src/data/changelogFeed.ts";
 import { isPagePath, markdownPath, pageOfMarkdown, prefersMarkdown } from "./markdown.ts";
 import {
   docsIndexTarget,
@@ -41,6 +42,19 @@ declare global {
  *   search engines keep the page's own address for a Markdown file.
  */
 function withTextHeaders(response: Response, url: URL): Response {
+  if (
+    (response.ok || response.status === 304) &&
+    Object.values(CHANGELOG_FEEDS).includes(url.pathname)
+  ) {
+    const rss = new Response(response.body, response);
+    rss.headers.set("content-type", "application/rss+xml; charset=utf-8");
+    rss.headers.set("cache-control", "public, no-cache, must-revalidate");
+    rss.headers.set(
+      "link",
+      `<${url.origin}${url.pathname}>; rel="self", <${WEBSUB_HUB}>; rel="hub"`,
+    );
+    return rss;
+  }
   const type = response.headers.get("content-type") ?? "";
   const isText = /^text\/(?:plain|markdown)\b/i.test(type);
   if (!isText && !isPagePath(url.pathname)) {

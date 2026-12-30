@@ -1,3 +1,4 @@
+import { CHANGELOG_FEEDS, WEBSUB_HUB } from "../web/src/data/changelogFeed.ts";
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -16,7 +17,8 @@ export async function verify(site, revision, version, request = fetch) {
   const health = await get("/api/health");
   assert.equal(health.headers.get("x-disblock-revision"), revision, "Unexpected API revision");
   assert.equal(await health.text(), "ok");
-  for (const prefix of ["", "/fr"]) {
+  for (const [locale, feed] of Object.entries(CHANGELOG_FEEDS)) {
+    const prefix = locale === "en" ? "" : `/${locale}`;
     const blog = `${prefix}/blog/`;
     const path = version ? `${blog}release-${version.replaceAll(".", "-")}/` : blog;
     const html = await (await get(path)).text();
@@ -31,6 +33,13 @@ export async function verify(site, revision, version, request = fetch) {
       assert(index.includes(`href="${path}"`), `Missing release in ${blog}`);
       const rss = await (await get(`${blog}rss.xml`)).text();
       assert(rss.includes(`<link>${origin}${path}</link>`), `Missing release in ${blog}rss.xml`);
+      const response = await get(feed);
+      assert.match(response.headers.get("content-type") ?? "", /^application\/rss\+xml\b/i);
+      const xml = await response.text();
+      assert(xml.includes(`href="${origin}${feed}" rel="self"`), `Wrong feed at ${feed}`);
+      assert(xml.includes(`href="${WEBSUB_HUB}" rel="hub"`), `No WebSub hub at ${feed}`);
+      const latest = xml.match(/<item>([\s\S]*?)<\/item>/)?.[1];
+      assert(latest?.includes(`<link>${origin}${path}</link>`), `Stale release at ${feed}`);
     }
   }
 }

@@ -47,16 +47,17 @@ export function isBlogTag(value: string): value is BlogTag {
 
 export interface BlogPostMeta {
   published: string;
+  publishedAt?: string;
   updated: string;
   tags: readonly BlogTag[];
 }
 
 export const BLOG_META: Record<BlogSlug, BlogPostMeta> = {
   ...(Object.fromEntries(
-    releases.map(({ slug, published }) => [
-      slug,
-      { published, updated: published, tags: ["changelog"] },
-    ]),
+    releases.map(({ slug, publishedAt }) => {
+      const published = publishedAt.slice(0, 10);
+      return [slug, { published, publishedAt, updated: published, tags: ["changelog"] }];
+    }),
   ) as Record<ReleaseSlug, BlogPostMeta>),
   "welcome-bot-without-code": {
     published: "2026-11-30",

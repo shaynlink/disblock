@@ -99,3 +99,29 @@ test("the release bell opens the localized article and remembers reading it", as
   await expect(page.getByRole("heading", { name: "What changed" })).toBeVisible();
   errors.assertClean();
 });
+
+test("the release subscription is separate from the blog feed", async ({ page }) => {
+  await page.goto("/fr/blog/");
+  const feed = page.getByRole("link", { name: "Flux RSS des versions" });
+  await expect(feed).toHaveAttribute("href", "/fr/blog/changelog/rss.xml");
+  await expect(page.getByRole("link", { name: "Flux RSS", exact: true })).toHaveAttribute(
+    "href",
+    "/fr/blog/rss.xml",
+  );
+  const response = await page.request.get("/fr/blog/changelog/rss.xml");
+  expect(response.headers()["content-type"]).toContain("application/rss+xml");
+  const xml = await response.text();
+  expect(xml).not.toContain("welcome-bot-without-code");
+  if (process.env.DISBLOCK_PREVIEW_RELEASES === "1") {
+    expect(xml).toContain("<item>");
+    await page.goto("/fr/blog/tag/changelog/");
+    await expect(feed).toBeVisible();
+    await page
+      .getByRole("link", { name: /^Disblock v/ })
+      .first()
+      .click();
+    await expect(feed).toBeVisible();
+  } else {
+    expect(xml).not.toContain("<item>");
+  }
+});

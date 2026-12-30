@@ -8,6 +8,7 @@ import {
 } from "../blocks/templateCatalog.ts";
 import { BOT_TEMPLATES } from "../blocks/templates.ts";
 import { BLOG_SLUGS, BLOG_TAGS, isBlogTagIndexable } from "../data/blogMeta.ts";
+import { releases } from "../data/releasePosts.ts";
 import { BLOG_POSTS } from "../data/blogPostsAll.ts";
 import { DOCS_COPY } from "../data/docsCopy.ts";
 import { DOC_SLUGS } from "../data/docsMeta.ts";
@@ -145,8 +146,8 @@ describe("public pages", () => {
       const known =
         href === "/" ||
         href.startsWith("/api/auth/") ||
-        href === "/blog/rss.xml" ||
-        href === "/fr/blog/rss.xml" ||
+        href === `/${rssFilePath(locale)}` ||
+        href === `/${rssFilePath(locale, "changelog")}` ||
         publicRouteFromPath(href);
       expect(known, `${page} (${locale}) links to ${href}`).toBeTruthy();
       if (publicRouteFromPath(href)) {
@@ -613,6 +614,48 @@ describe("social cards", () => {
 });
 
 describe("RSS feeds", () => {
+  it.each(SUPPORTED_LOCALES)(
+    "publishes only full, verified release notes with WebSub in %s",
+    (locale) => {
+      const xml = rssXml(SITE + "/", locale, "changelog");
+      const doc = new DOMParser().parseFromString(xml, "text/xml");
+      expect(doc.querySelector("parsererror")).toBeNull();
+      const channel = doc.querySelector("rss > channel")!;
+      const path = `${LOCALE_META[locale].routePrefix}/blog/changelog/rss.xml`;
+      expect(channel.querySelector('link[rel="self"]')?.getAttribute("href")).toBe(SITE + path);
+      expect(channel.querySelector('link[rel="hub"]')?.getAttribute("href")).toBe(
+        "https://pubsubhubbub.appspot.com/",
+      );
+      expect(channel.querySelector("ttl")?.textContent).toBe("1");
+      expect(seoHead(SITE, locale, "blog")).toContain(`href="${SITE}${path}"`);
+      const items = [...channel.querySelectorAll("item")];
+      expect(items).toHaveLength(releases.length);
+      expect(channel.querySelector("lastBuildDate")?.textContent).toBe(
+        items[0]?.querySelector("pubDate")?.textContent,
+      );
+      for (const [index, item] of items.entries()) {
+        const { slug, publishedAt } = releases[index]!;
+        const post = BLOG_POSTS[locale][slug];
+        const url = localeUrl(SITE, locale, blogPostPageKind(slug));
+        expect(item.querySelector("title")?.textContent).toBe(post.title);
+        expect(item.querySelector("guid")?.textContent).toBe(url);
+        expect(item.querySelector("link")?.textContent).toBe(url);
+        expect(item.querySelector("pubDate")?.textContent).toBe(
+          new Date(publishedAt).toUTCString(),
+        );
+        const html = new DOMParser().parseFromString(
+          item.querySelector("description")!.textContent,
+          "text/html",
+        );
+        expect(html.querySelector("p")?.textContent).toBe(post.summary);
+        const notes = locale === "fr" ? __RELEASES_FR__ : __RELEASES_EN__;
+        expect(Array.from(html.querySelectorAll("li"), (li) => li.textContent)).toEqual(
+          notes[index]!.changes,
+        );
+      }
+    },
+  );
+
   it.each(SUPPORTED_LOCALES)("generates valid RSS 2.0 with every post for %s", (locale) => {
     const xml = rssXml(SITE, locale);
     const doc = new DOMParser().parseFromString(xml, "text/xml");

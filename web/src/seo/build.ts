@@ -129,12 +129,15 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
         `<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />`,
       ]
     : [`<meta name="robots" content="noindex, follow" />`];
+  const blogSlug = blogSlugOf(page);
+  const releasePage = blogTagOf(page) === "changelog" || blogSlug?.startsWith("release-");
   const rss = isBlogPageKind(page)
     ? [
         `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(BLOG_COPY[locale].rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
+        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(BLOG_COPY[locale].changelogRss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale, "changelog"))}" />`,
       ]
     : [];
-  const blogSlug = blogSlugOf(page);
+  if (releasePage) rss.reverse();
   const articleDates = blogSlug
     ? [
         `<meta property="article:published_time" content="${BLOG_META[blogSlug].published}" />`,
