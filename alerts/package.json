@@ -1,0 +1,21 @@
+{
+  "name": "disblock-alerts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test 'src/*.test.ts'",
+    "dry-run": "node --env-file=../.env src/dryRun.ts",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "~7.0.2",
+    "wrangler": "^4.168.0"
+  },
+  "packageManager": "pnpm@11.29.0"
+}

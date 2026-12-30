@@ -9,6 +9,9 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- Production problems reach Slack: a Cloudflare Worker (`alerts/`) checks
+  Fly, Sentry, Neon, Postgres and Stripe every five minutes, and posts what
+  opens and what is resolved. Better Stack does the same for the site and API.
 - An image editor: draw your own images, at the size you choose, with texts,
   pictures, shapes, rings, freehand drawings, layers, gradients, shadows,
   snapping and undo, from scratch or from an example. An image takes arguments,

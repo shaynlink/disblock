@@ -315,6 +315,48 @@ docs/v1-blueprint.md, section 3.
   ORDER BY a.created_at DESC LIMIT 50;
   ```
 
+## Slack alerts
+
+`alerts/` is a Cloudflare Worker that checks production every five minutes and
+posts what changed to `#disblock-alerts` in the nvbes Slack workspace. It
+exists because Fly's managed Grafana runs with alerting turned off, Neon only
+exports metrics on the Scale plan, and Sentry only posts to Slack on the Team
+plan. It runs outside Fly, so it still reports when Fly is down, and it has no
+public address.
+
+| Check | Reports |
+| --- | --- |
+| Fly | No machine or more than one, a crash, out of memory, memory from 80%, saturated CPU, 5xx responses, slow responses. |
+| Sentry | New and regressed production issues, 100 errors in an hour, 80% of the monthly error quota. |
+| Neon | No usable production compute, failed operations, 5 GB stored, 200 compute hours in the period. |
+| Postgres | 80% of the connections used, blocked queries, a transaction open for five minutes, transaction ID wraparound. |
+| Stripe | Billing webhook disabled or not delivered, disputes, fraud warnings, failed payouts, renewals and delayed payments. |
+
+The site and the API are left to Better Stack, which posts its incidents to the
+same channel through its own Slack integration. It also watches the Worker: each
+successful run calls a Better Stack heartbeat, whose silence is an incident.
+
+An alert is posted once, repeated every six hours while it is critical, and
+closed by a "Résolu" message. A check that fails three times in a row says so.
+The Postgres query runs at most once an hour and only while the compute is
+already awake, so that it never keeps the database from sleeping.
+
+Its secrets are set with `pnpm exec wrangler secret put <name>` in `alerts/`:
+
+| Secret | Access |
+| --- | --- |
+| `SLACK_WEBHOOK_URL` | Incoming webhook of `#disblock-alerts`. |
+| `FLY_API_TOKEN` | `fly tokens create readonly --org <slug>`; a deploy token cannot read metrics. |
+| `NEON_API_KEY` | API key limited to the project. |
+| `SENTRY_AUTH_TOKEN` | Internal integration that reads projects, issues and the organization. |
+| `MONITOR_DATABASE_URL` | Production, as a role that only holds `pg_monitor`. Without it the Postgres check is off. |
+| `STRIPE_RESTRICTED_KEY` | Live restricted key (`rk_…`) that reads events, webhook endpoints and the objects of the announced events. A secret key is refused. Without it the Stripe check is off. |
+| `HEARTBEAT_URL` | Better Stack heartbeat, expected every 5 minutes with 10 of grace. |
+
+`pnpm dry-run` runs the checks with the tokens of `.env` and prints the
+message without sending it. `pnpm run deploy` publishes the Worker: the deploy
+workflow does not.
+
 ## Error tracking
 
 The API initializes Sentry only when `SENTRY_DSN` is set. Errors logged at the
