@@ -63,6 +63,9 @@ After the GitHub Release is published, the workflow sends only the two public
 feed URLs to [Google’s WebSub hub](https://pubsubhubbub.appspot.com/).
 Compatible subscribers can receive updates immediately. Other readers choose
 their own polling schedule. The feeds suggest one minute and support ETags.
+A visible site or app tab checks the feed's `X-Disblock-Version` header every
+15 seconds and when it becomes visible. A new release updates the bell without
+reloading the editor. Opening that link loads the new version of the site.
 
 If the hub fails three times, the publish job fails visibly. Retry that job for
 the same deployment to resend the notification. The release already exists

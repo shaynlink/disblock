@@ -2,23 +2,64 @@ import { useSyncExternalStore } from "react";
 import { Bell } from "lucide-react";
 import { Link } from "react-router";
 import { type Locale, blogPostPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { CHANGELOG_FEEDS } from "../data/changelogFeed.ts";
 import { latestRelease } from "../data/releasePosts.ts";
 import { cn } from "../lib/styles.ts";
 
-function subscribe(refresh: () => void) {
-  window.addEventListener("storage", refresh);
-  window.addEventListener("disblock:release-read", refresh);
+// Both responsive bells share one poller. Keep the editor mounted when a release ships.
+const listeners = new Set<() => void>();
+let timer: number | undefined;
+let checking = false;
+let current = latestRelease?.version ?? "";
+
+function refresh() {
+  for (const listener of listeners) listener();
+}
+
+async function checkVersion() {
+  if (checking || document.hidden) return;
+  checking = true;
+  try {
+    const response = await fetch(CHANGELOG_FEEDS.en, {
+      method: "HEAD",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    const version = response.headers.get("x-disblock-version");
+    if (!response.ok || !version || !/^(?:none|\d+\.\d+\.\d+)$/.test(version)) return;
+    current = version === "none" ? "" : version;
+    refresh();
+  } catch {
+    // Keep the last known release while offline.
+  } finally {
+    checking = false;
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1) {
+    window.addEventListener("storage", refresh);
+    window.addEventListener("disblock:release-read", refresh);
+    document.addEventListener("visibilitychange", checkVersion);
+    timer = window.setInterval(checkVersion, 15_000);
+  }
   return () => {
+    listeners.delete(listener);
+    if (listeners.size) return;
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", checkVersion);
     window.removeEventListener("storage", refresh);
     window.removeEventListener("disblock:release-read", refresh);
   };
 }
 
-function isUnread() {
+function snapshot() {
+  const key = `disblock:read:release-${current.replaceAll(".", "-")}`;
   try {
-    return !localStorage.getItem(`disblock:read:${latestRelease?.slug}`);
+    return current && !localStorage.getItem(key) ? `new:${current}` : current;
   } catch {
-    return false;
+    return current;
   }
 }
 
@@ -31,14 +72,17 @@ export function ReleaseBell({
   className?: string;
   expanded?: boolean;
 }) {
-  const unread = useSyncExternalStore(subscribe, isUnread, () => false);
-  if (!latestRelease) return null;
+  const state = useSyncExternalStore(subscribe, snapshot, () => latestRelease?.version ?? "");
+  if (!state) return null;
+  const unread = state.startsWith("new:");
+  const version = state.replace(/^new:/, "");
   const label = locale === "fr" ? "Nouveautés" : "What's new";
   const badge = locale === "fr" ? "Nouvelle version" : "New release";
-  const title = `${unread ? badge : label} · Disblock v${latestRelease.version}`;
+  const title = `${unread ? badge : label} · Disblock v${version}`;
   return (
     <Link
-      to={publicRoutePath(locale, blogPostPageKind(latestRelease.slug))}
+      to={publicRoutePath(locale, blogPostPageKind(`release-${version.replaceAll(".", "-")}`))}
+      reloadDocument={version !== latestRelease?.version}
       aria-label={title}
       title={title}
       className={cn(
@@ -58,7 +102,7 @@ export function ReleaseBell({
       {expanded && (
         <>
           <span>{label}</span>
-          <span className="ml-auto text-xs">v{latestRelease.version}</span>
+          <span className="ml-auto text-xs">v{version}</span>
         </>
       )}
     </Link>

@@ -109,7 +109,12 @@ function mockSite(broken = "") {
         ${broken === "stale" ? "<item><link>old</link></item>" : ""}
         <item><link>${site}${article}</link></item>
       </channel></rss>`,
-        { headers: { "content-type": "application/rss+xml; charset=utf-8" } },
+        {
+          headers: {
+            "content-type": "application/rss+xml; charset=utf-8",
+            "x-disblock-version": broken === "bell" ? "none" : "0.9.0",
+          },
+        },
       );
     }
     if (path.endsWith("rss.xml")) return new Response(`<link>${site}${article}</link>`);
@@ -133,6 +138,7 @@ test("a stale service, a fallback page or a missing translated feed blocks publi
     "/fr/blog/rss.xml",
     "/fr/blog/changelog/rss.xml",
     "stale",
+    "bell",
   ]) {
     await assert.rejects(verify(site, sha, "0.9.0", mockSite(broken)));
   }
