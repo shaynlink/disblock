@@ -289,6 +289,10 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   flow_http_request:
     "Appelle une API externe en HTTPS (3 par exécution au maximum, délai de 5 s). Lisez ensuite la réponse avec {http.status}, {http.ok}, {http.body} et {http.json.PATH}.",
   flow_wait: "Jusqu'à 300 secondes, et 10 minutes pour une exécution entière.",
+  ask_confirmation:
+    "Pose une question à la personne avec deux boutons, puis exécute les actions placées sous celui qu'elle choisit. L'exécution se termine avec la question : le clic en lance une autre, qui est décomptée et garde les options, la cible et les variables locales. Seule cette personne peut répondre, une fois, dans les 15 minutes.",
+  show_pages:
+    "Répond avec une liste, un élément par ligne, et des boutons pour changer de page. Accepte une liste, ou un texte comme « épée, bouclier ». Changer de page n'est pas décompté comme une exécution. Seule la personne qui a lancé la commande peut le faire, pendant 15 minutes.",
   suggest_choices:
     "Propose ces choix sous l'option en cours d'écriture, 25 au plus en tout. Accepte une liste, ou un texte comme « épée, bouclier ». Un élément qui est un objet affiche son « name » et envoie sa « value ». Se place sous « quand quelqu'un écrit dans l'option ».",
   flow_stop: "Termine ici l'exécution de ce déclencheur.",

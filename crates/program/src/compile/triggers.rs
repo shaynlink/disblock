@@ -91,6 +91,7 @@ impl Program {
         for (index, subflow) in self.subflows.iter().enumerate() {
             let mut checker = Checker {
                 handler: 0,
+                label: &subflow.name,
                 subflow: Some(index),
                 trigger: TriggerKind::SubflowStandalone,
                 options: &[],
@@ -101,6 +102,7 @@ impl Program {
                 can_show_modal: true,
                 custom_event_names: &custom_event_names,
                 saved: BTreeSet::new(),
+                confirmations: HashMap::new(),
                 step_refs: Vec::new(),
                 expr_path: Vec::new(),
                 embed_loc: None,
@@ -224,6 +226,7 @@ pub(super) fn compile_handler(
     }
     let mut checker = Checker {
         handler: index,
+        label: &label,
         subflow: None,
         trigger: kind,
         options,
@@ -234,14 +237,19 @@ pub(super) fn compile_handler(
         can_show_modal: kind.can_open_modal(),
         custom_event_names,
         saved: BTreeSet::new(),
+        confirmations: HashMap::new(),
         step_refs: Vec::new(),
         expr_path: Vec::new(),
         embed_loc: None,
         component_loc: None,
     };
     let steps = checker.block(&handler.actions, 0)?;
-    compiled.dynamic_tasks |= steps_use_dynamic_tasks(&steps);
+    compiled.dynamic_tasks |= steps_use_dynamic_tasks(&steps)
+        || checker.confirmations.values().any(|confirmation| {
+            steps_use_dynamic_tasks(&confirmation.yes) || steps_use_dynamic_tasks(&confirmation.no)
+        });
     compiled.saved.extend(checker.saved);
+    compiled.confirmations.extend(checker.confirmations);
     compiled.handlers.push(CompiledHandler { label, steps });
     Ok(())
 }

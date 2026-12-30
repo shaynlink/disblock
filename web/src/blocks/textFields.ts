@@ -12,6 +12,8 @@ const NAMED_USES: Readonly<Record<Exclude<TextUse, "id">, Readonly<Record<string
   message: {
     reply: "CONTENT",
     reply_rich: "CONTENT",
+    ask_confirmation: "CONTENT YES_LABEL NO_LABEL",
+    show_pages: "TITLE",
     followup_interaction: "CONTENT",
     send_message: "CONTENT",
     send_rich_message: "CONTENT",

@@ -61,6 +61,7 @@ export function valueWarnings(
 const MAY_END_LOOP: ReadonlySet<string> = new Set([
   "flow_break",
   "flow_stop",
+  "ask_confirmation",
   "flow_return",
   "flow_throw",
   "flow_assert",

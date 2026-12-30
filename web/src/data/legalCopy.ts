@@ -27,7 +27,7 @@ export interface LegalCopy {
 /** When each legal document last changed, as its "last updated" line says. */
 export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   legal: "2026-12-28",
-  privacy: "2026-12-28",
+  privacy: "2026-12-29",
   terms: "2026-12-28",
 };
 
@@ -58,7 +58,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "How Disblock handles Discord sign-in data, encrypted bot tokens, execution logs, and bot variables.",
       title: "Privacy Policy",
-      updatedLabel: "Beta notice — Last updated December 28, 2026",
+      updatedLabel: "Beta notice — Last updated December 29, 2026",
       intro:
         "Disblock stores only the minimum data needed to authenticate your Discord account, host your Discord bots, and execute the block programs you configure.",
       sections: [
@@ -73,7 +73,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
             "API access: the personal tokens you create and the applications you authorize, with their permissions, the bots they reach, and when they were last used. Only SHA-256 hashes of the tokens are stored.",
             "Outgoing webhooks: the addresses you ask us to call, their encrypted signing secret, and what was sent to them, kept for 30 days. What an event contains, including error messages of your bot, goes to the address you chose.",
             "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, the draft of changes you have not saved yet, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
-            "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks.",
+            "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks. While a question to confirm or a list in pages waits for a click: the Discord ID of the person who ran the command, and what that command needs to go on (its options, its target, the content of the list).",
           ],
         },
         {
@@ -85,7 +85,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
         {
           heading: "3. Retention and deletion",
           paragraphs: [
-            "Expired sessions and bot execution history older than 30 days are automatically deleted. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database.",
+            "Expired sessions and bot execution history older than 30 days are automatically deleted. What waits for a click can no longer be used after 15 minutes, and is then deleted within a few hours. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database.",
           ],
         },
         {
@@ -179,7 +179,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
       seoDescription:
         "Comment Disblock traite les données de connexion Discord, les tokens chiffrés, les journaux d'exécution et les variables des bots.",
       title: "Politique de confidentialité",
-      updatedLabel: "Version bêta — Dernière mise à jour le 28 décembre 2026",
+      updatedLabel: "Version bêta — Dernière mise à jour le 29 décembre 2026",
       intro:
         "Disblock ne conserve que les données strictement nécessaires pour authentifier votre compte Discord, héberger vos bots et exécuter les programmes que vous assemblez en blocs.",
       sections: [
@@ -194,7 +194,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
             "Accès à l'API : les jetons personnels que vous créez et les applications que vous autorisez, avec leurs permissions, les bots concernés et leur dernière utilisation. Seules les empreintes SHA-256 des jetons sont enregistrées.",
             "Webhooks sortants : les adresses que vous nous demandez d'appeler, leur secret de signature chiffré et ce qui leur a été envoyé, gardé 30 jours. Le contenu d'un événement, dont les messages d'erreur de votre bot, part vers l'adresse que vous avez choisie.",
             "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, brouillon des modifications pas encore enregistrées, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot.",
-            "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs.",
+            "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs. Tant qu'une question à confirmer ou une liste par pages attend un clic : l'identifiant Discord de la personne qui a lancé la commande, et ce qu'il faut pour la poursuivre (ses options, sa cible, le contenu de la liste).",
           ],
         },
         {
@@ -206,7 +206,7 @@ export const LEGAL_COPY: Record<Locale, LegalCopy> = {
         {
           heading: "3. Durée de conservation et suppression",
           paragraphs: [
-            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base.",
+            "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. Ce qui attend un clic n'est plus utilisable après 15 minutes, puis est supprimé dans les heures qui suivent. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base.",
           ],
         },
         {

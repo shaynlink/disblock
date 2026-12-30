@@ -20,12 +20,15 @@ import {
 import type { ProgramMap } from "../blocks/generate.ts";
 import {
   COMMAND_PERMISSION_LABELS,
+  answerConfirmation,
   simulateHandler,
   type SimValue,
   type SimulationInput,
   type SimulationResult,
+  turnPage,
 } from "../blocks/simulate.ts";
 import { commandOptions } from "../blocks/autocomplete.ts";
+import { type OwnButton, parseOwnButton } from "../blocks/ownButtons.ts";
 import { triggerLabel } from "../blocks/preview.ts";
 import type { Watermark } from "../blocks/watermark.ts";
 import {
@@ -113,7 +116,7 @@ function statementsContainHttpRequest(statements: Statement[]): boolean {
     if (stmt.type === "http_request") {
       return true;
     }
-    if (stmt.type === "if") {
+    if (stmt.type === "if" || stmt.type === "confirm") {
       if (statementsContainHttpRequest(stmt.then) || statementsContainHttpRequest(stmt.else)) {
         return true;
       }
@@ -377,7 +380,11 @@ export function FlowSimulator({
 
   const executeHandler = (
     handlerIdx: number,
-    overrides?: { selected?: string; modalValues?: Record<string, string>; appendTrace?: boolean },
+    overrides?: {
+      selected?: string;
+      modalValues?: Record<string, string>;
+      appendTrace?: boolean;
+    },
   ) => {
     if (!program || !handlers[handlerIdx]) {
       return;
@@ -410,6 +417,10 @@ export function FlowSimulator({
       watermark,
     });
     const simulated = simulateHandler(program, handlerIdx, input, programMap);
+    showRun(handlerIdx, simulated, overrides?.appendTrace ?? false);
+  };
+
+  const showRun = (handlerIdx: number, simulated: SimulationResult, appendTrace: boolean) => {
     setSelectedIndex(handlerIdx);
     setChainNotice(null);
     setLastRun({ handlerIndex: handlerIdx, result: simulated });
@@ -427,7 +438,7 @@ export function FlowSimulator({
     }
 
     const label = triggerLabel(handlers[handlerIdx].trigger);
-    setTraceHistory((prev) => (overrides?.appendTrace ? [...prev.slice(-4), label] : [label]));
+    setTraceHistory((prev) => (appendTrace ? [...prev.slice(-4), label] : [label]));
     requestAnimationFrame(() => {
       outputRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -509,8 +520,30 @@ export function FlowSimulator({
     });
   };
 
+  /** Click one of the buttons that Disblock answers itself. */
+  const answerOwnButton = (button: OwnButton) => {
+    if (!program || !lastRun) {
+      return;
+    }
+    const { handlerIndex, result } = lastRun;
+    if (button.type === "page") {
+      setLastRun({
+        handlerIndex,
+        result: turnPage(result, button.message, button.page, watermark),
+      });
+    } else if (result.waiting) {
+      const answered = answerConfirmation(program, result.waiting, button.confirmed, programMap);
+      showRun(handlerIndex, answered, true);
+    }
+  };
+
   const interactiveActions: InteractivePreviewActions = {
     onButtonClick: (customId) => {
+      const own = parseOwnButton(customId);
+      if (own) {
+        answerOwnButton(own);
+        return;
+      }
       const idx = handlers.findIndex(
         (handler) => handler.trigger.type === "button_click" && handler.trigger.id === customId,
       );

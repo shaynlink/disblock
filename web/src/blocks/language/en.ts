@@ -104,6 +104,18 @@ export const BLOCK_TEXT_EN: Readonly<Record<string, readonly string[]>> = {
   ],
   command_option_choice: ["choice {NAME} with value {VALUE}"],
   reply: ["reply {CONTENT}", "only visible to them {EPHEMERAL}"],
+  ask_confirmation: [
+    "ask to confirm {CONTENT}",
+    "only visible to them {EPHEMERAL}",
+    "if they click {YES_LABEL} in {STYLE}",
+    "do {THEN}",
+    "if they click {NO_LABEL}",
+    "do {ELSE}",
+  ],
+  show_pages: [
+    "show the list {LIST} in pages of {PER_PAGE}",
+    "title {TITLE} only visible to them {EPHEMERAL}",
+  ],
   reply_rich: [
     "reply with a rich message {CONTENT}",
     "only visible to them {EPHEMERAL}",

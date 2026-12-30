@@ -26,6 +26,7 @@ import {
   type SubflowNode,
   generateProgramWithMap,
 } from "./generate.ts";
+import { MAX_PAGE_ITEMS, RESERVED_ID_PREFIX } from "./ownButtons.ts";
 import { blockLocale } from "./blocks.ts";
 import { calendarLabel, isTimezone } from "./calendar.ts";
 import { unavailableVariables } from "./textVariables.ts";
@@ -287,8 +288,16 @@ export function isValidComponentId(value: string): boolean {
     value.length > 0 &&
     trimmed.length > 0 &&
     value === trimmed &&
+    !value.startsWith(RESERVED_ID_PREFIX) &&
     charLen(value) <= DISCORD_LIMITS.MAX_CUSTOM_ID_LEN
   );
+}
+
+/** Why an ID that {@link isValidComponentId} refuses cannot be used. */
+function componentIdProblem(id: string, what: string): string {
+  return id.startsWith(RESERVED_ID_PREFIX)
+    ? `${what} cannot start with "${RESERVED_ID_PREFIX}": Disblock keeps it for its own buttons.`
+    : `${what} must be 1–100 characters.`;
 }
 
 export function isValidHexColor(value: string): boolean {
@@ -1146,7 +1155,7 @@ function validateButton(
         "missing_value",
         btnBlockId,
         triggerLabel,
-        "Button ID must be 1–100 characters.",
+        componentIdProblem(btn.id, "Button ID"),
       );
     } else if (seenIds.has(btn.id)) {
       v.push(
@@ -1307,7 +1316,7 @@ function validateComponent(
         "missing_value",
         rowBlockId,
         triggerLabel,
-        "Select menu ID must be 1–100 characters.",
+        componentIdProblem(row.id, "Select menu ID"),
       );
     } else if (seenIds.has(row.id)) {
       v.push(
@@ -1421,7 +1430,7 @@ function validateComponent(
         "missing_value",
         rowBlockId,
         triggerLabel,
-        "Entity select menu ID must be 1–100 characters.",
+        componentIdProblem(row.id, "Entity select menu ID"),
       );
     } else if (seenIds.has(row.id)) {
       v.push(
@@ -1655,7 +1664,7 @@ function validateModalInputs(
         "missing_value",
         inputBlockId,
         triggerLabel,
-        "Modal input ID must be 1–100 characters.",
+        componentIdProblem(input.id, "Modal input ID"),
       );
     } else if (seen.has(input.id)) {
       v.push(
@@ -1974,7 +1983,7 @@ function validateExpr(
           "missing_value",
           blockId,
           triggerLabel,
-          "Modal field ID must be 1–100 characters.",
+          componentIdProblem(expr.id, "Modal field ID"),
         );
       }
       return;
@@ -2699,6 +2708,25 @@ interface HandlerWalkState {
   callBlockId?: string;
 }
 
+/** Buttons that Disblock answers itself need a person to answer, and their interaction. */
+function requireInteraction(
+  v: Validator,
+  trigger: Trigger | null,
+  blockId: string,
+  triggerLabel: string,
+  action: string,
+): void {
+  if (trigger && !INTERACTION_TRIGGERS.has(trigger.type)) {
+    v.push(
+      "error",
+      "compatibility",
+      blockId,
+      triggerLabel,
+      `${action} only works after a command, a button, a menu or a form.`,
+    );
+  }
+}
+
 function validateStatementList(
   v: Validator,
   statements: Statement[],
@@ -3064,7 +3092,7 @@ function validateStatementList(
             "missing_value",
             blockId,
             triggerLabel,
-            "Modal ID must be 1–100 characters.",
+            componentIdProblem(stmt.id, "Modal ID"),
           );
         }
         v.checkRequiredText(
@@ -5086,6 +5114,90 @@ function validateStatementList(
       }
       case "stop":
         break;
+      case "confirm": {
+        requireInteraction(v, trigger, blockId, triggerLabel, "Asking for a confirmation");
+        if (checkIntrinsic) {
+          v.checkRequiredText(
+            stmt.content,
+            DISCORD_LIMITS.MAX_MESSAGE_LEN,
+            "Question",
+            blockId,
+            triggerLabel,
+          );
+          for (const label of [stmt.yes_label, stmt.no_label]) {
+            v.checkRequiredText(
+              label,
+              DISCORD_LIMITS.MAX_BUTTON_LABEL_LEN,
+              "Button label",
+              blockId,
+              triggerLabel,
+            );
+          }
+          if (i + 1 < statements.length) {
+            v.push(
+              "error",
+              "structure",
+              nodes[i + 1]?.blockId ?? blockId,
+              triggerLabel,
+              "The run ends when it asks for a confirmation: put what follows under one of its buttons.",
+            );
+          }
+        }
+        state.canShowModal = false;
+        if (nesting + 1 > DISCORD_LIMITS.MAX_NESTING) {
+          v.push(
+            "error",
+            "discord_limit",
+            blockId,
+            triggerLabel,
+            `Blocks can be nested at most ${DISCORD_LIMITS.MAX_NESTING} times.`,
+          );
+          break;
+        }
+        // The click starts another run, outside of the loops around the question.
+        const { loopDepth } = state;
+        state.loopDepth = 0;
+        for (const [branch, branchNodes] of [
+          [stmt.then, node.then],
+          [stmt.else, node.else],
+        ] as const) {
+          validateStatementList(
+            v,
+            branch,
+            branchNodes ?? [],
+            trigger,
+            triggerLabel,
+            nesting + 1,
+            state,
+            subflows,
+          );
+        }
+        state.loopDepth = loopDepth;
+        break;
+      }
+      case "paginate":
+        requireInteraction(v, trigger, blockId, triggerLabel, "Showing a list in pages");
+        state.canShowModal = false;
+        if (checkIntrinsic) {
+          v.checkRequiredText(
+            stmt.title,
+            DISCORD_LIMITS.MAX_EMBED_TITLE_LEN,
+            "List title",
+            blockId,
+            triggerLabel,
+          );
+          if (stmt.per_page < 1 || stmt.per_page > MAX_PAGE_ITEMS) {
+            v.push(
+              "error",
+              "structure",
+              blockId,
+              triggerLabel,
+              `A page can hold between 1 and ${MAX_PAGE_ITEMS} items.`,
+            );
+          }
+        }
+        validateExpr(v, stmt.list, node.expr, trigger, triggerLabel, 0, blockId, state.callBlockId);
+        break;
       case "suggest":
         if (trigger && trigger.type !== "autocomplete") {
           v.push(
@@ -6268,7 +6380,13 @@ function validateTrigger(
     }
     case "modal_submit":
       if (!isValidComponentId(trigger.id)) {
-        v.push("error", "missing_value", blockId, label, "Modal ID must be 1–100 characters.");
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          componentIdProblem(trigger.id, "Modal ID"),
+        );
       } else if (state.modals.has(trigger.id)) {
         v.push(
           "error",
@@ -6283,7 +6401,13 @@ function validateTrigger(
       break;
     case "button_click":
       if (!isValidComponentId(trigger.id)) {
-        v.push("error", "missing_value", blockId, label, "Button ID must be 1–100 characters.");
+        v.push(
+          "error",
+          "missing_value",
+          blockId,
+          label,
+          componentIdProblem(trigger.id, "Button ID"),
+        );
       } else if (state.buttons.has(trigger.id)) {
         v.push(
           "error",
@@ -6303,7 +6427,7 @@ function validateTrigger(
           "missing_value",
           blockId,
           label,
-          "Select menu ID must be 1–100 characters.",
+          componentIdProblem(trigger.id, "Select menu ID"),
         );
       } else if (state.selects.has(trigger.id)) {
         v.push(

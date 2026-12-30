@@ -509,6 +509,21 @@ pub(crate) enum Step {
         list: Calc,
         only_matching: bool,
     },
+    Confirm {
+        /// Key of the branches in [`super::CompiledProgram::confirmations`].
+        confirmation: String,
+        message: CompiledMessage,
+        ephemeral: bool,
+        yes_label: String,
+        no_label: String,
+        style: ButtonStyle,
+    },
+    Paginate {
+        title: String,
+        list: Calc,
+        per_page: u8,
+        ephemeral: bool,
+    },
     Repeat {
         count: Calc,
         index_var: Option<String>,
@@ -942,6 +957,14 @@ pub(crate) enum Calc {
         item: Box<Calc>,
         case_sensitive: bool,
     },
+}
+
+/// What runs after the answer to a question, in the handler named `label`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Confirmation {
+    pub(crate) label: String,
+    pub(crate) yes: Vec<Step>,
+    pub(crate) no: Vec<Step>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

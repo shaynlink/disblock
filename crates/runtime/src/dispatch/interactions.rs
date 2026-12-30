@@ -3,7 +3,7 @@
 
 use std::sync::atomic::Ordering;
 
-use disblock_program::{CompiledProgram, Event, EventKind};
+use disblock_program::{CompiledProgram, Event, EventKind, RESERVED_ID_PREFIX};
 use twilight_model::application::command::CommandType;
 use twilight_model::application::interaction::application_command::{
     CommandDataOption, CommandOptionValue,
@@ -19,10 +19,11 @@ use crate::BotContext;
 use crate::interaction_ack::InteractionAck;
 
 use super::autocomplete::on_autocomplete;
+use super::clicks::on_click;
 use super::reply::{InteractionReply, Reply, ReplyState};
 use super::{
-    FAILURE_NOTICE, HELD_NOTICE, RATE_LIMIT_NOTICE, SERVER_LIMIT_NOTICE, Target, admit_run,
-    apply_interaction_channel_context, apply_interaction_install_context,
+    FAILURE_NOTICE, HELD_NOTICE, RATE_LIMIT_NOTICE, RunStart, SERVER_LIMIT_NOTICE, Target,
+    admit_run, apply_interaction_channel_context, apply_interaction_install_context,
     apply_interaction_member_context, apply_message_author_context, context_for, display_name,
     message_embed_values, plan, record_failure, render_option, role_ids, run,
 };
@@ -223,6 +224,20 @@ pub(super) async fn on_interaction(
             on_autocomplete(bot, program, &interaction).await;
         }
         (InteractionType::MessageComponent, Some(InteractionData::MessageComponent(data))) => {
+            let source_message = interaction.message.as_ref().map(|m| (m.channel_id, m.id));
+            if data.custom_id.starts_with(RESERVED_ID_PREFIX) {
+                let reply = interaction_reply(&interaction, true, source_message, ack);
+                on_click(
+                    bot,
+                    program,
+                    &interaction,
+                    (user.id, &roles),
+                    &data.custom_id,
+                    reply,
+                )
+                .await;
+                return;
+            }
             let selected = data.values.join(", ");
             let (kind, selected_ref, label, missing) = match data.component_type {
                 ComponentType::Button => (
@@ -247,7 +262,6 @@ pub(super) async fn on_interaction(
                 ),
                 _ => return,
             };
-            let source_message = interaction.message.as_ref().map(|m| (m.channel_id, m.id));
             let mut context = context_for(
                 user,
                 &roles,
@@ -472,5 +486,14 @@ pub(super) async fn run_interaction(
         reply.finish(bot, Some(missing_notice)).await;
         return;
     };
-    run(bot, program, execution, &event.context, target, reply).await;
+    run(
+        bot,
+        program,
+        execution,
+        &event.context,
+        target,
+        reply,
+        RunStart::default(),
+    )
+    .await;
 }

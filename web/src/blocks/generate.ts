@@ -3695,6 +3695,40 @@ export function readStatement(block: Blockly.Block): { statement: Statement; nod
         node: { blockId: block.id, expr: list.node },
       };
     }
+    case "ask_confirmation": {
+      const thenBranch = readStatements(block, "THEN");
+      const elseBranch = readStatements(block, "ELSE");
+      return {
+        statement: {
+          type: "confirm",
+          content: text(block, "CONTENT"),
+          ephemeral: checked(block, "EPHEMERAL"),
+          yes_label: text(block, "YES_LABEL"),
+          no_label: text(block, "NO_LABEL"),
+          style: oneOf(block, "STYLE", BUTTON_STYLES),
+          then: thenBranch.map((entry) => entry.statement),
+          else: elseBranch.map((entry) => entry.statement),
+        },
+        node: {
+          blockId: block.id,
+          then: thenBranch.map((entry) => entry.node),
+          else: elseBranch.map((entry) => entry.node),
+        },
+      };
+    }
+    case "show_pages": {
+      const list = value(block, "LIST");
+      return {
+        statement: {
+          type: "paginate",
+          title: text(block, "TITLE"),
+          list: list.expr,
+          per_page: Math.trunc(num(block, "PER_PAGE")),
+          ephemeral: checked(block, "EPHEMERAL"),
+        },
+        node: { blockId: block.id, expr: list.node },
+      };
+    }
     case "flow_stop":
       return { statement: { type: "stop" }, node: { blockId: block.id } };
     case "flow_repeat": {

@@ -8,10 +8,11 @@ use std::time::{Duration, Instant};
 
 use disblock_program::{
     AtTimeSpec, ChannelTarget, CompiledProgram, Context, Effect, EmojiTarget, Event, EventEmoji,
-    EventKind, Execution, ExpressionEventKind, InviteTarget, Random, RoleTarget, SavedVariables,
-    ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget, TaskTarget, Value,
-    VariableWrite,
+    EventKind, Execution, ExpressionEventKind, InviteTarget, PausedRun, Random, RoleTarget,
+    SavedVariables, ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget,
+    TaskTarget, Value, VariableWrite,
 };
+use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
 use twilight_http::error::ErrorType;
@@ -52,6 +53,7 @@ use self::actions::{
     send_channel_message, send_temporary_channel_message, transfer_message,
 };
 pub use self::autocomplete::autocomplete_response;
+use self::clicks::{Pages, Question};
 use self::discord_read::perform_discord_read;
 use self::events::{
     on_audit_log_entry_create, on_automod_execution, on_ban, on_channel_event,
@@ -62,6 +64,7 @@ use self::events::{
 };
 use self::http_request::{
     OutgoingHttpRequest, perform_http_request_with_policy, replace_created_placeholders,
+    truncate_str_chars,
 };
 use self::interactions::on_interaction;
 use self::payloads::build_embed;
@@ -70,6 +73,7 @@ use self::secrets::SecretResolver;
 
 mod actions;
 mod autocomplete;
+mod clicks;
 mod discord_read;
 mod events;
 mod http_request;
@@ -110,7 +114,21 @@ async fn plan(
     event: &Event<'_>,
     minute: i64,
 ) -> Result<Vec<Execution>, String> {
-    let planned = plan_executions(bot, program, event).await?;
+    plan_with(bot, program, &event.context, minute, |saved, random| {
+        program.handle(event, saved, random)
+    })
+    .await
+}
+
+/// [`plan`], for the executions that `planner` returns.
+async fn plan_with(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    context: &Context<'_>,
+    minute: i64,
+    planner: impl FnOnce(&SavedVariables, &mut ThreadRandom) -> Vec<Execution>,
+) -> Result<Vec<Execution>, String> {
+    let planned = plan_executions(bot, program, context, planner).await?;
     bot.record_runs(minute, planned.len());
     Ok(planned)
 }
@@ -118,7 +136,8 @@ async fn plan(
 async fn plan_executions(
     bot: &BotContext,
     program: &CompiledProgram,
-    event: &Event<'_>,
+    context: &Context<'_>,
+    planner: impl FnOnce(&SavedVariables, &mut ThreadRandom) -> Vec<Execution>,
 ) -> Result<Vec<Execution>, String> {
     if program.uses_saved_variables() {
         variables::plan_and_save(
@@ -126,12 +145,12 @@ async fn plan_executions(
             bot.id,
             bot.environment_id,
             variables::VariableContext {
-                guild_id: event.context.guild_id,
-                user_id: event.context.user_id,
-                channel_id: event.context.channel_id,
-                message_id: event.context.message_id,
+                guild_id: context.guild_id,
+                user_id: context.user_id,
+                channel_id: context.channel_id,
+                message_id: context.message_id,
             },
-            |saved| program.handle(event, saved, &mut ThreadRandom),
+            |saved| planner(saved, &mut ThreadRandom),
         )
         .await
         .map_err(|error| {
@@ -140,7 +159,7 @@ async fn plan_executions(
         })?
         .map_err(|refusal| refusal.to_string())
     } else {
-        let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
+        let executions = planner(&SavedVariables::default(), &mut ThreadRandom);
         let count =
             i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
         super::quota::reserve_many(&bot.db, bot.id, count)
@@ -735,7 +754,10 @@ pub async fn handle_incoming_webhook(
                 user_id: None,
             },
             Reply::Unavailable,
-            Some(tx),
+            RunStart {
+                webhook: Some(tx),
+                ..RunStart::default()
+            },
         )
         .await;
         if let Some(error) = outcome {
@@ -777,6 +799,7 @@ async fn run_many(
                     &event.context,
                     target,
                     make_reply(),
+                    RunStart::default(),
                 )
                 .await;
             }
@@ -892,6 +915,8 @@ const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
 const MAX_HTTP_RESPONSE_HEADERS: usize = 50;
 const MAX_HTTP_RESPONSE_HEADER_LEN: usize = 1_000;
 const MAX_HTTP_REQUEST_URL_LEN: usize = 8_192;
+const MAX_BUTTON_LABEL_LEN: usize = 80;
+const MAX_EMBED_TITLE_LEN: usize = 256;
 // Keep this in sync with the program planner's `MAX_HTTP_BODY_LEN`: templates are bounded when
 // planned, but `{secret:name}` expands only immediately before the request is sent.
 const MAX_HTTP_REQUEST_BODY_LEN: usize = 4_000;
@@ -904,6 +929,15 @@ const SERVER_LIMIT_NOTICE: &str =
 
 type WebhookAnswer = tokio::sync::oneshot::Sender<Result<WebhookHttpResponse, Option<String>>>;
 
+/// What a run has before its first effect.
+#[derive(Default)]
+struct RunStart {
+    /// What the first part of the run created and read, when it goes on from a click.
+    created: RunCreatedState,
+    /// Where the answer to an incoming webhook goes.
+    webhook: Option<WebhookAnswer>,
+}
+
 async fn run(
     bot: &BotContext,
     program: &CompiledProgram,
@@ -911,8 +945,9 @@ async fn run(
     context: &Context<'_>,
     target: Target,
     reply: Reply<'_>,
+    start: RunStart,
 ) {
-    let _ = run_with_webhook(bot, program, execution, context, target, reply, None).await;
+    let _ = run_with_webhook(bot, program, execution, context, target, reply, start).await;
 }
 
 /// Run an execution, then the program's handler for failed runs when it
@@ -925,10 +960,10 @@ async fn run_with_webhook(
     context: &Context<'_>,
     target: Target,
     mut reply: Reply<'_>,
-    webhook_tx: Option<WebhookAnswer>,
+    start: RunStart,
 ) -> Option<String> {
     let trigger = execution.trigger.clone();
-    let error = execute(bot, execution, target, &mut reply, webhook_tx).await;
+    let error = execute(bot, execution, target, &mut reply, start).await;
     let notice = match &error {
         Some(message)
             if !run_on_error(bot, program, context, target, &mut reply, &trigger, message)
@@ -973,7 +1008,7 @@ async fn run_on_error(
         Ok(executions) => {
             reply.follow_failed_run();
             for execution in executions {
-                execute(bot, execution, target, reply, None).await;
+                execute(bot, execution, target, reply, RunStart::default()).await;
             }
             reply.answered()
         }
@@ -991,11 +1026,13 @@ async fn execute(
     execution: Execution,
     target: Target,
     reply: &mut Reply<'_>,
-    webhook_tx: Option<WebhookAnswer>,
+    RunStart {
+        mut created,
+        webhook: mut webhook_tx,
+    }: RunStart,
 ) -> Option<String> {
     let started = Instant::now();
     let mut error = save_writes(bot, &execution, target).await.err();
-    let mut webhook_tx = webhook_tx;
     let secrets = if error.is_none() {
         match SecretResolver::for_effects(bot, &execution.effects).await {
             Ok(secrets) => secrets,
@@ -1016,10 +1053,7 @@ async fn execute(
         } else {
             (None, None)
         };
-        let mut created = RunCreatedState {
-            webhook_tx: tx,
-            ..RunCreatedState::default()
-        };
+        created.webhook_tx = tx;
         for effect in &execution.effects {
             if let Err(message) = perform(bot, effect, target, reply, &mut created, &secrets).await
             {
@@ -1089,7 +1123,7 @@ async fn save_writes(
     })
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 struct HttpResponseState {
     status: u16,
     ok: bool,
@@ -1098,7 +1132,9 @@ struct HttpResponseState {
     headers: Vec<(String, String)>,
 }
 
-#[derive(Default)]
+/// What a run made and read so far, for the placeholders of its next effects. A run
+/// that waits for a click keeps it.
+#[derive(Default, Serialize, Deserialize)]
 struct RunCreatedState {
     channel: Option<Id<ChannelMarker>>,
     role: Option<Id<RoleMarker>>,
@@ -1106,11 +1142,24 @@ struct RunCreatedState {
     sticker: Option<Id<StickerMarker>>,
     invite_code: Option<String>,
     scheduled_event: Option<Id<ScheduledEventMarker>>,
+    /// The webhook's token lets anyone post with it: it is not kept.
+    #[serde(serialize_with = "without_token")]
     webhook: Option<(Id<WebhookMarker>, Option<String>)>,
     task: Option<uuid::Uuid>,
     http_response: Option<HttpResponseState>,
     discord_read: Option<serde_json::Value>,
+    #[serde(skip)]
     webhook_tx: Option<tokio::sync::oneshot::Sender<WebhookHttpResponse>>,
+}
+
+fn without_token<S: serde::Serializer>(
+    webhook: &Option<(Id<WebhookMarker>, Option<String>)>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    webhook
+        .as_ref()
+        .map(|(id, _)| (id, None::<&str>))
+        .serialize(serializer)
 }
 
 async fn perform(
@@ -1146,6 +1195,50 @@ async fn perform(
         Effect::Reply { message, ephemeral } => {
             let message = finish_message(bot, message, created_state);
             reply.send(bot, &message, *ephemeral).await
+        }
+        Effect::Confirm {
+            message,
+            ephemeral,
+            yes_label,
+            no_label,
+            style,
+            run,
+        } => {
+            let message = finish_message(bot, message, created_state).into_owned();
+            let label = |text: &str| {
+                truncate_str_chars(
+                    &replace_created_placeholders(text, created_state),
+                    MAX_BUTTON_LABEL_LEN,
+                )
+            };
+            let question = Question {
+                yes_label: label(yes_label),
+                no_label: label(no_label),
+                style: *style,
+                run: PausedRun::clone(run),
+                // The run ends here: what it holds goes on with the other part.
+                created: std::mem::take(created_state),
+            };
+            clicks::ask(bot, reply, target.user_id, message, *ephemeral, &question).await
+        }
+        Effect::Paginate {
+            title,
+            items,
+            per_page,
+            ephemeral,
+        } => {
+            let pages = Pages {
+                title: truncate_str_chars(
+                    &replace_created_placeholders(title, created_state),
+                    MAX_EMBED_TITLE_LEN,
+                ),
+                items: items
+                    .iter()
+                    .map(|item| replace_created_placeholders(item, created_state))
+                    .collect(),
+                per_page: *per_page,
+            };
+            clicks::show_pages(bot, reply, target.user_id, *ephemeral, &pages).await
         }
         Effect::FollowupInteraction { message, ephemeral } => {
             let message = finish_message(bot, message, created_state);
@@ -2662,6 +2755,8 @@ mod tests;
 
 #[cfg(test)]
 mod autocomplete_tests;
+#[cfg(test)]
+mod clicks_tests;
 #[cfg(test)]
 mod layout_tests;
 #[cfg(test)]

@@ -1,5 +1,6 @@
 //! A bot whose Discord is a local stand-in, for tests.
 
+use std::net::SocketAddr;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 
@@ -71,6 +72,7 @@ pub(crate) struct Harness {
     pub(crate) bot: BotContext,
     log: JoinHandle<()>,
     pub(crate) requests: Requests,
+    address: SocketAddr,
 }
 
 impl Harness {
@@ -87,11 +89,36 @@ impl Harness {
         });
 
         let ids = bot_with_environments(&db).await;
+        let (bot, log) = Self::start(&db, ids.bot, ids.production, address);
+        Self {
+            db,
+            bot,
+            log,
+            requests,
+            address,
+        }
+    }
+
+    /// The same bot in a new process: only the database remains.
+    pub(crate) async fn restarted(self) -> Self {
+        let (id, environment) = (self.bot.id, self.bot.environment_id);
+        drop(self.bot);
+        self.log.await.expect("log writer");
+        let (bot, log) = Self::start(&self.db, id, environment, self.address);
+        Self { bot, log, ..self }
+    }
+
+    fn start(
+        db: &PgPool,
+        id: Uuid,
+        environment_id: Uuid,
+        address: SocketAddr,
+    ) -> (BotContext, JoinHandle<()>) {
         let (log, writer) = ExecutionLog::spawn(db.clone());
         let (suspensions, _) = tokio::sync::mpsc::unbounded_channel();
         let bot = BotContext {
-            id: ids.bot,
-            environment_id: ids.production,
+            id,
+            environment_id,
             application_id: Id::new(1),
             bot_user_id: OnceLock::new(),
             http: Arc::new(
@@ -109,6 +136,7 @@ impl Harness {
             rate: RateWindow::default(),
             suggestions: RateWindow::default(),
             suggestion_failures: RateWindow::default(),
+            page_turns: RateWindow::default(),
             guards: Arc::new(GuardShared {
                 settings: RwLock::new(Settings::DEFAULT),
                 suspensions,
@@ -118,12 +146,7 @@ impl Harness {
             log,
             task_wakeups: Arc::default(),
         };
-        Self {
-            db,
-            bot,
-            log: writer,
-            requests,
-        }
+        (bot, writer)
     }
 
     /// Stop the bot and return the errors it recorded, by trigger, in order.

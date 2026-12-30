@@ -596,6 +596,27 @@ export const DOCS_EN: DocArticles = {
         ],
       },
       {
+        id: "questions-and-lists",
+        heading: "Questions and long lists",
+        blocks: [
+          {
+            type: "p",
+            text: "[[action:ask to confirm]] shows a question with two buttons, for example before a ban, and runs the actions you place under the one clicked. [[action:show the list … in pages]] replies with a list and buttons to turn its pages, for example a leaderboard or a shop. You add no button and no trigger: Disblock makes these buttons and answers them.",
+          },
+          {
+            type: "list",
+            items: [
+              "Both need someone to click: they work after a command, a button, a menu or a form.",
+              "Only the person who ran the command can use these buttons, for 15 minutes. A question is answered once, even with a double click, and a restart of the bot does not lose it.",
+              "The run ends when it asks to confirm, even inside a condition or a loop: put everything that follows under one of the two buttons. The options, the target and this run's variables are still there; saved variables are read again.",
+              "The click counts as a second execution. Turning a page runs nothing and does not count.",
+              "If you change that command before the answer, nothing is done and the bot asks to run it again.",
+              "Component IDs that start with `disblock:` are reserved for these buttons.",
+            ],
+          },
+        ],
+      },
+      {
         id: "placeholders",
         heading: "Placeholders",
         blocks: [

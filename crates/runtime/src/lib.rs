@@ -10,6 +10,7 @@ pub mod interaction_keys;
 pub mod log;
 mod metrics;
 pub mod outbound;
+pub mod pending;
 mod permits;
 mod quota;
 mod schedules;
@@ -165,6 +166,8 @@ pub struct BotContext {
     suggestions: RateWindow,
     /// Failed suggestions written in the activity log: one a minute, not one a keystroke.
     suggestion_failures: RateWindow,
+    /// Pages turned in lists, which run nothing: limited apart from the runs.
+    page_turns: RateWindow,
     guards: Arc<GuardShared>,
     db: PgPool,
     /// The same AES key used for bot tokens, retained only by the runtime so it can
@@ -199,13 +202,21 @@ impl BotContext {
     /// Count one computed suggestion list in `minute`, or refuse it over the per-minute
     /// limit of the bot's plan. Members type fast: going over never suspends the bot.
     pub fn admit_suggestions(&self, minute: i64) -> bool {
-        let limit = self
-            .guards
+        admit_apart(&self.suggestions, minute, self.executions_per_minute())
+    }
+
+    /// Count one page turned in `minute`, or refuse it over the per-minute limit of the
+    /// bot's plan, without ever suspending the bot.
+    pub fn admit_page_turn(&self, minute: i64) -> bool {
+        admit_apart(&self.page_turns, minute, self.executions_per_minute())
+    }
+
+    fn executions_per_minute(&self) -> u32 {
+        self.guards
             .settings
             .read()
             .unwrap_or_else(PoisonError::into_inner)
-            .executions_per_minute(self.paid.load(Ordering::Relaxed));
-        admit_apart(&self.suggestions, minute, limit)
+            .executions_per_minute(self.paid.load(Ordering::Relaxed))
     }
 
     /// Whether a failed suggestion list goes to the activity log.
@@ -731,6 +742,7 @@ impl Runtime {
             rate: RateWindow::default(),
             suggestions: RateWindow::default(),
             suggestion_failures: RateWindow::default(),
+            page_turns: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             outbound: self.inner.outbound.clone(),
             db: self.inner.db.clone(),
@@ -1187,6 +1199,7 @@ impl Runtime {
             rate: RateWindow::default(),
             suggestions: RateWindow::default(),
             suggestion_failures: RateWindow::default(),
+            page_turns: RateWindow::default(),
             guards: Arc::clone(&self.inner.guards),
             outbound: self.inner.outbound.clone(),
             db: self.inner.db.clone(),

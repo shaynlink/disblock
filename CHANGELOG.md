@@ -9,6 +9,16 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Added
 
+- "Ask to confirm" shows a question with two buttons and runs the actions under
+  the one clicked, with the options, the target and the variables of the command.
+  Only the person who ran it can answer, once, within 15 minutes, even if the bot
+  restarted in between. If the command changed since, the bot asks to run it
+  again. The answer is a run of its own.
+- "Show the list in pages" replies with up to 25 items per page and buttons to
+  turn them, for 15 minutes and for the person who ran the command. Turning a
+  page runs nothing, so it does not count as an execution; it has its own limit
+  per minute. The simulator answers questions and turns pages.
+- Component IDs that start with `disblock:` are reserved for these buttons.
 - Each free Discord tool links to the tools that go with it, and the
   documentation and the blog lead to the text formatting preview, the components
   builder and the slash command builder.

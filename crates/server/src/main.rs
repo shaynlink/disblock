@@ -351,7 +351,7 @@ async fn shutdown_signal() {
     tracing::info!("shutting down");
 }
 
-/// Drop expired sessions and API access, old webhook deliveries, and the
+/// Drop expired sessions, API access and pending buttons, old webhook deliveries, and the
 /// execution history each bot's plan no longer keeps.
 async fn cleanup(db: PgPool) {
     let mut interval = tokio::time::interval(CLEANUP_INTERVAL);
@@ -368,6 +368,9 @@ async fn cleanup(db: PgPool) {
         }
         if let Err(error) = plans::delete_expired_executions(&db).await {
             tracing::error!(%error, "execution history cleanup failed");
+        }
+        if let Err(error) = disblock_runtime::pending::delete_expired(&db).await {
+            tracing::error!(%error, "pending interaction cleanup failed");
         }
         if let Err(error) = outgoing_webhooks::delivery::delete_expired(&db).await {
             tracing::error!(%error, "webhook delivery cleanup failed");

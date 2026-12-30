@@ -1,6 +1,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 use thiserror::Error;
 
 use crate::model::{
@@ -32,7 +33,7 @@ pub(crate) use self::ir::{
     CompiledAttachment, CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor,
     CompiledEmbedField, CompiledEmbedFooter, CompiledEmoji, CompiledHandler, CompiledImage,
     CompiledMessage, CompiledModalInput, CompiledPoll, CompiledPollAnswer, CompiledSelectOption,
-    HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
+    Confirmation, HttpBody, MessageMatcher, ReactionMatcher, ScheduleEntry, Step,
 };
 pub(crate) use self::parse::parse_emoji;
 
@@ -93,8 +94,12 @@ const MAX_ID_TEMPLATE_LEN: usize = 100;
 pub(crate) const MAX_EMOJI_TEMPLATE_LEN: usize = 100;
 const MAX_AUDIT_REASON_LEN: usize = 512;
 const MAX_CUSTOM_ID_LEN: usize = 100;
+/// Start of the IDs of the buttons that Disblock answers itself.
+pub const RESERVED_ID_PREFIX: &str = "disblock:";
 const MAX_EMBEDS: usize = 10;
 pub(crate) const MAX_EMBED_TOTAL_LEN: usize = 6000;
+/// Items on one page of a paginated list.
+const MAX_PAGE_ITEMS: u8 = 25;
 pub(crate) const MAX_EMBED_TITLE_LEN: usize = 256;
 pub(crate) const MAX_EMBED_DESCRIPTION_LEN: usize = 4096;
 pub(crate) const MAX_EMBED_AUTHOR_NAME_LEN: usize = 256;
@@ -367,7 +372,9 @@ pub enum HandlerError {
     CommandTooLong(String),
     #[error("{0} menu command `{1}` is defined twice")]
     DuplicateContextCommand(&'static str, String),
-    #[error("`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters")]
+    #[error(
+        "`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters, and not `disblock:` at the start"
+    )]
     InvalidComponentId(String),
     #[error("button `{0}` is defined twice")]
     DuplicateButton(String),
@@ -476,6 +483,12 @@ pub enum StepError {
         "suggestions are computed while a member types: only logic, values, variables of this run and saved variables that are read can be used"
     )]
     SuggestionsOnlyRead,
+    #[error(
+        "the run ends when it asks for a confirmation: put what follows in the yes or no branch"
+    )]
+    ConfirmNotLast,
+    #[error("a page can have 1 to {MAX_PAGE_ITEMS} items")]
+    InvalidPageItems,
     #[error("opening a modal must happen before replying, updating, or waiting")]
     ModalNotFirstResponse,
     #[error(
@@ -598,7 +611,9 @@ pub enum StepError {
     InvalidGallery,
     #[error("a button row must have 1 to {MAX_ROW_BUTTONS} buttons")]
     InvalidRowButtons,
-    #[error("`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters")]
+    #[error(
+        "`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters, and not `disblock:` at the start"
+    )]
     InvalidComponentId(String),
     #[error("component ID `{0}` is used more than once in this message")]
     DuplicateComponentId(String),
@@ -891,6 +906,8 @@ pub struct CompiledProgram {
     pub(crate) on_error: Option<usize>,
     pub(crate) webhooks: HashMap<String, usize>,
     pub(crate) webhook_specs: Vec<WebhookSpec>,
+    /// What runs after each question, by a hash of the handler's name and the branches.
+    pub(crate) confirmations: HashMap<String, Confirmation>,
     /// Whether this program can enqueue a durable dynamic task.
     pub(crate) dynamic_tasks: bool,
     /// Member and server variables the program reads or writes.
@@ -1277,6 +1294,8 @@ impl TriggerKind {
 /// Walks one handler's statements, keeping track of where it is for errors.
 struct Checker<'a> {
     handler: usize,
+    /// The handler as the activity log names it.
+    label: &'a str,
     subflow: Option<usize>,
     trigger: TriggerKind,
     options: &'a [CommandOption],
@@ -1287,6 +1306,7 @@ struct Checker<'a> {
     can_show_modal: bool,
     custom_event_names: &'a HashSet<&'a str>,
     saved: BTreeSet<(Scope, String)>,
+    confirmations: HashMap<String, Confirmation>,
     step_refs: Vec<StepRef>,
     expr_path: Vec<usize>,
     embed_loc: Option<EmbedLocation>,
@@ -1390,6 +1410,9 @@ impl Checker<'_> {
             self.steps += 1;
             if self.steps > MAX_STEPS {
                 return Err(self.fail_handler(HandlerError::TooManySteps));
+            }
+            if matches!(statement, Statement::Confirm { .. }) && index + 1 < statements.len() {
+                return Err(self.fail(StepError::ConfirmNotLast));
             }
             steps.push(self.statement(statement, nesting)?);
             if record {
@@ -2807,6 +2830,51 @@ impl Checker<'_> {
                     only_matching: *only_matching,
                 }
             }
+            Statement::Confirm {
+                content,
+                ephemeral,
+                yes_label,
+                no_label,
+                style,
+                then,
+                otherwise,
+            } => {
+                self.require(trigger.is_interaction(), "ask for a confirmation")?;
+                let message = self.check_message(content, &[], &[], None, &[], true)?;
+                let mut label = |text: &str| {
+                    self.required_text(text, MAX_BUTTON_LABEL_LEN, "button label")
+                        .map_err(|reason| self.fail(reason))
+                };
+                let (yes_label, no_label) = (label(yes_label)?, label(no_label)?);
+                Step::Confirm {
+                    confirmation: self.confirmation(then, otherwise, nesting)?,
+                    message,
+                    ephemeral: *ephemeral,
+                    yes_label,
+                    no_label,
+                    style: *style,
+                }
+            }
+            Statement::Paginate {
+                title,
+                list,
+                per_page,
+                ephemeral,
+            } => {
+                self.require(trigger.is_interaction(), "show pages")?;
+                self.can_show_modal = false;
+                if !(1..=MAX_PAGE_ITEMS).contains(per_page) {
+                    return Err(self.fail(StepError::InvalidPageItems));
+                }
+                Step::Paginate {
+                    title: self
+                        .required_text(title, MAX_EMBED_TITLE_LEN, "page title")
+                        .map_err(|reason| self.fail(reason))?,
+                    list: self.check_expr(list)?,
+                    per_page: *per_page,
+                    ephemeral: *ephemeral,
+                }
+            }
             Statement::Repeat {
                 count,
                 index_var,
@@ -3189,6 +3257,31 @@ impl Checker<'_> {
             arguments,
             steps: result?,
         })
+    }
+
+    /// Compile the branches of a question as runs of their own, and return their key.
+    fn confirmation(
+        &mut self,
+        then: &[Statement],
+        otherwise: &[Statement],
+        nesting: usize,
+    ) -> Result<String, CompileFailure> {
+        // The click is answered before its branch runs, outside of the loops around it.
+        self.can_show_modal = false;
+        let loop_depth = std::mem::take(&mut self.loop_depth);
+        let branches = self
+            .sub_block(Branch::Then, then, nesting)
+            .and_then(|yes| Ok((yes, self.sub_block(Branch::Else, otherwise, nesting)?)));
+        self.loop_depth = loop_depth;
+        let (yes, no) = branches?;
+        let confirmation = Confirmation {
+            label: self.label.to_owned(),
+            yes,
+            no,
+        };
+        let key = hex::encode(Sha256::digest(format!("{confirmation:?}")));
+        self.confirmations.insert(key.clone(), confirmation);
+        Ok(key)
     }
 
     fn reply_step(

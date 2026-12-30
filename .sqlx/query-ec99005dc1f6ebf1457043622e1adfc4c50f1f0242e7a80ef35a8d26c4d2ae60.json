@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO pending_interactions (id, environment_id, user_id, kind, state, expires_at)\n             SELECT gen_random_uuid(), $1, 42, 'pages', '{\"title\": \"nul \\u0000\"}',\n                    now() + (n * 2 - 3) * interval '1 minute'\n             FROM generate_series(1, 2) AS n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ec99005dc1f6ebf1457043622e1adfc4c50f1f0242e7a80ef35a8d26c4d2ae60"
+}
