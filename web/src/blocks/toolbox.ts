@@ -1,19 +1,23 @@
 /** Blockly's toolbox, built from the palette in one language. */
 import type * as Blockly from "blockly";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
+import { type Say, sayIn } from "../lib/say.ts";
 import { PALETTE } from "./palette.ts";
 import { number, slotDefault, text } from "./slotDefaults.ts";
 import { VALUE_SIGNATURES } from "./valueTypes.ts";
+import { inEachLocale, pairText, translated } from "../i18n/catalog.ts";
 
 type BlockState = Blockly.serialization.blocks.State;
 type ConnectionState = Blockly.serialization.blocks.ConnectionState;
 
 /** What the palette's blocks start with, beyond each field's own default. */
-const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
+const startingStates = (say: Say): Readonly<Record<string, Omit<BlockState, "type">>> => ({
   logic_switch_three: { inputs: { CASE1: text("1"), CASE2: text("2"), CASE3: text("3") } },
   logic_compare: { inputs: { RIGHT: text("10") } },
-  logic_ternary: { inputs: { WHEN_TRUE: text("yes"), WHEN_FALSE: text("no") } },
+  logic_ternary: {
+    inputs: { WHEN_TRUE: text(say("yes", "oui")), WHEN_FALSE: text(say("no", "non")) },
+  },
   logic_between: { inputs: { MIN: number(1), MAX: number(10) } },
   logic_list_contains: { inputs: { LIST: text("alpha, beta, gamma"), ITEM: text("beta") } },
   value_random: { inputs: { MIN: number(1), MAX: number(6) } },
@@ -28,16 +32,24 @@ const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
   value_decimal: { fields: { VALUE: "12.50" } },
   value_text_op: { fields: { OP: "uppercase" }, inputs: { VALUE: text("{user.name}") } },
   value_text_replace: {
-    inputs: { TEXT: text("Hello {user.name}"), FROM: text("Hello"), TO: text("Welcome") },
+    inputs: {
+      TEXT: text(say("Hello {user.name}", "Bonjour {user.name}")),
+      FROM: text(say("Hello", "Bonjour")),
+      TO: text(say("Welcome", "Bienvenue")),
+    },
   },
   value_text_replace_first: {
-    inputs: { TEXT: text("Hello {user.name}"), FROM: text("Hello"), TO: text("Welcome") },
+    inputs: {
+      TEXT: text(say("Hello {user.name}", "Bonjour {user.name}")),
+      FROM: text(say("Hello", "Bonjour")),
+      TO: text(say("Welcome", "Bienvenue")),
+    },
   },
   value_text_substring: { inputs: { LENGTH: number(10) } },
   value_text_truncate: { inputs: { LENGTH: number(100) } },
   value_text_pad: { inputs: { LENGTH: number(5), FILL: text("0") } },
   value_text_repeat: { inputs: { COUNT: number(3) } },
-  value_concat: { inputs: { LEFT: text("Hello, "), RIGHT: text("{user}") } },
+  value_concat: { inputs: { LEFT: text(say("Hello, ", "Bonjour, ")), RIGHT: text("{user}") } },
   value_coalesce: { inputs: { FALLBACK: text("default") } },
   value_discord_mention: { inputs: { ID: text("{user.id}") } },
   value_message_link: {
@@ -127,8 +139,8 @@ const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
       ANSWERS: {
         block: {
           type: "poll_answer",
-          fields: { TEXT: "Yes", EMOJI: "👍" },
-          next: { block: { type: "poll_answer", fields: { TEXT: "No", EMOJI: "👎" } } },
+          fields: { TEXT: say("Yes", "Oui"), EMOJI: "👍" },
+          next: { block: { type: "poll_answer", fields: { TEXT: say("No", "Non"), EMOJI: "👎" } } },
         },
       },
     },
@@ -138,9 +150,12 @@ const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
       OPTIONS: {
         block: {
           type: "select_option",
-          fields: { LABEL: "Option 1", VALUE: "option_1" },
+          fields: { LABEL: say("Option 1", "Option 1"), VALUE: "option_1" },
           next: {
-            block: { type: "select_option", fields: { LABEL: "Option 2", VALUE: "option_2" } },
+            block: {
+              type: "select_option",
+              fields: { LABEL: say("Option 2", "Option 2"), VALUE: "option_2" },
+            },
           },
         },
       },
@@ -151,22 +166,27 @@ const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
       INPUTS: {
         block: {
           type: "modal_text_input",
-          fields: { ID: "details", LABEL: "Details", STYLE: "paragraph", REQUIRED: true },
+          fields: {
+            ID: "details",
+            LABEL: say("Details", "Détails"),
+            STYLE: "paragraph",
+            REQUIRED: true,
+          },
         },
       },
     },
   },
   flow_wait_until: { inputs: { TIMESTAMP: now() } },
   flow_repeat: { inputs: { COUNT: number(3) } },
-  flow_for_each: { inputs: { LIST: text("one, two, three") } },
+  flow_for_each: { inputs: { LIST: text(say("one, two, three", "un, deux, trois")) } },
   flow_cooldown: { inputs: { SECONDS: number(60) } },
   flow_throttle: { inputs: { SECONDS: number(60) } },
   flow_debounce: {
     inputs: { SECONDS: number(5), PAYLOAD: { block: { type: "value_empty_object" } } },
   },
   flow_increment_metric: { inputs: { BY: number(1) } },
-  flow_assert: { inputs: { MESSAGE: text("Assertion failed") } },
-  flow_throw: { inputs: { MESSAGE: text("Error") } },
+  flow_assert: { inputs: { MESSAGE: text(say("Assertion failed", "La vérification a échoué")) } },
+  flow_throw: { inputs: { MESSAGE: text(say("Error", "Erreur")) } },
   flow_schedule_task: {
     inputs: {
       TIMESTAMP: {
@@ -178,16 +198,18 @@ const STARTING_STATES: Readonly<Record<string, Omit<BlockState, "type">>> = {
       },
     },
   },
-};
+});
 
 /** "Now", for a slot that takes a date: a number nobody should have to type. */
 function now(): ConnectionState {
   return { ...number(0), block: { type: "value_date_now" } };
 }
 
+const startingStatesIn = inEachLocale((locale) => startingStates(sayIn(locale)));
+
 /** A block as the palette offers it: every slot that can be typed in has its field. */
-export function paletteState(type: string): BlockState {
-  const { inputs, ...start } = STARTING_STATES[type] ?? {};
+export function paletteState(type: string, locale: Locale): BlockState {
+  const { inputs, ...start } = startingStatesIn(locale)[type] ?? {};
   const slots: Record<string, ConnectionState> = { ...inputs };
   for (const [name, slot] of Object.entries(VALUE_SIGNATURES[type]?.slots ?? {})) {
     const field = slots[name] ? null : slotDefault(slot);
@@ -199,7 +221,7 @@ export function paletteState(type: string): BlockState {
 }
 
 export function buildToolbox(locale: Locale): Blockly.utils.toolbox.ToolboxInfo {
-  const names = BLOCK_REFERENCE_COPY[locale].categories;
+  const names = translated(BLOCK_REFERENCE_COPY, "blockReference", locale).categories;
   return {
     kind: "categoryToolbox",
     contents: PALETTE.flatMap((section, index) => [
@@ -210,8 +232,8 @@ export function buildToolbox(locale: Locale): Blockly.utils.toolbox.ToolboxInfo 
         name: names[slug].name,
         colour,
         contents: groups.flatMap(({ name, blocks }) => [
-          ...(name ? [{ kind: "label", text: name[locale] }] : []),
-          ...blocks.map((type) => ({ kind: "block", ...paletteState(type) })),
+          ...(name ? [{ kind: "label", text: pairText(name, locale) }] : []),
+          ...blocks.map((type) => ({ kind: "block", ...paletteState(type, locale) })),
         ]),
       })),
     ]) as Blockly.utils.toolbox.ToolboxItemInfo[],

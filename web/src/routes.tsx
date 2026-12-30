@@ -1,20 +1,19 @@
 import { lazy } from "react";
 import { Navigate, type RouteObject } from "react-router";
 import App from "./App.tsx";
-import {
-  DEFAULT_LOCALE,
-  LOCALE_META,
-  PUBLIC_PAGE_KINDS,
-  SUPPORTED_LOCALES,
-  publicRoutePath,
-} from "./data/publicRoutes.ts";
+import { RouteError } from "./components/RouteError.tsx";
+import { PUBLIC_PAGE_KINDS, publicRoutePath } from "./data/publicRoutes.ts";
+import { DEFAULT_LOCALE, LOCALE_META, SUPPORTED_LOCALES } from "./i18n/locales.ts";
 
 const loadBotsPage = () =>
   import("./pages/BotsPage.tsx").then((mod) => ({ default: mod.BotsPage }));
 
-/** Starts fetching the bots list, the first page a returning signed-in visitor sees. */
+/**
+ * Starts fetching the bots list, the first page a returning signed-in visitor sees. A failure
+ * is left to the page itself, which reports it when it renders.
+ */
 export function preloadBotsPage(): void {
-  void loadBotsPage();
+  loadBotsPage().catch(() => undefined);
 }
 
 const publicRoutes: RouteObject[] = SUPPORTED_LOCALES.flatMap((locale) =>
@@ -39,6 +38,7 @@ export const appRoutes: RouteObject[] = [
   {
     path: "/",
     element: <App />,
+    ErrorBoundary: RouteError,
     children: [
       // A component-level lazy load, unlike the other pages: a route-level `lazy` on "/"
       // would leave the router uninitialized while the landing hydrates.

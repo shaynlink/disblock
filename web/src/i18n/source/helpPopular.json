@@ -1,0 +1,18 @@
+{
+  "0.label": {
+    "en": "Privileged intents",
+    "fr": "Intents privilégiés"
+  },
+  "1.label": {
+    "en": "Placeholders",
+    "fr": "Placeholders"
+  },
+  "2.label": {
+    "en": "Saved variables",
+    "fr": "Variables sauvegardées"
+  },
+  "3.label": {
+    "en": "Plans",
+    "fr": "Offres"
+  }
+}

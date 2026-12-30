@@ -1,9 +1,8 @@
-import { BLOCK_DESCRIPTION_SOURCES, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
-import { BLOG_POST_SOURCES, loadBlogPosts } from "../data/blogData.ts";
-import { DOC_ARTICLE_SOURCES, loadDocArticles } from "../data/docsArticles.ts";
-import { TOOLS_COPY_SOURCES, loadToolsCopy } from "../data/toolsData.ts";
+import { blockDescriptionSources, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
+import { blogPostSources, loadBlogPosts } from "../data/blogData.ts";
+import { docArticleSources, loadDocArticles } from "../data/docsArticles.ts";
+import { loadToolsCopy, toolsCopySources } from "../data/toolsData.ts";
 import {
-  type Locale,
   type PublicPageKind,
   blockCategoryOf,
   docSlugOf,
@@ -14,6 +13,7 @@ import {
   templateSlugOf,
   toolSlugOf,
 } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 
 /**
  * The code of each kind of public page, with its copy: a chunk of its own, so a page only
@@ -120,17 +120,16 @@ function readsBlogPosts(page: PublicPageKind): boolean {
 export function publicPageSources(locale: Locale, page: PublicPageKind): string[] {
   const sources = [PUBLIC_PAGE_MODULE_SOURCES[publicPageModule(page)]];
   if (readsDocArticles(page)) {
-    sources.push(DOC_ARTICLE_SOURCES[locale]);
+    sources.push(...docArticleSources(locale));
   }
   if (readsToolsCopy(page)) {
-    sources.push(TOOLS_COPY_SOURCES[locale]);
+    sources.push(...toolsCopySources(locale));
   }
   if (readsBlogPosts(page)) {
-    sources.push(BLOG_POST_SOURCES[locale]);
+    sources.push(...blogPostSources(locale));
   }
-  const descriptions = BLOCK_DESCRIPTION_SOURCES[locale];
-  if (descriptions && readsBlockDescriptions(page)) {
-    sources.push(descriptions);
+  if (readsBlockDescriptions(page)) {
+    sources.push(...blockDescriptionSources(locale));
   }
   return sources;
 }
@@ -146,10 +145,13 @@ export async function loadPublicPage(locale: Locale, page: PublicPageKind): Prom
   ]);
 }
 
-/** Starts downloading the page `pathname` leads to, if it is a public page. */
+/**
+ * Starts downloading the page `pathname` leads to, if it is a public page. A failure is left to
+ * the page itself, which reports it if the visitor does open it.
+ */
 export function prefetchPublicPage(pathname: string): void {
   const route = publicRouteFromPath(pathname);
   if (route) {
-    void loadPublicPage(route.locale, route.page);
+    loadPublicPage(route.locale, route.page).catch(() => undefined);
   }
 }

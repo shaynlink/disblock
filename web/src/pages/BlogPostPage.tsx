@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { templateInfo, templateSlug } from "../blocks/templateCatalog.ts";
+import { CommunityCard } from "../components/CommunityLink.tsx";
 import { DocBlockView } from "../components/DocContent.tsx";
 import { DocsPager } from "../components/DocsLayout.tsx";
 import {
@@ -25,7 +26,6 @@ import { BLOG_COPY, formatBlogDate, loadBlogPosts } from "../data/blogData.ts";
 import { BLOG_META, BLOG_RELATED, BLOG_SLUGS_BY_DATE, type BlogSlug } from "../data/blogMeta.ts";
 import { readingMinutes } from "../data/docsData.ts";
 import {
-  type Locale,
   blogPostPageKind,
   blogTagPageKind,
   docPageKind,
@@ -33,8 +33,10 @@ import {
   templatePageKind,
   toolPageKind,
 } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { siteButtonClass } from "../lib/styles.ts";
+import { translated } from "../i18n/catalog.ts";
 
 export interface BlogPostPageProps {
   locale: Locale;
@@ -65,7 +67,7 @@ function RelatedCard({
 /** `/blog/<slug>`: one article, its metadata, blocks and related templates/tools/docs. */
 export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPageProps) {
   const posts = use(loadBlogPosts(locale));
-  const copy = BLOG_COPY[locale];
+  const copy = translated(BLOG_COPY, "blogPage", locale);
   const post = posts[slug];
   const meta = BLOG_META[slug];
   const related = BLOG_RELATED[slug];
@@ -166,7 +168,7 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
                   icon={<LayoutTemplate className="size-4 text-spark-ink" aria-hidden="true" />}
                 >
                   {related.templates.map((id) => {
-                    const tpl = templateInfo(id);
+                    const tpl = templateInfo(id, locale);
                     return (
                       <li key={id} className="flex items-center justify-between gap-2">
                         <Link
@@ -239,6 +241,8 @@ export function BlogPostPage({ locale, slug, signedIn = false }: BlogPostPagePro
               )}
             </div>
           </section>
+
+          <CommunityCard locale={locale} source="blog_post" />
 
           <DocsPager
             label={copy.post.pagerLabel}

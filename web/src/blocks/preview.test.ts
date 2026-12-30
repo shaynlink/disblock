@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { Statement } from "../types.ts";
+import type { StatementNode } from "./generate.ts";
 import { getPreviewMessages, previewText } from "./preview.ts";
 
 describe("getPreviewMessages", () => {
@@ -242,5 +244,97 @@ describe("subflow preview expansion", () => {
       undefined,
       { text: "Made with Disblock", icon_url: watermark.iconUrl },
     ]);
+  });
+});
+
+describe("messages inside the blocks that hold blocks", () => {
+  const send = (content: string): Statement => ({ type: "send_message", channel_id: "1", content });
+  const one = { type: "number", value: 1 } as const;
+  const list = { type: "text", value: "a,b" } as const;
+
+  /** Each message's text, condition and block. */
+  function shown(statement: Statement, node?: Omit<StatementNode, "blockId">) {
+    return getPreviewMessages(
+      { handlers: [{ trigger: { type: "member_join" }, actions: [statement] }] },
+      {
+        handlers: [
+          {
+            triggerBlockId: "trigger",
+            optionBlockIds: [],
+            actions: [{ blockId: "container", ...node }],
+          },
+        ],
+      },
+    ).map(({ content, condition, blockId }) => [content, condition, blockId]);
+  }
+
+  it.each<[Statement, string | undefined]>([
+    [{ type: "repeat", count: one, do: [send("a")] }, "in each repeat iteration"],
+    [
+      { type: "for_each", list, separator: ",", item_var: "item", do: [send("a")] },
+      "for each list item",
+    ],
+    [{ type: "for_each_value", list, item_var: "item", do: [send("a")] }, "for each list item"],
+    [
+      { type: "cooldown", scope: "user", key: "k", seconds: one, on_cooldown: [send("a")] },
+      "while on cooldown",
+    ],
+    [{ type: "transaction", actions: [send("a")] }, undefined],
+    [{ type: "measure_duration", label: "l", actions: [send("a")] }, undefined],
+    [{ type: "sample", rate_percent: 50, actions: [send("a")] }, undefined],
+    [{ type: "parallel", actions: [send("a")] }, undefined],
+    [{ type: "retry", attempts: 2, backoff_seconds: 1, actions: [send("a")] }, undefined],
+    [{ type: "action_timeout", seconds: 5, actions: [send("a")] }, undefined],
+  ])("shows the messages of $type", (statement, condition) => {
+    expect(shown(statement, { then: [{ blockId: "block-a" }] })).toEqual([
+      ["a", condition, "block-a"],
+    ]);
+  });
+
+  it("shows both branches of a try/catch", () => {
+    expect(
+      shown(
+        { type: "try_catch", try: [send("a")], catch: [send("b")], error_var: "error" },
+        { then: [{ blockId: "block-a" }], else: [{ blockId: "block-b" }] },
+      ),
+    ).toEqual([
+      ["a", undefined, "block-a"],
+      ["b", "if an error occurs", "block-b"],
+    ]);
+  });
+
+  it("links the messages of each case of a switch to their own block", () => {
+    expect(
+      shown(
+        {
+          type: "switch",
+          value: one,
+          cases: [
+            { value: one, then: [{ type: "stop" }, send("a")] },
+            { value: one, then: [send("b")] },
+          ],
+          default: [send("c")],
+        },
+        {
+          cases: [[{ blockId: "block-stop" }, { blockId: "block-a" }], [{ blockId: "block-b" }]],
+          else: [{ blockId: "block-c" }],
+        },
+      ),
+    ).toEqual([
+      ["a", "when the condition is met", "block-a"],
+      ["b", "when the condition is met", "block-b"],
+      ["c", "otherwise", "block-c"],
+    ]);
+  });
+
+  it("keeps the condition of the block around one that always runs its actions", () => {
+    expect(
+      shown({
+        type: "if",
+        condition: one,
+        then: [{ type: "transaction", actions: [send("a")] }],
+        else: [],
+      }),
+    ).toEqual([["a", "when the condition is met", undefined]]);
   });
 });

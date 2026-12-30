@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "./cn.ts";
 import type { SortDirection } from "./types.ts";
+import { useSay } from "./i18n.ts";
 
 export type ButtonVariant = "default" | "outline" | "secondary" | "ghost" | "destructive";
 export type ButtonSize = "default" | "sm" | "lg" | "icon";
@@ -303,7 +304,7 @@ export function Dialog({
   onClose,
   title,
   description,
-  closeLabel = "Close",
+  closeLabel,
   children,
 }: {
   open: boolean;
@@ -313,6 +314,7 @@ export function Dialog({
   closeLabel?: string;
   children: ReactNode;
 }) {
+  const say = useSay();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const downOnBackdrop = useRef(false);
@@ -360,7 +362,12 @@ export function Dialog({
             </h2>
             {description && <p className="mt-1 text-xs leading-5 text-ink-muted">{description}</p>}
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label={closeLabel}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label={closeLabel ?? say("Close", "Fermer")}
+          >
             <X />
           </Button>
         </div>
@@ -510,6 +517,7 @@ export function SimpleSvgChart({
   tableLabel: string;
   formatValue?: (value: number) => string;
 }) {
+  const say = useSay();
   const [showTable, setShowTable] = useState(false);
   const width = 560;
   const height = 132;
@@ -566,7 +574,7 @@ export function SimpleSvgChart({
             <thead className="text-ink-muted">
               <tr>
                 <th scope="col" className="py-1 font-medium">
-                  Date
+                  {say("Date", "Date")}
                 </th>
                 <th scope="col" className="py-1 text-right font-medium">
                   {valueLabel}

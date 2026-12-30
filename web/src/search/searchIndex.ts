@@ -6,7 +6,7 @@ import { type WordVectors, embedMeaning } from "./wordVectors.ts";
 /**
  * The editor's search in LiliaDB, over three channels fused by Reciprocal Rank Fusion:
  * BM25 full-text over each document's text, a vector of character trigrams over its name
- * (typos), and a vector of word meanings over its text (synonyms, French and English).
+ * (typos), and a vector of word meanings over its text (synonyms,  and English).
  * The first two live in one collection and run as one hybrid query; the meaning vectors
  * have a collection of their own, indexed once the word vectors are loaded.
  */
@@ -69,7 +69,10 @@ function parseManifest(value: JsonValue | undefined): Manifest | null {
   if (typeof fingerprint !== "string" || !Array.isArray(ids)) {
     return null;
   }
-  return { fingerprint, ids: ids.filter((id): id is string => typeof id === "string") };
+  return {
+    fingerprint,
+    ids: ids.filter((id): id is string => typeof id === "string"),
+  };
 }
 
 async function readManifest(db: Database, collection: string): Promise<Manifest | null> {
@@ -103,13 +106,21 @@ async function rewriteCollection(
     model: "json_put",
     space: MANIFEST_SPACE,
     id: collection,
-    value: { fingerprint: "", ids: [...new Set([...(previous?.ids ?? []), ...ids])] },
+    value: {
+      fingerprint: "",
+      ids: [...new Set([...(previous?.ids ?? []), ...ids])],
+    },
   };
   await runBatches(db, [
     pending,
     ...removeOperations(collection, previous),
     ...additions.flatMap((addition) => addition.operations),
-    { model: "json_put", space: MANIFEST_SPACE, id: collection, value: { fingerprint, ids } },
+    {
+      model: "json_put",
+      space: MANIFEST_SPACE,
+      id: collection,
+      value: { fingerprint, ids },
+    },
   ]);
 }
 
@@ -145,7 +156,12 @@ export async function ensureSearchIndex(
     documents.map((doc) => ({
       id: doc.id,
       operations: [
-        { model: "fts_index", collection: LEXICAL, docId: doc.id, content: doc.text },
+        {
+          model: "fts_index",
+          collection: LEXICAL,
+          docId: doc.id,
+          content: doc.text,
+        },
         {
           model: "vector_set",
           collection: LEXICAL,

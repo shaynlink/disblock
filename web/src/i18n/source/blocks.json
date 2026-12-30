@@ -1,0 +1,2018 @@
+{
+  "slash_command.0": {
+    "en": "when /{NAME} is used",
+    "fr": "quand /{NAME} est utilisée"
+  },
+  "slash_command.1": {
+    "en": "description {DESCRIPTION}",
+    "fr": "description {DESCRIPTION}"
+  },
+  "slash_command.2": {
+    "en": "who can run it {PERMISSION}",
+    "fr": "qui peut l'utiliser {PERMISSION}"
+  },
+  "slash_command.3": {
+    "en": "available in {CONTEXTS} with {INSTALLATION} 18+ only {NSFW}",
+    "fr": "disponible dans {CONTEXTS} avec {INSTALLATION} réservée aux +18 {NSFW}"
+  },
+  "slash_command.4": {
+    "en": "translations {TRANSLATIONS}",
+    "fr": "traductions {TRANSLATIONS}"
+  },
+  "slash_command.5": {
+    "en": "options {OPTIONS}",
+    "fr": "options {OPTIONS}"
+  },
+  "slash_command.6": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "slash_subcommand.0": {
+    "en": "when /{COMMAND} group {GROUP} subcommand {SUBCOMMAND} is used",
+    "fr": "quand /{COMMAND} groupe {GROUP} sous-commande {SUBCOMMAND} est utilisée"
+  },
+  "slash_subcommand.1": {
+    "en": "description {DESCRIPTION}",
+    "fr": "description {DESCRIPTION}"
+  },
+  "slash_subcommand.2": {
+    "en": "available in {CONTEXTS} with {INSTALLATION} 18+ only {NSFW}",
+    "fr": "disponible dans {CONTEXTS} avec {INSTALLATION} réservée aux +18 {NSFW}"
+  },
+  "slash_subcommand.3": {
+    "en": "translations {TRANSLATIONS}",
+    "fr": "traductions {TRANSLATIONS}"
+  },
+  "slash_subcommand.4": {
+    "en": "options {OPTIONS}",
+    "fr": "options {OPTIONS}"
+  },
+  "slash_subcommand.5": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "user_command.0": {
+    "en": "when {NAME} is picked in a member's menu",
+    "fr": "quand {NAME} est choisi dans le menu d'un membre"
+  },
+  "user_command.1": {
+    "en": "who can run it {PERMISSION}",
+    "fr": "qui peut l'utiliser {PERMISSION}"
+  },
+  "user_command.2": {
+    "en": "available in {CONTEXTS} with {INSTALLATION} 18+ only {NSFW}",
+    "fr": "disponible dans {CONTEXTS} avec {INSTALLATION} réservé aux +18 {NSFW}"
+  },
+  "user_command.3": {
+    "en": "translations {TRANSLATIONS}",
+    "fr": "traductions {TRANSLATIONS}"
+  },
+  "user_command.4": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "message_command.0": {
+    "en": "when {NAME} is picked in a message's menu",
+    "fr": "quand {NAME} est choisi dans le menu d'un message"
+  },
+  "message_command.1": {
+    "en": "who can run it {PERMISSION}",
+    "fr": "qui peut l'utiliser {PERMISSION}"
+  },
+  "message_command.2": {
+    "en": "available in {CONTEXTS} with {INSTALLATION} 18+ only {NSFW}",
+    "fr": "disponible dans {CONTEXTS} avec {INSTALLATION} réservé aux +18 {NSFW}"
+  },
+  "message_command.3": {
+    "en": "translations {TRANSLATIONS}",
+    "fr": "traductions {TRANSLATIONS}"
+  },
+  "message_command.4": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "modal_submit.0": {
+    "en": "when form {ID} is submitted",
+    "fr": "quand le formulaire {ID} est envoyé"
+  },
+  "modal_submit.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "member_join.0": {
+    "en": "when a member joins",
+    "fr": "quand un membre arrive"
+  },
+  "member_join.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "member_leave.0": {
+    "en": "when a member leaves",
+    "fr": "quand un membre part"
+  },
+  "member_leave.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "member_update.0": {
+    "en": "when a member's roles or profile change",
+    "fr": "quand les rôles ou le profil d'un membre changent"
+  },
+  "member_update.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "member_ban.0": {
+    "en": "when a member is banned",
+    "fr": "quand un membre est banni"
+  },
+  "member_ban.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "member_unban.0": {
+    "en": "when a user is unbanned",
+    "fr": "quand un utilisateur est débanni"
+  },
+  "member_unban.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "message_contains.0": {
+    "en": "when a message contains {PATTERN}",
+    "fr": "quand un message contient {PATTERN}"
+  },
+  "message_contains.1": {
+    "en": "match case {CASE_SENSITIVE}",
+    "fr": "respecter la casse {CASE_SENSITIVE}"
+  },
+  "message_contains.2": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "message_create.0": {
+    "en": "when a message is posted",
+    "fr": "quand un message est posté"
+  },
+  "message_create.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "message_edit.0": {
+    "en": "when a message is edited",
+    "fr": "quand un message est modifié"
+  },
+  "message_edit.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "message_delete.0": {
+    "en": "when a message is deleted",
+    "fr": "quand un message est supprimé"
+  },
+  "message_delete.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "reaction_add.0": {
+    "en": "when reaction {EMOJI} is added",
+    "fr": "quand la réaction {EMOJI} est ajoutée"
+  },
+  "reaction_add.1": {
+    "en": "on message ID {MESSAGE_ID}",
+    "fr": "sur le message d'ID {MESSAGE_ID}"
+  },
+  "reaction_add.2": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "reaction_remove.0": {
+    "en": "when reaction {EMOJI} is removed",
+    "fr": "quand la réaction {EMOJI} est retirée"
+  },
+  "reaction_remove.1": {
+    "en": "on message ID {MESSAGE_ID}",
+    "fr": "sur le message d'ID {MESSAGE_ID}"
+  },
+  "reaction_remove.2": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "thread_create.0": {
+    "en": "when a thread is created",
+    "fr": "quand un fil est créé"
+  },
+  "thread_create.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "channel_create.0": {
+    "en": "when a channel is created",
+    "fr": "quand un salon est créé"
+  },
+  "channel_create.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "channel_update.0": {
+    "en": "when a channel is changed",
+    "fr": "quand un salon est modifié"
+  },
+  "channel_update.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "channel_delete.0": {
+    "en": "when a channel is deleted",
+    "fr": "quand un salon est supprimé"
+  },
+  "channel_delete.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "role_create.0": {
+    "en": "when a role is created",
+    "fr": "quand un rôle est créé"
+  },
+  "role_create.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "role_update.0": {
+    "en": "when a role is changed",
+    "fr": "quand un rôle est modifié"
+  },
+  "role_update.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "role_delete.0": {
+    "en": "when a role is deleted",
+    "fr": "quand un rôle est supprimé"
+  },
+  "role_delete.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "invite_create.0": {
+    "en": "when an invite is created",
+    "fr": "quand une invitation est créée"
+  },
+  "invite_create.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "invite_delete.0": {
+    "en": "when an invite is deleted",
+    "fr": "quand une invitation est supprimée"
+  },
+  "invite_delete.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "guild_scheduled_event.0": {
+    "en": "when a scheduled event is {KIND}",
+    "fr": "quand un événement programmé est {KIND}"
+  },
+  "guild_scheduled_event.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "audit_log_entry_create.0": {
+    "en": "when the audit log gets an entry",
+    "fr": "quand le journal d'audit reçoit une entrée"
+  },
+  "audit_log_entry_create.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "stage_instance_event.0": {
+    "en": "when a Stage is {KIND}",
+    "fr": "quand une conférence est {KIND}"
+  },
+  "stage_instance_event.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "webhooks_update.0": {
+    "en": "when a channel's webhooks change",
+    "fr": "quand les webhooks d'un salon changent"
+  },
+  "webhooks_update.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "guild_expressions_update.0": {
+    "en": "when the server's {KIND} change",
+    "fr": "quand les {KIND} du serveur changent"
+  },
+  "guild_expressions_update.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "automod_execution.0": {
+    "en": "when AutoMod acts (rule ID {RULE_ID})",
+    "fr": "quand AutoMod agit (ID de règle {RULE_ID})"
+  },
+  "automod_execution.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "poll_vote_add.0": {
+    "en": "when someone votes in a poll",
+    "fr": "quand quelqu'un vote à un sondage"
+  },
+  "poll_vote_add.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "poll_vote_remove.0": {
+    "en": "when someone removes their poll vote",
+    "fr": "quand quelqu'un retire son vote d'un sondage"
+  },
+  "poll_vote_remove.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "voice_state_update.0": {
+    "en": "when a member's voice state changes",
+    "fr": "quand l'état vocal d'un membre change"
+  },
+  "voice_state_update.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "button_click.0": {
+    "en": "when button {ID} is clicked",
+    "fr": "quand le bouton {ID} est cliqué"
+  },
+  "button_click.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "select_menu_trigger.0": {
+    "en": "when a choice is made in menu {ID}",
+    "fr": "quand un choix est fait dans le menu {ID}"
+  },
+  "select_menu_trigger.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "schedule.0": {
+    "en": "every {INTERVAL} {UNIT}",
+    "fr": "à intervalle de {INTERVAL} {UNIT}"
+  },
+  "schedule.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "at_time.0": {
+    "en": "when the date {TIMESTAMP} (Unix) is reached",
+    "fr": "quand la date {TIMESTAMP} (Unix) est atteinte"
+  },
+  "at_time.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "custom_event.0": {
+    "en": "when custom event {NAME} is sent",
+    "fr": "quand l'événement personnalisé {NAME} est envoyé"
+  },
+  "custom_event.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "webhook_received.0": {
+    "en": "when webhook {NAME} is received",
+    "fr": "quand le webhook {NAME} est reçu"
+  },
+  "webhook_received.1": {
+    "en": "verify {SIGNATURE_ALGORITHM} header {SIGNATURE_HEADER} timestamp header {TIMESTAMP_HEADER}",
+    "fr": "vérifier {SIGNATURE_ALGORITHM} en-tête {SIGNATURE_HEADER} en-tête d'horodatage {TIMESTAMP_HEADER}"
+  },
+  "webhook_received.2": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "command_option.0": {
+    "en": "option {NAME} {KIND} required {REQUIRED}",
+    "fr": "option {NAME} {KIND} obligatoire {REQUIRED}"
+  },
+  "command_option.1": {
+    "en": "description {DESCRIPTION}",
+    "fr": "description {DESCRIPTION}"
+  },
+  "command_option.2": {
+    "en": "suggestions {AUTOCOMPLETE}",
+    "fr": "suggestions {AUTOCOMPLETE}"
+  },
+  "command_option.3": {
+    "en": "choices {CHOICES}",
+    "fr": "choix {CHOICES}"
+  },
+  "command_option.4": {
+    "en": "minimum {MIN_VALUE} maximum {MAX_VALUE}",
+    "fr": "minimum {MIN_VALUE} maximum {MAX_VALUE}"
+  },
+  "command_option.5": {
+    "en": "min length {MIN_LENGTH} max length {MAX_LENGTH}",
+    "fr": "longueur min {MIN_LENGTH} longueur max {MAX_LENGTH}"
+  },
+  "command_option.6": {
+    "en": "channel types {CHANNEL_TYPES}",
+    "fr": "types de salon {CHANNEL_TYPES}"
+  },
+  "command_option.7": {
+    "en": "file types {FILE_TYPES}",
+    "fr": "types de fichier {FILE_TYPES}"
+  },
+  "command_option_choice.0": {
+    "en": "choice {NAME} with value {VALUE}",
+    "fr": "choix {NAME} de valeur {VALUE}"
+  },
+  "reply.0": {
+    "en": "reply {CONTENT}",
+    "fr": "répondre {CONTENT}"
+  },
+  "reply.1": {
+    "en": "only visible to them {EPHEMERAL}",
+    "fr": "visible uniquement par la personne {EPHEMERAL}"
+  },
+  "reply_rich.0": {
+    "en": "reply with a rich message {CONTENT}",
+    "fr": "répondre avec un message enrichi {CONTENT}"
+  },
+  "reply_rich.1": {
+    "en": "only visible to them {EPHEMERAL}",
+    "fr": "visible uniquement par la personne {EPHEMERAL}"
+  },
+  "reply_rich.2": {
+    "en": "embeds {EMBEDS}",
+    "fr": "embeds {EMBEDS}"
+  },
+  "reply_rich.3": {
+    "en": "buttons & menus {COMPONENTS}",
+    "fr": "boutons et menus {COMPONENTS}"
+  },
+  "reply_rich.4": {
+    "en": "poll {POLL}",
+    "fr": "sondage {POLL}"
+  },
+  "reply_rich.5": {
+    "en": "files {ATTACHMENTS}",
+    "fr": "fichiers {ATTACHMENTS}"
+  },
+  "defer_interaction.0": {
+    "en": "show “thinking…” (only visible to them {EPHEMERAL})",
+    "fr": "afficher « réfléchit… » (visible uniquement par la personne {EPHEMERAL})"
+  },
+  "followup_interaction.0": {
+    "en": "send another reply {CONTENT}",
+    "fr": "envoyer une réponse de plus {CONTENT}"
+  },
+  "followup_interaction.1": {
+    "en": "only visible to them {EPHEMERAL}",
+    "fr": "visible uniquement par la personne {EPHEMERAL}"
+  },
+  "send_message.0": {
+    "en": "send {CONTENT}",
+    "fr": "envoyer {CONTENT}"
+  },
+  "send_message.1": {
+    "en": "in channel {CHANNEL_ID}",
+    "fr": "dans le salon {CHANNEL_ID}"
+  },
+  "send_rich_message.0": {
+    "en": "send a rich message {CONTENT}",
+    "fr": "envoyer un message enrichi {CONTENT}"
+  },
+  "send_rich_message.1": {
+    "en": "in channel {CHANNEL_ID} replying to message ID {REPLY_TO}",
+    "fr": "dans le salon {CHANNEL_ID} en réponse au message d'ID {REPLY_TO}"
+  },
+  "send_rich_message.2": {
+    "en": "embeds {EMBEDS}",
+    "fr": "embeds {EMBEDS}"
+  },
+  "send_rich_message.3": {
+    "en": "buttons & menus {COMPONENTS}",
+    "fr": "boutons et menus {COMPONENTS}"
+  },
+  "send_rich_message.4": {
+    "en": "poll {POLL}",
+    "fr": "sondage {POLL}"
+  },
+  "send_rich_message.5": {
+    "en": "files {ATTACHMENTS}",
+    "fr": "fichiers {ATTACHMENTS}"
+  },
+  "send_temporary_message.0": {
+    "en": "send a temporary message {CONTENT}",
+    "fr": "envoyer un message temporaire {CONTENT}"
+  },
+  "send_temporary_message.1": {
+    "en": "in channel {CHANNEL_ID} delete it after {DELETE_AFTER_SECONDS} seconds",
+    "fr": "dans le salon {CHANNEL_ID} le supprimer après {DELETE_AFTER_SECONDS} secondes"
+  },
+  "transfer_message.0": {
+    "en": "{KIND} message {MESSAGE_ID} from channel {SOURCE_CHANNEL_ID} to channel {DESTINATION_CHANNEL_ID}",
+    "fr": "{KIND} le message {MESSAGE_ID} du salon {SOURCE_CHANNEL_ID} vers le salon {DESTINATION_CHANNEL_ID}"
+  },
+  "update_message.0": {
+    "en": "change the clicked message to {CONTENT}",
+    "fr": "changer le message cliqué en {CONTENT}"
+  },
+  "update_message.1": {
+    "en": "embeds {EMBEDS}",
+    "fr": "embeds {EMBEDS}"
+  },
+  "update_message.2": {
+    "en": "buttons & menus {COMPONENTS}",
+    "fr": "boutons et menus {COMPONENTS}"
+  },
+  "edit_original_interaction_response.0": {
+    "en": "change the first reply to {CONTENT}",
+    "fr": "changer la première réponse en {CONTENT}"
+  },
+  "edit_original_interaction_response.1": {
+    "en": "embeds {EMBEDS}",
+    "fr": "embeds {EMBEDS}"
+  },
+  "edit_original_interaction_response.2": {
+    "en": "buttons & menus {COMPONENTS}",
+    "fr": "boutons et menus {COMPONENTS}"
+  },
+  "delete_original_interaction_response.0": {
+    "en": "delete the first reply",
+    "fr": "supprimer la première réponse"
+  },
+  "message_poll.0": {
+    "en": "poll {QUESTION} open for {DURATION} hours several answers {MULTISELECT}",
+    "fr": "sondage {QUESTION} ouvert pendant {DURATION} heures plusieurs réponses {MULTISELECT}"
+  },
+  "message_poll.1": {
+    "en": "answers {ANSWERS}",
+    "fr": "réponses {ANSWERS}"
+  },
+  "poll_answer.0": {
+    "en": "answer {TEXT} emoji {EMOJI}",
+    "fr": "réponse {TEXT} emoji {EMOJI}"
+  },
+  "message_attachment.0": {
+    "en": "file {FILENAME} containing {CONTENT}",
+    "fr": "fichier {FILENAME} contenant {CONTENT}"
+  },
+  "message_canvas.0": {
+    "en": "image {CANVAS} shown in the embed {IN_EMBED}",
+    "fr": "image {CANVAS} affichée dans l'embed {IN_EMBED}"
+  },
+  "pin_message.0": {
+    "en": "pin message {MESSAGE_ID} in channel {CHANNEL_ID}",
+    "fr": "épingler le message {MESSAGE_ID} du salon {CHANNEL_ID}"
+  },
+  "edit_message.0": {
+    "en": "edit message {MESSAGE_ID} in channel {CHANNEL_ID} to {CONTENT}",
+    "fr": "modifier le message {MESSAGE_ID} du salon {CHANNEL_ID} en {CONTENT}"
+  },
+  "edit_message.1": {
+    "en": "embeds {EMBEDS}",
+    "fr": "embeds {EMBEDS}"
+  },
+  "edit_message.2": {
+    "en": "buttons & menus {COMPONENTS}",
+    "fr": "boutons et menus {COMPONENTS}"
+  },
+  "delete_message_by_id.0": {
+    "en": "delete message {MESSAGE_ID} in channel {CHANNEL_ID} reason {REASON}",
+    "fr": "supprimer le message {MESSAGE_ID} du salon {CHANNEL_ID} raison {REASON}"
+  },
+  "clear_reactions.0": {
+    "en": "clear reactions on message {MESSAGE_ID} in channel {CHANNEL_ID} emoji {EMOJI}",
+    "fr": "effacer les réactions du message {MESSAGE_ID} du salon {CHANNEL_ID} emoji {EMOJI}"
+  },
+  "remove_user_reaction.0": {
+    "en": "remove the reaction of {USER_ID} with {EMOJI} from message {MESSAGE_ID} in channel {CHANNEL_ID}",
+    "fr": "retirer la réaction de {USER_ID} avec {EMOJI} du message {MESSAGE_ID} du salon {CHANNEL_ID}"
+  },
+  "end_poll.0": {
+    "en": "end the poll of message {MESSAGE_ID} in channel {CHANNEL_ID}",
+    "fr": "terminer le sondage du message {MESSAGE_ID} du salon {CHANNEL_ID}"
+  },
+  "create_invite.0": {
+    "en": "create an invite to {CHANNEL_ID} valid for {MAX_AGE_SECONDS} seconds max uses {MAX_USES} temporary {TEMPORARY} reason {REASON}",
+    "fr": "créer une invitation vers {CHANNEL_ID} valable {MAX_AGE_SECONDS} secondes utilisations max {MAX_USES} temporaire {TEMPORARY} raison {REASON}"
+  },
+  "delete_invite.0": {
+    "en": "delete invite {CODE} reason {REASON}",
+    "fr": "supprimer l'invitation {CODE} raison {REASON}"
+  },
+  "create_scheduled_event.0": {
+    "en": "create event {NAME} at {LOCATION} in {STARTS_IN_MINUTES} min for {DURATION_MINUTES} min",
+    "fr": "créer l'événement {NAME} à {LOCATION} dans {STARTS_IN_MINUTES} min pendant {DURATION_MINUTES} min"
+  },
+  "create_scheduled_event.1": {
+    "en": "or at this Unix date {STARTS_AT} description {DESCRIPTION} reason {REASON}",
+    "fr": "ou à cette date Unix {STARTS_AT} description {DESCRIPTION} raison {REASON}"
+  },
+  "update_scheduled_event.0": {
+    "en": "change event {EVENT_ID} name {NAME}",
+    "fr": "modifier l'événement {EVENT_ID} nom {NAME}"
+  },
+  "update_scheduled_event.1": {
+    "en": "description (empty to keep it) {DESCRIPTION} reason {REASON}",
+    "fr": "description (vide pour la garder) {DESCRIPTION} raison {REASON}"
+  },
+  "delete_scheduled_event.0": {
+    "en": "delete event {EVENT_ID} reason {REASON}",
+    "fr": "supprimer l'événement {EVENT_ID} raison {REASON}"
+  },
+  "create_webhook.0": {
+    "en": "create webhook {NAME} in channel {CHANNEL_ID} reason {REASON}",
+    "fr": "créer le webhook {NAME} dans le salon {CHANNEL_ID} raison {REASON}"
+  },
+  "execute_webhook.0": {
+    "en": "send with webhook {WEBHOOK_ID} the message {CONTENT}",
+    "fr": "envoyer avec le webhook {WEBHOOK_ID} le message {CONTENT}"
+  },
+  "execute_webhook.1": {
+    "en": "as {USERNAME} avatar URL {AVATAR_URL} thread ID {THREAD_ID}",
+    "fr": "sous le nom {USERNAME} URL de l'avatar {AVATAR_URL} ID du fil {THREAD_ID}"
+  },
+  "execute_webhook.2": {
+    "en": "embeds {EMBEDS}",
+    "fr": "embeds {EMBEDS}"
+  },
+  "update_webhook.0": {
+    "en": "change webhook {WEBHOOK_ID} name {NAME} move to channel {CHANNEL_ID} reason {REASON}",
+    "fr": "modifier le webhook {WEBHOOK_ID} nom {NAME} déplacer vers le salon {CHANNEL_ID} raison {REASON}"
+  },
+  "delete_webhook.0": {
+    "en": "delete webhook {WEBHOOK_ID} reason {REASON}",
+    "fr": "supprimer le webhook {WEBHOOK_ID} raison {REASON}"
+  },
+  "create_stage_instance.0": {
+    "en": "start the Stage in channel {CHANNEL_ID} topic {TOPIC} reason {REASON}",
+    "fr": "démarrer la conférence du salon {CHANNEL_ID} sujet {TOPIC} raison {REASON}"
+  },
+  "update_stage_instance.0": {
+    "en": "change the Stage in channel {CHANNEL_ID} topic {TOPIC} reason {REASON}",
+    "fr": "modifier la conférence du salon {CHANNEL_ID} sujet {TOPIC} raison {REASON}"
+  },
+  "delete_stage_instance.0": {
+    "en": "end the Stage in channel {CHANNEL_ID} reason {REASON}",
+    "fr": "terminer la conférence du salon {CHANNEL_ID} raison {REASON}"
+  },
+  "update_channel.0": {
+    "en": "change channel {CHANNEL_ID} name {NAME} topic {TOPIC}",
+    "fr": "modifier le salon {CHANNEL_ID} nom {NAME} sujet {TOPIC}"
+  },
+  "update_channel.1": {
+    "en": "slowmode {SLOWMODE_MODE} {SLOWMODE_SECONDS} seconds reason {REASON}",
+    "fr": "mode lent {SLOWMODE_MODE} {SLOWMODE_SECONDS} secondes raison {REASON}"
+  },
+  "trigger_typing.0": {
+    "en": "show “typing…” in channel {CHANNEL_ID}",
+    "fr": "afficher « écrit… » dans le salon {CHANNEL_ID}"
+  },
+  "unpin_message.0": {
+    "en": "unpin message {MESSAGE_ID} in channel {CHANNEL_ID}",
+    "fr": "désépingler le message {MESSAGE_ID} du salon {CHANNEL_ID}"
+  },
+  "publish_message.0": {
+    "en": "publish announcement {MESSAGE_ID} from channel {CHANNEL_ID}",
+    "fr": "publier l'annonce {MESSAGE_ID} du salon {CHANNEL_ID}"
+  },
+  "bulk_delete_messages.0": {
+    "en": "delete the last {COUNT} messages in channel {CHANNEL_ID}",
+    "fr": "supprimer les {COUNT} derniers messages du salon {CHANNEL_ID}"
+  },
+  "create_thread_from_message.0": {
+    "en": "start thread {NAME} on the message archive after {ARCHIVE}",
+    "fr": "ouvrir le fil {NAME} sur le message archiver après {ARCHIVE}"
+  },
+  "create_thread.0": {
+    "en": "create thread {NAME} in channel {CHANNEL_ID}",
+    "fr": "créer le fil {NAME} dans le salon {CHANNEL_ID}"
+  },
+  "create_thread.1": {
+    "en": "private {PRIVATE} archive after {ARCHIVE}",
+    "fr": "privé {PRIVATE} archiver après {ARCHIVE}"
+  },
+  "create_forum_post.0": {
+    "en": "create forum post {TITLE} in channel {CHANNEL_ID}",
+    "fr": "créer le post de forum {TITLE} dans le salon {CHANNEL_ID}"
+  },
+  "create_forum_post.1": {
+    "en": "message {CONTENT}",
+    "fr": "message {CONTENT}"
+  },
+  "create_forum_post.2": {
+    "en": "embeds {EMBEDS}",
+    "fr": "embeds {EMBEDS}"
+  },
+  "join_thread.0": {
+    "en": "join thread {THREAD_ID}",
+    "fr": "rejoindre le fil {THREAD_ID}"
+  },
+  "create_channel.0": {
+    "en": "create {KIND} channel {NAME} in category {CATEGORY_ID} topic {TOPIC} slowmode {SLOWMODE_SECONDS} seconds",
+    "fr": "créer un salon {KIND} {NAME} dans la catégorie {CATEGORY_ID} sujet {TOPIC} mode lent {SLOWMODE_SECONDS} secondes"
+  },
+  "delete_channel.0": {
+    "en": "delete channel {CHANNEL_ID} reason {REASON}",
+    "fr": "supprimer le salon {CHANNEL_ID} raison {REASON}"
+  },
+  "set_channel_permission.0": {
+    "en": "in channel {CHANNEL_ID} for {TARGET_KIND} {TARGET_ID} {PRESET}",
+    "fr": "dans le salon {CHANNEL_ID} pour {TARGET_KIND} {TARGET_ID} {PRESET}"
+  },
+  "update_thread.0": {
+    "en": "change thread {THREAD_ID} name {NAME} archive {ARCHIVED} lock {LOCKED}",
+    "fr": "modifier le fil {THREAD_ID} nom {NAME} archivage {ARCHIVED} verrou {LOCKED}"
+  },
+  "add_thread_member.0": {
+    "en": "add member {MEMBER_ID} to thread {THREAD_ID}",
+    "fr": "ajouter le membre {MEMBER_ID} au fil {THREAD_ID}"
+  },
+  "remove_thread_member.0": {
+    "en": "remove member {MEMBER_ID} from thread {THREAD_ID}",
+    "fr": "retirer le membre {MEMBER_ID} du fil {THREAD_ID}"
+  },
+  "embed.0": {
+    "en": "embed titled {TITLE}",
+    "fr": "embed intitulé {TITLE}"
+  },
+  "embed.1": {
+    "en": "description {DESCRIPTION}",
+    "fr": "description {DESCRIPTION}"
+  },
+  "embed.2": {
+    "en": "color {COLOR} show the date {TIMESTAMP}",
+    "fr": "couleur {COLOR} afficher la date {TIMESTAMP}"
+  },
+  "embed.3": {
+    "en": "extras {PARTS}",
+    "fr": "compléments {PARTS}"
+  },
+  "embed_field.0": {
+    "en": "field {NAME} value {VALUE} inline {INLINE}",
+    "fr": "champ {NAME} valeur {VALUE} sur la même ligne {INLINE}"
+  },
+  "embed_author.0": {
+    "en": "author {NAME} icon URL {ICON_URL}",
+    "fr": "auteur {NAME} URL de l'icône {ICON_URL}"
+  },
+  "embed_author.1": {
+    "en": "link URL {URL}",
+    "fr": "URL du lien {URL}"
+  },
+  "embed_footer.0": {
+    "en": "footer {TEXT} icon URL {ICON_URL}",
+    "fr": "pied de page {TEXT} URL de l'icône {ICON_URL}"
+  },
+  "embed_image.0": {
+    "en": "large image URL {URL}",
+    "fr": "grande image URL {URL}"
+  },
+  "embed_thumbnail.0": {
+    "en": "small image URL {URL}",
+    "fr": "petite image URL {URL}"
+  },
+  "embed_url.0": {
+    "en": "title link URL {URL}",
+    "fr": "lien du titre URL {URL}"
+  },
+  "component_button.0": {
+    "en": "button {LABEL} style {STYLE} ID {ID}",
+    "fr": "bouton {LABEL} style {STYLE} ID {ID}"
+  },
+  "component_button.1": {
+    "en": "emoji {EMOJI} disabled {DISABLED}",
+    "fr": "emoji {EMOJI} désactivé {DISABLED}"
+  },
+  "component_link_button.0": {
+    "en": "link button {LABEL} URL {URL}",
+    "fr": "bouton lien {LABEL} URL {URL}"
+  },
+  "component_link_button.1": {
+    "en": "emoji {EMOJI} disabled {DISABLED}",
+    "fr": "emoji {EMOJI} désactivé {DISABLED}"
+  },
+  "component_select_menu.0": {
+    "en": "choice menu ID {ID} hint {PLACEHOLDER}",
+    "fr": "menu de choix ID {ID} indication {PLACEHOLDER}"
+  },
+  "component_select_menu.1": {
+    "en": "min {MIN} max {MAX} disabled {DISABLED}",
+    "fr": "min {MIN} max {MAX} désactivé {DISABLED}"
+  },
+  "component_select_menu.2": {
+    "en": "options {OPTIONS}",
+    "fr": "options {OPTIONS}"
+  },
+  "component_entity_select_menu.0": {
+    "en": "menu of Discord {KIND} ID {ID} hint {PLACEHOLDER}",
+    "fr": "menu de {KIND} Discord ID {ID} indication {PLACEHOLDER}"
+  },
+  "component_entity_select_menu.1": {
+    "en": "channels {CHANNEL_FILTER} min {MIN} max {MAX} disabled {DISABLED}",
+    "fr": "salons {CHANNEL_FILTER} min {MIN} max {MAX} désactivé {DISABLED}"
+  },
+  "select_option.0": {
+    "en": "menu option {LABEL} value {VALUE}",
+    "fr": "option de menu {LABEL} valeur {VALUE}"
+  },
+  "select_option.1": {
+    "en": "description {DESCRIPTION} emoji {EMOJI} preselected {DEFAULT}",
+    "fr": "description {DESCRIPTION} emoji {EMOJI} présélectionnée {DEFAULT}"
+  },
+  "component_new_row.0": {
+    "en": "new row",
+    "fr": "nouvelle ligne"
+  },
+  "show_modal.0": {
+    "en": "open form {ID} titled {TITLE}",
+    "fr": "ouvrir le formulaire {ID} intitulé {TITLE}"
+  },
+  "show_modal.1": {
+    "en": "fields {INPUTS}",
+    "fr": "champs {INPUTS}"
+  },
+  "modal_text_input.0": {
+    "en": "form field {ID} label {LABEL} style {STYLE}",
+    "fr": "champ de formulaire {ID} libellé {LABEL} style {STYLE}"
+  },
+  "modal_text_input.1": {
+    "en": "hint {PLACEHOLDER} prefilled with {VALUE} required {REQUIRED}",
+    "fr": "indication {PLACEHOLDER} prérempli avec {VALUE} obligatoire {REQUIRED}"
+  },
+  "react.0": {
+    "en": "react with {EMOJI}",
+    "fr": "réagir avec {EMOJI}"
+  },
+  "add_role.0": {
+    "en": "give role {ROLE_ID}",
+    "fr": "donner le rôle {ROLE_ID}"
+  },
+  "remove_role.0": {
+    "en": "remove role {ROLE_ID}",
+    "fr": "retirer le rôle {ROLE_ID}"
+  },
+  "set_member_role.0": {
+    "en": "{ACTION} role {ROLE_ID} for member {MEMBER_ID}",
+    "fr": "{ACTION} le rôle {ROLE_ID} pour le membre {MEMBER_ID}"
+  },
+  "set_member_role.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "create_role.0": {
+    "en": "create role {NAME} color {COLOR} display separately {HOIST} mentionable {MENTIONABLE}",
+    "fr": "créer le rôle {NAME} couleur {COLOR} afficher séparément {HOIST} mentionnable {MENTIONABLE}"
+  },
+  "create_role.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "update_role.0": {
+    "en": "change role {ROLE_ID} name {NAME} color {COLOR} display separately {HOIST} mentionable {MENTIONABLE}",
+    "fr": "modifier le rôle {ROLE_ID} nom {NAME} couleur {COLOR} afficher séparément {HOIST} mentionnable {MENTIONABLE}"
+  },
+  "update_role.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "set_role_position.0": {
+    "en": "move role {ROLE_ID} to position {POSITION}",
+    "fr": "déplacer le rôle {ROLE_ID} à la position {POSITION}"
+  },
+  "set_role_position.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "delete_role.0": {
+    "en": "delete role {ROLE_ID}",
+    "fr": "supprimer le rôle {ROLE_ID}"
+  },
+  "delete_role.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "create_guild_sticker.0": {
+    "en": "create sticker {NAME}",
+    "fr": "créer l'autocollant {NAME}"
+  },
+  "create_guild_sticker.1": {
+    "en": "description {DESCRIPTION} tags {TAGS}",
+    "fr": "description {DESCRIPTION} tags {TAGS}"
+  },
+  "create_guild_sticker.2": {
+    "en": "Base64 file {FILE_BASE64}",
+    "fr": "fichier en Base64 {FILE_BASE64}"
+  },
+  "create_guild_sticker.3": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "update_guild_sticker.0": {
+    "en": "change sticker {STICKER_ID} name {NAME}",
+    "fr": "modifier l'autocollant {STICKER_ID} nom {NAME}"
+  },
+  "update_guild_sticker.1": {
+    "en": "description {DESCRIPTION} tags {TAGS}",
+    "fr": "description {DESCRIPTION} tags {TAGS}"
+  },
+  "update_guild_sticker.2": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "create_guild_emoji.0": {
+    "en": "create emoji {NAME}",
+    "fr": "créer l'emoji {NAME}"
+  },
+  "create_guild_emoji.1": {
+    "en": "image data URI {IMAGE}",
+    "fr": "URI de données de l'image {IMAGE}"
+  },
+  "create_guild_emoji.2": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "delete_guild_emoji.0": {
+    "en": "delete emoji {EMOJI_ID}",
+    "fr": "supprimer l'emoji {EMOJI_ID}"
+  },
+  "delete_guild_emoji.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "update_guild_emoji.0": {
+    "en": "rename emoji {EMOJI_ID} to {NAME}",
+    "fr": "renommer l'emoji {EMOJI_ID} en {NAME}"
+  },
+  "update_guild_emoji.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "delete_guild_sticker.0": {
+    "en": "delete sticker {STICKER_ID}",
+    "fr": "supprimer l'autocollant {STICKER_ID}"
+  },
+  "delete_guild_sticker.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "update_guild.0": {
+    "en": "change the server's name {NAME}",
+    "fr": "modifier le serveur nom {NAME}"
+  },
+  "update_guild.1": {
+    "en": "icon data URI {ICON}",
+    "fr": "URI de données de l'icône {ICON}"
+  },
+  "update_guild.2": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "update_guild_widget.0": {
+    "en": "turn on the server widget {ENABLED}",
+    "fr": "activer le widget du serveur {ENABLED}"
+  },
+  "update_guild_widget.1": {
+    "en": "invite channel {CHANNEL_MODE} {CHANNEL_ID}",
+    "fr": "salon d'invitation {CHANNEL_MODE} {CHANNEL_ID}"
+  },
+  "update_guild_widget.2": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "update_guild_rules_channel.0": {
+    "en": "set the rules channel {CHANNEL_MODE} {CHANNEL_ID}",
+    "fr": "régler le salon du règlement {CHANNEL_MODE} {CHANNEL_ID}"
+  },
+  "update_guild_rules_channel.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "update_guild_public_updates_channel.0": {
+    "en": "set the community updates channel {CHANNEL_MODE} {CHANNEL_ID}",
+    "fr": "régler le salon des annonces de la communauté {CHANNEL_MODE} {CHANNEL_ID}"
+  },
+  "update_guild_public_updates_channel.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "update_guild_system_channel.0": {
+    "en": "set the system messages channel {CHANNEL_MODE} {CHANNEL_ID}",
+    "fr": "régler le salon des messages système {CHANNEL_MODE} {CHANNEL_ID}"
+  },
+  "update_guild_system_channel.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "timeout_member.0": {
+    "en": "time out member {MEMBER_ID} for {MINUTES} minutes",
+    "fr": "exclure temporairement {MEMBER_ID} pendant {MINUTES} minutes"
+  },
+  "timeout_member.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "kick_member.0": {
+    "en": "kick member {MEMBER_ID}",
+    "fr": "expulser le membre {MEMBER_ID}"
+  },
+  "kick_member.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "ban_member.0": {
+    "en": "ban member {MEMBER_ID}",
+    "fr": "bannir le membre {MEMBER_ID}"
+  },
+  "ban_member.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "unban_user.0": {
+    "en": "unban user {USER_ID}",
+    "fr": "débannir l'utilisateur {USER_ID}"
+  },
+  "unban_user.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "remove_timeout.0": {
+    "en": "end the timeout of {MEMBER_ID}",
+    "fr": "lever l'exclusion temporaire de {MEMBER_ID}"
+  },
+  "remove_timeout.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "set_nickname.0": {
+    "en": "set the nickname of {MEMBER_ID} to {NICKNAME}",
+    "fr": "changer le pseudo de {MEMBER_ID} en {NICKNAME}"
+  },
+  "set_nickname.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "moderate_voice.0": {
+    "en": "in voice, {ACTION} member {MEMBER_ID} move to channel {CHANNEL_ID}",
+    "fr": "en vocal, {ACTION} le membre {MEMBER_ID} déplacer vers le salon {CHANNEL_ID}"
+  },
+  "moderate_voice.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "create_automod_rule.0": {
+    "en": "create AutoMod rule {NAME} blocking words {KEYWORDS}",
+    "fr": "créer la règle AutoMod {NAME} bloquant les mots {KEYWORDS}"
+  },
+  "create_automod_rule.1": {
+    "en": "explanation shown {CUSTOM_MESSAGE} alert channel {ALERT_CHANNEL_ID}",
+    "fr": "explication affichée {CUSTOM_MESSAGE} salon d'alerte {ALERT_CHANNEL_ID}"
+  },
+  "update_automod_rule.0": {
+    "en": "change AutoMod rule {RULE_ID} name {NAME} on {ENABLED}",
+    "fr": "modifier la règle AutoMod {RULE_ID} nom {NAME} activée {ENABLED}"
+  },
+  "update_automod_rule.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "delete_automod_rule.0": {
+    "en": "delete AutoMod rule {RULE_ID}",
+    "fr": "supprimer la règle AutoMod {RULE_ID}"
+  },
+  "delete_automod_rule.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "delete_triggering_message.0": {
+    "en": "delete the message that started this",
+    "fr": "supprimer le message déclencheur"
+  },
+  "direct_message_member.0": {
+    "en": "send a private message to {MEMBER_ID}",
+    "fr": "envoyer un message privé à {MEMBER_ID}"
+  },
+  "direct_message_member.1": {
+    "en": "message {CONTENT}",
+    "fr": "message {CONTENT}"
+  },
+  "logic_if.0": {
+    "en": "if {CONDITION}",
+    "fr": "si {CONDITION}"
+  },
+  "logic_if.1": {
+    "en": "then {THEN}",
+    "fr": "alors {THEN}"
+  },
+  "logic_if.2": {
+    "en": "else {ELSE}",
+    "fr": "sinon {ELSE}"
+  },
+  "logic_if_only.0": {
+    "en": "if {CONDITION}",
+    "fr": "si {CONDITION}"
+  },
+  "logic_if_only.1": {
+    "en": "then {THEN}",
+    "fr": "alors {THEN}"
+  },
+  "logic_if_elseif.0": {
+    "en": "if {COND1}",
+    "fr": "si {COND1}"
+  },
+  "logic_if_elseif.1": {
+    "en": "then {THEN1}",
+    "fr": "alors {THEN1}"
+  },
+  "logic_if_elseif.2": {
+    "en": "else if {COND2}",
+    "fr": "sinon si {COND2}"
+  },
+  "logic_if_elseif.3": {
+    "en": "then {THEN2}",
+    "fr": "alors {THEN2}"
+  },
+  "logic_if_elseif.4": {
+    "en": "else {ELSE}",
+    "fr": "sinon {ELSE}"
+  },
+  "logic_switch_three.0": {
+    "en": "depending on {VALUE}",
+    "fr": "selon {VALUE}"
+  },
+  "logic_switch_three.1": {
+    "en": "if it is {CASE1} then {THEN1}",
+    "fr": "si c'est {CASE1} alors {THEN1}"
+  },
+  "logic_switch_three.2": {
+    "en": "if it is {CASE2} then {THEN2}",
+    "fr": "si c'est {CASE2} alors {THEN2}"
+  },
+  "logic_switch_three.3": {
+    "en": "if it is {CASE3} then {THEN3}",
+    "fr": "si c'est {CASE3} alors {THEN3}"
+  },
+  "logic_switch_three.4": {
+    "en": "otherwise {DEFAULT}",
+    "fr": "autrement {DEFAULT}"
+  },
+  "logic_ternary.0": {
+    "en": "if {CONDITION} then {WHEN_TRUE} else {WHEN_FALSE}",
+    "fr": "si {CONDITION} alors {WHEN_TRUE} sinon {WHEN_FALSE}"
+  },
+  "logic_is_empty.0": {
+    "en": "{VALUE} is empty",
+    "fr": "{VALUE} est vide"
+  },
+  "logic_is_defined.0": {
+    "en": "{VALUE} exists",
+    "fr": "{VALUE} existe"
+  },
+  "logic_same_type.0": {
+    "en": "{LEFT} and {RIGHT} have the same type",
+    "fr": "{LEFT} et {RIGHT} ont le même type"
+  },
+  "logic_var_exists.0": {
+    "en": "{NAME} of {SCOPE} exists",
+    "fr": "{NAME} de {SCOPE} existe"
+  },
+  "logic_list_contains.0": {
+    "en": "text {LIST} separated by {SEPARATOR} contains {ITEM} (match case {CASE_SENSITIVE})",
+    "fr": "le texte {LIST} séparé par {SEPARATOR} contient {ITEM} (respecter la casse {CASE_SENSITIVE})"
+  },
+  "logic_list_contains_value.0": {
+    "en": "list {LIST} contains {ITEM}",
+    "fr": "la liste {LIST} contient {ITEM}"
+  },
+  "logic_object_has_key.0": {
+    "en": "object {OBJECT} has key {KEY}",
+    "fr": "l'objet {OBJECT} a la clé {KEY}"
+  },
+  "logic_compare.0": {
+    "en": "{LEFT} {OP} {RIGHT}",
+    "fr": "{LEFT} {OP} {RIGHT}"
+  },
+  "logic_regex_matches.0": {
+    "en": "{TEXT} matches regex {PATTERN}",
+    "fr": "{TEXT} correspond à la regex {PATTERN}"
+  },
+  "logic_regex_is_valid.0": {
+    "en": "{PATTERN} is a valid regex",
+    "fr": "{PATTERN} est une regex valide"
+  },
+  "value_regex_find_first.0": {
+    "en": "first match of regex {PATTERN} in {TEXT}",
+    "fr": "première correspondance de la regex {PATTERN} dans {TEXT}"
+  },
+  "value_regex_find_all.0": {
+    "en": "list of matches of regex {PATTERN} in {TEXT}",
+    "fr": "liste des correspondances de la regex {PATTERN} dans {TEXT}"
+  },
+  "value_regex_replace.0": {
+    "en": "in {TEXT} replace regex {PATTERN} with {REPLACEMENT}",
+    "fr": "dans {TEXT} remplacer la regex {PATTERN} par {REPLACEMENT}"
+  },
+  "value_regex_named_group.0": {
+    "en": "group {GROUP} of regex {PATTERN} in {TEXT}",
+    "fr": "groupe {GROUP} de la regex {PATTERN} dans {TEXT}"
+  },
+  "logic_operation.0": {
+    "en": "{LEFT} {OP} {RIGHT}",
+    "fr": "{LEFT} {OP} {RIGHT}"
+  },
+  "logic_not.0": {
+    "en": "not {VALUE}",
+    "fr": "non {VALUE}"
+  },
+  "logic_xor.0": {
+    "en": "either {LEFT} or {RIGHT}, not both",
+    "fr": "soit {LEFT} soit {RIGHT}, pas les deux"
+  },
+  "has_role.0": {
+    "en": "the member has role {ROLE_ID}",
+    "fr": "le membre a le rôle {ROLE_ID}"
+  },
+  "logic_has_any_role.0": {
+    "en": "the member has one of the roles {ROLES}",
+    "fr": "le membre a un des rôles {ROLES}"
+  },
+  "logic_has_all_roles.0": {
+    "en": "the member has all the roles {ROLES}",
+    "fr": "le membre a tous les rôles {ROLES}"
+  },
+  "has_permission.0": {
+    "en": "the member can {PERMISSION}",
+    "fr": "le membre peut {PERMISSION}"
+  },
+  "logic_member_is_timed_out.0": {
+    "en": "the member is timed out",
+    "fr": "le membre est exclu temporairement"
+  },
+  "value_user_account_age.0": {
+    "en": "age of the user's account (seconds)",
+    "fr": "âge du compte de l'utilisateur (secondes)"
+  },
+  "value_member_join_age.0": {
+    "en": "time since the member joined (seconds)",
+    "fr": "ancienneté du membre (secondes)"
+  },
+  "value_null.0": {
+    "en": "nothing (null)",
+    "fr": "rien (null)"
+  },
+  "value_list_of.0": {
+    "en": "list",
+    "fr": "liste"
+  },
+  "value_empty_list.0": {
+    "en": "empty list",
+    "fr": "liste vide"
+  },
+  "value_object_of.0": {
+    "en": "object",
+    "fr": "objet"
+  },
+  "value_empty_object.0": {
+    "en": "empty object",
+    "fr": "objet vide"
+  },
+  "value_decimal.0": {
+    "en": "exact decimal {VALUE}",
+    "fr": "décimal exact {VALUE}"
+  },
+  "value_option.0": {
+    "en": "option {NAME}",
+    "fr": "option {NAME}"
+  },
+  "value_selected.0": {
+    "en": "chosen value",
+    "fr": "valeur choisie"
+  },
+  "value_modal_field.0": {
+    "en": "form field {ID}",
+    "fr": "champ de formulaire {ID}"
+  },
+  "value_member_roles.0": {
+    "en": "list of the member's role IDs",
+    "fr": "liste des ID de rôles du membre"
+  },
+  "value_message_attachment_urls.0": {
+    "en": "list of the message's file URLs",
+    "fr": "liste des URL des fichiers du message"
+  },
+  "value_message_embeds.0": {
+    "en": "list of the message's embeds",
+    "fr": "liste des embeds du message"
+  },
+  "value_current_context.0": {
+    "en": "current {FIELD}",
+    "fr": "{FIELD} en cours"
+  },
+  "logic_current_user_is_bot.0": {
+    "en": "the user is a bot",
+    "fr": "l'utilisateur est un bot"
+  },
+  "logic_current_channel_is_nsfw.0": {
+    "en": "the channel is 18+",
+    "fr": "le salon est réservé aux +18"
+  },
+  "value_target.0": {
+    "en": "target {FIELD}",
+    "fr": "cible : {FIELD}"
+  },
+  "value_custom_event_payload.0": {
+    "en": "data received with the custom event, at {PATH}",
+    "fr": "données reçues avec l'événement personnalisé, à {PATH}"
+  },
+  "value_created_task_id.0": {
+    "en": "ID of the scheduled task just created",
+    "fr": "ID de la tâche programmée tout juste créée"
+  },
+  "value_webhook_payload.0": {
+    "en": "data received by the webhook, at {PATH}",
+    "fr": "données reçues par le webhook, à {PATH}"
+  },
+  "value_webhook_header.0": {
+    "en": "webhook header {NAME}",
+    "fr": "en-tête de webhook {NAME}"
+  },
+  "value_discord_mention.0": {
+    "en": "mention {KIND} with ID {ID}",
+    "fr": "mentionner {KIND} d'ID {ID}"
+  },
+  "value_message_link.0": {
+    "en": "link to message {MESSAGE_ID} channel {CHANNEL_ID} server {GUILD_ID}",
+    "fr": "lien du message {MESSAGE_ID} salon {CHANNEL_ID} serveur {GUILD_ID}"
+  },
+  "value_random.0": {
+    "en": "random whole number from {MIN} to {MAX}",
+    "fr": "nombre entier au hasard entre {MIN} et {MAX}"
+  },
+  "value_generate_uuid.0": {
+    "en": "random unique ID (UUID)",
+    "fr": "identifiant unique au hasard (UUID)"
+  },
+  "value_math.0": {
+    "en": "{LEFT} {OP} {RIGHT}",
+    "fr": "{LEFT} {OP} {RIGHT}"
+  },
+  "value_number_unary.0": {
+    "en": "{OP} of {VALUE}",
+    "fr": "{OP} de {VALUE}"
+  },
+  "value_number_binary.0": {
+    "en": "{LEFT} {OP} {RIGHT}",
+    "fr": "{LEFT} {OP} {RIGHT}"
+  },
+  "value_clamp.0": {
+    "en": "{VALUE} kept between {MIN} and {MAX}",
+    "fr": "{VALUE} gardé entre {MIN} et {MAX}"
+  },
+  "value_map_range.0": {
+    "en": "convert {VALUE} from {FROM_MIN} – {FROM_MAX} to {TO_MIN} – {TO_MAX}",
+    "fr": "convertir {VALUE} de {FROM_MIN} – {FROM_MAX} vers {TO_MIN} – {TO_MAX}"
+  },
+  "value_random_decimal.0": {
+    "en": "random decimal from {MIN} to {MAX}",
+    "fr": "nombre décimal au hasard entre {MIN} et {MAX}"
+  },
+  "logic_number_test.0": {
+    "en": "{VALUE} {TEST}",
+    "fr": "{VALUE} {TEST}"
+  },
+  "logic_between.0": {
+    "en": "{VALUE} is between {MIN} and {MAX} (included {INCLUSIVE})",
+    "fr": "{VALUE} est entre {MIN} et {MAX} (inclus {INCLUSIVE})"
+  },
+  "logic_is_discord_id.0": {
+    "en": "{VALUE} is a Discord ID",
+    "fr": "{VALUE} est un ID Discord"
+  },
+  "logic_is_email.0": {
+    "en": "{VALUE} is an email address",
+    "fr": "{VALUE} est une adresse e-mail"
+  },
+  "logic_is_url.0": {
+    "en": "{VALUE} is a web address (URL)",
+    "fr": "{VALUE} est une adresse web (URL)"
+  },
+  "value_text_op.0": {
+    "en": "{OP} of {VALUE}",
+    "fr": "{OP} de {VALUE}"
+  },
+  "value_text_replace.0": {
+    "en": "in {TEXT} replace {FROM} with {TO}",
+    "fr": "dans {TEXT} remplacer {FROM} par {TO}"
+  },
+  "value_text_replace_first.0": {
+    "en": "in {TEXT} replace the first {FROM} with {TO}",
+    "fr": "dans {TEXT} remplacer le premier {FROM} par {TO}"
+  },
+  "value_text_substring.0": {
+    "en": "part of {TEXT} from index {START} length {LENGTH}",
+    "fr": "extrait de {TEXT} à partir de l'indice {START} longueur {LENGTH}"
+  },
+  "value_text_char_at.0": {
+    "en": "letter of {TEXT} at index {INDEX}",
+    "fr": "lettre de {TEXT} à l'indice {INDEX}"
+  },
+  "value_text_index_of.0": {
+    "en": "index of {SEARCH} in {TEXT}",
+    "fr": "indice de {SEARCH} dans {TEXT}"
+  },
+  "value_text_truncate.0": {
+    "en": "shorten {TEXT} to {LENGTH} characters ending with {SUFFIX}",
+    "fr": "raccourcir {TEXT} à {LENGTH} caractères en finissant par {SUFFIX}"
+  },
+  "value_text_pad.0": {
+    "en": "fill {TEXT} up to {LENGTH} characters with {FILL} at the {SIDE}",
+    "fr": "compléter {TEXT} jusqu'à {LENGTH} caractères avec {FILL} côté {SIDE}"
+  },
+  "value_text_repeat.0": {
+    "en": "repeat {TEXT} {COUNT} times",
+    "fr": "répéter {TEXT} {COUNT} fois"
+  },
+  "value_parse_number.0": {
+    "en": "convert {VALUE} to a number (whole {INTEGER})",
+    "fr": "convertir {VALUE} en nombre (entier {INTEGER})"
+  },
+  "value_format_number.0": {
+    "en": "write number {VALUE} with {DECIMALS} decimals",
+    "fr": "écrire le nombre {VALUE} avec {DECIMALS} décimales"
+  },
+  "value_parse_boolean.0": {
+    "en": "convert {VALUE} to true / false",
+    "fr": "convertir {VALUE} en vrai / faux"
+  },
+  "value_random_choice.0": {
+    "en": "random choice among {ITEMS}",
+    "fr": "choix au hasard parmi {ITEMS}"
+  },
+  "value_random_choice_weighted.0": {
+    "en": "random item of list {ITEMS} with weights {WEIGHTS}",
+    "fr": "élément au hasard de la liste {ITEMS} avec les poids {WEIGHTS}"
+  },
+  "value_discord_timestamp.0": {
+    "en": "Discord date in {OFFSET} seconds shown as {STYLE}",
+    "fr": "date Discord dans {OFFSET} secondes affichée en {STYLE}"
+  },
+  "value_date_now.0": {
+    "en": "current date (Unix)",
+    "fr": "date actuelle (Unix)"
+  },
+  "value_date_parse_iso.0": {
+    "en": "convert ISO text {VALUE} to a date",
+    "fr": "convertir le texte ISO {VALUE} en date"
+  },
+  "value_date_from_parts.0": {
+    "en": "UTC date year {YEAR} month {MONTH} day {DAY} at {HOUR} : {MINUTE} : {SECOND}",
+    "fr": "date UTC année {YEAR} mois {MONTH} jour {DAY} à {HOUR} : {MINUTE} : {SECOND}"
+  },
+  "value_date_from_parts_timezone.0": {
+    "en": "date year {YEAR} month {MONTH} day {DAY} at {HOUR} : {MINUTE} : {SECOND} in time zone {TIMEZONE}",
+    "fr": "date année {YEAR} mois {MONTH} jour {DAY} à {HOUR} : {MINUTE} : {SECOND} dans le fuseau {TIMEZONE}"
+  },
+  "value_date_add.0": {
+    "en": "date {TIMESTAMP} plus {AMOUNT} {UNIT}",
+    "fr": "date {TIMESTAMP} plus {AMOUNT} {UNIT}"
+  },
+  "value_date_difference.0": {
+    "en": "time from {FROM} to {TO} in {UNIT}",
+    "fr": "durée de {FROM} à {TO} en {UNIT}"
+  },
+  "value_date_part.0": {
+    "en": "{PART} of date {TIMESTAMP}",
+    "fr": "{PART} de la date {TIMESTAMP}"
+  },
+  "value_date_part_timezone.0": {
+    "en": "{PART} of date {TIMESTAMP} in time zone {TIMEZONE}",
+    "fr": "{PART} de la date {TIMESTAMP} dans le fuseau {TIMEZONE}"
+  },
+  "value_date_format.0": {
+    "en": "write date {TIMESTAMP} as {FORMAT}",
+    "fr": "écrire la date {TIMESTAMP} en {FORMAT}"
+  },
+  "value_date_format_offset.0": {
+    "en": "write date {TIMESTAMP} as {FORMAT} at UTC offset {OFFSET} minutes",
+    "fr": "écrire la date {TIMESTAMP} en {FORMAT} avec un décalage UTC de {OFFSET} minutes"
+  },
+  "value_date_format_timezone.0": {
+    "en": "write date {TIMESTAMP} as {FORMAT} in time zone {TIMEZONE}",
+    "fr": "écrire la date {TIMESTAMP} en {FORMAT} dans le fuseau {TIMEZONE}"
+  },
+  "value_date_boundary.0": {
+    "en": "{BOUNDARY} of the UTC day of {TIMESTAMP}",
+    "fr": "{BOUNDARY} du jour UTC de {TIMESTAMP}"
+  },
+  "value_date_boundary_timezone.0": {
+    "en": "{BOUNDARY} of the day of {TIMESTAMP} in time zone {TIMEZONE}",
+    "fr": "{BOUNDARY} du jour de {TIMESTAMP} dans le fuseau {TIMEZONE}"
+  },
+  "value_discord_timestamp_at.0": {
+    "en": "Discord date {TIMESTAMP} shown as {STYLE}",
+    "fr": "date Discord {TIMESTAMP} affichée en {STYLE}"
+  },
+  "value_concat.0": {
+    "en": "join {LEFT} {RIGHT}",
+    "fr": "regrouper {LEFT} {RIGHT}"
+  },
+  "value_coalesce.0": {
+    "en": "{VALUE} or, if empty, {FALLBACK}",
+    "fr": "{VALUE} ou, si vide, {FALLBACK}"
+  },
+  "value_type_of.0": {
+    "en": "type of {VALUE}",
+    "fr": "type de {VALUE}"
+  },
+  "value_length_of.0": {
+    "en": "length of {VALUE}",
+    "fr": "longueur de {VALUE}"
+  },
+  "value_list_length.0": {
+    "en": "number of items in text {LIST} separated by {SEPARATOR}",
+    "fr": "nombre d'éléments du texte {LIST} séparé par {SEPARATOR}"
+  },
+  "value_list_get.0": {
+    "en": "item {INDEX} of text {LIST} separated by {SEPARATOR}",
+    "fr": "élément {INDEX} du texte {LIST} séparé par {SEPARATOR}"
+  },
+  "value_list_append.0": {
+    "en": "text {LIST} separated by {SEPARATOR} plus {ITEM} (no duplicates {UNIQUE})",
+    "fr": "texte {LIST} séparé par {SEPARATOR} plus {ITEM} (sans doublon {UNIQUE})"
+  },
+  "value_list_remove.0": {
+    "en": "text {LIST} separated by {SEPARATOR} without {ITEM} (match case {CASE_SENSITIVE})",
+    "fr": "texte {LIST} séparé par {SEPARATOR} sans {ITEM} (respecter la casse {CASE_SENSITIVE})"
+  },
+  "value_list_split.0": {
+    "en": "split {TEXT} at each {SEPARATOR} into a list",
+    "fr": "découper {TEXT} à chaque {SEPARATOR} en liste"
+  },
+  "value_list_join.0": {
+    "en": "join list {LIST} with {SEPARATOR} between items",
+    "fr": "réunir la liste {LIST} avec {SEPARATOR} entre les éléments"
+  },
+  "value_csv_parse.0": {
+    "en": "convert CSV {VALUE} to a list",
+    "fr": "convertir le CSV {VALUE} en liste"
+  },
+  "value_csv_stringify.0": {
+    "en": "convert list {LIST} to CSV",
+    "fr": "convertir la liste {LIST} en CSV"
+  },
+  "value_list_first.0": {
+    "en": "first item of {LIST}",
+    "fr": "premier élément de {LIST}"
+  },
+  "value_list_last.0": {
+    "en": "last item of {LIST}",
+    "fr": "dernier élément de {LIST}"
+  },
+  "value_list_slice.0": {
+    "en": "part of list {LIST} from index {START} for {LENGTH} items",
+    "fr": "extrait de la liste {LIST} à partir de l'indice {START} sur {LENGTH} éléments"
+  },
+  "value_list_reverse.0": {
+    "en": "list {LIST} reversed",
+    "fr": "liste {LIST} inversée"
+  },
+  "value_list_sort.0": {
+    "en": "list {LIST} sorted",
+    "fr": "liste {LIST} triée"
+  },
+  "value_list_shuffle.0": {
+    "en": "list {LIST} shuffled",
+    "fr": "liste {LIST} mélangée"
+  },
+  "value_list_unique.0": {
+    "en": "list {LIST} without duplicates",
+    "fr": "liste {LIST} sans doublons"
+  },
+  "value_list_filter_empty.0": {
+    "en": "list {LIST} without empty items",
+    "fr": "liste {LIST} sans éléments vides"
+  },
+  "value_list_length_native.0": {
+    "en": "number of items in list {LIST}",
+    "fr": "nombre d'éléments de la liste {LIST}"
+  },
+  "value_list_index_of.0": {
+    "en": "index of {ITEM} in list {LIST}",
+    "fr": "indice de {ITEM} dans la liste {LIST}"
+  },
+  "value_list_set.0": {
+    "en": "list {LIST} with index {INDEX} replaced by {ITEM}",
+    "fr": "liste {LIST} avec l'indice {INDEX} remplacé par {ITEM}"
+  },
+  "value_list_append_native.0": {
+    "en": "list {LIST} plus {ITEM}",
+    "fr": "liste {LIST} plus {ITEM}"
+  },
+  "value_list_concat.0": {
+    "en": "list {LEFT} followed by list {RIGHT}",
+    "fr": "liste {LEFT} suivie de la liste {RIGHT}"
+  },
+  "value_list_count_value.0": {
+    "en": "how many times {ITEM} is in list {LIST}",
+    "fr": "nombre de fois que {ITEM} est dans la liste {LIST}"
+  },
+  "value_list_remove_value.0": {
+    "en": "list {LIST} without {ITEM}",
+    "fr": "liste {LIST} sans {ITEM}"
+  },
+  "value_list_remove_at.0": {
+    "en": "list {LIST} without index {INDEX}",
+    "fr": "liste {LIST} sans l'indice {INDEX}"
+  },
+  "value_json_parse.0": {
+    "en": "convert JSON {VALUE} to a value",
+    "fr": "convertir le JSON {VALUE} en valeur"
+  },
+  "value_json_stringify.0": {
+    "en": "convert {VALUE} to JSON text",
+    "fr": "convertir {VALUE} en texte JSON"
+  },
+  "value_json_path.0": {
+    "en": "value at path {PATH} in {VALUE}",
+    "fr": "valeur au chemin {PATH} dans {VALUE}"
+  },
+  "value_object_create.0": {
+    "en": "object with key {KEY} equal to {VALUE}",
+    "fr": "objet avec la clé {KEY} égale à {VALUE}"
+  },
+  "value_object_get.0": {
+    "en": "key {KEY} of object {OBJECT}",
+    "fr": "clé {KEY} de l'objet {OBJECT}"
+  },
+  "value_object_set.0": {
+    "en": "object {OBJECT} with key {KEY} equal to {VALUE}",
+    "fr": "objet {OBJECT} avec la clé {KEY} égale à {VALUE}"
+  },
+  "value_object_remove.0": {
+    "en": "object {OBJECT} without key {KEY}",
+    "fr": "objet {OBJECT} sans la clé {KEY}"
+  },
+  "value_object_keys.0": {
+    "en": "list of the keys of {OBJECT}",
+    "fr": "liste des clés de {OBJECT}"
+  },
+  "value_object_values.0": {
+    "en": "list of the values of {OBJECT}",
+    "fr": "liste des valeurs de {OBJECT}"
+  },
+  "value_object_entries.0": {
+    "en": "list of the key-value pairs of {OBJECT}",
+    "fr": "liste des paires clé-valeur de {OBJECT}"
+  },
+  "value_object_merge.0": {
+    "en": "object {LEFT} completed by {RIGHT}",
+    "fr": "objet {LEFT} complété par {RIGHT}"
+  },
+  "variable_get.0": {
+    "en": "{NAME} of {SCOPE}",
+    "fr": "{NAME} de {SCOPE}"
+  },
+  "variable_default.0": {
+    "en": "{NAME} of {SCOPE} or, if missing, {FALLBACK}",
+    "fr": "{NAME} de {SCOPE} ou, si absente, {FALLBACK}"
+  },
+  "variable_keys.0": {
+    "en": "list of the variables of {SCOPE} starting with {PREFIX}",
+    "fr": "liste des variables de {SCOPE} commençant par {PREFIX}"
+  },
+  "stored_variable.0": {
+    "en": "variable named {NAME} of {SCOPE}",
+    "fr": "variable nommée {NAME} de {SCOPE}"
+  },
+  "score_get.0": {
+    "en": "score of {PARTICIPANT} in {NAME} of {SCOPE}",
+    "fr": "score de {PARTICIPANT} dans {NAME} de {SCOPE}"
+  },
+  "scoreboard.0": {
+    "en": "list of the {LIMIT} best scores in {NAME} of {SCOPE}",
+    "fr": "liste des {LIMIT} meilleurs scores dans {NAME} de {SCOPE}"
+  },
+  "variable_set.0": {
+    "en": "set {NAME} of {SCOPE} to {VALUE}",
+    "fr": "mettre {NAME} de {SCOPE} à {VALUE}"
+  },
+  "stored_variable_set.0": {
+    "en": "set the variable named {NAME} of {SCOPE} to {VALUE}",
+    "fr": "mettre la variable nommée {NAME} de {SCOPE} à {VALUE}"
+  },
+  "variable_set_ttl.0": {
+    "en": "set {NAME} of {SCOPE} to {VALUE} for {TTL} seconds",
+    "fr": "mettre {NAME} de {SCOPE} à {VALUE} pendant {TTL} secondes"
+  },
+  "variable_change.0": {
+    "en": "add {BY} to {NAME} of {SCOPE}",
+    "fr": "ajouter {BY} à {NAME} de {SCOPE}"
+  },
+  "variable_compare_and_set.0": {
+    "en": "if {NAME} of {SCOPE} is still {EXPECTED} set it to {VALUE} and put the result in {RESULT_VAR}",
+    "fr": "si {NAME} de {SCOPE} vaut toujours {EXPECTED} la mettre à {VALUE} et noter le résultat dans {RESULT_VAR}"
+  },
+  "variable_delete.0": {
+    "en": "delete {NAME} of {SCOPE}",
+    "fr": "supprimer {NAME} de {SCOPE}"
+  },
+  "variable_list_append.0": {
+    "en": "add {ITEM} to the list {NAME} of {SCOPE} (no duplicates {UNIQUE})",
+    "fr": "ajouter {ITEM} à la liste {NAME} de {SCOPE} (sans doublon {UNIQUE})"
+  },
+  "variable_list_remove.0": {
+    "en": "remove {ITEM} from the list {NAME} of {SCOPE}",
+    "fr": "retirer {ITEM} de la liste {NAME} de {SCOPE}"
+  },
+  "variable_object_set.0": {
+    "en": "in the object {NAME} of {SCOPE} set key {KEY} to {VALUE}",
+    "fr": "dans l'objet {NAME} de {SCOPE} mettre la clé {KEY} à {VALUE}"
+  },
+  "storage_transaction.0": {
+    "en": "save all at once or not at all {ACTIONS}",
+    "fr": "tout enregistrer d'un coup ou rien {ACTIONS}"
+  },
+  "mutex_acquire.0": {
+    "en": "lock {NAME} of {SCOPE} for {TTL} seconds and put the key in {RESULT_VAR}",
+    "fr": "verrouiller {NAME} de {SCOPE} pendant {TTL} secondes et noter la clé dans {RESULT_VAR}"
+  },
+  "mutex_release.0": {
+    "en": "unlock {NAME} of {SCOPE} with key {TOKEN}",
+    "fr": "déverrouiller {NAME} de {SCOPE} avec la clé {TOKEN}"
+  },
+  "score_set.0": {
+    "en": "set the score of {PARTICIPANT} to {SCORE} in {NAME} of {SCOPE}",
+    "fr": "mettre le score de {PARTICIPANT} à {SCORE} dans {NAME} de {SCOPE}"
+  },
+  "score_change.0": {
+    "en": "add {BY} to the score of {PARTICIPANT} in {NAME} of {SCOPE}",
+    "fr": "ajouter {BY} au score de {PARTICIPANT} dans {NAME} de {SCOPE}"
+  },
+  "flow_wait.0": {
+    "en": "wait {SECONDS} seconds",
+    "fr": "attendre {SECONDS} secondes"
+  },
+  "flow_wait_until.0": {
+    "en": "wait until the date {TIMESTAMP} (Unix)",
+    "fr": "attendre jusqu'à la date {TIMESTAMP} (Unix)"
+  },
+  "flow_debug_log.0": {
+    "en": "write in the log {MESSAGE}",
+    "fr": "écrire dans le journal {MESSAGE}"
+  },
+  "flow_trace_branch.0": {
+    "en": "mark this path as {LABEL}",
+    "fr": "marquer ce chemin {LABEL}"
+  },
+  "flow_measure_duration.0": {
+    "en": "measure the time of {LABEL}",
+    "fr": "mesurer la durée de {LABEL}"
+  },
+  "flow_measure_duration.1": {
+    "en": "while doing {ACTIONS}",
+    "fr": "en faisant {ACTIONS}"
+  },
+  "flow_increment_metric.0": {
+    "en": "add {BY} to the counter {NAME}",
+    "fr": "ajouter {BY} au compteur {NAME}"
+  },
+  "flow_sample.0": {
+    "en": "in {RATE} % of runs",
+    "fr": "dans {RATE} % des exécutions"
+  },
+  "flow_sample.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "flow_notify_owner.0": {
+    "en": "notify the bot's owner {MESSAGE}",
+    "fr": "prévenir le propriétaire du bot {MESSAGE}"
+  },
+  "flow_repeat.0": {
+    "en": "repeat {COUNT} times (turn number in {INDEX_VAR})",
+    "fr": "répéter {COUNT} fois (numéro du tour dans {INDEX_VAR})"
+  },
+  "flow_repeat.1": {
+    "en": "do {DO}",
+    "fr": "faire {DO}"
+  },
+  "flow_for_each.0": {
+    "en": "for each {ITEM_VAR} of text {LIST} separated by {SEPARATOR}",
+    "fr": "pour chaque {ITEM_VAR} du texte {LIST} séparé par {SEPARATOR}"
+  },
+  "flow_for_each.1": {
+    "en": "do {DO}",
+    "fr": "faire {DO}"
+  },
+  "flow_for_each_value.0": {
+    "en": "for each {ITEM_VAR} of list {LIST} (turn number in {INDEX_VAR})",
+    "fr": "pour chaque {ITEM_VAR} de la liste {LIST} (numéro du tour dans {INDEX_VAR})"
+  },
+  "flow_for_each_value.1": {
+    "en": "do {DO}",
+    "fr": "faire {DO}"
+  },
+  "flow_break.0": {
+    "en": "leave the loop",
+    "fr": "sortir de la boucle"
+  },
+  "flow_continue.0": {
+    "en": "go to the next turn of the loop",
+    "fr": "passer au tour de boucle suivant"
+  },
+  "flow_cooldown.0": {
+    "en": "cooldown {NAME} of {SCOPE} for {SECONDS} seconds",
+    "fr": "délai de récupération {NAME} de {SCOPE} pendant {SECONDS} secondes"
+  },
+  "flow_cooldown.1": {
+    "en": "if it is still active {ON_COOLDOWN}",
+    "fr": "s'il est encore actif {ON_COOLDOWN}"
+  },
+  "flow_throttle.0": {
+    "en": "at most one run of {NAME} of {SCOPE} every {SECONDS} seconds",
+    "fr": "au plus une exécution de {NAME} de {SCOPE} toutes les {SECONDS} secondes"
+  },
+  "flow_throttle.1": {
+    "en": "if too soon {ON_COOLDOWN}",
+    "fr": "si c'est trop tôt {ON_COOLDOWN}"
+  },
+  "flow_parallel.0": {
+    "en": "do at the same time {ACTIONS}",
+    "fr": "faire en même temps {ACTIONS}"
+  },
+  "flow_retry.0": {
+    "en": "try up to {ATTEMPTS} times waiting {BACKOFF} seconds, then longer each time",
+    "fr": "essayer jusqu'à {ATTEMPTS} fois en attendant {BACKOFF} secondes, puis de plus en plus"
+  },
+  "flow_retry.1": {
+    "en": "the action {ACTIONS}",
+    "fr": "l'action {ACTIONS}"
+  },
+  "flow_action_timeout.0": {
+    "en": "give up after {SECONDS} seconds",
+    "fr": "abandonner après {SECONDS} secondes"
+  },
+  "flow_action_timeout.1": {
+    "en": "the action {ACTIONS}",
+    "fr": "l'action {ACTIONS}"
+  },
+  "flow_debounce.0": {
+    "en": "once {NAME} of {SCOPE} is quiet for {SECONDS} seconds send custom event {EVENT} with {PAYLOAD}",
+    "fr": "quand {NAME} de {SCOPE} est calme depuis {SECONDS} secondes envoyer l'événement personnalisé {EVENT} avec {PAYLOAD}"
+  },
+  "flow_http_request.0": {
+    "en": "HTTP request {METHOD} {URL}",
+    "fr": "requête HTTP {METHOD} {URL}"
+  },
+  "flow_http_request.1": {
+    "en": "query parameters (one name=value per line) {QUERY}",
+    "fr": "paramètres d'URL (un nom=valeur par ligne) {QUERY}"
+  },
+  "flow_http_request.2": {
+    "en": "headers {HEADERS}",
+    "fr": "en-têtes {HEADERS}"
+  },
+  "flow_http_request.3": {
+    "en": "body {BODY}",
+    "fr": "corps {BODY}"
+  },
+  "flow_http_request.4": {
+    "en": "authentication {AUTH} value {AUTH_VALUE}",
+    "fr": "authentification {AUTH} valeur {AUTH_VALUE}"
+  },
+  "flow_http_request.5": {
+    "en": "give up after {TIMEOUT} seconds; retry {RETRY_ATTEMPTS} times waiting {RETRY_BACKOFF} seconds",
+    "fr": "abandonner après {TIMEOUT} secondes ; réessayer {RETRY_ATTEMPTS} fois en attendant {RETRY_BACKOFF} secondes"
+  },
+  "flow_http_request.6": {
+    "en": "page parameter {PAGE_PARAMETER} first page {PAGE_START} max pages {PAGE_MAX} stop on an empty page {PAGE_STOP_EMPTY}",
+    "fr": "paramètre de page {PAGE_PARAMETER} première page {PAGE_START} pages max {PAGE_MAX} arrêter sur une page vide {PAGE_STOP_EMPTY}"
+  },
+  "flow_http_json_request.0": {
+    "en": "HTTP request with JSON {METHOD} {URL}",
+    "fr": "requête HTTP avec JSON {METHOD} {URL}"
+  },
+  "flow_http_json_request.1": {
+    "en": "JSON body {JSON}",
+    "fr": "corps JSON {JSON}"
+  },
+  "flow_http_json_request.2": {
+    "en": "query parameters (one name=value per line) {QUERY}",
+    "fr": "paramètres d'URL (un nom=valeur par ligne) {QUERY}"
+  },
+  "flow_http_json_request.3": {
+    "en": "headers {HEADERS}",
+    "fr": "en-têtes {HEADERS}"
+  },
+  "flow_http_json_request.4": {
+    "en": "authentication {AUTH} value {AUTH_VALUE}",
+    "fr": "authentification {AUTH} valeur {AUTH_VALUE}"
+  },
+  "flow_http_json_request.5": {
+    "en": "give up after {TIMEOUT} seconds; retry {RETRY_ATTEMPTS} times waiting {RETRY_BACKOFF} seconds",
+    "fr": "abandonner après {TIMEOUT} secondes ; réessayer {RETRY_ATTEMPTS} fois en attendant {RETRY_BACKOFF} secondes"
+  },
+  "flow_http_json_request.6": {
+    "en": "page parameter {PAGE_PARAMETER} first page {PAGE_START} max pages {PAGE_MAX} stop on an empty page {PAGE_STOP_EMPTY}",
+    "fr": "paramètre de page {PAGE_PARAMETER} première page {PAGE_START} pages max {PAGE_MAX} arrêter sur une page vide {PAGE_STOP_EMPTY}"
+  },
+  "flow_discord_read.0": {
+    "en": "read from Discord {KIND} ID or name {IDENTIFIER} channel or role ID {AUXILIARY_ID} file index {ATTACHMENT_INDEX} limit {LIMIT}",
+    "fr": "lire sur Discord {KIND} ID ou nom {IDENTIFIER} ID du salon ou du rôle {AUXILIARY_ID} indice du fichier {ATTACHMENT_INDEX} limite {LIMIT}"
+  },
+  "flow_webhook_response.0": {
+    "en": "answer the webhook with status {STATUS}",
+    "fr": "répondre au webhook avec le statut {STATUS}"
+  },
+  "flow_webhook_response.1": {
+    "en": "headers {HEADERS}",
+    "fr": "en-têtes {HEADERS}"
+  },
+  "flow_webhook_response.2": {
+    "en": "body {BODY}",
+    "fr": "corps {BODY}"
+  },
+  "flow_webhook_json_response.0": {
+    "en": "answer the webhook in JSON with status {STATUS} body {JSON}",
+    "fr": "répondre au webhook en JSON avec le statut {STATUS} corps {JSON}"
+  },
+  "flow_webhook_json_response.1": {
+    "en": "headers {HEADERS}",
+    "fr": "en-têtes {HEADERS}"
+  },
+  "flow_assert.0": {
+    "en": "check that {CONDITION} or fail with {MESSAGE}",
+    "fr": "vérifier que {CONDITION} ou échouer avec {MESSAGE}"
+  },
+  "flow_throw.0": {
+    "en": "fail with the error {MESSAGE}",
+    "fr": "échouer avec l'erreur {MESSAGE}"
+  },
+  "flow_try_catch.0": {
+    "en": "try {TRY}",
+    "fr": "essayer {TRY}"
+  },
+  "flow_try_catch.1": {
+    "en": "on error, put it in {ERROR_VAR} and do {CATCH}",
+    "fr": "en cas d'erreur, la noter dans {ERROR_VAR} et faire {CATCH}"
+  },
+  "flow_stop.0": {
+    "en": "stop here",
+    "fr": "arrêter ici"
+  },
+  "flow_return.0": {
+    "en": "return the value {VALUE}",
+    "fr": "renvoyer la valeur {VALUE}"
+  },
+  "subflow_def.0": {
+    "en": "define subflow {NAME} parameters {PARAMETERS}",
+    "fr": "définir le sous-flux {NAME} paramètres {PARAMETERS}"
+  },
+  "subflow_def.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "subflow_call.0": {
+    "en": "run subflow {NAME}",
+    "fr": "lancer le sous-flux {NAME}"
+  },
+  "subflow_call.1": {
+    "en": "with {ARG1} {ARG2} {ARG3}",
+    "fr": "avec {ARG1} {ARG2} {ARG3}"
+  },
+  "emit_custom_event.0": {
+    "en": "send custom event {NAME} with {PAYLOAD}",
+    "fr": "envoyer l'événement personnalisé {NAME} avec {PAYLOAD}"
+  },
+  "flow_schedule_task.0": {
+    "en": "schedule custom event {NAME} for the date {TIMESTAMP} (Unix) with {PAYLOAD}",
+    "fr": "programmer l'événement personnalisé {NAME} pour la date {TIMESTAMP} (Unix) avec {PAYLOAD}"
+  },
+  "flow_schedule_task.1": {
+    "en": "put the task ID in {RESULT_NAME} of {RESULT_SCOPE}",
+    "fr": "noter l'ID de la tâche dans {RESULT_NAME} de {RESULT_SCOPE}"
+  },
+  "flow_cancel_task.0": {
+    "en": "cancel scheduled task {TASK_ID}",
+    "fr": "annuler la tâche programmée {TASK_ID}"
+  },
+  "editor_comment.0": {
+    "en": "note {TEXT}",
+    "fr": "note {TEXT}"
+  },
+  "editor_region.0": {
+    "en": "section {NAME}",
+    "fr": "section {NAME}"
+  },
+  "editor_region.1": {
+    "en": "actions {ACTIONS}",
+    "fr": "actions {ACTIONS}"
+  }
+}

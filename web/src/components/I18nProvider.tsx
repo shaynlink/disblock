@@ -1,13 +1,17 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { APP_COPY, type AppLocale, persistLocale, readStoredLocale } from "../lib/i18nCopy.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { loadLocale, translated } from "../i18n/catalog.ts";
+import { APP_COPY } from "../lib/i18nCopy.ts";
+import { persistLocale, readStoredLocale } from "../lib/uiLocale.ts";
 import { I18nContext } from "../lib/useI18n.ts";
 
+/** The dashboard's language. A language is shown once its texts are loaded (see `main.tsx`). */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<AppLocale>(readStoredLocale);
+  const [locale, setLocaleState] = useState<Locale>(readStoredLocale);
 
-  const setLocale = useCallback((next: AppLocale) => {
-    setLocaleState(next);
+  const setLocale = useCallback((next: Locale) => {
     persistLocale(next);
+    void loadLocale(next).then(() => setLocaleState(next));
   }, []);
 
   useEffect(() => {
@@ -18,7 +22,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     () => ({
       locale,
       setLocale,
-      copy: APP_COPY[locale],
+      copy: translated(APP_COPY, "app", locale),
     }),
     [locale, setLocale],
   );

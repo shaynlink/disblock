@@ -2,6 +2,7 @@ import * as Blockly from "blockly";
 import { generateProgram } from "./generate.ts";
 import { loadProgram } from "./slotFields.ts";
 import { validateWorkspace } from "./validate.ts";
+import { say } from "./wording.ts";
 
 export interface WorkspaceEnvelope {
   format: "disblock-workspace";
@@ -55,13 +56,21 @@ export function validateImportedWorkspaceJson(raw: string): ValidatedImport | { 
   try {
     parsed = JSON.parse(raw);
   } catch (err) {
-    return { error: err instanceof Error ? `Invalid JSON: ${err.message}` : "Invalid JSON." };
+    return {
+      error:
+        err instanceof Error
+          ? say("Invalid JSON: {message}", "JSON invalide : {message}", { message: err.message })
+          : say("Invalid JSON.", "JSON invalide."),
+    };
   }
 
   const candidate = extractWorkspaceObject(parsed);
   if (!candidate) {
     return {
-      error: "JSON does not contain a valid Disblock workspace (`blocks` object missing).",
+      error: say(
+        "JSON does not contain a valid Disblock workspace (`blocks` object missing).",
+        "Ce JSON ne contient pas de blocs Disblock valides (objet `blocks` absent).",
+      ),
     };
   }
 
@@ -85,7 +94,10 @@ export function validateImportedWorkspaceJson(raw: string): ValidatedImport | { 
       error:
         err instanceof Error
           ? err.message
-          : "Imported workspace contains unsupported or incomplete blocks.",
+          : say(
+              "Imported workspace contains unsupported or incomplete blocks.",
+              "Les blocs importés contiennent des blocs incomplets ou non pris en charge.",
+            ),
     };
   } finally {
     headless.dispose();

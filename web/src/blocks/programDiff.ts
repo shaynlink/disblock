@@ -1,6 +1,18 @@
 import type { ProgramCanvas } from "../canvas/canvas.ts";
-import type { BotIntents, Handler, Program, Statement, Subflow, Trigger } from "../types.ts";
-import { COMMAND_PERMISSION_LABELS } from "./simulate.ts";
+import type {
+  BotIntents,
+  CommandPermission,
+  Handler,
+  Program,
+  Statement,
+  Subflow,
+  Trigger,
+} from "../types.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { nestedStatements } from "./nestedStatements.ts";
+import { commandPermissionLabel } from "./simulate.ts";
+import { triggerName } from "./triggerNames.ts";
+import { sayIn } from "../lib/say.ts";
 import {
   DISBLOCK_BOT_PERMISSIONS,
   type PermissionKey,
@@ -69,12 +81,18 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
 }
 
 /** Format a compact, user-readable badge label for any trigger variant. */
-export function formatTriggerLabel(trigger: Trigger): string {
+export function formatTriggerLabel(trigger: Trigger, locale: Locale): string {
   const withPerm = (base: string, perm?: Trigger["type"] extends never ? never : string) =>
     perm && perm !== "everyone"
-      ? `${base} [${COMMAND_PERMISSION_LABELS[perm as keyof typeof COMMAND_PERMISSION_LABELS] ?? perm}]`
+      ? `${base} [${commandPermissionLabel(perm as CommandPermission, locale)}]`
       : base;
 
+  if (locale !== "en") {
+    return withPerm(
+      triggerName(trigger, locale, sayIn(locale)),
+      "default_permission" in trigger ? trigger.default_permission : undefined,
+    );
+  }
   switch (trigger.type) {
     case "slash_command":
       return withPerm(`/${trigger.name}`, trigger.default_permission);
@@ -188,11 +206,14 @@ function canonicalJson(value: unknown): string {
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
 }
 
-function indexHandlers(handlers: Handler[]): Map<string, { label: string; signature: string }> {
+function indexHandlers(
+  handlers: Handler[],
+  locale: Locale,
+): Map<string, { label: string; signature: string }> {
   const counts = new Map<string, number>();
   const map = new Map<string, { label: string; signature: string }>();
   for (const handler of handlers) {
-    const label = formatTriggerLabel(handler.trigger);
+    const label = formatTriggerLabel(handler.trigger, locale);
     const base = `${handler.trigger.type}:${label}`;
     const occ = counts.get(base) ?? 0;
     counts.set(base, occ + 1);
@@ -235,9 +256,9 @@ function compareByName(
 }
 
 /** Compare a baseline program (e.g. saved version) against a target program (e.g. current workspace). */
-export function diffPrograms(baseline: Program, target: Program): ProgramDiff {
-  const baseHandlers = indexHandlers(baseline.handlers);
-  const targetHandlers = indexHandlers(target.handlers);
+export function diffPrograms(baseline: Program, target: Program, locale: Locale): ProgramDiff {
+  const baseHandlers = indexHandlers(baseline.handlers, locale);
+  const targetHandlers = indexHandlers(target.handlers, locale);
 
   const addedHandlers: string[] = [];
   const modifiedHandlers: string[] = [];
@@ -443,17 +464,10 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "create_automod_rule":
           grant("MANAGE_GUILD");
           break;
-        case "if":
-          visitStatements(stmt.then);
-          visitStatements(stmt.else);
-          break;
-        case "repeat":
-        case "for_each":
-          visitStatements(stmt.do);
-          break;
         default:
           break;
       }
+      nestedStatements(stmt).forEach(visitStatements);
     }
   };
 

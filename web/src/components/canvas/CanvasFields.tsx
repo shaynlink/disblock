@@ -9,7 +9,7 @@ import {
 import { Sigma } from "lucide-react";
 import type { CanvasArg, Measure, Paint } from "../../canvas/canvas.ts";
 import { isColor } from "../../canvas/canvas.ts";
-import type { CanvasCopy } from "../../canvas/copy.ts";
+import { type CanvasCopy, formulaProblemText } from "../../canvas/copy.ts";
 import {
   evaluateOr0,
   formulaProblem,
@@ -246,7 +246,7 @@ export function MeasureField({
             onChange={onChange}
           />
           {problem ? (
-            <FieldError>{copy.formulaProblem(problem)}</FieldError>
+            <FieldError>{formulaProblemText(problem, copy)}</FieldError>
           ) : (
             <p className="mt-1 font-mono text-[11px] leading-4 text-ink-muted">
               {copy.result(result)}
@@ -288,7 +288,7 @@ export function ConditionField({
       />
       <ArgChips args={args} input={input} copy={copy} wrap={(name) => name} onChange={onChange} />
       {problem ? (
-        <FieldError>{copy.formulaProblem(problem)}</FieldError>
+        <FieldError>{formulaProblemText(problem, copy)}</FieldError>
       ) : (
         <p className="mt-1 text-[11px] leading-4 text-ink-muted">{copy.visibilityHint}</p>
       )}
@@ -302,7 +302,7 @@ function templateProblem(template: string, { values, copy }: FieldContext): stri
   for (const { kind, value } of templatePieces(template)) {
     const problem = kind === "formula" ? formulaProblem(value, names) : null;
     if (problem) {
-      return copy.elementProblems.formula(value, copy.formulaProblem(problem));
+      return copy.elementProblems.formula(value, formulaProblemText(problem, copy));
     }
   }
   return null;

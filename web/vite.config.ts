@@ -22,6 +22,7 @@ interface SeoModules {
     },
   ) => Promise<string>;
   sitemapXml: (siteUrl: string) => string;
+  SUPPORTED_LOCALES: readonly string[];
   rssFilePath: (locale: string) => string;
   rssXml: (siteUrl: string, locale: string) => string;
   robotsTxt: (siteUrl: string) => string;
@@ -162,6 +163,7 @@ function disblockSeoPlugin(): Plugin {
           ...(await server.ssrLoadModule("/src/seo/ogImage.ts")),
           ...(await server.ssrLoadModule("/src/seo/appLoader.ts")),
           ...(await server.ssrLoadModule("/src/seo/securityHeaders.ts")),
+          ...(await server.ssrLoadModule("/src/i18n/locales.ts")),
         } as SeoModules;
         const indexHtml = await fs.readFile(path.join(outDir, "index.html"), "utf8");
         /** The URLs of the chunk holding `source` and of every chunk it imports statically. */
@@ -225,7 +227,7 @@ function disblockSeoPlugin(): Plugin {
 
         await write("robots.txt", seo.robotsTxt(siteUrl));
         await write("sitemap.xml", seo.sitemapXml(siteUrl));
-        for (const locale of ["en", "fr"]) {
+        for (const locale of seo.SUPPORTED_LOCALES) {
           await write(seo.rssFilePath(locale), seo.rssXml(siteUrl, locale));
         }
         await write("llms.txt", seo.llmsTxt(siteUrl));
@@ -277,6 +279,34 @@ function devKeepAlivePlugin(): Plugin {
   };
 }
 
+/**
+ * Reloads the page when a module the blocks are registered from changes. Blockly keeps its
+ * registries across a hot update and refuses a name it already holds, so running these modules
+ * a second time breaks the editor.
+ */
+function blocklyReloadPlugin(): Plugin {
+  const registersBlocks = /\/src\/blocks\/blocks\.ts$/;
+  return {
+    name: "disblock-blockly-reload",
+    apply: "serve",
+    hotUpdate({ modules }) {
+      if (this.environment.name !== "client") {
+        return;
+      }
+      const reached = new Set(modules);
+      for (const module of reached) {
+        if (module.file && registersBlocks.test(module.file)) {
+          this.environment.hot.send({ type: "full-reload" });
+          return [];
+        }
+        for (const importer of module.importers) {
+          reached.add(importer);
+        }
+      }
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   test: {
@@ -315,6 +345,7 @@ export default defineConfig({
     tailwindcss(),
     disblockSeoPlugin(),
     devKeepAlivePlugin(),
+    blocklyReloadPlugin(),
     // Release and source maps upload, only when CI provides an auth token.
     ...(process.env.SENTRY_AUTH_TOKEN
       ? [

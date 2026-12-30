@@ -36,6 +36,7 @@ const MOCK_BOT: Bot = {
   enabled: true,
   status: "online",
   status_detail: null,
+  status_detail_fr: null,
   token_rejected: false,
   presence: { status: "online", activity_type: "watching", activity_text: "for /hello" },
   created_at: "2026-11-30T00:00:00Z",
@@ -391,7 +392,11 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
 
     registerBlocks();
     const validImport = validateImportedWorkspaceJson(
-      JSON.stringify({ format: "disblock-workspace", version: 1, workspace: starterWorkspace }),
+      JSON.stringify({
+        format: "disblock-workspace",
+        version: 1,
+        workspace: starterWorkspace("en"),
+      }),
     );
     expect("workspace" in validImport).toBe(true);
     if ("workspace" in validImport) {
@@ -438,6 +443,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
             {
               blockId: "s1",
               name: "log_action",
+              unnamed: false,
               actionCount: 1,
               callerCount: 1,
               collapsed: false,
@@ -573,6 +579,7 @@ describe("DiscordPreview and Editor dialog rendering with mocks", () => {
             trigger: "/panel",
             success: false,
             error: "Missing Permissions (HTTP 403)",
+            error_fr: null,
             duration_ms: 91,
             created_at: "2026-11-30T15:00:00Z",
           },

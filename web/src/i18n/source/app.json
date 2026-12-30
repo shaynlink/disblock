@@ -1,0 +1,3282 @@
+{
+  "nav.bots": {
+    "en": "Bots",
+    "fr": "Bots"
+  },
+  "nav.account": {
+    "en": "Account",
+    "fr": "Compte"
+  },
+  "nav.overview": {
+    "en": "Overview",
+    "fr": "Aperçu"
+  },
+  "nav.blocks": {
+    "en": "Editor",
+    "fr": "Éditeur"
+  },
+  "nav.activity": {
+    "en": "Activity",
+    "fr": "Activité"
+  },
+  "nav.environments": {
+    "en": "Deployments",
+    "fr": "Déploiements"
+  },
+  "nav.billing": {
+    "en": "Plan & usage",
+    "fr": "Offre & usage"
+  },
+  "nav.settings": {
+    "en": "Settings",
+    "fr": "Paramètres"
+  },
+  "nav.main": {
+    "en": "Main",
+    "fr": "Principal"
+  },
+  "nav.bot": {
+    "en": "Bot",
+    "fr": "Bot"
+  },
+  "nav.switchBot": {
+    "en": "Switch bot",
+    "fr": "Changer de bot"
+  },
+  "nav.yourBots": {
+    "en": "Your bots",
+    "fr": "Vos bots"
+  },
+  "nav.allBots": {
+    "en": "All bots",
+    "fr": "Tous les bots"
+  },
+  "nav.addBot": {
+    "en": "Add a bot",
+    "fr": "Ajouter un bot"
+  },
+  "nav.docsAndHelp": {
+    "en": "Docs & Help",
+    "fr": "Docs & Aide"
+  },
+  "nav.signOut": {
+    "en": "Sign out",
+    "fr": "Se déconnecter"
+  },
+  "nav.languageGroup": {
+    "en": "Interface language",
+    "fr": "Langue de l'interface"
+  },
+  "nav.betaLead": {
+    "en": "Disblock is in ",
+    "fr": "Disblock est en "
+  },
+  "nav.betaBadge": {
+    "en": "beta",
+    "fr": "bêta"
+  },
+  "nav.betaTail": {
+    "en": ". Hosting is free while we build, and a lot is coming.",
+    "fr": ". L'hébergement est gratuit pendant le développement."
+  },
+  "nav.yourBotsTitle": {
+    "en": "Your bots — Disblock",
+    "fr": "Vos bots — Disblock"
+  },
+  "nav.workspace": {
+    "en": "Workspace",
+    "fr": "Espace de travail"
+  },
+  "nav.breadcrumb": {
+    "en": "Breadcrumb",
+    "fr": "Fil d'Ariane"
+  },
+  "nav.themeGroup": {
+    "en": "Theme",
+    "fr": "Thème"
+  },
+  "nav.themeNight": {
+    "en": "Night",
+    "fr": "Nuit"
+  },
+  "nav.themeDay": {
+    "en": "Day",
+    "fr": "Jour"
+  },
+  "nav.expandSidebar": {
+    "en": "Expand sidebar",
+    "fr": "Déplier la barre latérale"
+  },
+  "nav.collapseSidebar": {
+    "en": "Collapse sidebar",
+    "fr": "Replier la barre latérale"
+  },
+  "nav.running": {
+    "en": "Running",
+    "fr": "En marche"
+  },
+  "common.close": {
+    "en": "Close",
+    "fr": "Fermer"
+  },
+  "status.online": {
+    "en": "Online",
+    "fr": "En ligne"
+  },
+  "status.starting": {
+    "en": "Starting",
+    "fr": "Démarrage"
+  },
+  "status.stopped": {
+    "en": "Stopped",
+    "fr": "Arrêté"
+  },
+  "status.error": {
+    "en": "Error",
+    "fr": "Erreur"
+  },
+  "botsPage.title": {
+    "en": "Your bots",
+    "fr": "Vos bots"
+  },
+  "botsPage.description": {
+    "en": "Manage your Discord bots and their status.",
+    "fr": "Gérez vos bots Discord et leur état d'hébergement."
+  },
+  "botsPage.newBot": {
+    "en": "New bot",
+    "fr": "Nouveau bot"
+  },
+  "botsPage.noBotTitle": {
+    "en": "No bot yet",
+    "fr": "Aucun bot pour le moment"
+  },
+  "botsPage.noBotDescription": {
+    "en": "Connect a Discord bot to start building it with blocks.",
+    "fr": "Connectez un bot Discord pour le programmer visuellement par blocs."
+  },
+  "botsPage.connectFirst": {
+    "en": "Connect your first bot",
+    "fr": "Connecter votre premier bot"
+  },
+  "botsPage.statusLabel": {
+    "en": "Status",
+    "fr": "Statut"
+  },
+  "botsPage.editBlocks": {
+    "en": "Edit blocks",
+    "fr": "Éditer les blocs"
+  },
+  "botsPage.pendingTemplateTitle(name)": {
+    "en": "Add the {name} template",
+    "fr": "Ajouter le modèle {name}"
+  },
+  "botsPage.pendingTemplateText": {
+    "en": "Click Edit blocks on the bot that should get it: the template opens in its editor.",
+    "fr": "Cliquez sur Éditer les blocs du bot qui doit le recevoir : le modèle s'ouvre dans son éditeur."
+  },
+  "botsPage.pendingTemplateDismiss": {
+    "en": "Not now",
+    "fr": "Plus tard"
+  },
+  "botsPage.pendingImportTitle.embed": {
+    "en": "Add the message from the embed builder",
+    "fr": "Ajouter le message du créateur d'embeds"
+  },
+  "botsPage.pendingImportTitle.components": {
+    "en": "Add the components from the components builder",
+    "fr": "Ajouter les composants du créateur de composants"
+  },
+  "botsPage.pendingImportTitle.command": {
+    "en": "Add the slash command from the command builder",
+    "fr": "Ajouter la commande slash du générateur de commandes"
+  },
+  "botsPage.pendingImportText.embed": {
+    "en": "Click Edit blocks on the bot that should send it: the message is added to its editor as a block.",
+    "fr": "Cliquez sur Éditer les blocs du bot qui doit l'envoyer : le message est ajouté à son éditeur sous forme de bloc."
+  },
+  "botsPage.pendingImportText.components": {
+    "en": "Click Edit blocks on the bot that should send them: the message is added to its editor as a block.",
+    "fr": "Cliquez sur Éditer les blocs du bot qui doit les envoyer : le message est ajouté à son éditeur sous forme de bloc."
+  },
+  "botsPage.pendingImportText.command": {
+    "en": "Click Edit blocks on the bot that should run it: the command trigger is added to its editor.",
+    "fr": "Cliquez sur Éditer les blocs du bot qui doit l'exécuter : le déclencheur est ajouté à son éditeur."
+  },
+  "connectBot.title": {
+    "en": "Connect a bot",
+    "fr": "Connecter un bot"
+  },
+  "connectBot.tokenDescription": {
+    "en": "Disblock hosts the bot and manages its slash commands from now on.",
+    "fr": "Disblock héberge le bot et gère désormais ses commandes slash."
+  },
+  "connectBot.endpointDescription": {
+    "en": "Required: Discord delivers slash commands, buttons, menus, and modals only to this URL.",
+    "fr": "Obligatoire : Discord n’envoie les commandes slash, boutons, menus et modales qu’à cette URL."
+  },
+  "connectBot.stepToken": {
+    "en": "Bot token",
+    "fr": "Token du bot"
+  },
+  "connectBot.stepEndpoint": {
+    "en": "Interactions Endpoint URL",
+    "fr": "Interactions Endpoint URL"
+  },
+  "connectBot.tokenStepOneLead": {
+    "en": "Open the",
+    "fr": "Ouvrez le"
+  },
+  "connectBot.developerPortal": {
+    "en": "Discord Developer Portal",
+    "fr": "portail développeur Discord"
+  },
+  "connectBot.tokenStepOneTail": {
+    "en": "and create an application, or pick one.",
+    "fr": "et créez une application, ou choisissez-en une."
+  },
+  "connectBot.tokenStepTwoLead": {
+    "en": "In",
+    "fr": "Dans"
+  },
+  "connectBot.tokenStepTwoMiddle": {
+    "en": ", click",
+    "fr": ", cliquez sur"
+  },
+  "connectBot.tokenStepTwoTail": {
+    "en": "and copy it.",
+    "fr": "et copiez-le."
+  },
+  "connectBot.tokenStepThree": {
+    "en": "Paste the token below.",
+    "fr": "Collez le token ci-dessous."
+  },
+  "connectBot.tokenLabel": {
+    "en": "Bot token",
+    "fr": "Token du bot"
+  },
+  "connectBot.cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "connectBot.connect": {
+    "en": "Connect",
+    "fr": "Connecter"
+  },
+  "connectBot.connecting": {
+    "en": "Connecting…",
+    "fr": "Connexion…"
+  },
+  "connectBot.couldNotAdd": {
+    "en": "Could not add the bot",
+    "fr": "Impossible d’ajouter le bot"
+  },
+  "connectBot.waiting": {
+    "en": "Waiting for Discord to verify the URL…",
+    "fr": "En attente de la vérification de l’URL par Discord…"
+  },
+  "connectBot.verified": {
+    "en": "Discord verified the URL. The bot is ready.",
+    "fr": "Discord a vérifié l’URL. Le bot est prêt."
+  },
+  "connectBot.finish": {
+    "en": "Open the bot",
+    "fr": "Ouvrir le bot"
+  },
+  "connectBot.pendingTag": {
+    "en": "Setup required",
+    "fr": "Configuration requise"
+  },
+  "connectBot.pendingTitle": {
+    "en": "Add the Interactions Endpoint URL",
+    "fr": "Ajoutez l’Interactions Endpoint URL"
+  },
+  "connectBot.pendingBody": {
+    "en": "Discord does not deliver this bot's slash commands, buttons, menus, or modals until the URL is set in the Developer Portal.",
+    "fr": "Discord n’envoie pas les commandes slash, boutons, menus ni modales de ce bot tant que l’URL n’est pas renseignée dans le portail développeur."
+  },
+  "connectBot.pendingAction": {
+    "en": "Set it up",
+    "fr": "La configurer"
+  },
+  "accountPage.title": {
+    "en": "Account & data",
+    "fr": "Compte & données"
+  },
+  "accountPage.description": {
+    "en": "Download your account data or permanently remove your Disblock account.",
+    "fr": "Téléchargez vos données ou supprimez définitivement votre compte Disblock."
+  },
+  "accountPage.exportTitle": {
+    "en": "Export your data",
+    "fr": "Exporter vos données"
+  },
+  "accountPage.exportDescription": {
+    "en": "Download a machine-readable JSON copy of your account, bot configuration, execution history, and saved variables. Bot tokens are never included.",
+    "fr": "Téléchargez une copie JSON de votre compte, de la configuration de vos bots, de l'historique d'exécution et des variables enregistrées. Les tokens ne sont jamais inclus."
+  },
+  "accountPage.downloadExport": {
+    "en": "Download export",
+    "fr": "Télécharger l'export"
+  },
+  "accountPage.deleteTitle": {
+    "en": "Delete account",
+    "fr": "Supprimer le compte"
+  },
+  "accountPage.deleteDescription": {
+    "en": "This permanently removes your Disblock account and all hosted bots, programs, logs, and variables. Active Stripe subscriptions are cancelled before deletion.",
+    "fr": "Supprime définitivement votre compte Disblock, tous vos bots hébergés, programmes, journaux et variables. Les abonnements Stripe actifs sont résiliés avant suppression."
+  },
+  "accountPage.deleteAccount": {
+    "en": "Delete account",
+    "fr": "Supprimer le compte"
+  },
+  "accountPage.gdprWarning": {
+    "en": "Download an export first. Payment records held by Stripe can remain subject to its legal retention duties.",
+    "fr": "Effectuez un export au préalable. Les factures conservées par Stripe restent soumises à ses obligations légales."
+  },
+  "accountPage.confirmTitle": {
+    "en": "Permanently delete your account?",
+    "fr": "Supprimer définitivement votre compte ?"
+  },
+  "accountPage.confirmDescription": {
+    "en": "This cannot be undone. Your bots will stop and their Discord slash commands will be removed.",
+    "fr": "Cette action est irréversible. Vos bots seront arrêtés et leurs commandes slash retirées de Discord."
+  },
+  "accountPage.typeToConfirmPrefix": {
+    "en": "Type",
+    "fr": "Saisissez"
+  },
+  "accountPage.typeToConfirmSuffix": {
+    "en": "to confirm",
+    "fr": "pour confirmer"
+  },
+  "accountPage.cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "accountPage.deletePermanently": {
+    "en": "Delete permanently",
+    "fr": "Supprimer définitivement"
+  },
+  "accountPage.referralTitle": {
+    "en": "Referrals",
+    "fr": "Parrainage"
+  },
+  "accountPage.referralDescription": {
+    "en": "Share your personal link. Each eligible friend gets a first-month discount, and you receive prepaid credits after their first payment.",
+    "fr": "Partagez votre lien personnel. Chaque filleul éligible obtient une remise sur son premier mois et vous recevez des crédits prépayés après son premier paiement."
+  },
+  "accountPage.referralLinkLabel": {
+    "en": "Your referral link",
+    "fr": "Votre lien de parrainage"
+  },
+  "accountPage.copyReferral": {
+    "en": "Copy link",
+    "fr": "Copier le lien"
+  },
+  "accountPage.copiedReferral": {
+    "en": "Copied",
+    "fr": "Copié"
+  },
+  "accountPage.referralBonusHint(reward,cap)": {
+    "en": "{reward} credit reward per converted referral · up to {cap} rewards per UTC year.",
+    "fr": "{reward} de crédits par filleul converti · jusqu'à {cap} récompenses par année UTC."
+  },
+  "accountPage.referralProgress(rewarded,cap,earned)": {
+    "en": "{rewarded} / {cap} rewarded this year · {earned} earned overall",
+    "fr": "{rewarded} / {cap} récompensés cette année · {earned} gagnés au total"
+  },
+  "accountPage.referralInvitedBy(username)": {
+    "en": "Referred by {username}",
+    "fr": "Parrainé par {username}"
+  },
+  "accountPage.referralEmpty": {
+    "en": "No referrals recorded yet.",
+    "fr": "Aucun parrainage pour l'instant."
+  },
+  "accountPage.referralUserCol": {
+    "en": "Account",
+    "fr": "Compte"
+  },
+  "accountPage.referralStatusCol": {
+    "en": "Status",
+    "fr": "Statut"
+  },
+  "accountPage.referralRewardCol": {
+    "en": "Reward",
+    "fr": "Récompense"
+  },
+  "accountPage.referralStatusLabels.pending": {
+    "en": "Pending payment",
+    "fr": "En attente de paiement"
+  },
+  "accountPage.referralStatusLabels.rewarded": {
+    "en": "Rewarded",
+    "fr": "Récompensé"
+  },
+  "accountPage.referralStatusLabels.rejected": {
+    "en": "Rejected",
+    "fr": "Refusé"
+  },
+  "accountPage.referralStatusLabels.capped": {
+    "en": "Annual cap reached",
+    "fr": "Plafond annuel atteint"
+  },
+  "accountPage.promoTitle": {
+    "en": "Promo code",
+    "fr": "Code promo"
+  },
+  "accountPage.promoDescription": {
+    "en": "Redeem a campaign code to add bonus credits to your account.",
+    "fr": "Appliquez un code campagne pour ajouter des crédits bonus à votre compte."
+  },
+  "accountPage.promoPlaceholder": {
+    "en": "LAUNCH2026",
+    "fr": "LAUNCH2026"
+  },
+  "accountPage.promoApply": {
+    "en": "Redeem",
+    "fr": "Appliquer"
+  },
+  "accountPage.promoSuccess(amount,campaign)": {
+    "en": "{amount} added from {campaign}.",
+    "fr": "{amount} ajoutés via {campaign}."
+  },
+  "botHeader.startBot": {
+    "en": "Start the bot",
+    "fr": "Démarrer le bot"
+  },
+  "botHeader.stopBot": {
+    "en": "Stop the bot",
+    "fr": "Arrêter le bot"
+  },
+  "botHeader.addToServer": {
+    "en": "Add to a server",
+    "fr": "Ajouter à un serveur"
+  },
+  "overview.statusText.online": {
+    "en": "Connected to Discord",
+    "fr": "Connecté à Discord"
+  },
+  "overview.statusText.starting": {
+    "en": "Connecting to Discord…",
+    "fr": "Connexion à Discord…"
+  },
+  "overview.statusText.stopped": {
+    "en": "Stopped, it does not answer",
+    "fr": "Arrêté, le bot ne répond pas"
+  },
+  "overview.statusText.error": {
+    "en": "Stopped because of an error",
+    "fr": "Arrêté suite à une erreur"
+  },
+  "activity.totalRuns": {
+    "en": "Total runs",
+    "fr": "Exécutions totales"
+  },
+  "activity.succeeded": {
+    "en": "Succeeded",
+    "fr": "Réussies"
+  },
+  "activity.errorRate": {
+    "en": "Error rate",
+    "fr": "Taux d'erreur"
+  },
+  "activity.avgDuration": {
+    "en": "Avg duration",
+    "fr": "Durée moy."
+  },
+  "activity.dailyRuns": {
+    "en": "Daily runs",
+    "fr": "Exécutions par jour"
+  },
+  "activity.success": {
+    "en": "Success",
+    "fr": "Succès"
+  },
+  "activity.failed": {
+    "en": "Failed",
+    "fr": "Échecs"
+  },
+  "activity.topTriggers": {
+    "en": "Top triggers",
+    "fr": "Déclencheurs actifs"
+  },
+  "activity.clickToFilter": {
+    "en": "Click to filter log",
+    "fr": "Cliquer pour filtrer"
+  },
+  "activity.noWindowRuns": {
+    "en": "No executions recorded in this window.",
+    "fr": "Aucune exécution enregistrée sur cette période."
+  },
+  "activity.loading": {
+    "en": "Loading…",
+    "fr": "Chargement…"
+  },
+  "activity.p95Latency": {
+    "en": "P95 latency",
+    "fr": "Latence P95"
+  },
+  "activity.all": {
+    "en": "All",
+    "fr": "Tous"
+  },
+  "activity.allTriggers": {
+    "en": "All triggers",
+    "fr": "Tous les déclencheurs"
+  },
+  "activity.searchPlaceholder": {
+    "en": "Search trigger or error…",
+    "fr": "Rechercher déclencheur ou erreur…"
+  },
+  "activity.searchAria": {
+    "en": "Search executions",
+    "fr": "Rechercher dans les exécutions"
+  },
+  "activity.clear": {
+    "en": "Clear",
+    "fr": "Effacer"
+  },
+  "activity.noMatch": {
+    "en": "No runs match the current filters.",
+    "fr": "Aucune exécution ne correspond aux filtres."
+  },
+  "activity.noRunsYet": {
+    "en": "Nothing ran yet. Use one of your bot's triggers in Discord and it shows up here.",
+    "fr": "Aucune exécution pour l'instant. Utilisez un déclencheur sur Discord."
+  },
+  "billing.currentPlan": {
+    "en": "Current plan",
+    "fr": "Offre actuelle"
+  },
+  "billing.active": {
+    "en": "Active",
+    "fr": "Active"
+  },
+  "billing.freeDescription": {
+    "en": "Free answers slash commands, buttons, menus and modals. Upgrade this bot for gateway events, scheduled tasks, a custom status and higher limits.",
+    "fr": "Free répond aux commandes slash, boutons, menus et modales. Passez ce bot à une offre payante pour les événements gateway, les tâches planifiées, un statut personnalisé et des limites plus hautes."
+  },
+  "billing.paidDescription": {
+    "en": "This bot runs gateway events, scheduled tasks and its custom status. Change or cancel its plan in the billing portal.",
+    "fr": "Ce bot exécute les événements gateway, les tâches planifiées et son statut personnalisé. Changez ou résiliez son offre depuis le portail de facturation."
+  },
+  "billing.cancelNotice": {
+    "en": "This plan is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
+    "fr": "Cette offre sera résiliée à la fin de la période en cours. Vous pouvez la reprendre depuis le portail de facturation."
+  },
+  "billing.pastDue": {
+    "en": "A payment is required: until it goes through, this bot runs on Free.",
+    "fr": "Un paiement est requis : en attendant, ce bot fonctionne en Free."
+  },
+  "billing.billingPeriod": {
+    "en": "Billing period",
+    "fr": "Période de facturation"
+  },
+  "billing.monthly": {
+    "en": "Monthly",
+    "fr": "Mensuel"
+  },
+  "billing.yearly": {
+    "en": "Yearly",
+    "fr": "Annuel"
+  },
+  "billing.perMonth": {
+    "en": "per month",
+    "fr": "par mois"
+  },
+  "billing.perYear": {
+    "en": "per year",
+    "fr": "par an"
+  },
+  "billing.twoMonthsFree": {
+    "en": "2 months free",
+    "fr": "2 mois offerts"
+  },
+  "billing.choosePlan(plan)": {
+    "en": "Choose {plan}",
+    "fr": "Choisir {plan}"
+  },
+  "billing.changeInPortal": {
+    "en": "Change in billing portal",
+    "fr": "Changer depuis le portail"
+  },
+  "billing.manageSub": {
+    "en": "Manage subscription",
+    "fr": "Gérer l'abonnement"
+  },
+  "billing.plansTitle": {
+    "en": "Plans",
+    "fr": "Offres"
+  },
+  "billing.plansDescription": {
+    "en": "Each bot has its own plan. Prices include tax; Stripe shows the renewal terms before you pay.",
+    "fr": "Chaque bot a sa propre offre. Prix TTC ; Stripe affiche les conditions de renouvellement avant le paiement."
+  },
+  "billing.usageTitle": {
+    "en": "This month",
+    "fr": "Ce mois-ci"
+  },
+  "billing.runsUsed(used,limit)": {
+    "en": "{used} of {limit} runs",
+    "fr": "{used} exécutions sur {limit}"
+  },
+  "billing.extraRuns(extra)": {
+    "en": "including {extra} bought with credits",
+    "fr": "dont {extra} achetées avec des crédits"
+  },
+  "billing.serversTitle": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
+  "billing.servers(count,limit)": {
+    "en": "{count} of {limit} servers",
+    "fr": "{count} serveurs sur {limit}"
+  },
+  "billing.serversUnlimited(count)": {
+    "en": "{count} servers",
+    "fr": "{count} serveurs"
+  },
+  "billing.serversUnknown": {
+    "en": "Server count not checked yet",
+    "fr": "Nombre de serveurs pas encore vérifié"
+  },
+  "billing.creditsHint": {
+    "en": "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits it pauses until next month.",
+    "fr": "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, il s'arrête jusqu'au mois suivant."
+  },
+  "billing.openCredits": {
+    "en": "Credits and usage",
+    "fr": "Crédits et consommation"
+  },
+  "billing.checkoutSuccess": {
+    "en": "Payment received. The new plan applies as soon as Stripe confirms it, usually within a few seconds.",
+    "fr": "Paiement reçu. La nouvelle offre s'applique dès que Stripe la confirme, en général en quelques secondes."
+  },
+  "billing.checkoutCancelled": {
+    "en": "Checkout cancelled: nothing was charged.",
+    "fr": "Paiement annulé : rien n'a été débité."
+  },
+  "billing.features.runs(count)": {
+    "en": "{count} runs a month",
+    "fr": "{count} exécutions par mois"
+  },
+  "billing.features.servers(count)": {
+    "en": "Up to {count} servers",
+    "fr": "Jusqu'à {count} serveurs"
+  },
+  "billing.features.unlimitedServers": {
+    "en": "Unlimited servers",
+    "fr": "Serveurs illimités"
+  },
+  "billing.features.variables(count)": {
+    "en": "{count} saved variables",
+    "fr": "{count} variables enregistrées"
+  },
+  "billing.features.unlimitedVariables": {
+    "en": "Unlimited saved variables",
+    "fr": "Variables enregistrées illimitées"
+  },
+  "billing.features.history(days)": {
+    "en": "{days} days of execution history",
+    "fr": "{days} jours d'historique d'exécution"
+  },
+  "billing.features.versions(count)": {
+    "en": "Last {count} program versions",
+    "fr": "{count} dernières versions du programme"
+  },
+  "billing.features.unlimitedVersions": {
+    "en": "Every program version",
+    "fr": "Toutes les versions du programme"
+  },
+  "billing.features.interactionsOnly": {
+    "en": "Interactions: commands, buttons, menus, modals",
+    "fr": "Interactions : commandes, boutons, menus, modales"
+  },
+  "billing.features.gateway": {
+    "en": "Gateway events and scheduled tasks",
+    "fr": "Événements gateway et tâches planifiées"
+  },
+  "billing.features.presence": {
+    "en": "Custom status and activity",
+    "fr": "Statut et activité personnalisés"
+  },
+  "billing.features.noWatermark": {
+    "en": "No “Made with Disblock” footer",
+    "fr": "Sans pied « Made with Disblock »"
+  },
+  "billing.features.prioritySupport": {
+    "en": "Priority support",
+    "fr": "Support prioritaire"
+  },
+  "accountBilling.title": {
+    "en": "Credits and usage",
+    "fr": "Crédits et consommation"
+  },
+  "accountBilling.description": {
+    "en": "Prepaid credits shared by all your bots, and each bot's plan and runs this month.",
+    "fr": "Des crédits prépayés partagés par tous vos bots, et l'offre et les exécutions de chaque bot ce mois-ci."
+  },
+  "accountBilling.open": {
+    "en": "Credits and usage",
+    "fr": "Crédits et consommation"
+  },
+  "accountBilling.balanceTitle": {
+    "en": "Credits",
+    "fr": "Crédits"
+  },
+  "accountBilling.balanceDescription(runs,price)": {
+    "en": "Spent only when a bot passes its monthly runs: {runs} runs for {price}. Never billed after the fact.",
+    "fr": "Utilisés seulement quand un bot dépasse ses exécutions mensuelles : {runs} exécutions pour {price}. Jamais facturés après coup."
+  },
+  "accountBilling.topUp(amount)": {
+    "en": "Add {amount}",
+    "fr": "Ajouter {amount}"
+  },
+  "accountBilling.ledgerTitle": {
+    "en": "History",
+    "fr": "Historique"
+  },
+  "accountBilling.ledgerEmpty": {
+    "en": "No credits bought or spent yet.",
+    "fr": "Aucun crédit acheté ni utilisé pour l'instant."
+  },
+  "accountBilling.ledgerTopUp": {
+    "en": "Top-up",
+    "fr": "Recharge"
+  },
+  "accountBilling.ledgerReferralReward": {
+    "en": "Referral reward",
+    "fr": "Récompense parrainage"
+  },
+  "accountBilling.ledgerPromo": {
+    "en": "Promo code",
+    "fr": "Code promo"
+  },
+  "accountBilling.ledgerAdminAdjustment": {
+    "en": "Credit adjustment",
+    "fr": "Ajustement de crédits"
+  },
+  "accountBilling.ledgerExecutions(runs,bot)": {
+    "en": "{runs} runs for {bot}",
+    "fr": "{runs} exécutions pour {bot}"
+  },
+  "accountBilling.deletedBot": {
+    "en": "a deleted bot",
+    "fr": "un bot supprimé"
+  },
+  "accountBilling.botsTitle": {
+    "en": "Bots this month",
+    "fr": "Bots ce mois-ci"
+  },
+  "accountBilling.botsDescription": {
+    "en": "Runs used against each bot's plan, credits included.",
+    "fr": "Exécutions utilisées par rapport à l'offre de chaque bot, crédits compris."
+  },
+  "accountBilling.botsEmpty": {
+    "en": "No bots yet.",
+    "fr": "Aucun bot pour l'instant."
+  },
+  "accountBilling.botRuns(used,limit)": {
+    "en": "{used} / {limit}",
+    "fr": "{used} / {limit}"
+  },
+  "accountBilling.creditsSuccess": {
+    "en": "Payment received. The credits appear as soon as Stripe confirms the payment.",
+    "fr": "Paiement reçu. Les crédits apparaissent dès que Stripe confirme le paiement."
+  },
+  "accountBilling.creditsCancelled": {
+    "en": "Top-up cancelled: nothing was charged.",
+    "fr": "Recharge annulée : rien n'a été débité."
+  },
+  "settings.applicationId": {
+    "en": "Application ID:",
+    "fr": "ID d'application :"
+  },
+  "settings.copied": {
+    "en": "Copied",
+    "fr": "Copié"
+  },
+  "settings.presenceTitle": {
+    "en": "Bot presence",
+    "fr": "Présence du bot"
+  },
+  "settings.presenceDescription": {
+    "en": "Set the online status and Discord activity shown on your bot's profile.",
+    "fr": "Configurez le statut en ligne et l'activité affichés sur le profil Discord du bot."
+  },
+  "settings.statusLabel": {
+    "en": "Status",
+    "fr": "Statut"
+  },
+  "settings.activityTypeLabel": {
+    "en": "Activity type",
+    "fr": "Type d'activité"
+  },
+  "settings.activityTextLabel": {
+    "en": "Activity text",
+    "fr": "Texte de l'activité"
+  },
+  "settings.activityPlaceholderNone": {
+    "en": "Choose an activity type",
+    "fr": "Choisissez un type d'activité"
+  },
+  "settings.activityPlaceholderExample": {
+    "en": "e.g. /help or server tickets",
+    "fr": "ex. /help ou tickets serveur"
+  },
+  "settings.presenceHint": {
+    "en": "Updates apply live while the bot is connected and persist across restarts.",
+    "fr": "Appliqué en direct si le bot est connecté et conservé après chaque redémarrage."
+  },
+  "settings.presenceSaved": {
+    "en": "Presence saved",
+    "fr": "Présence enregistrée"
+  },
+  "settings.savePresence": {
+    "en": "Save presence",
+    "fr": "Enregistrer la présence"
+  },
+  "settings.statuses.online": {
+    "en": "Online",
+    "fr": "En ligne"
+  },
+  "settings.statuses.idle": {
+    "en": "Idle",
+    "fr": "Inactif"
+  },
+  "settings.statuses.dnd": {
+    "en": "Do Not Disturb",
+    "fr": "Ne pas déranger"
+  },
+  "settings.statuses.invisible": {
+    "en": "Invisible",
+    "fr": "Invisible"
+  },
+  "settings.activities.none": {
+    "en": "None",
+    "fr": "Aucune"
+  },
+  "settings.activities.playing": {
+    "en": "Playing",
+    "fr": "Joue à"
+  },
+  "settings.activities.listening": {
+    "en": "Listening to",
+    "fr": "Écoute"
+  },
+  "settings.activities.watching": {
+    "en": "Watching",
+    "fr": "Regarde"
+  },
+  "settings.activities.competing": {
+    "en": "Competing in",
+    "fr": "Participe à"
+  },
+  "settings.activities.custom": {
+    "en": "Custom Status",
+    "fr": "Statut personnalisé"
+  },
+  "settings.tokenTitle": {
+    "en": "Bot token",
+    "fr": "Token du bot"
+  },
+  "settings.tokenDescription": {
+    "en": "If you reset your bot token in the Discord Developer Portal, paste the replacement here without losing your blocks or variables.",
+    "fr": "Si vous réinitialisez votre token sur le portail développeur Discord, collez le nouveau ici sans perdre vos blocs ni vos variables."
+  },
+  "settings.discordBotPage": {
+    "en": "Discord Bot page",
+    "fr": "Page Bot Discord"
+  },
+  "settings.tokenPlaceholder": {
+    "en": "Paste replacement bot token…",
+    "fr": "Collez le nouveau token du bot…"
+  },
+  "settings.showToken": {
+    "en": "Show bot token",
+    "fr": "Afficher le token"
+  },
+  "settings.hideToken": {
+    "en": "Hide bot token",
+    "fr": "Masquer le token"
+  },
+  "settings.replaceToken": {
+    "en": "Replace token",
+    "fr": "Remplacer le token"
+  },
+  "settings.tokenReplaced": {
+    "en": "Token replaced and verified with Discord.",
+    "fr": "Token remplacé et vérifié auprès de Discord."
+  },
+  "settings.interactionsTitle": {
+    "en": "HTTP interactions",
+    "fr": "Interactions HTTP"
+  },
+  "settings.interactionsDescription": {
+    "en": "Discord sends slash commands, buttons, menus, and modals to this URL. The bot cannot answer them until Discord has verified it.",
+    "fr": "Discord envoie les commandes slash, boutons, menus et modales à cette URL. Le bot ne peut pas y répondre tant que Discord ne l’a pas vérifiée."
+  },
+  "settings.interactionsEndpointLabel": {
+    "en": "Interactions Endpoint URL",
+    "fr": "URL du point de terminaison Interactions"
+  },
+  "settings.interactionsVerified": {
+    "en": "Verified by Discord",
+    "fr": "Vérifiée par Discord"
+  },
+  "settings.interactionsWaiting": {
+    "en": "Waiting for Discord",
+    "fr": "En attente de Discord"
+  },
+  "settings.copyEndpoint": {
+    "en": "Copy URL",
+    "fr": "Copier l’URL"
+  },
+  "settings.interactionsStepOne": {
+    "en": "Open this application's General Information page:",
+    "fr": "Ouvrez la page General Information de cette application :"
+  },
+  "settings.interactionsStepTwo": {
+    "en": "Paste this URL into Interactions Endpoint URL and save the application.",
+    "fr": "Collez cette URL dans Interactions Endpoint URL puis enregistrez l’application."
+  },
+  "settings.interactionsStepThree": {
+    "en": "Discord verifies the URL immediately; return here after the check succeeds.",
+    "fr": "Discord vérifie immédiatement l’URL ; revenez ici lorsque la vérification a réussi."
+  },
+  "settings.secretsTitle": {
+    "en": "HTTP secrets",
+    "fr": "Secrets HTTP"
+  },
+  "settings.secretsDescription": {
+    "en": "Encrypted values for outbound HTTP requests. They are never shown again after saving.",
+    "fr": "Valeurs chiffrées pour les requêtes HTTP sortantes. Elles ne sont jamais réaffichées après l’enregistrement."
+  },
+  "settings.secretNameLabel": {
+    "en": "Secret name",
+    "fr": "Nom du secret"
+  },
+  "settings.secretNamePlaceholder": {
+    "en": "weather_api",
+    "fr": "weather_api"
+  },
+  "settings.secretValueLabel": {
+    "en": "Secret value",
+    "fr": "Valeur du secret"
+  },
+  "settings.secretValuePlaceholder": {
+    "en": "Paste an API key or token…",
+    "fr": "Collez une clé API ou un token…"
+  },
+  "settings.saveSecret": {
+    "en": "Save secret",
+    "fr": "Enregistrer"
+  },
+  "settings.deleteSecret": {
+    "en": "Remove",
+    "fr": "Supprimer"
+  },
+  "settings.secretsHint": {
+    "en": "Use {secret:name} in an HTTP header, text body, or Bearer/Basic authentication. Secrets are redacted from logs.",
+    "fr": "Utilisez {secret:nom} dans un en-tête HTTP, un corps texte ou l’authentification Bearer/Basic. Les secrets sont masqués dans les logs."
+  },
+  "settings.webhooksTitle": {
+    "en": "Incoming webhooks",
+    "fr": "Webhooks entrants"
+  },
+  "settings.webhooksDescription": {
+    "en": "Receive HTTP POST requests from external services and manage HMAC-SHA256 signing secrets.",
+    "fr": "Recevez des requêtes HTTP POST depuis des services externes et gérez vos secrets de signature HMAC-SHA256."
+  },
+  "settings.webhooksEmpty": {
+    "en": "Add a \"when webhook … is received\" trigger in the block editor and save to create an endpoint.",
+    "fr": "Ajoutez un déclencheur « quand le webhook … est reçu » dans l’éditeur de blocs puis enregistrez pour créer un point de terminaison."
+  },
+  "settings.webhookSecretConfigured": {
+    "en": "Secret configured",
+    "fr": "Secret configuré"
+  },
+  "settings.webhookSecretMissing": {
+    "en": "No secret",
+    "fr": "Aucun secret"
+  },
+  "settings.webhookSecretRequired": {
+    "en": "Secret required",
+    "fr": "Secret requis"
+  },
+  "settings.webhookSecretPlaceholder": {
+    "en": "Paste external webhook secret…",
+    "fr": "Collez le secret du webhook…"
+  },
+  "settings.webhookSaveSecret": {
+    "en": "Save secret",
+    "fr": "Enregistrer"
+  },
+  "settings.webhookGenerateSecret": {
+    "en": "Generate",
+    "fr": "Générer"
+  },
+  "settings.webhookDeleteSecret": {
+    "en": "Remove secret",
+    "fr": "Supprimer"
+  },
+  "settings.webhookGeneratedNotice": {
+    "en": "Copy this generated secret now — it will not be shown again.",
+    "fr": "Copiez ce secret généré maintenant — il ne sera plus affiché ensuite."
+  },
+  "settings.webhookOrphanedBadge": {
+    "en": "Not in saved program",
+    "fr": "Absent du programme"
+  },
+  "settings.openDeveloperPortal": {
+    "en": "Discord Developer Portal",
+    "fr": "portail développeur Discord"
+  },
+  "settings.serversTitle": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
+  "settings.serversDescription": {
+    "en": "Invite the bot with permissions automatically matched to the blocks in your program.",
+    "fr": "Invitez le bot avec des permissions adaptées automatiquement aux blocs de votre programme."
+  },
+  "settings.includedPermissions": {
+    "en": "Included permissions:",
+    "fr": "Permissions incluses :"
+  },
+  "settings.corePermissions": {
+    "en": "Core messages & roles",
+    "fr": "Messages & rôles de base"
+  },
+  "settings.intentsTitle": {
+    "en": "Privileged intents",
+    "fr": "Intents privilégiés"
+  },
+  "settings.intentsDescription": {
+    "en": "Some triggers need Discord's permission to receive their events.",
+    "fr": "Certains déclencheurs nécessitent l'autorisation Discord correspondante."
+  },
+  "settings.refreshStatus": {
+    "en": "Refresh status",
+    "fr": "Actualiser le statut"
+  },
+  "settings.membersIntent": {
+    "en": "Server Members Intent",
+    "fr": "Intent Membres du serveur"
+  },
+  "settings.membersIntentDesc": {
+    "en": "Needed by member join, member leave, and member update triggers.",
+    "fr": "Requis pour arrivée, départ et mise à jour de membres."
+  },
+  "settings.messageIntent": {
+    "en": "Message Content Intent",
+    "fr": "Intent Contenu des messages"
+  },
+  "settings.messageIntentDesc": {
+    "en": "Needed by message contains and message edit triggers.",
+    "fr": "Requis pour lecture et modification de messages."
+  },
+  "settings.openIntents": {
+    "en": "Open the bot's intents",
+    "fr": "Ouvrir les intents du bot"
+  },
+  "settings.checking": {
+    "en": "Checking…",
+    "fr": "Vérification…"
+  },
+  "settings.enabledOnDiscord": {
+    "en": "Enabled on Discord",
+    "fr": "Activé sur Discord"
+  },
+  "settings.requiredByTriggers": {
+    "en": "Required by triggers",
+    "fr": "Requis par le programme"
+  },
+  "settings.disabledNotUsed": {
+    "en": "Disabled (not used)",
+    "fr": "Désactivé (non requis)"
+  },
+  "settings.removeTitle": {
+    "en": "Remove the bot",
+    "fr": "Supprimer le bot"
+  },
+  "settings.removeDescription": {
+    "en": "Disblock stops hosting it and deletes its slash commands from Discord. The bot itself stays in the developer portal.",
+    "fr": "Disblock arrête l'hébergement et retire ses commandes slash de Discord. L'application reste sur le portail Discord."
+  },
+  "settings.remove": {
+    "en": "Remove",
+    "fr": "Supprimer"
+  },
+  "settings.removeConfirmDesc": {
+    "en": "Disblock will stop hosting this bot and delete its slash commands from Discord. The application stays in your Discord Developer Portal.",
+    "fr": "Disblock arrêtera l'hébergement de ce bot et supprimera ses commandes slash de Discord. L'application reste dans votre portail Discord."
+  },
+  "settings.cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "settings.removeBot": {
+    "en": "Remove bot",
+    "fr": "Supprimer le bot"
+  },
+  "editor.blockEditorTitle": {
+    "en": "Block editor",
+    "fr": "Éditeur de blocs"
+  },
+  "editor.history": {
+    "en": "History",
+    "fr": "Historique"
+  },
+  "editor.templates": {
+    "en": "Templates",
+    "fr": "Modèles"
+  },
+  "editor.save": {
+    "en": "Save",
+    "fr": "Enregistrer"
+  },
+  "editor.findBlock": {
+    "en": "Find block",
+    "fr": "Chercher un bloc"
+  },
+  "editor.jump": {
+    "en": "Jump",
+    "fr": "Aller à"
+  },
+  "editor.outline": {
+    "en": "Outline",
+    "fr": "Plan"
+  },
+  "editor.embedBuilder": {
+    "en": "Embed Builder",
+    "fr": "Éditeur d'Embeds"
+  },
+  "editor.importExport": {
+    "en": "Import / Export",
+    "fr": "Importer / Exporter"
+  },
+  "editor.docs": {
+    "en": "Docs",
+    "fr": "Docs"
+  },
+  "editor.valid": {
+    "en": "Valid",
+    "fr": "Valide"
+  },
+  "editor.preview": {
+    "en": "Preview",
+    "fr": "Aperçu"
+  },
+  "editor.simulate": {
+    "en": "Simulate",
+    "fr": "Simuler"
+  },
+  "editor.json": {
+    "en": "JSON",
+    "fr": "JSON"
+  },
+  "editor.block": {
+    "en": "Block",
+    "fr": "Bloc"
+  },
+  "editor.hideRightPanel": {
+    "en": "Hide right panel",
+    "fr": "Masquer le panneau"
+  },
+  "editor.undo": {
+    "en": "Undo",
+    "fr": "Annuler"
+  },
+  "editor.undoTitle": {
+    "en": "Undo (⌘Z / Ctrl+Z)",
+    "fr": "Annuler (⌘Z / Ctrl+Z)"
+  },
+  "editor.redo": {
+    "en": "Redo",
+    "fr": "Rétablir"
+  },
+  "editor.redoTitle": {
+    "en": "Redo (⌘⇧Z / Ctrl+Shift+Z)",
+    "fr": "Rétablir (⌘⇧Z / Ctrl+Maj+Z)"
+  },
+  "editor.findBlockTitle": {
+    "en": "Find and insert a block (⌘K / Ctrl+K)",
+    "fr": "Chercher et insérer un bloc (⌘K / Ctrl+K)"
+  },
+  "editor.helpers": {
+    "en": "Subflow library",
+    "fr": "Bibliothèque"
+  },
+  "editor.helpersTitle": {
+    "en": "Add a ready-made subflow to this bot, to use and change as you like",
+    "fr": "Ajouter à ce bot un sous-flux tout prêt, à utiliser et à modifier"
+  },
+  "editor.jumpTitle": {
+    "en": "Jump to a block in this workspace (⌘J / Ctrl+J)",
+    "fr": "Aller à un bloc de cet espace de travail (⌘J / Ctrl+J)"
+  },
+  "editor.outlineTitle": {
+    "en": "Inspect handlers, subflows, variables, and unlinked targets (⌘⇧O / Ctrl+Shift+O)",
+    "fr": "Parcourir déclencheurs, sous-flux, variables et cibles non reliées (⌘⇧O / Ctrl+Maj+O)"
+  },
+  "editor.embedBuilderTitle": {
+    "en": "Open visual Embed & Rich Message builder",
+    "fr": "Ouvrir l'éditeur visuel d'embeds et de messages enrichis"
+  },
+  "editor.importExportTitle": {
+    "en": "Import or export .disblock.json workspace",
+    "fr": "Importer ou exporter l'espace de travail en .disblock.json"
+  },
+  "editor.docsTitle": {
+    "en": "Browse block reference, placeholders, and support guide",
+    "fr": "Parcourir la référence des blocs, les placeholders et le guide d'aide"
+  },
+  "editor.issues.count(errors,warnings)": {
+    "en": "{errors, plural, =0 {{warnings, plural, one {# warning} other {# warnings}}} one {# error{warnings, plural, =0 {} one { · # warning} other { · # warnings}}} other {# errors{warnings, plural, =0 {} one { · # warning} other { · # warnings}}}}",
+    "fr": "{errors, plural, =0 {{warnings, plural, one {# avertissement} other {# avertissements}}} one {# erreur{warnings, plural, =0 {} one { · # avertissement} other { · # avertissements}}} other {# erreurs{warnings, plural, =0 {} one { · # avertissement} other { · # avertissements}}}}"
+  },
+  "editor.issues.listLabel": {
+    "en": "Editor validation issues",
+    "fr": "Problèmes de validation de l'éditeur"
+  },
+  "editor.issues.focus": {
+    "en": "Focus",
+    "fr": "Afficher"
+  },
+  "editor.issues.unattachedTag": {
+    "en": "Unattached block",
+    "fr": "Bloc détaché"
+  },
+  "editor.issues.unattachedMessage": {
+    "en": "This block is not attached to a trigger, so it will not run.",
+    "fr": "Ce bloc n'est relié à aucun déclencheur : il ne s'exécutera pas."
+  },
+  "editor.issues.incompleteTag": {
+    "en": "Incomplete block",
+    "fr": "Bloc incomplet"
+  },
+  "editor.issues.typeTag": {
+    "en": "Value type",
+    "fr": "Type de valeur"
+  },
+  "editor.issues.wrongType(got,wanted)": {
+    "en": "This slot takes {wanted, select, String {a text} Number {a number} Boolean {a yes / no value} Array {a list} other {an object}}, but the block in it gives {got, select, String {a text} Number {a number} Boolean {a yes / no value} Array {a list} other {an object}}.",
+    "fr": "Cet emplacement attend {wanted, select, String {un texte} Number {un nombre} Boolean {un vrai / faux} Array {une liste} other {un objet}}, mais le bloc qui s'y trouve donne {got, select, String {un texte} Number {un nombre} Boolean {un vrai / faux} Array {une liste} other {un objet}}."
+  },
+  "editor.issues.invalidJson(reason)": {
+    "en": "This text is not valid JSON: {reason}",
+    "fr": "Ce texte n'est pas du JSON valide : {reason}"
+  },
+  "editor.translations.button": {
+    "en": "Translations",
+    "fr": "Traductions"
+  },
+  "editor.translations.buttonTitle": {
+    "en": "Translate the commands into other languages",
+    "fr": "Traduire les commandes dans d'autres langues"
+  },
+  "editor.translations.title": {
+    "en": "Command translations",
+    "fr": "Traductions des commandes"
+  },
+  "editor.translations.description": {
+    "en": "Each member sees your commands in the language of their Discord, if you translate them into it.",
+    "fr": "Chaque membre voit vos commandes dans la langue de son Discord, si vous les y traduisez."
+  },
+  "editor.translations.mainLabel": {
+    "en": "Main language",
+    "fr": "Langue principale"
+  },
+  "editor.translations.mainHint": {
+    "en": "The one your blocks are written in. Members whose language you do not translate read it too.",
+    "fr": "Celle des textes de vos blocs. Les membres dont vous ne traduisez pas la langue la lisent aussi."
+  },
+  "editor.translations.chooseMain": {
+    "en": "Choose a language…",
+    "fr": "Choisir une langue…"
+  },
+  "editor.translations.setAside(count,language)": {
+    "en": "{count, plural, one {# translation into {language} is} other {# translations into {language} are}} set aside as long as it is the main language.",
+    "fr": "{count, plural, =1 {# traduction en {language} est mise} other {# traductions en {language} sont mises}} de côté tant que c'est la langue principale."
+  },
+  "editor.translations.languagesLabel": {
+    "en": "Translations",
+    "fr": "Traductions"
+  },
+  "editor.translations.addLanguage": {
+    "en": "Add a language…",
+    "fr": "Ajouter une langue…"
+  },
+  "editor.translations.missing(count)": {
+    "en": "{count} missing",
+    "fr": "{count} à traduire"
+  },
+  "editor.translations.complete": {
+    "en": "complete",
+    "fr": "complet"
+  },
+  "editor.translations.commandLabel": {
+    "en": "Command to translate",
+    "fr": "Commande à traduire"
+  },
+  "editor.translations.allCommands": {
+    "en": "All commands",
+    "fr": "Toutes les commandes"
+  },
+  "editor.translations.onlyMissing": {
+    "en": "Missing only",
+    "fr": "À traduire seulement"
+  },
+  "editor.translations.inputLabel(role,original,language)": {
+    "en": "{role} “{original}” in {language}",
+    "fr": "{role} « {original} » en {language}"
+  },
+  "editor.translations.roles.command": {
+    "en": "Command",
+    "fr": "Commande"
+  },
+  "editor.translations.roles.group": {
+    "en": "Group",
+    "fr": "Groupe"
+  },
+  "editor.translations.roles.subcommand": {
+    "en": "Subcommand",
+    "fr": "Sous-commande"
+  },
+  "editor.translations.roles.menu": {
+    "en": "Menu entry",
+    "fr": "Entrée du menu"
+  },
+  "editor.translations.roles.description": {
+    "en": "Description",
+    "fr": "Description"
+  },
+  "editor.translations.roles.option": {
+    "en": "Option",
+    "fr": "Option"
+  },
+  "editor.translations.roles.option_description": {
+    "en": "Description",
+    "fr": "Description"
+  },
+  "editor.translations.roles.choice": {
+    "en": "Choice",
+    "fr": "Choix"
+  },
+  "editor.translations.menus.user_menu": {
+    "en": "Member menu",
+    "fr": "Menu d'un membre"
+  },
+  "editor.translations.menus.message_menu": {
+    "en": "Message menu",
+    "fr": "Menu d'un message"
+  },
+  "editor.translations.preview(language)": {
+    "en": "What a member reads in {language}",
+    "fr": "Ce que lit un membre en {language}"
+  },
+  "editor.translations.noCommands": {
+    "en": "No command to translate yet. Add a command block first.",
+    "fr": "Aucune commande à traduire. Ajoutez d'abord un bloc de commande."
+  },
+  "editor.translations.noMain": {
+    "en": "First choose the language your commands are written in.",
+    "fr": "Choisissez d'abord la langue dans laquelle vos commandes sont écrites."
+  },
+  "editor.translations.noLanguage": {
+    "en": "Now add a language to translate your commands into.",
+    "fr": "Ajoutez maintenant une langue dans laquelle traduire vos commandes."
+  },
+  "editor.translations.allTranslated(language)": {
+    "en": "Everything here is translated into {language}.",
+    "fr": "Tout est traduit ici en {language}."
+  },
+  "editor.translations.removeLanguage(language)": {
+    "en": "Remove {language}",
+    "fr": "Retirer : {language}"
+  },
+  "editor.translations.confirmRemoval(language,count)": {
+    "en": "Remove {language} from every command? {count, plural, one {# translation will be deleted. Undo brings it back.} other {# translations will be deleted. Undo brings them back.}}",
+    "fr": "Retirer cette langue ({language}) de toutes les commandes ? {count, plural, =1 {# traduction sera supprimée} other {# traductions seront supprimées}}. Annuler les fait revenir."
+  },
+  "editor.translations.remove": {
+    "en": "Remove",
+    "fr": "Retirer"
+  },
+  "editor.translations.keep": {
+    "en": "Keep",
+    "fr": "Garder"
+  },
+  "editor.translations.tag": {
+    "en": "Translation",
+    "fr": "Traduction"
+  },
+  "editor.translations.issue(original,language,problem)": {
+    "en": "“{original}” in {language}: {problem}",
+    "fr": "« {original} » en {language} : {problem}"
+  },
+  "editor.translations.problems.empty": {
+    "en": "this translation is empty.",
+    "fr": "cette traduction est vide."
+  },
+  "editor.translations.problems.tooLong(length,max)": {
+    "en": "{max} characters at most ({length} now).",
+    "fr": "{max} caractères au plus ({length} actuellement)."
+  },
+  "editor.translations.problems.characters": {
+    "en": "only lowercase letters, digits, - _ and '.",
+    "fr": "uniquement des lettres minuscules, des chiffres, - _ et '."
+  },
+  "editor.translations.problems.clash": {
+    "en": "another name next to it reads the same in this language.",
+    "fr": "un autre nom voisin se lit pareil dans cette langue."
+  },
+  "editor.translations.problems.unknownLocale": {
+    "en": "Discord does not translate commands into this language.",
+    "fr": "Discord ne traduit pas les commandes dans cette langue."
+  },
+  "editor.translations.problems.conflict(first,second)": {
+    "en": "two subcommands translate it differently: “{first}” and “{second}”.",
+    "fr": "deux sous-commandes la traduisent différemment : « {first} » et « {second} »."
+  },
+  "editor.variables.tag": {
+    "en": "Variable",
+    "fr": "Variable"
+  },
+  "editor.variables.problems.unknown(token,suggestion)": {
+    "en": "{suggestion, select, none {{token} is not a variable: it will show as typed.} other {{token} is not a variable. Did you mean {suggestion}?}}",
+    "fr": "{suggestion, select, none {{token} n'est pas une variable : le texte s'affichera tel quel.} other {{token} n'est pas une variable. Vouliez-vous dire {suggestion} ?}}"
+  },
+  "editor.variables.problems.unavailable(token)": {
+    "en": "{token} does not exist with this trigger: it will show as typed.",
+    "fr": "{token} n'existe pas avec ce déclencheur : le texte s'affichera tel quel."
+  },
+  "editor.variables.problems.needsBlock(token,block)": {
+    "en": "{token} needs a \"{block}\" block before this one.",
+    "fr": "{token} a besoin d'un bloc « {block} » avant celui-ci."
+  },
+  "editor.variables.problems.unknownOption(_token,name)": {
+    "en": "This command has no option named \"{name}\": it will be empty.",
+    "fr": "Cette commande n'a pas d'option « {name} » : la valeur sera vide."
+  },
+  "editor.variables.problems.unknownField(_token,name)": {
+    "en": "The form has no field with the ID \"{name}\": it will be empty.",
+    "fr": "Le formulaire n'a pas de champ avec l'ID « {name} » : la valeur sera vide."
+  },
+  "editor.variables.problems.setLater(_token,name)": {
+    "en": "The variable \"{name}\" is not set yet here: it will be empty. Set it before this block.",
+    "fr": "La variable « {name} » n'est pas encore définie ici : elle sera vide. Définissez-la avant ce bloc."
+  },
+  "editor.variables.problems.neverSet(_token,name)": {
+    "en": "No block sets the variable \"{name}\" in this scope: it will be empty.",
+    "fr": "Aucun bloc ne définit la variable « {name} » à cette portée : elle sera vide."
+  },
+  "editor.variables.problems.tooEarly(token)": {
+    "en": "{token} is only filled in messages sent afterwards. Here, it stays as typed.",
+    "fr": "{token} n'est remplacé que dans les messages envoyés ensuite. Ici, il restera tel quel."
+  },
+  "editor.variables.problems.fixedField(token)": {
+    "en": "This field does not take variables: {token} will stay as typed.",
+    "fr": "Ce champ n'accepte pas de variable : {token} restera tel quel."
+  },
+  "editor.variables.problems.secret(token)": {
+    "en": "{token} is only filled in HTTP requests.",
+    "fr": "{token} n'est remplacé que dans les requêtes HTTP."
+  },
+  "editor.variables.types.String": {
+    "en": "text",
+    "fr": "texte"
+  },
+  "editor.variables.types.Number": {
+    "en": "number",
+    "fr": "nombre"
+  },
+  "editor.variables.types.Boolean": {
+    "en": "yes / no",
+    "fr": "vrai / faux"
+  },
+  "editor.variables.types.Array": {
+    "en": "list",
+    "fr": "liste"
+  },
+  "editor.variables.types.Object": {
+    "en": "object",
+    "fr": "objet"
+  },
+  "editor.variables.sometimes": {
+    "en": "sometimes empty",
+    "fr": "parfois vide"
+  },
+  "editor.variables.sometimesTitle": {
+    "en": "Depending on the event or the path taken, this variable may hold nothing.",
+    "fr": "Selon l'événement ou le chemin suivi, cette variable peut ne rien contenir."
+  },
+  "editor.variables.insert": {
+    "en": "Insert a variable",
+    "fr": "Insérer une variable"
+  },
+  "editor.variables.insertHint": {
+    "en": "or type {",
+    "fr": "ou tapez {"
+  },
+  "editor.variables.search": {
+    "en": "Search a variable",
+    "fr": "Chercher une variable"
+  },
+  "editor.variables.noMatch(query)": {
+    "en": "No variable here matches “{query}”.",
+    "fr": "Aucune variable disponible ici ne correspond à « {query} »."
+  },
+  "editor.variables.none": {
+    "en": "No variable is available here.",
+    "fr": "Aucune variable n'est disponible ici."
+  },
+  "editor.variables.example(value)": {
+    "en": "e.g. {value}",
+    "fr": "ex. {value}"
+  },
+  "editor.variables.keys": {
+    "en": "↑ ↓ choose · Enter insert · Esc close",
+    "fr": "↑ ↓ choisir · Entrée insérer · Échap fermer"
+  },
+  "editor.variables.textLabel": {
+    "en": "Text",
+    "fr": "Texte"
+  },
+  "editor.variables.format.label": {
+    "en": "Discord formatting",
+    "fr": "Mise en forme Discord"
+  },
+  "editor.variables.format.bold": {
+    "en": "Bold",
+    "fr": "Gras"
+  },
+  "editor.variables.format.italic": {
+    "en": "Italic",
+    "fr": "Italique"
+  },
+  "editor.variables.format.underline": {
+    "en": "Underline",
+    "fr": "Souligné"
+  },
+  "editor.variables.format.strike": {
+    "en": "Strikethrough",
+    "fr": "Barré"
+  },
+  "editor.variables.format.spoiler": {
+    "en": "Spoiler",
+    "fr": "Spoiler"
+  },
+  "editor.variables.format.code": {
+    "en": "Code",
+    "fr": "Code"
+  },
+  "editor.variables.format.codeBlock": {
+    "en": "Code block",
+    "fr": "Bloc de code"
+  },
+  "editor.variables.format.quote": {
+    "en": "Quote",
+    "fr": "Citation"
+  },
+  "editor.variables.format.list": {
+    "en": "List",
+    "fr": "Liste"
+  },
+  "editor.variables.format.link": {
+    "en": "Link",
+    "fr": "Lien"
+  },
+  "editor.variables.done": {
+    "en": "Done",
+    "fr": "Terminé"
+  },
+  "editor.variables.list.button": {
+    "en": "Variables",
+    "fr": "Variables"
+  },
+  "editor.variables.list.buttonTitle": {
+    "en": "Browse all variables",
+    "fr": "Parcourir toutes les variables"
+  },
+  "editor.variables.list.title": {
+    "en": "Variables",
+    "fr": "Variables"
+  },
+  "editor.variables.list.description": {
+    "en": "Everything a text can show between braces. The editor only offers those available where you write.",
+    "fr": "Tout ce qu'un texte peut afficher entre accolades. L'éditeur ne propose que celles qui sont disponibles là où vous écrivez."
+  },
+  "editor.variables.list.all": {
+    "en": "All",
+    "fr": "Toutes"
+  },
+  "editor.variables.list.copy": {
+    "en": "Copy",
+    "fr": "Copier"
+  },
+  "editor.variables.list.copied": {
+    "en": "Copied",
+    "fr": "Copié"
+  },
+  "editor.variables.list.copyToken(token)": {
+    "en": "Copy {token}",
+    "fr": "Copier {token}"
+  },
+  "editor.variables.picker.search.channel": {
+    "en": "Channel name or ID",
+    "fr": "Nom ou ID du salon"
+  },
+  "editor.variables.picker.search.role": {
+    "en": "Role name or ID",
+    "fr": "Nom ou ID du rôle"
+  },
+  "editor.variables.picker.search.member": {
+    "en": "Member name or ID",
+    "fr": "Nom ou ID du membre"
+  },
+  "editor.variables.picker.fromBot": {
+    "en": "From your servers",
+    "fr": "Sur vos serveurs"
+  },
+  "editor.variables.picker.noServer": {
+    "en": "Invite the bot to a server to choose from its list, or paste an ID.",
+    "fr": "Invitez le bot sur un serveur pour choisir dans sa liste, ou collez un ID."
+  },
+  "editor.variables.picker.empty.channel": {
+    "en": "The bot sees no channel on your servers.",
+    "fr": "Le bot ne voit aucun salon sur vos serveurs."
+  },
+  "editor.variables.picker.empty.role": {
+    "en": "Your servers have no role to choose from.",
+    "fr": "Vos serveurs n'ont aucun rôle à choisir."
+  },
+  "editor.variables.picker.empty.member": {
+    "en": "To list members, turn on the Server Members intent. An ID or a variable works without it.",
+    "fr": "Pour lister les membres, activez l'intent Server Members. Un ID ou une variable fonctionne sans lui."
+  },
+  "editor.variables.picker.noMatch(query)": {
+    "en": "Nothing on your servers matches “{query}”.",
+    "fr": "Rien ne correspond à « {query} » sur vos serveurs."
+  },
+  "editor.variables.picker.more(count)": {
+    "en": "{count} more: refine your search.",
+    "fr": "{count} de plus : précisez votre recherche."
+  },
+  "editor.fields.colour.label": {
+    "en": "Colour",
+    "fr": "Couleur"
+  },
+  "editor.fields.colour.presets": {
+    "en": "Common colours",
+    "fr": "Couleurs courantes"
+  },
+  "editor.fields.colour.custom": {
+    "en": "Another colour",
+    "fr": "Autre couleur"
+  },
+  "editor.fields.colour.clear": {
+    "en": "No colour",
+    "fr": "Sans couleur"
+  },
+  "editor.fields.emoji.label": {
+    "en": "Emoji",
+    "fr": "Emoji"
+  },
+  "editor.fields.emoji.custom": {
+    "en": "Type a name to search, or paste a server emoji (<:name:ID>).",
+    "fr": "Tapez un nom pour chercher, ou collez un emoji de serveur (<:nom:ID>)."
+  },
+  "editor.fields.emoji.noMatch(query)": {
+    "en": "No emoji in this list matches “{query}”. You can paste any other.",
+    "fr": "Aucun emoji de cette liste ne correspond à « {query} ». Vous pouvez en coller un autre."
+  },
+  "editor.fields.choices.title.channelTypes": {
+    "en": "Channel types",
+    "fr": "Types de salon"
+  },
+  "editor.fields.choices.title.fileTypes": {
+    "en": "File types",
+    "fr": "Types de fichier"
+  },
+  "editor.fields.choices.hint.channelTypes": {
+    "en": "Members can only choose these channels. Tick none to allow them all.",
+    "fr": "Les membres ne peuvent choisir que ces salons. Ne cochez rien pour tous les autoriser."
+  },
+  "editor.fields.choices.hint.fileTypes": {
+    "en": "Members can only send these files. Tick none to allow them all.",
+    "fr": "Les membres ne peuvent envoyer que ces fichiers. Ne cochez rien pour tous les autoriser."
+  },
+  "editor.fields.choices.custom": {
+    "en": "Another type: .psd, .svg…",
+    "fr": "Autre type : .psd, .svg…"
+  },
+  "editor.fields.choices.add": {
+    "en": "Add",
+    "fr": "Ajouter"
+  },
+  "editor.fields.choices.remove(value)": {
+    "en": "Remove {value}",
+    "fr": "Retirer {value}"
+  },
+  "editor.fields.choices.invalid": {
+    "en": "Type an extension, such as .psd. Discord does not filter by this MIME type.",
+    "fr": "Tapez une extension, par exemple .psd. Discord ne filtre pas par ce type MIME."
+  },
+  "editor.fields.choices.full(max)": {
+    "en": "Discord takes {max} types at most.",
+    "fr": "Discord accepte {max} types au maximum."
+  },
+  "editor.status.savedLive": {
+    "en": "Saved and live",
+    "fr": "Enregistré et en ligne"
+  },
+  "editor.status.savedTest": {
+    "en": "Saved and live in test",
+    "fr": "Enregistré et en ligne en test"
+  },
+  "editor.status.promote": {
+    "en": "Promote to production",
+    "fr": "Promouvoir en production"
+  },
+  "editor.status.checkingIntents": {
+    "en": "Checking intents…",
+    "fr": "Vérification des intents…"
+  },
+  "editor.status.saving": {
+    "en": "Saving…",
+    "fr": "Enregistrement…"
+  },
+  "editor.status.saveFailed": {
+    "en": "Could not save",
+    "fr": "Enregistrement impossible"
+  },
+  "editor.status.intentsCheckFailed": {
+    "en": "Could not check intents",
+    "fr": "Vérification des intents impossible"
+  },
+  "editor.status.previewFailed": {
+    "en": "Could not generate preview.",
+    "fr": "Impossible de générer l'aperçu."
+  },
+  "editor.status.servers(count)": {
+    "en": "{count, plural, one {# server} other {# servers}}",
+    "fr": "{count, plural, one {# serveur} other {# serveurs}}"
+  },
+  "editor.status.syncDiscord": {
+    "en": "Sync Discord",
+    "fr": "Synchroniser Discord"
+  },
+  "editor.status.syncTitle": {
+    "en": "Reload Discord servers, channels, and roles",
+    "fr": "Recharger les serveurs, salons et rôles Discord"
+  },
+  "editor.status.costTitle": {
+    "en": "An estimate: loops and conditions can change what a run really uses.",
+    "fr": "Une estimation : les boucles et les conditions changent ce qu'une exécution utilise vraiment."
+  },
+  "editor.missingIntents.title(count)": {
+    "en": "{count, plural, one {Missing Discord intent} other {Missing Discord intents}}",
+    "fr": "{count, plural, one {Intent Discord manquant} other {Intents Discord manquants}}"
+  },
+  "editor.missingIntents.open": {
+    "en": "Open Discord intents",
+    "fr": "Ouvrir les intents Discord"
+  },
+  "editor.missingIntents.recheck": {
+    "en": "Re-check",
+    "fr": "Revérifier"
+  },
+  "editor.missingIntents.and": {
+    "en": "and",
+    "fr": "et"
+  },
+  "editor.missingIntents.enableBefore(labels)": {
+    "en": "Enable {labels} under ",
+    "fr": "Activez {labels} dans "
+  },
+  "editor.missingIntents.enableAfter": {
+    "en": " before saving.",
+    "fr": " avant d'enregistrer."
+  },
+  "editor.draft.title": {
+    "en": "Another draft of these blocks exists",
+    "fr": "Un autre brouillon de ces blocs existe"
+  },
+  "editor.draft.body": {
+    "en": "It was edited separately, on another device or before the bot was last saved. Opening it replaces the blocks on screen.",
+    "fr": "Il a été modifié séparément, sur un autre appareil ou avant le dernier enregistrement du bot. L'ouvrir remplace les blocs affichés."
+  },
+  "editor.draft.discard": {
+    "en": "Discard it",
+    "fr": "L'ignorer"
+  },
+  "editor.draft.restore": {
+    "en": "Open that draft",
+    "fr": "Ouvrir ce brouillon"
+  },
+  "editor.draft.status.notLive": {
+    "en": "Not live yet",
+    "fr": "Pas encore en ligne"
+  },
+  "editor.draft.status.notLiveTitle": {
+    "en": "Your bot keeps running its last saved version until you click Save.",
+    "fr": "Votre bot garde sa dernière version enregistrée tant que vous ne cliquez pas sur Enregistrer."
+  },
+  "editor.draft.status.saving": {
+    "en": "Saving draft…",
+    "fr": "Enregistrement du brouillon…"
+  },
+  "editor.draft.status.saved": {
+    "en": "Draft saved, not live yet",
+    "fr": "Brouillon enregistré, pas encore en ligne"
+  },
+  "editor.draft.status.local": {
+    "en": "Draft saved on this device only",
+    "fr": "Brouillon enregistré sur cet appareil uniquement"
+  },
+  "editor.draft.status.localTitle": {
+    "en": "Your account could not be reached. The draft is safe in this browser and will be sent as soon as possible.",
+    "fr": "Votre compte est injoignable. Le brouillon est en sécurité dans ce navigateur et sera envoyé dès que possible."
+  },
+  "editor.panes.label": {
+    "en": "Editor panes",
+    "fr": "Volets de l'éditeur"
+  },
+  "editor.panes.blocks": {
+    "en": "Blocks",
+    "fr": "Blocs"
+  },
+  "editor.panes.inspector": {
+    "en": "Preview & Test",
+    "fr": "Aperçu et test"
+  },
+  "editor.canvas.label": {
+    "en": "Canvas view",
+    "fr": "Vue du canevas"
+  },
+  "editor.canvas.zoomOut": {
+    "en": "Zoom out",
+    "fr": "Dézoomer"
+  },
+  "editor.canvas.zoomIn": {
+    "en": "Zoom in",
+    "fr": "Zoomer"
+  },
+  "editor.canvas.resetZoom": {
+    "en": "Reset zoom to 100%",
+    "fr": "Remettre le zoom à 100 %"
+  },
+  "editor.canvas.fit": {
+    "en": "Zoom to fit",
+    "fr": "Ajuster à l'écran"
+  },
+  "editor.canvas.fitTitle": {
+    "en": "Fit all blocks in view",
+    "fr": "Afficher tous les blocs"
+  },
+  "editor.canvas.cleanUp": {
+    "en": "Clean up blocks",
+    "fr": "Ranger les blocs"
+  },
+  "editor.canvas.cleanUpTitle": {
+    "en": "Tidy up workspace layout",
+    "fr": "Réorganiser l'espace de travail"
+  },
+  "editor.canvas.expandAll": {
+    "en": "Expand all handlers",
+    "fr": "Déplier tous les déclencheurs"
+  },
+  "editor.canvas.collapseAll": {
+    "en": "Collapse all handlers",
+    "fr": "Replier tous les déclencheurs"
+  },
+  "editor.canvas.expandAllTitle": {
+    "en": "Expand all top-level blocks",
+    "fr": "Déplier tous les blocs de premier niveau"
+  },
+  "editor.canvas.collapseAllTitle": {
+    "en": "Collapse all top-level blocks",
+    "fr": "Replier tous les blocs de premier niveau"
+  },
+  "editor.canvas.enableSnap": {
+    "en": "Enable grid snap",
+    "fr": "Activer l'aimantation à la grille"
+  },
+  "editor.canvas.disableSnap": {
+    "en": "Disable grid snap",
+    "fr": "Désactiver l'aimantation à la grille"
+  },
+  "editor.canvas.snapOnTitle": {
+    "en": "Snap to grid enabled (click to toggle)",
+    "fr": "Aimantation à la grille activée (cliquer pour basculer)"
+  },
+  "editor.canvas.snapOffTitle": {
+    "en": "Snap to grid disabled",
+    "fr": "Aimantation à la grille désactivée"
+  },
+  "editor.canvas.shortcuts": {
+    "en": "Keyboard shortcuts",
+    "fr": "Raccourcis clavier"
+  },
+  "editor.canvas.shortcutsTitle": {
+    "en": "Keyboard shortcuts (?)",
+    "fr": "Raccourcis clavier (?)"
+  },
+  "editor.canvas.inspector": {
+    "en": "Inspector",
+    "fr": "Inspecteur"
+  },
+  "editor.canvas.inspectorTitle": {
+    "en": "Show Preview, Simulator & JSON panel",
+    "fr": "Afficher le panneau Aperçu, Simulateur et JSON"
+  },
+  "editor.extractSubflow.title": {
+    "en": "Extract chain to Subflow",
+    "fr": "Extraire la chaîne en sous-flux"
+  },
+  "editor.extractSubflow.description": {
+    "en": "Move this block and everything connected below it into a reusable subflow.",
+    "fr": "Déplace ce bloc et tout ce qui est relié en dessous dans un sous-flux réutilisable."
+  },
+  "editor.extractSubflow.nameLabel": {
+    "en": "Subflow name",
+    "fr": "Nom du sous-flux"
+  },
+  "editor.extractSubflow.normalizedId": {
+    "en": "Normalized ID:",
+    "fr": "ID normalisé :"
+  },
+  "editor.extractSubflow.cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "editor.extractSubflow.submit": {
+    "en": "Extract subflow",
+    "fr": "Extraire le sous-flux"
+  },
+  "editor.outlineDialog.title": {
+    "en": "Workspace outline",
+    "fr": "Plan de l'espace de travail"
+  },
+  "editor.outlineDialog.description": {
+    "en": "Inspect all triggers, reusable subflows, variables, and unlinked button/menu/modal targets.",
+    "fr": "Parcourez les déclencheurs, sous-flux réutilisables, variables et cibles de bouton, menu ou modal non reliées."
+  },
+  "editor.outlineDialog.tabsLabel": {
+    "en": "Outline sections",
+    "fr": "Sections du plan"
+  },
+  "editor.outlineDialog.handlersTab(count)": {
+    "en": "Handlers & Subflows ({count})",
+    "fr": "Déclencheurs et sous-flux ({count})"
+  },
+  "editor.outlineDialog.variablesTab(count)": {
+    "en": "Variables ({count})",
+    "fr": "Variables ({count})"
+  },
+  "editor.outlineDialog.orphansTab(count)": {
+    "en": "Unlinked targets ({count})",
+    "fr": "Cibles non reliées ({count})"
+  },
+  "editor.outlineDialog.triggers(count)": {
+    "en": "Triggers ({count})",
+    "fr": "Déclencheurs ({count})"
+  },
+  "editor.outlineDialog.noTriggers": {
+    "en": "No triggers yet. Drag a block from Triggers or apply a template.",
+    "fr": "Aucun déclencheur pour l'instant. Glissez un bloc depuis Déclencheurs ou appliquez un modèle."
+  },
+  "editor.outlineDialog.disabled": {
+    "en": "Disabled",
+    "fr": "Désactivé"
+  },
+  "editor.outlineDialog.collapsed": {
+    "en": "Collapsed",
+    "fr": "Replié"
+  },
+  "editor.outlineDialog.topLevelSteps(count)": {
+    "en": "{count, plural, one {# top-level step} other {# top-level steps}}",
+    "fr": "{count, plural, one {# étape} other {# étapes}} de premier niveau"
+  },
+  "editor.outlineDialog.focus": {
+    "en": "Focus",
+    "fr": "Afficher"
+  },
+  "editor.outlineDialog.subflows(count)": {
+    "en": "Subflows ({count})",
+    "fr": "Sous-flux ({count})"
+  },
+  "editor.outlineDialog.noSubflows": {
+    "en": "No subflows defined yet. Add a subflow block from “Subflows & tasks” to reuse actions.",
+    "fr": "Aucun sous-flux pour l'instant. Ajoutez un bloc sous-flux depuis « Sous-flux et tâches » pour réutiliser des actions."
+  },
+  "editor.outlineDialog.subflowStats(steps,callers)": {
+    "en": "{steps, plural, one {# step} other {# steps}} · {callers, plural, one {# caller} other {# callers}}",
+    "fr": "{steps, plural, one {# étape} other {# étapes}} · {callers, plural, one {# appel} other {# appels}}"
+  },
+  "editor.outlineDialog.noVariables": {
+    "en": "No local, member, or server variables are used in this workspace yet.",
+    "fr": "Aucune variable d'exécution, de membre ou de serveur n'est utilisée dans cet espace pour l'instant."
+  },
+  "editor.outlineDialog.variableStats(writes,reads)": {
+    "en": "{writes, plural, one {# write} other {# writes}} · {reads, plural, one {# read} other {# reads}}",
+    "fr": "{writes, plural, one {# écriture} other {# écritures}} · {reads, plural, one {# lecture} other {# lectures}}"
+  },
+  "editor.outlineDialog.notReached": {
+    "en": "Not reached by any trigger",
+    "fr": "Atteint par aucun déclencheur"
+  },
+  "editor.outlineDialog.usedBy(triggers)": {
+    "en": "Used by {triggers}",
+    "fr": "Utilisé par {triggers}"
+  },
+  "editor.outlineDialog.noOrphans": {
+    "en": "Every button, select menu, modal, and subflow call has a matching handler.",
+    "fr": "Chaque bouton, menu déroulant, modal et appel de sous-flux a un déclencheur correspondant."
+  },
+  "editor.outlineDialog.source": {
+    "en": "Source",
+    "fr": "Source"
+  },
+  "editor.outlineDialog.orphanLabel.missing_button_handler": {
+    "en": "Unlinked button click ID",
+    "fr": "ID de bouton non relié"
+  },
+  "editor.outlineDialog.orphanLabel.missing_select_handler": {
+    "en": "Unlinked select menu ID",
+    "fr": "ID de menu déroulant non relié"
+  },
+  "editor.outlineDialog.orphanLabel.missing_modal_handler": {
+    "en": "Unlinked modal ID",
+    "fr": "ID de modal non relié"
+  },
+  "editor.outlineDialog.orphanLabel.missing_subflow_def": {
+    "en": "Missing subflow definition",
+    "fr": "Définition de sous-flux manquante"
+  },
+  "editor.outlineDialog.orphanCreate.missing_button_handler": {
+    "en": "Create button trigger",
+    "fr": "Créer le déclencheur de bouton"
+  },
+  "editor.outlineDialog.orphanCreate.missing_select_handler": {
+    "en": "Create select trigger",
+    "fr": "Créer le déclencheur de menu"
+  },
+  "editor.outlineDialog.orphanCreate.missing_modal_handler": {
+    "en": "Create modal trigger",
+    "fr": "Créer le déclencheur de modal"
+  },
+  "editor.outlineDialog.orphanCreate.missing_subflow_def": {
+    "en": "Create subflow",
+    "fr": "Créer le sous-flux"
+  },
+  "editor.inspector.label": {
+    "en": "Preview and debug",
+    "fr": "Aperçu et débogage"
+  },
+  "editor.inspector.tabsLabel": {
+    "en": "Inspector tabs",
+    "fr": "Onglets de l'inspecteur"
+  },
+  "editor.inspector.formatLabel": {
+    "en": "Preview format",
+    "fr": "Format de l'aperçu"
+  },
+  "editor.inspector.sampleMessages(count)": {
+    "en": "{count, plural, one {# message} other {# messages}} · sample values",
+    "fr": "{count, plural, one {# message} other {# messages}} · valeurs d'exemple"
+  },
+  "editor.inspector.programSummary(handlers,subflows)": {
+    "en": "{handlers, plural, one {# handler} other {# handlers}}{subflows, plural, =0 {} one { · # subflow} other { · # subflows}}",
+    "fr": "{handlers, plural, one {# déclencheur} other {# déclencheurs}}{subflows, plural, =0 {} other { · # sous-flux}}"
+  },
+  "editor.inspector.noProgram": {
+    "en": "No compiled program",
+    "fr": "Aucun programme compilé"
+  },
+  "editor.inspector.copied": {
+    "en": "Copied",
+    "fr": "Copié"
+  },
+  "editor.inspector.copyJson": {
+    "en": "Copy JSON",
+    "fr": "Copier le JSON"
+  },
+  "editor.inspector.nothingCompiled": {
+    "en": "Nothing compiled yet",
+    "fr": "Rien de compilé pour l'instant"
+  },
+  "editor.inspector.nothingCompiledBody": {
+    "en": "Complete the incomplete blocks to inspect the compiled program.",
+    "fr": "Complétez les blocs incomplets pour inspecter le programme compilé."
+  },
+  "editor.inspector.loadingSimulator": {
+    "en": "Loading simulator…",
+    "fr": "Chargement du simulateur…"
+  },
+  "editor.inspector.active": {
+    "en": "Active",
+    "fr": "Actif"
+  },
+  "editor.inspector.disabled": {
+    "en": "Disabled",
+    "fr": "Désactivé"
+  },
+  "editor.inspector.defaultDescription": {
+    "en": "Use this block to define part of your bot's behavior.",
+    "fr": "Ce bloc définit une partie du comportement de votre bot."
+  },
+  "editor.inspector.testTrigger": {
+    "en": "Test this trigger",
+    "fr": "Tester ce déclencheur"
+  },
+  "editor.inspector.duplicate": {
+    "en": "Duplicate",
+    "fr": "Dupliquer"
+  },
+  "editor.inspector.enable": {
+    "en": "Enable",
+    "fr": "Activer"
+  },
+  "editor.inspector.disable": {
+    "en": "Disable",
+    "fr": "Désactiver"
+  },
+  "editor.inspector.capability": {
+    "en": "Discord capability",
+    "fr": "Capacité Discord"
+  },
+  "editor.inspector.resource": {
+    "en": "Resource",
+    "fr": "Ressource"
+  },
+  "editor.inspector.event": {
+    "en": "Event",
+    "fr": "Événement"
+  },
+  "editor.inspector.endpoint": {
+    "en": "Endpoint",
+    "fr": "Endpoint"
+  },
+  "editor.inspector.intents": {
+    "en": "Intents",
+    "fr": "Intents"
+  },
+  "editor.inspector.permissions": {
+    "en": "Permissions",
+    "fr": "Permissions"
+  },
+  "editor.inspector.data": {
+    "en": "Data",
+    "fr": "Données"
+  },
+  "editor.inspector.limits": {
+    "en": "Limits",
+    "fr": "Limites"
+  },
+  "editor.inspector.privileged": {
+    "en": "Privileged intent required in the Discord Developer Portal.",
+    "fr": "Intent privilégié à activer dans le portail Discord Developer."
+  },
+  "editor.inspector.noBlock": {
+    "en": "No block selected",
+    "fr": "Aucun bloc sélectionné"
+  },
+  "editor.inspector.noBlockBody": {
+    "en": "Select a block on the canvas to inspect it and access quick actions.",
+    "fr": "Sélectionnez un bloc sur le canevas pour l'inspecter et accéder aux actions rapides."
+  },
+  "editor.discordPreview.label": {
+    "en": "Discord preview",
+    "fr": "Aperçu Discord"
+  },
+  "editor.discordPreview.title": {
+    "en": "Live Discord preview",
+    "fr": "Aperçu Discord en direct"
+  },
+  "editor.discordPreview.subtitle": {
+    "en": "Sample values replace dynamic placeholders.",
+    "fr": "Des valeurs d'exemple remplacent les placeholders dynamiques."
+  },
+  "editor.discordPreview.messages(count)": {
+    "en": "{count, plural, one {# message} other {# messages}}",
+    "fr": "{count, plural, one {# message} other {# messages}}"
+  },
+  "editor.discordPreview.when(trigger)": {
+    "en": "when {trigger}",
+    "fr": "quand {trigger}"
+  },
+  "editor.discordPreview.onlyYou": {
+    "en": "Only you",
+    "fr": "Vous seul"
+  },
+  "editor.discordPreview.locate": {
+    "en": "Locate block",
+    "fr": "Voir le bloc"
+  },
+  "editor.discordPreview.locateTitle": {
+    "en": "Jump to source block on canvas",
+    "fr": "Aller au bloc source sur le canevas"
+  },
+  "editor.discordPreview.incomplete": {
+    "en": "Finish the incomplete connected block to refresh the preview.",
+    "fr": "Terminez le bloc relié incomplet pour actualiser l'aperçu."
+  },
+  "editor.discordPreview.empty": {
+    "en": "Add a reply, message, modal, or direct-message block to see it here.",
+    "fr": "Ajoutez un bloc de réponse, de message, de modal ou de message privé pour le voir ici."
+  },
+  "editor.discordPreview.staticFooter": {
+    "en": "Static preview — use Simulate to click buttons, menus and modals.",
+    "fr": "Aperçu statique : utilisez Simuler pour cliquer sur les boutons, menus et modals."
+  },
+  "editor.discordPreview.previewOnlyFooter": {
+    "en": "Preview only — buttons, menus, and modals are not interactive.",
+    "fr": "Aperçu seul : les boutons, menus et modals ne sont pas interactifs."
+  },
+  "editor.insights.subflowTag": {
+    "en": "Subflow",
+    "fr": "Sous-flux"
+  },
+  "editor.insights.variableTag": {
+    "en": "Variable",
+    "fr": "Variable"
+  },
+  "editor.insights.unreachableSubflow(name)": {
+    "en": "No trigger runs subflow “{name}”.",
+    "fr": "Aucun déclencheur n'exécute le sous-flux « {name} »."
+  },
+  "editor.insights.calledOnlyByUnreachable(name)": {
+    "en": "Subflow “{name}” is only called by subflows that no trigger runs.",
+    "fr": "Le sous-flux « {name} » n'est appelé que par des sous-flux qu'aucun déclencheur n'exécute."
+  },
+  "editor.insights.variable.local": {
+    "en": "Run variable",
+    "fr": "La variable d'exécution"
+  },
+  "editor.insights.variable.bot": {
+    "en": "Bot variable",
+    "fr": "La variable du bot"
+  },
+  "editor.insights.variable.guild": {
+    "en": "Server variable",
+    "fr": "La variable de serveur"
+  },
+  "editor.insights.variable.channel": {
+    "en": "Channel variable",
+    "fr": "La variable de canal"
+  },
+  "editor.insights.variable.member": {
+    "en": "Member variable",
+    "fr": "La variable de membre"
+  },
+  "editor.insights.variable.user": {
+    "en": "User variable",
+    "fr": "La variable d'utilisateur"
+  },
+  "editor.insights.variable.message": {
+    "en": "Message variable",
+    "fr": "La variable de message"
+  },
+  "editor.insights.variable.server": {
+    "en": "Server variable",
+    "fr": "La variable de serveur"
+  },
+  "editor.insights.neverRead(variable,name)": {
+    "en": "{variable} “{name}” is written but never read.",
+    "fr": "{variable} « {name} » est écrite mais jamais lue."
+  },
+  "editor.insights.neverWritten(variable,name)": {
+    "en": "{variable} “{name}” is read but never written, so it stays empty.",
+    "fr": "{variable} « {name} » est lue mais jamais écrite : elle reste vide."
+  },
+  "editor.rename.action": {
+    "en": "Rename",
+    "fr": "Renommer"
+  },
+  "editor.rename.menuItem": {
+    "en": "Rename variable…",
+    "fr": "Renommer la variable…"
+  },
+  "editor.rename.fieldLabel(name)": {
+    "en": "New name for {name}",
+    "fr": "Nouveau nom de {name}"
+  },
+  "editor.rename.submit": {
+    "en": "Rename",
+    "fr": "Renommer"
+  },
+  "editor.rename.cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "editor.rename.invalid": {
+    "en": "Use lowercase letters, digits and _, 32 characters at most.",
+    "fr": "Lettres minuscules, chiffres et _, 32 caractères au plus."
+  },
+  "editor.rename.unchanged": {
+    "en": "Type a different name.",
+    "fr": "Saisissez un autre nom."
+  },
+  "editor.rename.taken(name)": {
+    "en": "“{name}” already exists in this scope.",
+    "fr": "« {name} » existe déjà dans cette portée."
+  },
+  "editor.rename.done(from,to,blocks,placeholders)": {
+    "en": "Renamed “{from}” to “{to}” in {blocks, plural, one {# block} other {# blocks}}{placeholders, plural, =0 {.} one {, # placeholder included.} other {, # placeholders included.}}",
+    "fr": "« {from} » renommée en « {to} » dans {blocks, plural, =1 {# bloc} other {# blocs}}{placeholders, plural, =0 {.} =1 {, dont # placeholder.} other {, dont # placeholders.}}"
+  },
+  "editor.search.title": {
+    "en": "Search",
+    "fr": "Recherche"
+  },
+  "editor.search.description": {
+    "en": "Find a block or snippet to insert, a template, a placeholder or a help article, or jump to a block of this bot.",
+    "fr": "Trouvez un bloc ou un snippet à insérer, un modèle, un placeholder ou un article d'aide, ou allez à un bloc de ce bot."
+  },
+  "editor.search.shortcut": {
+    "en": "Search blocks, templates, placeholders and docs (also /)",
+    "fr": "Chercher blocs, modèles, placeholders et docs (aussi /)"
+  },
+  "editor.search.modeAll": {
+    "en": "Everything",
+    "fr": "Tout"
+  },
+  "editor.search.modeWorkspace(count)": {
+    "en": "In workspace ({count})",
+    "fr": "Dans l'espace ({count})"
+  },
+  "editor.search.modeSnippets(count)": {
+    "en": "Snippets ({count})",
+    "fr": "Snippets ({count})"
+  },
+  "editor.search.results(count)": {
+    "en": "{count, plural, one {# result} other {# results}}",
+    "fr": "{count, plural, =1 {# résultat} other {# résultats}}"
+  },
+  "editor.search.inputLabelAll": {
+    "en": "Search blocks, snippets, templates, placeholders and docs",
+    "fr": "Chercher blocs, snippets, modèles, placeholders et docs"
+  },
+  "editor.search.inputLabelSnippets": {
+    "en": "Search snippets",
+    "fr": "Chercher des snippets"
+  },
+  "editor.search.inputLabelWorkspace": {
+    "en": "Search blocks in workspace",
+    "fr": "Chercher des blocs dans l'espace de travail"
+  },
+  "editor.search.placeholderAll": {
+    "en": "What should the bot do? “when someone joins”, “ban”, “cooldown”…",
+    "fr": "Que doit faire le bot ? « quand quelqu'un rejoint », « bannir », « cooldown »…"
+  },
+  "editor.search.placeholderSnippets": {
+    "en": "Search reusable block snippets (guard, embed, confirm, XP)…",
+    "fr": "Chercher des snippets réutilisables (garde, embed, confirmation, XP)…"
+  },
+  "editor.search.placeholderWorkspace": {
+    "en": "Filter triggers or blocks in this bot…",
+    "fr": "Filtrer les déclencheurs ou blocs de ce bot…"
+  },
+  "editor.search.categoryFilter": {
+    "en": "Filter blocks by category",
+    "fr": "Filtrer les blocs par catégorie"
+  },
+  "editor.search.allCategories": {
+    "en": "All",
+    "fr": "Tous"
+  },
+  "editor.search.listAll": {
+    "en": "Search results",
+    "fr": "Résultats de recherche"
+  },
+  "editor.search.listSnippets": {
+    "en": "Snippets",
+    "fr": "Snippets"
+  },
+  "editor.search.listWorkspace": {
+    "en": "Blocks in workspace",
+    "fr": "Blocs de l'espace de travail"
+  },
+  "editor.search.emptyAll": {
+    "en": "Nothing matches that search.",
+    "fr": "Rien ne correspond à cette recherche."
+  },
+  "editor.search.emptySnippets": {
+    "en": "No snippets match that search.",
+    "fr": "Aucun snippet ne correspond à cette recherche."
+  },
+  "editor.search.emptyWorkspace": {
+    "en": "No blocks in this workspace match that filter.",
+    "fr": "Aucun bloc de cet espace ne correspond à ce filtre."
+  },
+  "editor.search.groups.block": {
+    "en": "Blocks",
+    "fr": "Blocs"
+  },
+  "editor.search.groups.snippet": {
+    "en": "Snippets",
+    "fr": "Snippets"
+  },
+  "editor.search.groups.template": {
+    "en": "Templates",
+    "fr": "Modèles"
+  },
+  "editor.search.groups.placeholder": {
+    "en": "Placeholders",
+    "fr": "Placeholders"
+  },
+  "editor.search.groups.doc": {
+    "en": "Docs",
+    "fr": "Documentation"
+  },
+  "editor.search.insert": {
+    "en": "Insert",
+    "fr": "Insérer"
+  },
+  "editor.search.insertSnippet": {
+    "en": "Insert snippet",
+    "fr": "Insérer le snippet"
+  },
+  "editor.search.jump": {
+    "en": "Jump",
+    "fr": "Aller"
+  },
+  "editor.search.openTemplate": {
+    "en": "Open template",
+    "fr": "Ouvrir le modèle"
+  },
+  "editor.search.copy": {
+    "en": "Copy",
+    "fr": "Copier"
+  },
+  "editor.search.copied(token)": {
+    "en": "{token} copied.",
+    "fr": "{token} copié."
+  },
+  "editor.search.copyFailed": {
+    "en": "Could not copy: select the placeholder and copy it by hand.",
+    "fr": "Copie impossible : sélectionnez le placeholder et copiez-le à la main."
+  },
+  "editor.search.openDoc": {
+    "en": "Open in a new tab",
+    "fr": "Ouvrir dans un nouvel onglet"
+  },
+  "editor.search.disabled": {
+    "en": "Disabled",
+    "fr": "Désactivé"
+  },
+  "editor.search.meaning": {
+    "en": "Searches by meaning too, in English and French.",
+    "fr": "Cherche aussi par le sens, en français et en anglais."
+  },
+  "editor.search.tip": {
+    "en": "Tip: select a block first to auto-connect new actions, options, embeds, or buttons.",
+    "fr": "Astuce : sélectionnez d'abord un bloc pour y brancher les nouvelles actions, options, embeds ou boutons."
+  },
+  "editor.search.navigate": {
+    "en": "navigate",
+    "fr": "naviguer"
+  },
+  "editor.search.select": {
+    "en": "select",
+    "fr": "choisir"
+  },
+  "editor.search.close": {
+    "en": "close",
+    "fr": "fermer"
+  },
+  "blockHelp.docsLink(label)": {
+    "en": "Documentation of {label}",
+    "fr": "Documentation de {label}"
+  },
+  "blockHelp.referenceTitle": {
+    "en": "Block reference",
+    "fr": "Référence des blocs"
+  },
+  "blockHelp.referenceText": {
+    "en": "Every block by category: what it does, its plan and its Discord intents.",
+    "fr": "Tous les blocs par catégorie : ce qu'ils font, leur offre et leurs intents Discord."
+  },
+  "blockHelp.troubleshootingTitle": {
+    "en": "Troubleshooting",
+    "fr": "Dépannage"
+  },
+  "blockHelp.troubleshootingText": {
+    "en": "Commands that don't show up, triggers that never fire, missing permissions, rejected tokens.",
+    "fr": "Commandes qui n'apparaissent pas, déclencheurs qui ne se lancent jamais, permissions manquantes, tokens refusés."
+  },
+  "blockHelp.helpCenterTitle": {
+    "en": "Help center",
+    "fr": "Centre d'aide"
+  },
+  "blockHelp.helpCenterText": {
+    "en": "Search every guide: setup, triggers, variables, plans and limits.",
+    "fr": "Cherchez dans tous les guides : configuration, déclencheurs, variables, offres et limites."
+  },
+  "plans.names.free": {
+    "en": "Free",
+    "fr": "Free"
+  },
+  "plans.names.pro": {
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "plans.names.ultra": {
+    "en": "Ultra",
+    "fr": "Ultra"
+  },
+  "plans.names.max": {
+    "en": "Max",
+    "fr": "Max"
+  },
+  "plans.paidBadge": {
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "plans.paidBlockHint": {
+    "en": "Needs Pro, Ultra or Max: Free bots answer interactions only.",
+    "fr": "Nécessite Pro, Ultra ou Max : les bots Free répondent uniquement aux interactions."
+  },
+  "plans.inspectorTitle": {
+    "en": "Plan",
+    "fr": "Offre"
+  },
+  "plans.inspectorPaid": {
+    "en": "Pro, Ultra or Max",
+    "fr": "Pro, Ultra ou Max"
+  },
+  "plans.inspectorEveryPlan": {
+    "en": "Every plan",
+    "fr": "Toutes les offres"
+  },
+  "plans.inspectorLocked": {
+    "en": "This bot is on Free: it can't save this block until it is upgraded.",
+    "fr": "Ce bot est en Free : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre payante."
+  },
+  "plans.upgradeBot": {
+    "en": "Upgrade this bot",
+    "fr": "Passer ce bot à une offre payante"
+  },
+  "plans.blockDocs": {
+    "en": "Block docs",
+    "fr": "Doc du bloc"
+  },
+  "plans.graceNotice(date)": {
+    "en": "This bot is on Free, which answers interactions only. Its gateway events keep running until {date}; upgrade it to keep them after that.",
+    "fr": "Ce bot est en Free, qui répond uniquement aux interactions. Ses événements gateway continuent jusqu'au {date} ; passez-le à une offre payante pour les garder ensuite."
+  },
+  "plans.serverLimitNotice(servers,limit)": {
+    "en": "This bot is in {servers, number} servers and its plan allows {limit, number}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.",
+    "fr": "Ce bot est sur {servers, number} serveurs et son offre en autorise {limit, number}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs."
+  },
+  "plans.presenceLocked": {
+    "en": "A custom status and activity need Pro, Ultra or Max.",
+    "fr": "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max."
+  },
+  "plans.watermarkNote": {
+    "en": "Free bots add “Made with Disblock” under their last embed.",
+    "fr": "Les bots Free ajoutent « Made with Disblock » sous leur dernier embed."
+  },
+  "plans.removeWatermark": {
+    "en": "Remove it",
+    "fr": "Le retirer"
+  },
+  "templates.title": {
+    "en": "Ready-made templates",
+    "fr": "Modèles prêts à l'emploi"
+  },
+  "templates.description": {
+    "en": "Start with a complete bot setup or append blocks below your existing triggers.",
+    "fr": "Partez d'un bot complet ou ajoutez des blocs sous vos déclencheurs existants."
+  },
+  "templates.listLabel": {
+    "en": "Available templates",
+    "fr": "Modèles disponibles"
+  },
+  "templates.freeBadge": {
+    "en": "Free",
+    "fr": "Free"
+  },
+  "templates.needsIntents(intents)": {
+    "en": "Needs {intents}",
+    "fr": "Nécessite {intents}"
+  },
+  "templates.intentsDisabled(intents)": {
+    "en": "Disabled on Discord: enable {intents} in the Discord developer portal before saving.",
+    "fr": "Désactivé sur Discord : activez {intents} dans le portail développeur Discord avant d'enregistrer."
+  },
+  "templates.intentsRequired(intents)": {
+    "en": "Requires {intents} in Discord.",
+    "fr": "Nécessite {intents} sur Discord."
+  },
+  "templates.paidTitle": {
+    "en": "This template needs Pro, Ultra or Max",
+    "fr": "Ce modèle nécessite Pro, Ultra ou Max"
+  },
+  "templates.paidBody": {
+    "en": "It listens to server events, and Free bots answer interactions only: slash commands, buttons and menus.",
+    "fr": "Il écoute les événements du serveur, et les bots Free ne répondent qu'aux interactions : commandes slash, boutons et menus."
+  },
+  "templates.useFreeVersion(name)": {
+    "en": "Use the Free version: {name}",
+    "fr": "Utiliser la version Free : {name}"
+  },
+  "templates.quickSetup": {
+    "en": "Quick setup (optional)",
+    "fr": "Configuration rapide (facultative)"
+  },
+  "templates.quickSetupHint": {
+    "en": "Pick from your bot's Discord servers or paste IDs now — you can edit them on the blocks anytime.",
+    "fr": "Choisissez parmi les serveurs Discord de votre bot ou collez des identifiants : vous pourrez les modifier sur les blocs à tout moment."
+  },
+  "templates.pick(label)": {
+    "en": "Pick {label}",
+    "fr": "Choisir {label}"
+  },
+  "templates.chooseChannel": {
+    "en": "Choose a channel…",
+    "fr": "Choisir un salon…"
+  },
+  "templates.chooseRole": {
+    "en": "Choose a role…",
+    "fr": "Choisir un rôle…"
+  },
+  "templates.replaceWarning": {
+    "en": "This will replace your current blocks in the editor. Click Confirm replace or Cancel.",
+    "fr": "Vos blocs actuels seront remplacés dans l'éditeur. Cliquez sur Confirmer le remplacement ou Annuler."
+  },
+  "templates.confirmReplace": {
+    "en": "Confirm replace",
+    "fr": "Confirmer le remplacement"
+  },
+  "templates.cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "templates.replaceCurrent": {
+    "en": "Replace current blocks",
+    "fr": "Remplacer les blocs actuels"
+  },
+  "templates.addToWorkspace": {
+    "en": "Add to workspace",
+    "fr": "Ajouter à l'espace de travail"
+  },
+  "templates.addBelowStarter": {
+    "en": "Add below starter",
+    "fr": "Ajouter sous le bloc de départ"
+  },
+  "templates.useTemplate": {
+    "en": "Use template",
+    "fr": "Utiliser le modèle"
+  },
+  "waitlist.title": {
+    "en": "You're on the waiting list",
+    "fr": "Vous êtes sur la liste d'attente"
+  },
+  "waitlist.body(position)": {
+    "en": "Free hosting is full for now. You are number {position} in line: your bots start as soon as a place frees up, and you can build and test them meanwhile. A bot on a paid plan starts right away.",
+    "fr": "L'hébergement Free est complet pour le moment. Vous êtes en position {position} dans la file : vos bots démarrent dès qu'une place se libère, et vous pouvez les construire et les tester d'ici là. Un bot avec une offre payante démarre tout de suite."
+  },
+  "environments.loadFailed": {
+    "en": "Could not load environments.",
+    "fr": "Impossible de charger les environnements."
+  },
+  "environments.loadEnvironmentFailed": {
+    "en": "Could not load this environment.",
+    "fr": "Impossible de charger cet environnement."
+  },
+  "environments.deployFailed": {
+    "en": "Could not deploy this version.",
+    "fr": "Impossible de déployer cette version."
+  },
+  "environments.rollbackFailed": {
+    "en": "Could not roll back this deployment.",
+    "fr": "Impossible de revenir à ce déploiement."
+  },
+  "environments.promoteFailed": {
+    "en": "Could not promote test to production.",
+    "fr": "Impossible de promouvoir le test en production."
+  },
+  "environments.configureFailed": {
+    "en": "Could not configure the test application.",
+    "fr": "Impossible de configurer l'application de test."
+  },
+  "environments.name(slug)": {
+    "en": "{slug, select, production {Production} test {Test} other {{slug}}}",
+    "fr": "{slug, select, production {Production} test {Test} other {{slug}}}"
+  },
+  "environments.application(applicationId)": {
+    "en": "Application {applicationId}",
+    "fr": "Application {applicationId}"
+  },
+  "environments.liveVersion": {
+    "en": "Live version",
+    "fr": "Version en ligne"
+  },
+  "environments.notDeployed": {
+    "en": "Not deployed",
+    "fr": "Non déployé"
+  },
+  "environments.version(version)": {
+    "en": "Version {version}",
+    "fr": "Version {version}"
+  },
+  "environments.prunedVersion": {
+    "en": "Deleted version",
+    "fr": "Version supprimée"
+  },
+  "environments.deployVersion(version)": {
+    "en": "Deploy version {version}",
+    "fr": "Déployer la version {version}"
+  },
+  "environments.noSavedVersion": {
+    "en": "No saved version",
+    "fr": "Aucune version enregistrée"
+  },
+  "environments.promote": {
+    "en": "Promote to production",
+    "fr": "Promouvoir en production"
+  },
+  "environments.commandsEmpty": {
+    "en": "Discord has not reported any command for this environment yet.",
+    "fr": "Discord n'a encore signalé aucune commande pour cet environnement."
+  },
+  "environments.installationTitle": {
+    "en": "Installation",
+    "fr": "Installation"
+  },
+  "environments.installationIntro": {
+    "en": "Where people can add this environment's Discord application. Discord only registers a command whose installation type the application allows.",
+    "fr": "Où l'application Discord de cet environnement peut être ajoutée. Discord n'enregistre une commande que si l'application autorise son type d'installation."
+  },
+  "environments.installationLoading": {
+    "en": "Reading the application's settings…",
+    "fr": "Lecture des réglages de l'application…"
+  },
+  "environments.loadInstallationFailed": {
+    "en": "Could not read the application's installation settings.",
+    "fr": "Impossible de lire les réglages d'installation de l'application."
+  },
+  "environments.installationFailed": {
+    "en": "Could not change the installation settings.",
+    "fr": "Impossible de modifier les réglages d'installation."
+  },
+  "environments.guildInstallLabel": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
+  "environments.guildInstallHint": {
+    "en": "Server admins add the bot to their server.",
+    "fr": "Les admins d'un serveur y ajoutent le bot."
+  },
+  "environments.userInstallLabel": {
+    "en": "Users",
+    "fr": "Utilisateurs"
+  },
+  "environments.userInstallHint": {
+    "en": "People add the app to their account and use its commands anywhere, even where the bot is not.",
+    "fr": "Chacun ajoute l'app à son compte et utilise ses commandes partout, même là où le bot n'est pas."
+  },
+  "environments.installationInUse": {
+    "en": "Used by the live version",
+    "fr": "Utilisé par la version en ligne"
+  },
+  "environments.guildInstallMissing": {
+    "en": "The live version has commands installed in servers, but the application does not allow it: turn it on so Discord registers them.",
+    "fr": "La version en ligne contient des commandes installées dans les serveurs, mais l'application ne l'autorise pas : activez-la pour que Discord les enregistre."
+  },
+  "environments.userInstallMissing": {
+    "en": "The live version has commands installed by users, but the application does not allow it: turn it on so Discord registers them.",
+    "fr": "La version en ligne contient des commandes installées par les utilisateurs, mais l'application ne l'autorise pas : activez-la pour que Discord les enregistre."
+  },
+  "environments.targetsTitle": {
+    "en": "Servers per command",
+    "fr": "Serveurs par commande"
+  },
+  "environments.targetsIntro": {
+    "en": "A command is global by default. Limit it to chosen servers: Discord updates server commands instantly, and nobody sees them anywhere else.",
+    "fr": "Une commande est globale par défaut. Limitez-la à des serveurs choisis : Discord met à jour les commandes de serveur instantanément, et personne ne les voit ailleurs."
+  },
+  "environments.targetsEmpty": {
+    "en": "Deploy a version to choose where its commands are registered.",
+    "fr": "Déployez une version pour choisir où ses commandes sont enregistrées."
+  },
+  "environments.targetsLoading": {
+    "en": "Loading commands…",
+    "fr": "Chargement des commandes…"
+  },
+  "environments.targetModeLabel(name)": {
+    "en": "Where {name} is registered",
+    "fr": "Où {name} est enregistrée"
+  },
+  "environments.targetGlobal": {
+    "en": "Global",
+    "fr": "Globale"
+  },
+  "environments.targetServers": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
+  "environments.notTargetable": {
+    "en": "Global only: it runs in DMs or for users who installed the app, which a server command cannot do.",
+    "fr": "Globale uniquement : elle fonctionne en DM ou pour les utilisateurs qui ont installé l'app, ce qu'une commande de serveur ne peut pas faire."
+  },
+  "environments.serversUnavailable": {
+    "en": "Could not list the bot's servers: enter their IDs.",
+    "fr": "Impossible de lister les serveurs du bot : saisissez leurs ID."
+  },
+  "environments.serverIdLabel(name)": {
+    "en": "Server ID for {name}",
+    "fr": "ID de serveur pour {name}"
+  },
+  "environments.serverIdPlaceholder": {
+    "en": "Server ID",
+    "fr": "ID du serveur"
+  },
+  "environments.addServer": {
+    "en": "Add",
+    "fr": "Ajouter"
+  },
+  "environments.removeServer(name)": {
+    "en": "Remove {name}",
+    "fr": "Retirer {name}"
+  },
+  "environments.invalidServerId": {
+    "en": "Enter a Discord server ID: 17 to 20 digits.",
+    "fr": "Saisissez un ID de serveur Discord : 17 à 20 chiffres."
+  },
+  "environments.noServerSelected(names)": {
+    "en": "Pick at least one server for {names}, or keep it global.",
+    "fr": "Choisissez au moins un serveur pour {names}, ou gardez-la globale."
+  },
+  "environments.targetsLimit(count,max)": {
+    "en": "{count} of {max} servers used in this environment.",
+    "fr": "{count} serveurs utilisés sur {max} dans cet environnement."
+  },
+  "environments.saveTargets": {
+    "en": "Save and register",
+    "fr": "Enregistrer et synchroniser"
+  },
+  "environments.targetsSaved": {
+    "en": "Discord registered the commands where you chose.",
+    "fr": "Discord a enregistré les commandes aux endroits choisis."
+  },
+  "environments.targetsFailed": {
+    "en": "Could not register the commands.",
+    "fr": "Impossible d'enregistrer les commandes."
+  },
+  "environments.globalScope": {
+    "en": "Global",
+    "fr": "Globale"
+  },
+  "environments.serverScope(guildId)": {
+    "en": "Server {guildId}",
+    "fr": "Serveur {guildId}"
+  },
+  "environments.commandKind(kind)": {
+    "en": "{kind, select, chat_input {Slash command} user {User menu} message {Message menu} other {{kind}}}",
+    "fr": "{kind, select, chat_input {Commande slash} user {Menu utilisateur} message {Menu message} other {{kind}}}"
+  },
+  "environments.historyTitle": {
+    "en": "Deployment history",
+    "fr": "Historique des déploiements"
+  },
+  "environments.historyEmpty": {
+    "en": "No deployment has been recorded.",
+    "fr": "Aucun déploiement enregistré."
+  },
+  "environments.outcome(outcome)": {
+    "en": "{outcome, select, succeeded {Succeeded} failed {Failed} other {{outcome}}}",
+    "fr": "{outcome, select, succeeded {Réussi} failed {Échoué} other {{outcome}}}"
+  },
+  "environments.setupNotice": {
+    "en": "Use a separate Discord application. Its commands, gateway presence and interactions stay isolated from production. The production application cannot be reused here.",
+    "fr": "Utilisez une application Discord distincte. Ses commandes, sa présence et ses interactions restent isolées de la production. L'application de production ne peut pas être réutilisée ici."
+  },
+  "environments.tokenLabel": {
+    "en": "Test application bot token",
+    "fr": "Token du bot de l'application de test"
+  },
+  "environments.tokenPlaceholder": {
+    "en": "Paste the token from the Discord Developer Portal",
+    "fr": "Collez le token du Discord Developer Portal"
+  },
+  "environments.configure": {
+    "en": "Configure test",
+    "fr": "Configurer le test"
+  },
+  "environments.pickerLabel": {
+    "en": "Environment",
+    "fr": "Environnement"
+  },
+  "environments.testDataNotice": {
+    "en": "Test keeps its own runs, variables, secrets, tasks and webhooks: nothing here reaches production.",
+    "fr": "Le test garde ses propres exécutions, variables, secrets, tâches et webhooks : rien ici n'atteint la production."
+  },
+  "botPages.copy": {
+    "en": "Copy",
+    "fr": "Copier"
+  },
+  "botPages.copied": {
+    "en": "Copied",
+    "fr": "Copié"
+  },
+  "botPages.refresh": {
+    "en": "Refresh",
+    "fr": "Actualiser"
+  },
+  "botPages.overview.openEditor": {
+    "en": "Open the editor",
+    "fr": "Ouvrir l'éditeur"
+  },
+  "botPages.overview.programTitle": {
+    "en": "What your bot does",
+    "fr": "Ce que fait votre bot"
+  },
+  "botPages.overview.programDescription": {
+    "en": "Every trigger your bot reacts to. Click one to try it in the simulator.",
+    "fr": "Chaque déclencheur auquel votre bot réagit. Cliquez-en un pour le tester dans le simulateur."
+  },
+  "botPages.overview.testInSimulator": {
+    "en": "Try in the simulator",
+    "fr": "Tester dans le simulateur"
+  },
+  "botPages.overview.emptyTitle": {
+    "en": "Your bot does not react to anything yet",
+    "fr": "Votre bot ne réagit encore à rien"
+  },
+  "botPages.overview.emptyBody": {
+    "en": "Add a slash command, a message trigger or a schedule in the editor, or start from a ready-made template.",
+    "fr": "Ajoutez une commande slash, un déclencheur de message ou une tâche planifiée dans l'éditeur, ou partez d'un modèle prêt à l'emploi."
+  },
+  "botPages.overview.startFromTemplate": {
+    "en": "Start from a template",
+    "fr": "Partir d'un modèle"
+  },
+  "botPages.overview.triggerGroups.commands": {
+    "en": "Commands",
+    "fr": "Commandes"
+  },
+  "botPages.overview.triggerGroups.interactions": {
+    "en": "Buttons, menus and forms",
+    "fr": "Boutons, menus et formulaires"
+  },
+  "botPages.overview.triggerGroups.messages": {
+    "en": "Messages and reactions",
+    "fr": "Messages et réactions"
+  },
+  "botPages.overview.triggerGroups.members": {
+    "en": "Members and voice",
+    "fr": "Membres et vocal"
+  },
+  "botPages.overview.triggerGroups.server": {
+    "en": "Server and moderation",
+    "fr": "Serveur et modération"
+  },
+  "botPages.overview.triggerGroups.schedules": {
+    "en": "Schedules",
+    "fr": "Tâches planifiées"
+  },
+  "botPages.overview.subflows": {
+    "en": "Reusable flows",
+    "fr": "Flux réutilisables"
+  },
+  "botPages.overview.openInSimulator(trigger)": {
+    "en": "Try {trigger} in the simulator",
+    "fr": "Tester {trigger} dans le simulateur"
+  },
+  "botPages.overview.recentTitle": {
+    "en": "Recent runs",
+    "fr": "Dernières exécutions"
+  },
+  "botPages.overview.viewAllActivity": {
+    "en": "All activity",
+    "fr": "Toute l'activité"
+  },
+  "botPages.overview.healthyRuns(runs)": {
+    "en": "{runs, plural, one {# recent run} other {# recent runs}}, no errors",
+    "fr": "{runs, plural, =1 {# exécution récente} other {# exécutions récentes}}, aucune erreur"
+  },
+  "botPages.overview.failedRuns(failed,runs)": {
+    "en": "{failed, plural, one {# error} other {# errors}} in the last {runs} runs",
+    "fr": "{failed, plural, =1 {# erreur} other {# erreurs}} sur les {runs} dernières exécutions"
+  },
+  "botPages.overview.checklistTitle": {
+    "en": "Get your bot ready",
+    "fr": "Préparer votre bot"
+  },
+  "botPages.overview.checklistProgress(done,total)": {
+    "en": "{done} of {total} done",
+    "fr": "{done} sur {total}"
+  },
+  "botPages.overview.checkTrigger": {
+    "en": "Give it something to do",
+    "fr": "Lui donner quelque chose à faire"
+  },
+  "botPages.overview.checkTriggerAction": {
+    "en": "Open the editor",
+    "fr": "Ouvrir l'éditeur"
+  },
+  "botPages.overview.checkEndpoint": {
+    "en": "Connect the interactions endpoint",
+    "fr": "Connecter l'endpoint d'interactions"
+  },
+  "botPages.overview.checkEndpointAction": {
+    "en": "Set it up",
+    "fr": "Configurer"
+  },
+  "botPages.overview.checkIntents": {
+    "en": "Turn on the Discord intents it needs",
+    "fr": "Activer les intents Discord nécessaires"
+  },
+  "botPages.overview.checkIntentsAction": {
+    "en": "Check intents",
+    "fr": "Vérifier"
+  },
+  "botPages.overview.checkServer": {
+    "en": "Add it to a server",
+    "fr": "L'ajouter à un serveur"
+  },
+  "botPages.overview.checkServerAction": {
+    "en": "Invite",
+    "fr": "Inviter"
+  },
+  "botPages.overview.checkRunning": {
+    "en": "Start it",
+    "fr": "Le démarrer"
+  },
+  "botPages.overview.checkRunningAction": {
+    "en": "Start",
+    "fr": "Démarrer"
+  },
+  "botPages.overview.usageTitle": {
+    "en": "This month",
+    "fr": "Ce mois-ci"
+  },
+  "botPages.overview.runsThisMonth": {
+    "en": "Runs",
+    "fr": "Exécutions"
+  },
+  "botPages.overview.servers": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
+  "botPages.overview.plan": {
+    "en": "Plan",
+    "fr": "Offre"
+  },
+  "botPages.overview.changePlan": {
+    "en": "Change plan",
+    "fr": "Changer d'offre"
+  },
+  "botPages.overview.detailsTitle": {
+    "en": "Details",
+    "fr": "Détails"
+  },
+  "botPages.overview.applicationId": {
+    "en": "Application ID",
+    "fr": "ID de l'application"
+  },
+  "botPages.overview.addedOn": {
+    "en": "Added on",
+    "fr": "Ajouté le"
+  },
+  "botPages.activity.title": {
+    "en": "Activity",
+    "fr": "Activité"
+  },
+  "botPages.activity.description": {
+    "en": "Every time one of your triggers ran, whether it worked, and why it failed.",
+    "fr": "Chaque exécution de vos déclencheurs, si elle a réussi, et pourquoi elle a échoué."
+  },
+  "botPages.activity.windowLabel": {
+    "en": "Time range",
+    "fr": "Période"
+  },
+  "botPages.activity.windowDays(days)": {
+    "en": "{days} days",
+    "fr": "{days} jours"
+  },
+  "botPages.activity.logTitle": {
+    "en": "Run log",
+    "fr": "Journal des exécutions"
+  },
+  "botPages.activity.logDescription(count)": {
+    "en": "The last {count} runs, newest first. Open one to see its error or replay it in the simulator.",
+    "fr": "Les {count} dernières exécutions, les plus récentes d'abord. Ouvrez-en une pour voir son erreur ou la rejouer dans le simulateur."
+  },
+  "botPages.activity.statusFilter": {
+    "en": "Filter by result",
+    "fr": "Filtrer par résultat"
+  },
+  "botPages.activity.triggerFilter": {
+    "en": "Filter by trigger",
+    "fr": "Filtrer par déclencheur"
+  },
+  "botPages.activity.dailyChart(days)": {
+    "en": "Runs per day over the last {days} days",
+    "fr": "Exécutions par jour sur les {days} derniers jours"
+  },
+  "botPages.activity.dayTooltip(day,runs,failed)": {
+    "en": "{day}: {runs} runs, {failed} failed",
+    "fr": "{day} : {runs} exécutions, {failed} en échec"
+  },
+  "botPages.activity.peak(runs)": {
+    "en": "Peak {runs} a day",
+    "fr": "Pic à {runs} par jour"
+  },
+  "botPages.deployments.title": {
+    "en": "Deployments",
+    "fr": "Déploiements"
+  },
+  "botPages.deployments.description": {
+    "en": "Each save in the editor creates a version. Choose which version runs in each environment, and roll back if something breaks.",
+    "fr": "Chaque sauvegarde dans l'éditeur crée une version. Choisissez la version qui tourne dans chaque environnement, et revenez en arrière si quelque chose casse."
+  },
+  "botPages.deployments.updated(date)": {
+    "en": "Updated {date}",
+    "fr": "Mis à jour le {date}"
+  },
+  "botPages.deployments.upToDate": {
+    "en": "Latest version is live",
+    "fr": "Dernière version en ligne"
+  },
+  "botPages.deployments.rollBackTo(version)": {
+    "en": "Roll back to version {version}",
+    "fr": "Revenir à la version {version}"
+  },
+  "botPages.deployments.promoteHint": {
+    "en": "Send what runs in test to production.",
+    "fr": "Envoie en production ce qui tourne en test."
+  },
+  "botPages.deployments.testTitle": {
+    "en": "Test",
+    "fr": "Test"
+  },
+  "botPages.deployments.testBody": {
+    "en": "Try changes on a second Discord application before your members see them. It needs its own bot token.",
+    "fr": "Essayez vos changements sur une seconde application Discord avant que vos membres ne les voient. Elle a besoin de son propre token de bot."
+  },
+  "botPages.deployments.detailsTitle": {
+    "en": "Commands and history",
+    "fr": "Commandes et historique"
+  },
+  "botPages.deployments.registeredTitle": {
+    "en": "Registered on Discord",
+    "fr": "Enregistrées sur Discord"
+  },
+  "botPages.deployments.registeredDescription": {
+    "en": "What Discord has for this environment right now.",
+    "fr": "Ce que Discord connaît pour cet environnement en ce moment."
+  },
+  "botPages.deployments.historyDescription": {
+    "en": "The last deployments of this environment.",
+    "fr": "Les derniers déploiements de cet environnement."
+  },
+  "botPages.settings.title": {
+    "en": "Settings",
+    "fr": "Paramètres"
+  },
+  "botPages.settings.description": {
+    "en": "How your bot looks on Discord, how it connects, and what it can reach.",
+    "fr": "L'apparence de votre bot sur Discord, sa connexion, et ce à quoi il a accès."
+  },
+  "botPages.settings.tabsLabel": {
+    "en": "Settings sections",
+    "fr": "Sections des paramètres"
+  },
+  "botPages.settings.tabs.general": {
+    "en": "General",
+    "fr": "Général"
+  },
+  "botPages.settings.tabs.discord": {
+    "en": "Discord connection",
+    "fr": "Connexion Discord"
+  },
+  "botPages.settings.tabs.integrations": {
+    "en": "Secrets and webhooks",
+    "fr": "Secrets et webhooks"
+  },
+  "botPages.settings.identityTitle": {
+    "en": "Discord application",
+    "fr": "Application Discord"
+  },
+  "botPages.settings.identityDescription": {
+    "en": "The application this bot belongs to on the Discord Developer Portal.",
+    "fr": "L'application à laquelle ce bot appartient sur le Discord Developer Portal."
+  },
+  "botPages.settings.developerPortal": {
+    "en": "Open in the Developer Portal",
+    "fr": "Ouvrir dans le Developer Portal"
+  },
+  "botPages.settings.dangerTitle": {
+    "en": "Danger zone",
+    "fr": "Zone de danger"
+  },
+  "botPages.settings.environmentHint": {
+    "en": "Secrets and webhooks are kept apart for each environment.",
+    "fr": "Les secrets et webhooks sont séparés pour chaque environnement."
+  },
+  "botPages.billing.title": {
+    "en": "Plan and usage",
+    "fr": "Offre et usage"
+  },
+  "botPages.billing.description": {
+    "en": "What this bot uses this month, and what each plan includes.",
+    "fr": "Ce que ce bot consomme ce mois-ci, et ce que comprend chaque offre."
+  },
+  "tokenRejected.status": {
+    "en": "Invalid token",
+    "fr": "Token invalide"
+  },
+  "tokenRejected.title": {
+    "en": "Discord rejects this bot's token",
+    "fr": "Discord refuse le token de ce bot"
+  },
+  "tokenRejected.body": {
+    "en": "It was reset, or the bot was deleted from the Developer Portal. Until you replace it, the bot cannot act on Discord and its changes do not go live.",
+    "fr": "Il a été réinitialisé, ou le bot a été supprimé du Developer Portal. Tant que vous ne l'avez pas remplacé, le bot ne peut pas agir sur Discord et vos modifications ne sont pas mises en ligne."
+  },
+  "tokenRejected.action": {
+    "en": "Replace the token",
+    "fr": "Remplacer le token"
+  },
+  "tokenRejected.test": {
+    "en": "Discord rejects the token of the test application. Paste its current token to bring it back.",
+    "fr": "Discord refuse le token de l'application de test. Collez son token actuel pour la remettre en service."
+  },
+  "tokenRejected.checklist": {
+    "en": "Give the bot a valid token",
+    "fr": "Donner un token valide au bot"
+  },
+  "suspension.title": {
+    "en": "Disblock suspended this bot",
+    "fr": "Disblock a suspendu ce bot"
+  },
+  "suspension.rateLimit": {
+    "en": "It ran more times a minute than its plan allows, for several minutes in a row, so it was stopped to protect the service. Fix the loop in its blocks (an event that triggers itself, a schedule that is too frequent), then resume it.",
+    "fr": "Il s'est exécuté plus de fois par minute que son offre ne le permet, plusieurs minutes d'affilée : il a été arrêté pour protéger le service. Corrigez la boucle dans ses blocs (un événement qui se déclenche lui-même, une tâche planifiée trop fréquente), puis relancez-le."
+  },
+  "suspension.admin": {
+    "en": "Disblock stopped it. Contact support on the Disblock Discord server to have it resumed.",
+    "fr": "Disblock l'a arrêté. Contactez le support sur le serveur Discord de Disblock pour le faire relancer."
+  },
+  "suspension.note(note)": {
+    "en": "Note from Disblock: {note}",
+    "fr": "Note de Disblock : {note}"
+  },
+  "suspension.resume": {
+    "en": "Resume the bot",
+    "fr": "Relancer le bot"
+  },
+  "suspension.tag": {
+    "en": "Suspended",
+    "fr": "Suspendu"
+  }
+}

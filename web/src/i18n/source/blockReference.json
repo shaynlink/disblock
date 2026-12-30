@@ -1,0 +1,274 @@
+{
+  "title": {
+    "en": "Block reference",
+    "fr": "Référence des blocs"
+  },
+  "seo.indexTitle": {
+    "en": "Block reference — every Disblock block, by category",
+    "fr": "Référence des blocs — tous les blocs Disblock, par catégorie"
+  },
+  "seo.indexDescription": {
+    "en": "Every block of the Disblock editor: triggers, options, logic, values, variables, messages, embeds, components, server actions, moderation and flow, with the plan and Discord intents each one needs.",
+    "fr": "Tous les blocs de l'éditeur Disblock : déclencheurs, options, logique, valeurs, variables, messages, embeds, composants, actions serveur, modération et flux, avec le plan et les intents Discord nécessaires à chacun."
+  },
+  "seo.categoryTitle(category)": {
+    "en": "{category} blocks — Disblock block reference",
+    "fr": "Blocs {category} — référence des blocs Disblock"
+  },
+  "seo.categoryDescription(category,count)": {
+    "en": "The {count} {category} blocks of the Disblock editor: what each one does, the plan it needs, and its Discord intents and permissions.",
+    "fr": "Les {count} blocs {category} de l'éditeur Disblock : ce que fait chacun, le plan nécessaire, et ses intents et permissions Discord."
+  },
+  "hero.eyebrow": {
+    "en": "Documentation",
+    "fr": "Documentation"
+  },
+  "hero.title": {
+    "en": "Block reference",
+    "fr": "Référence des blocs"
+  },
+  "hero.subtitle": {
+    "en": "Every block of the editor, by palette category: what it does, whether Free bots can use it, and what Discord needs for it to work.",
+    "fr": "Tous les blocs de l'éditeur, par catégorie de la palette : ce qu'ils font, si les bots Free peuvent les utiliser, et ce dont Discord a besoin pour qu'ils fonctionnent."
+  },
+  "blocksCount(count)": {
+    "en": "{count, plural, one {# block} other {# blocks}}",
+    "fr": "{count, plural, =1 {# bloc} other {# blocs}}"
+  },
+  "categories.interactions.name": {
+    "en": "Commands & clicks",
+    "fr": "Commandes et clics"
+  },
+  "categories.interactions.intro": {
+    "en": "What starts a run when a member acts: slash commands and their options, member and message menus, buttons, choice menus and forms. Free bots use them all.",
+    "fr": "Ce qui démarre une exécution quand un membre agit : commandes slash et leurs options, menus de membre et de message, boutons, menus de choix et formulaires. Les bots Free peuvent tous les utiliser."
+  },
+  "categories.gateway-events.name": {
+    "en": "Events",
+    "fr": "Événements"
+  },
+  "categories.gateway-events.intro": {
+    "en": "What starts a run when something happens on the server: a message, a reaction, a member joining, a date, a webhook. They need the bot connected to Discord, so Pro, Ultra or Max.",
+    "fr": "Ce qui démarre une exécution quand il se passe quelque chose sur le serveur : un message, une réaction, l'arrivée d'un membre, une date, un webhook. Le bot doit être connecté à Discord : ils nécessitent Pro, Ultra ou Max."
+  },
+  "categories.logic-and-state.name": {
+    "en": "Logic",
+    "fr": "Logique"
+  },
+  "categories.logic-and-state.intro": {
+    "en": "Choose what to do: conditions, comparisons and checks on a value.",
+    "fr": "Choisir quoi faire : conditions, comparaisons et vérifications d'une valeur."
+  },
+  "categories.flow.name": {
+    "en": "Control",
+    "fr": "Contrôle"
+  },
+  "categories.flow.intro": {
+    "en": "Decide how a run goes on: waits, loops, limits and what to do on an error.",
+    "fr": "Décider de la suite d'une exécution : attentes, boucles, limites et réactions aux erreurs."
+  },
+  "categories.functions.name": {
+    "en": "Subflows & tasks",
+    "fr": "Sous-flux et tâches"
+  },
+  "categories.functions.intro": {
+    "en": "Actions to reuse: subflows, your own custom events, and tasks to run later.",
+    "fr": "Des actions à réutiliser : sous-flux, événements personnalisés et tâches à lancer plus tard."
+  },
+  "categories.variables.name": {
+    "en": "Variables",
+    "fr": "Variables"
+  },
+  "categories.variables.intro": {
+    "en": "Remember values between runs: for a member, a channel, a server or the whole bot, with lists, objects and scores.",
+    "fr": "Retenir des valeurs d'une exécution à l'autre : pour un membre, un salon, un serveur ou tout le bot, avec des listes, des objets et des scores."
+  },
+  "categories.context.name": {
+    "en": "Discord info",
+    "fr": "Infos Discord"
+  },
+  "categories.context.intro": {
+    "en": "What the bot knows about the run: the options and forms members filled in, who they are, where it happens, and what it can look up on Discord.",
+    "fr": "Ce que le bot sait de l'exécution : les options et formulaires remplis, qui est le membre, où cela se passe, et ce qu'il peut chercher sur Discord."
+  },
+  "categories.text.name": {
+    "en": "Text",
+    "fr": "Texte"
+  },
+  "categories.text.intro": {
+    "en": "Write, join, change and search texts, regular expressions included.",
+    "fr": "Écrire, regrouper, modifier et chercher des textes, expressions régulières comprises."
+  },
+  "categories.numbers.name": {
+    "en": "Numbers",
+    "fr": "Nombres"
+  },
+  "categories.numbers.intro": {
+    "en": "Whole and decimal numbers: calculate, round, pick at random, convert.",
+    "fr": "Nombres entiers et décimaux : calculer, arrondir, tirer au hasard, convertir."
+  },
+  "categories.lists.name": {
+    "en": "Lists",
+    "fr": "Listes"
+  },
+  "categories.lists.intro": {
+    "en": "Several values in order: build a list, read it, change it, or turn a text into one.",
+    "fr": "Plusieurs valeurs dans l'ordre : créer une liste, la lire, la modifier, ou en tirer une d'un texte."
+  },
+  "categories.objects.name": {
+    "en": "Objects & JSON",
+    "fr": "Objets et JSON"
+  },
+  "categories.objects.intro": {
+    "en": "Values with a name each, and JSON, the format web services answer with.",
+    "fr": "Des valeurs qui portent chacune un nom, et le JSON, le format de réponse des services web."
+  },
+  "categories.dates.name": {
+    "en": "Dates & times",
+    "fr": "Dates et heures"
+  },
+  "categories.dates.intro": {
+    "en": "The current date, time zones, durations, and dates Discord shows in everyone's own time.",
+    "fr": "La date actuelle, les fuseaux horaires, les durées, et les dates que Discord affiche à l'heure de chacun."
+  },
+  "categories.messages.name": {
+    "en": "Messages",
+    "fr": "Messages"
+  },
+  "categories.messages.intro": {
+    "en": "Reply, send, edit and delete messages, with polls, files and reactions.",
+    "fr": "Répondre, envoyer, modifier et supprimer des messages, avec sondages, fichiers et réactions."
+  },
+  "categories.embeds.name": {
+    "en": "Embeds",
+    "fr": "Embeds"
+  },
+  "categories.embeds.intro": {
+    "en": "Rich cards with a title, fields, images, an author and a footer.",
+    "fr": "Des cartes riches avec titre, champs, images, auteur et pied de page."
+  },
+  "categories.components.name": {
+    "en": "Buttons, menus & forms",
+    "fr": "Boutons, menus et formulaires"
+  },
+  "categories.components.intro": {
+    "en": "Buttons and menus to attach to a message, and forms to open on a click.",
+    "fr": "Des boutons et des menus à joindre à un message, et des formulaires à ouvrir sur un clic."
+  },
+  "categories.channels-and-threads.name": {
+    "en": "Channels & threads",
+    "fr": "Salons et fils"
+  },
+  "categories.channels-and-threads.intro": {
+    "en": "Create, change and delete channels and threads, and set channel permissions.",
+    "fr": "Créer, modifier et supprimer des salons et des fils, et régler les permissions d'un salon."
+  },
+  "categories.guild-and-members.name": {
+    "en": "Roles & server",
+    "fr": "Rôles et serveur"
+  },
+  "categories.guild-and-members.intro": {
+    "en": "Give and remove roles, and manage the server's emojis, stickers and settings.",
+    "fr": "Donner et retirer des rôles, et gérer les emojis, les autocollants et les réglages du serveur."
+  },
+  "categories.moderation.name": {
+    "en": "Moderation",
+    "fr": "Modération"
+  },
+  "categories.moderation.intro": {
+    "en": "Timeouts, kicks, bans, nicknames, voice moderation, AutoMod rules and message clean-up.",
+    "fr": "Exclusions temporaires, expulsions, bannissements, pseudos, modération vocale, règles AutoMod et nettoyage des messages."
+  },
+  "categories.webhooks-and-events.name": {
+    "en": "Invites & scheduled events",
+    "fr": "Invitations et événements programmés"
+  },
+  "categories.webhooks-and-events.intro": {
+    "en": "Invites, the server's scheduled events, Stages and Discord webhooks.",
+    "fr": "Invitations, événements programmés du serveur, conférences et webhooks Discord."
+  },
+  "categories.network.name": {
+    "en": "HTTP & webhooks",
+    "fr": "HTTP et webhooks"
+  },
+  "categories.network.intro": {
+    "en": "Call web services, and read or answer the webhooks they send you.",
+    "fr": "Appeler des services web, et lire les webhooks qu'ils vous envoient ou y répondre."
+  },
+  "categories.organisation.name": {
+    "en": "Notes & debugging",
+    "fr": "Notes et débogage"
+  },
+  "categories.organisation.intro": {
+    "en": "Notes and sections to keep a program readable, and logs, counters and alerts to follow it.",
+    "fr": "Des notes et des sections pour garder un programme lisible, et un journal, des compteurs et des alertes pour le suivre."
+  },
+  "block.free": {
+    "en": "Every plan",
+    "fr": "Tous les plans"
+  },
+  "block.freeHint": {
+    "en": "Free bots can use this block.",
+    "fr": "Les bots Free peuvent utiliser ce bloc."
+  },
+  "block.pro": {
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "block.proHint": {
+    "en": "This block needs Pro, Ultra or Max.",
+    "fr": "Ce bloc nécessite Pro, Ultra ou Max."
+  },
+  "block.discord": {
+    "en": "Discord",
+    "fr": "Discord"
+  },
+  "block.transport.gateway": {
+    "en": "Gateway event",
+    "fr": "Événement gateway"
+  },
+  "block.transport.interaction": {
+    "en": "Interaction",
+    "fr": "Interaction"
+  },
+  "block.transport.rest": {
+    "en": "API call",
+    "fr": "Appel d'API"
+  },
+  "block.transport.runtime": {
+    "en": "Runs on Disblock",
+    "fr": "Exécuté par Disblock"
+  },
+  "block.intents": {
+    "en": "Intents",
+    "fr": "Intents"
+  },
+  "block.privileged": {
+    "en": "Privileged: turn it on in the Discord Developer Portal.",
+    "fr": "Privilégié : activez-le dans le Discord Developer Portal."
+  },
+  "block.permissions": {
+    "en": "Bot permissions for this kind of action",
+    "fr": "Permissions du bot pour ce type d'action"
+  },
+  "block.anchor(label)": {
+    "en": "Link to {label}",
+    "fr": "Lien vers {label}"
+  },
+  "previous": {
+    "en": "Previous category",
+    "fr": "Catégorie précédente"
+  },
+  "next": {
+    "en": "Next category",
+    "fr": "Catégorie suivante"
+  },
+  "allCategories": {
+    "en": "All categories",
+    "fr": "Toutes les catégories"
+  },
+  "searchHeading": {
+    "en": "Blocks",
+    "fr": "Blocs"
+  }
+}

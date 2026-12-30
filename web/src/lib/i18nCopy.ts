@@ -1,40 +1,9 @@
+import { message, type SourceCopy } from "../i18n/catalog.ts";
 import type { TextRole } from "../blocks/translations.ts";
 import type { ValueType } from "../blocks/valueTypes.ts";
 import type { SearchKind } from "../search/searchDocuments.ts";
 import type { Scope } from "../types.ts";
 import type { MissingTargetKind } from "../blocks/workspaceAnalysis.ts";
-
-export type AppLocale = "en" | "fr";
-
-export const APP_LOCALES: readonly AppLocale[] = ["en", "fr"];
-
-export const UI_LOCALE_STORAGE_KEY = "disblock_ui_locale";
-
-export function readStoredLocale(): AppLocale {
-  if (typeof window === "undefined") {
-    return "en";
-  }
-  try {
-    const saved = window.localStorage.getItem(UI_LOCALE_STORAGE_KEY);
-    if (saved === "fr" || saved === "en") {
-      return saved;
-    }
-  } catch {
-    // Ignore storage access errors.
-  }
-  return "en";
-}
-
-export function persistLocale(locale: AppLocale): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-  try {
-    window.localStorage.setItem(UI_LOCALE_STORAGE_KEY, locale);
-  } catch {
-    // Ignore storage access errors.
-  }
-}
 
 export interface AppCopy {
   nav: {
@@ -430,7 +399,8 @@ export interface AppCopy {
     variables: {
       tag: string;
       problems: {
-        unknown: (token: string, suggestion: string | null) => string;
+        /** `suggestion` is `none` when no variable is close to `token`. */
+        unknown: (token: string, suggestion: string) => string;
         unavailable: (token: string) => string;
         needsBlock: (token: string, block: string) => string;
         unknownOption: (token: string, name: string) => string;
@@ -948,7 +918,7 @@ export interface AppCopy {
   };
 }
 
-export const APP_COPY: Record<AppLocale, AppCopy> = {
+export const APP_COPY: SourceCopy<AppCopy> = {
   en: {
     nav: {
       bots: "Bots",
@@ -999,7 +969,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       connectFirst: "Connect your first bot",
       statusLabel: "Status",
       editBlocks: "Edit blocks",
-      pendingTemplateTitle: (name) => `Add the ${name} template`,
+      pendingTemplateTitle: message.en("Add the {name} template", "name"),
       pendingTemplateText:
         "Click Edit blocks on the bot that should get it: the template opens in its editor.",
       pendingTemplateDismiss: "Not now",
@@ -1071,11 +1041,18 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       referralLinkLabel: "Your referral link",
       copyReferral: "Copy link",
       copiedReferral: "Copied",
-      referralBonusHint: (reward, cap) =>
-        `${reward} credit reward per converted referral · up to ${cap} rewards per UTC year.`,
-      referralProgress: (rewarded, cap, earned) =>
-        `${rewarded} / ${cap} rewarded this year · ${earned} earned overall`,
-      referralInvitedBy: (username) => `Referred by ${username}`,
+      referralBonusHint: message.en(
+        "{reward} credit reward per converted referral · up to {cap} rewards per UTC year.",
+        "reward",
+        "cap",
+      ),
+      referralProgress: message.en(
+        "{rewarded} / {cap} rewarded this year · {earned} earned overall",
+        "rewarded",
+        "cap",
+        "earned",
+      ),
+      referralInvitedBy: message.en("Referred by {username}", "username"),
       referralEmpty: "No referrals recorded yet.",
       referralUserCol: "Account",
       referralStatusCol: "Status",
@@ -1090,7 +1067,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       promoDescription: "Redeem a campaign code to add bonus credits to your account.",
       promoPlaceholder: "LAUNCH2026",
       promoApply: "Redeem",
-      promoSuccess: (amount, campaign) => `${amount} added from ${campaign}.`,
+      promoSuccess: message.en("{amount} added from {campaign}.", "amount", "campaign"),
     },
     botHeader: {
       startBot: "Start the bot",
@@ -1142,18 +1119,18 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       perMonth: "per month",
       perYear: "per year",
       twoMonthsFree: "2 months free",
-      choosePlan: (plan) => `Choose ${plan}`,
+      choosePlan: message.en("Choose {plan}", "plan"),
       changeInPortal: "Change in billing portal",
       manageSub: "Manage subscription",
       plansTitle: "Plans",
       plansDescription:
         "Each bot has its own plan. Prices include tax; Stripe shows the renewal terms before you pay.",
       usageTitle: "This month",
-      runsUsed: (used, limit) => `${used} of ${limit} runs`,
-      extraRuns: (extra) => `including ${extra} bought with credits`,
+      runsUsed: message.en("{used} of {limit} runs", "used", "limit"),
+      extraRuns: message.en("including {extra} bought with credits", "extra"),
       serversTitle: "Servers",
-      servers: (count, limit) => `${count} of ${limit} servers`,
-      serversUnlimited: (count) => `${count} servers`,
+      servers: message.en("{count} of {limit} servers", "count", "limit"),
+      serversUnlimited: message.en("{count} servers", "count"),
       serversUnknown: "Server count not checked yet",
       creditsHint:
         "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits it pauses until next month.",
@@ -1162,13 +1139,13 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Payment received. The new plan applies as soon as Stripe confirms it, usually within a few seconds.",
       checkoutCancelled: "Checkout cancelled: nothing was charged.",
       features: {
-        runs: (count) => `${count} runs a month`,
-        servers: (count) => `Up to ${count} servers`,
+        runs: message.en("{count} runs a month", "count"),
+        servers: message.en("Up to {count} servers", "count"),
         unlimitedServers: "Unlimited servers",
-        variables: (count) => `${count} saved variables`,
+        variables: message.en("{count} saved variables", "count"),
         unlimitedVariables: "Unlimited saved variables",
-        history: (days) => `${days} days of execution history`,
-        versions: (count) => `Last ${count} program versions`,
+        history: message.en("{days} days of execution history", "days"),
+        versions: message.en("Last {count} program versions", "count"),
         unlimitedVersions: "Every program version",
         interactionsOnly: "Interactions: commands, buttons, menus, modals",
         gateway: "Gateway events and scheduled tasks",
@@ -1183,21 +1160,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Prepaid credits shared by all your bots, and each bot's plan and runs this month.",
       open: "Credits and usage",
       balanceTitle: "Credits",
-      balanceDescription: (runs, price) =>
-        `Spent only when a bot passes its monthly runs: ${runs} runs for ${price}. Never billed after the fact.`,
-      topUp: (amount) => `Add ${amount}`,
+      balanceDescription: message.en(
+        "Spent only when a bot passes its monthly runs: {runs} runs for {price}. Never billed after the fact.",
+        "runs",
+        "price",
+      ),
+      topUp: message.en("Add {amount}", "amount"),
       ledgerTitle: "History",
       ledgerEmpty: "No credits bought or spent yet.",
       ledgerTopUp: "Top-up",
       ledgerReferralReward: "Referral reward",
       ledgerPromo: "Promo code",
       ledgerAdminAdjustment: "Credit adjustment",
-      ledgerExecutions: (runs, bot) => `${runs} runs for ${bot}`,
+      ledgerExecutions: message.en("{runs} runs for {bot}", "runs", "bot"),
       deletedBot: "a deleted bot",
       botsTitle: "Bots this month",
       botsDescription: "Runs used against each bot's plan, credits included.",
       botsEmpty: "No bots yet.",
-      botRuns: (used, limit) => `${used} / ${limit}`,
+      botRuns: message.en("{used} / {limit}", "used", "limit"),
       creditsSuccess:
         "Payment received. The credits appear as soon as Stripe confirms the payment.",
       creditsCancelled: "Top-up cancelled: nothing was charged.",
@@ -1334,31 +1314,23 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       importExportTitle: "Import or export .disblock.json workspace",
       docsTitle: "Browse block reference, placeholders, and support guide",
       issues: {
-        count: (errors, warnings) => {
-          const warningText = `${warnings} ${warnings === 1 ? "warning" : "warnings"}`;
-          if (errors === 0) {
-            return warningText;
-          }
-          const errorText = `${errors} ${errors === 1 ? "error" : "errors"}`;
-          return warnings > 0 ? `${errorText} · ${warningText}` : errorText;
-        },
+        count: message.en(
+          "{errors, plural, =0 {{warnings, plural, one {# warning} other {# warnings}}} one {# error{warnings, plural, =0 {} one { · # warning} other { · # warnings}}} other {# errors{warnings, plural, =0 {} one { · # warning} other { · # warnings}}}}",
+          "errors",
+          "warnings",
+        ),
         listLabel: "Editor validation issues",
         focus: "Focus",
         unattachedTag: "Unattached block",
         unattachedMessage: "This block is not attached to a trigger, so it will not run.",
         incompleteTag: "Incomplete block",
         typeTag: "Value type",
-        wrongType: (got, wanted) => {
-          const names = {
-            String: "a text",
-            Number: "a number",
-            Boolean: "a yes / no value",
-            Array: "a list",
-            Object: "an object",
-          };
-          return `This slot takes ${names[wanted]}, but the block in it gives ${names[got]}.`;
-        },
-        invalidJson: (reason) => `This text is not valid JSON: ${reason}`,
+        wrongType: message.en(
+          "This slot takes {wanted, select, String {a text} Number {a number} Boolean {a yes / no value} Array {a list} other {an object}}, but the block in it gives {got, select, String {a text} Number {a number} Boolean {a yes / no value} Array {a list} other {an object}}.",
+          "got",
+          "wanted",
+        ),
+        invalidJson: message.en("This text is not valid JSON: {reason}", "reason"),
       },
       translations: {
         button: "Translations",
@@ -1370,16 +1342,19 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         mainHint:
           "The one your blocks are written in. Members whose language you do not translate read it too.",
         chooseMain: "Choose a language…",
-        setAside: (count, language) =>
-          `${count} translation${count === 1 ? "" : "s"} into ${language} ${count === 1 ? "is" : "are"} set aside as long as it is the main language.`,
+        setAside: message.en(
+          "{count, plural, one {# translation into {language} is} other {# translations into {language} are}} set aside as long as it is the main language.",
+          "count",
+          "language",
+        ),
         languagesLabel: "Translations",
         addLanguage: "Add a language…",
-        missing: (count) => `${count} missing`,
+        missing: message.en("{count} missing", "count"),
         complete: "complete",
         commandLabel: "Command to translate",
         allCommands: "All commands",
         onlyMissing: "Missing only",
-        inputLabel: (role, original, language) => `${role} “${original}” in ${language}`,
+        inputLabel: message.en("{role} “{original}” in {language}", "role", "original", "language"),
         roles: {
           command: "Command",
           group: "Group",
@@ -1391,50 +1366,85 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           choice: "Choice",
         },
         menus: { user_menu: "Member menu", message_menu: "Message menu" },
-        preview: (language) => `What a member reads in ${language}`,
+        preview: message.en("What a member reads in {language}", "language"),
         noCommands: "No command to translate yet. Add a command block first.",
         noMain: "First choose the language your commands are written in.",
         noLanguage: "Now add a language to translate your commands into.",
-        allTranslated: (language) => `Everything here is translated into ${language}.`,
-        removeLanguage: (language) => `Remove ${language}`,
-        confirmRemoval: (language, count) =>
-          `Remove ${language} from every command? ${count} translation${count === 1 ? "" : "s"} will be deleted. Undo brings ${count === 1 ? "it" : "them"} back.`,
+        allTranslated: message.en("Everything here is translated into {language}.", "language"),
+        removeLanguage: message.en("Remove {language}", "language"),
+        confirmRemoval: message.en(
+          "Remove {language} from every command? {count, plural, one {# translation will be deleted. Undo brings it back.} other {# translations will be deleted. Undo brings them back.}}",
+          "language",
+          "count",
+        ),
         remove: "Remove",
         keep: "Keep",
         tag: "Translation",
-        issue: (original, language, problem) => `“${original}” in ${language}: ${problem}`,
+        issue: message.en(
+          "“{original}” in {language}: {problem}",
+          "original",
+          "language",
+          "problem",
+        ),
         problems: {
           empty: "this translation is empty.",
-          tooLong: (length, max) => `${max} characters at most (${length} now).`,
+          tooLong: message.en("{max} characters at most ({length} now).", "length", "max"),
           characters: "only lowercase letters, digits, - _ and '.",
           clash: "another name next to it reads the same in this language.",
           unknownLocale: "Discord does not translate commands into this language.",
-          conflict: (first, second) =>
-            `two subcommands translate it differently: “${first}” and “${second}”.`,
+          conflict: message.en(
+            "two subcommands translate it differently: “{first}” and “{second}”.",
+            "first",
+            "second",
+          ),
         },
       },
       variables: {
         tag: "Variable",
         problems: {
-          unknown: (token, suggestion) =>
-            suggestion
-              ? `${token} is not a variable. Did you mean ${suggestion}?`
-              : `${token} is not a variable: it will show as typed.`,
-          unavailable: (token) =>
-            `${token} does not exist with this trigger: it will show as typed.`,
-          needsBlock: (token, block) => `${token} needs a "${block}" block before this one.`,
-          unknownOption: (_token, name) =>
-            `This command has no option named "${name}": it will be empty.`,
-          unknownField: (_token, name) =>
-            `The form has no field with the ID "${name}": it will be empty.`,
-          setLater: (_token, name) =>
-            `The variable "${name}" is not set yet here: it will be empty. Set it before this block.`,
-          neverSet: (_token, name) =>
-            `No block sets the variable "${name}" in this scope: it will be empty.`,
-          tooEarly: (token) =>
-            `${token} is only filled in messages sent afterwards. Here, it stays as typed.`,
-          fixedField: (token) => `This field does not take variables: ${token} will stay as typed.`,
-          secret: (token) => `${token} is only filled in HTTP requests.`,
+          unknown: message.en(
+            "{suggestion, select, none {{token} is not a variable: it will show as typed.} other {{token} is not a variable. Did you mean {suggestion}?}}",
+            "token",
+            "suggestion",
+          ),
+          unavailable: message.en(
+            "{token} does not exist with this trigger: it will show as typed.",
+            "token",
+          ),
+          needsBlock: message.en(
+            '{token} needs a "{block}" block before this one.',
+            "token",
+            "block",
+          ),
+          unknownOption: message.en(
+            'This command has no option named "{name}": it will be empty.',
+            "_token",
+            "name",
+          ),
+          unknownField: message.en(
+            'The form has no field with the ID "{name}": it will be empty.',
+            "_token",
+            "name",
+          ),
+          setLater: message.en(
+            'The variable "{name}" is not set yet here: it will be empty. Set it before this block.',
+            "_token",
+            "name",
+          ),
+          neverSet: message.en(
+            'No block sets the variable "{name}" in this scope: it will be empty.',
+            "_token",
+            "name",
+          ),
+          tooEarly: message.en(
+            "{token} is only filled in messages sent afterwards. Here, it stays as typed.",
+            "token",
+          ),
+          fixedField: message.en(
+            "This field does not take variables: {token} will stay as typed.",
+            "token",
+          ),
+          secret: message.en("{token} is only filled in HTTP requests.", "token"),
         },
         types: {
           String: "text",
@@ -1448,9 +1458,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         insert: "Insert a variable",
         insertHint: "or type {",
         search: "Search a variable",
-        noMatch: (query) => `No variable here matches “${query}”.`,
+        noMatch: message.en("No variable here matches “{query}”.", "query"),
         none: "No variable is available here.",
-        example: (value) => `e.g. ${value}`,
+        example: message.en("e.g. {value}", "value"),
         keys: "↑ ↓ choose · Enter insert · Esc close",
         textLabel: "Text",
         format: {
@@ -1476,7 +1486,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           all: "All",
           copy: "Copy",
           copied: "Copied",
-          copyToken: (token) => `Copy ${token}`,
+          copyToken: message.en("Copy {token}", "token"),
         },
         picker: {
           search: {
@@ -1492,8 +1502,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
             member:
               "To list members, turn on the Server Members intent. An ID or a variable works without it.",
           },
-          noMatch: (query) => `Nothing on your servers matches “${query}”.`,
-          more: (count) => `${count} more: refine your search.`,
+          noMatch: message.en("Nothing on your servers matches “{query}”.", "query"),
+          more: message.en("{count} more: refine your search.", "count"),
         },
       },
       fields: {
@@ -1506,7 +1516,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         emoji: {
           label: "Emoji",
           custom: "Type a name to search, or paste a server emoji (<:name:ID>).",
-          noMatch: (query) => `No emoji in this list matches “${query}”. You can paste any other.`,
+          noMatch: message.en(
+            "No emoji in this list matches “{query}”. You can paste any other.",
+            "query",
+          ),
         },
         choices: {
           title: { channelTypes: "Channel types", fileTypes: "File types" },
@@ -1516,9 +1529,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           },
           custom: "Another type: .psd, .svg…",
           add: "Add",
-          remove: (value) => `Remove ${value}`,
+          remove: message.en("Remove {value}", "value"),
           invalid: "Type an extension, such as .psd. Discord does not filter by this MIME type.",
-          full: (max) => `Discord takes ${max} types at most.`,
+          full: message.en("Discord takes {max} types at most.", "max"),
         },
       },
       status: {
@@ -1530,17 +1543,20 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         saveFailed: "Could not save",
         intentsCheckFailed: "Could not check intents",
         previewFailed: "Could not generate preview.",
-        servers: (count) => `${count} server${count === 1 ? "" : "s"}`,
+        servers: message.en("{count, plural, one {# server} other {# servers}}", "count"),
         syncDiscord: "Sync Discord",
         syncTitle: "Reload Discord servers, channels, and roles",
         costTitle: "An estimate: loops and conditions can change what a run really uses.",
       },
       missingIntents: {
-        title: (count) => `Missing Discord ${count === 1 ? "intent" : "intents"}`,
+        title: message.en(
+          "{count, plural, one {Missing Discord intent} other {Missing Discord intents}}",
+          "count",
+        ),
         open: "Open Discord intents",
         recheck: "Re-check",
         and: "and",
-        enableBefore: (labels) => `Enable ${labels} under `,
+        enableBefore: message.en("Enable {labels} under ", "labels"),
         enableAfter: " before saving.",
       },
       draft: {
@@ -1598,24 +1614,34 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         description:
           "Inspect all triggers, reusable subflows, variables, and unlinked button/menu/modal targets.",
         tabsLabel: "Outline sections",
-        handlersTab: (count) => `Handlers & Subflows (${count})`,
-        variablesTab: (count) => `Variables (${count})`,
-        orphansTab: (count) => `Unlinked targets (${count})`,
-        triggers: (count) => `Triggers (${count})`,
+        handlersTab: message.en("Handlers & Subflows ({count})", "count"),
+        variablesTab: message.en("Variables ({count})", "count"),
+        orphansTab: message.en("Unlinked targets ({count})", "count"),
+        triggers: message.en("Triggers ({count})", "count"),
         noTriggers: "No triggers yet. Drag a block from Triggers or apply a template.",
         disabled: "Disabled",
         collapsed: "Collapsed",
-        topLevelSteps: (count) => `${count} top-level step${count === 1 ? "" : "s"}`,
+        topLevelSteps: message.en(
+          "{count, plural, one {# top-level step} other {# top-level steps}}",
+          "count",
+        ),
         focus: "Focus",
-        subflows: (count) => `Subflows (${count})`,
-        noSubflows: "No subflows defined yet. Add a subflow block from Flow to reuse actions.",
-        subflowStats: (steps, callers) =>
-          `${steps} step${steps === 1 ? "" : "s"} · ${callers} caller${callers === 1 ? "" : "s"}`,
+        subflows: message.en("Subflows ({count})", "count"),
+        noSubflows:
+          "No subflows defined yet. Add a subflow block from “Subflows & tasks” to reuse actions.",
+        subflowStats: message.en(
+          "{steps, plural, one {# step} other {# steps}} · {callers, plural, one {# caller} other {# callers}}",
+          "steps",
+          "callers",
+        ),
         noVariables: "No local, member, or server variables are used in this workspace yet.",
-        variableStats: (writes, reads) =>
-          `${writes} write${writes === 1 ? "" : "s"} · ${reads} read${reads === 1 ? "" : "s"}`,
+        variableStats: message.en(
+          "{writes, plural, one {# write} other {# writes}} · {reads, plural, one {# read} other {# reads}}",
+          "writes",
+          "reads",
+        ),
         notReached: "Not reached by any trigger",
-        usedBy: (triggers) => `Used by ${triggers}`,
+        usedBy: message.en("Used by {triggers}", "triggers"),
         noOrphans: "Every button, select menu, modal, and subflow call has a matching handler.",
         source: "Source",
         orphanLabel: {
@@ -1635,10 +1661,15 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         label: "Preview and debug",
         tabsLabel: "Inspector tabs",
         formatLabel: "Preview format",
-        sampleMessages: (count) => `${count} message${count === 1 ? "" : "s"} · sample values`,
-        programSummary: (handlers, subflows) =>
-          `${handlers} handler${handlers === 1 ? "" : "s"}` +
-          (subflows > 0 ? ` · ${subflows} subflow${subflows === 1 ? "" : "s"}` : ""),
+        sampleMessages: message.en(
+          "{count, plural, one {# message} other {# messages}} · sample values",
+          "count",
+        ),
+        programSummary: message.en(
+          "{handlers, plural, one {# handler} other {# handlers}}{subflows, plural, =0 {} one { · # subflow} other { · # subflows}}",
+          "handlers",
+          "subflows",
+        ),
         noProgram: "No compiled program",
         copied: "Copied",
         copyJson: "Copy JSON",
@@ -1668,8 +1699,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         label: "Discord preview",
         title: "Live Discord preview",
         subtitle: "Sample values replace dynamic placeholders.",
-        messages: (count) => `${count} message${count === 1 ? "" : "s"}`,
-        when: (trigger) => `when ${trigger}`,
+        messages: message.en("{count, plural, one {# message} other {# messages}}", "count"),
+        when: message.en("when {trigger}", "trigger"),
         onlyYou: "Only you",
         locate: "Locate block",
         locateTitle: "Jump to source block on canvas",
@@ -1681,9 +1712,11 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       insights: {
         subflowTag: "Subflow",
         variableTag: "Variable",
-        unreachableSubflow: (name) => `No trigger runs subflow “${name}”.`,
-        calledOnlyByUnreachable: (name) =>
-          `Subflow “${name}” is only called by subflows that no trigger runs.`,
+        unreachableSubflow: message.en("No trigger runs subflow “{name}”.", "name"),
+        calledOnlyByUnreachable: message.en(
+          "Subflow “{name}” is only called by subflows that no trigger runs.",
+          "name",
+        ),
         variable: {
           local: "Run variable",
           bot: "Bot variable",
@@ -1694,24 +1727,29 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           message: "Message variable",
           server: "Server variable",
         },
-        neverRead: (variable, name) => `${variable} “${name}” is written but never read.`,
-        neverWritten: (variable, name) =>
-          `${variable} “${name}” is read but never written, so it stays empty.`,
+        neverRead: message.en("{variable} “{name}” is written but never read.", "variable", "name"),
+        neverWritten: message.en(
+          "{variable} “{name}” is read but never written, so it stays empty.",
+          "variable",
+          "name",
+        ),
       },
       rename: {
         action: "Rename",
         menuItem: "Rename variable…",
-        fieldLabel: (name) => `New name for ${name}`,
+        fieldLabel: message.en("New name for {name}", "name"),
         submit: "Rename",
         cancel: "Cancel",
         invalid: "Use lowercase letters, digits and _, 32 characters at most.",
         unchanged: "Type a different name.",
-        taken: (name) => `“${name}” already exists in this scope.`,
-        done: (from, to, blocks, placeholders) =>
-          `Renamed “${from}” to “${to}” in ${blocks} ${blocks === 1 ? "block" : "blocks"}` +
-          (placeholders > 0
-            ? `, ${placeholders} ${placeholders === 1 ? "placeholder" : "placeholders"} included.`
-            : "."),
+        taken: message.en("“{name}” already exists in this scope.", "name"),
+        done: message.en(
+          "Renamed “{from}” to “{to}” in {blocks, plural, one {# block} other {# blocks}}{placeholders, plural, =0 {.} one {, # placeholder included.} other {, # placeholders included.}}",
+          "from",
+          "to",
+          "blocks",
+          "placeholders",
+        ),
       },
       search: {
         title: "Search",
@@ -1719,9 +1757,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           "Find a block or snippet to insert, a template, a placeholder or a help article, or jump to a block of this bot.",
         shortcut: "Search blocks, templates, placeholders and docs (also /)",
         modeAll: "Everything",
-        modeWorkspace: (count) => `In workspace (${count})`,
-        modeSnippets: (count) => `Snippets (${count})`,
-        results: (count) => `${count} ${count === 1 ? "result" : "results"}`,
+        modeWorkspace: message.en("In workspace ({count})", "count"),
+        modeSnippets: message.en("Snippets ({count})", "count"),
+        results: message.en("{count, plural, one {# result} other {# results}}", "count"),
         inputLabelAll: "Search blocks, snippets, templates, placeholders and docs",
         inputLabelSnippets: "Search snippets",
         inputLabelWorkspace: "Search blocks in workspace",
@@ -1748,7 +1786,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         jump: "Jump",
         openTemplate: "Open template",
         copy: "Copy",
-        copied: (token) => `${token} copied.`,
+        copied: message.en("{token} copied.", "token"),
         copyFailed: "Could not copy: select the placeholder and copy it by hand.",
         openDoc: "Open in a new tab",
         disabled: "Disabled",
@@ -1760,7 +1798,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       },
     },
     blockHelp: {
-      docsLink: (label) => `Documentation of ${label}`,
+      docsLink: message.en("Documentation of {label}", "label"),
       referenceTitle: "Block reference",
       referenceText: "Every block by category: what it does, its plan and its Discord intents.",
       troubleshootingTitle: "Troubleshooting",
@@ -1779,10 +1817,15 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       inspectorLocked: "This bot is on Free: it can't save this block until it is upgraded.",
       upgradeBot: "Upgrade this bot",
       blockDocs: "Block docs",
-      graceNotice: (date) =>
-        `This bot is on Free, which answers interactions only. Its gateway events keep running until ${date}; upgrade it to keep them after that.`,
-      serverLimitNotice: (servers, limit) =>
-        `This bot is in ${servers.toLocaleString("en")} servers and its plan allows ${limit.toLocaleString("en")}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.`,
+      graceNotice: message.en(
+        "This bot is on Free, which answers interactions only. Its gateway events keep running until {date}; upgrade it to keep them after that.",
+        "date",
+      ),
+      serverLimitNotice: message.en(
+        "This bot is in {servers, number} servers and its plan allows {limit, number}. It ignores events and answers commands with a notice until it is upgraded or leaves servers.",
+        "servers",
+        "limit",
+      ),
       presenceLocked: "A custom status and activity need Pro, Ultra or Max.",
       watermarkNote: "Free bots add “Made with Disblock” under their last embed.",
       removeWatermark: "Remove it",
@@ -1792,18 +1835,20 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       description: "Start with a complete bot setup or append blocks below your existing triggers.",
       listLabel: "Available templates",
       freeBadge: "Free",
-      needsIntents: (intents) => `Needs ${intents}`,
-      intentsDisabled: (intents) =>
-        `Disabled on Discord: enable ${intents} in the Discord developer portal before saving.`,
-      intentsRequired: (intents) => `Requires ${intents} in Discord.`,
+      needsIntents: message.en("Needs {intents}", "intents"),
+      intentsDisabled: message.en(
+        "Disabled on Discord: enable {intents} in the Discord developer portal before saving.",
+        "intents",
+      ),
+      intentsRequired: message.en("Requires {intents} in Discord.", "intents"),
       paidTitle: "This template needs Pro, Ultra or Max",
       paidBody:
         "It listens to server events, and Free bots answer interactions only: slash commands, buttons and menus.",
-      useFreeVersion: (name) => `Use the Free version: ${name}`,
+      useFreeVersion: message.en("Use the Free version: {name}", "name"),
       quickSetup: "Quick setup (optional)",
       quickSetupHint:
         "Pick from your bot's Discord servers or paste IDs now — you can edit them on the blocks anytime.",
-      pick: (label) => `Pick ${label}`,
+      pick: message.en("Pick {label}", "label"),
       chooseChannel: "Choose a channel…",
       chooseRole: "Choose a role…",
       replaceWarning:
@@ -1817,8 +1862,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
     },
     waitlist: {
       title: "You're on the waiting list",
-      body: (position) =>
-        `Free hosting is full for now. You are number ${position} in line: your bots start as soon as a place frees up, and you can build and test them meanwhile. A bot on a paid plan starts right away.`,
+      body: message.en(
+        "Free hosting is full for now. You are number {position} in line: your bots start as soon as a place frees up, and you can build and test them meanwhile. A bot on a paid plan starts right away.",
+        "position",
+      ),
     },
     environments: {
       loadFailed: "Could not load environments.",
@@ -1827,13 +1874,16 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       rollbackFailed: "Could not roll back this deployment.",
       promoteFailed: "Could not promote test to production.",
       configureFailed: "Could not configure the test application.",
-      name: (slug) => (slug === "production" ? "Production" : slug === "test" ? "Test" : slug),
-      application: (applicationId) => `Application ${applicationId}`,
+      name: message.en(
+        "{slug, select, production {Production} test {Test} other {{slug}}}",
+        "slug",
+      ),
+      application: message.en("Application {applicationId}", "applicationId"),
       liveVersion: "Live version",
       notDeployed: "Not deployed",
-      version: (version) => `Version ${version}`,
+      version: message.en("Version {version}", "version"),
       prunedVersion: "Deleted version",
-      deployVersion: (version) => `Deploy version ${version}`,
+      deployVersion: message.en("Deploy version {version}", "version"),
       noSavedVersion: "No saved version",
       promote: "Promote to production",
       commandsEmpty: "Discord has not reported any command for this environment yet.",
@@ -1858,36 +1908,41 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "A command is global by default. Limit it to chosen servers: Discord updates server commands instantly, and nobody sees them anywhere else.",
       targetsEmpty: "Deploy a version to choose where its commands are registered.",
       targetsLoading: "Loading commands…",
-      targetModeLabel: (name) => `Where ${name} is registered`,
+      targetModeLabel: message.en("Where {name} is registered", "name"),
       targetGlobal: "Global",
       targetServers: "Servers",
       notTargetable:
         "Global only: it runs in DMs or for users who installed the app, which a server command cannot do.",
       serversUnavailable: "Could not list the bot's servers: enter their IDs.",
-      serverIdLabel: (name) => `Server ID for ${name}`,
+      serverIdLabel: message.en("Server ID for {name}", "name"),
       serverIdPlaceholder: "Server ID",
       addServer: "Add",
-      removeServer: (name) => `Remove ${name}`,
+      removeServer: message.en("Remove {name}", "name"),
       invalidServerId: "Enter a Discord server ID: 17 to 20 digits.",
-      noServerSelected: (names) => `Pick at least one server for ${names}, or keep it global.`,
-      targetsLimit: (count, max) => `${count} of ${max} servers used in this environment.`,
+      noServerSelected: message.en(
+        "Pick at least one server for {names}, or keep it global.",
+        "names",
+      ),
+      targetsLimit: message.en(
+        "{count} of {max} servers used in this environment.",
+        "count",
+        "max",
+      ),
       saveTargets: "Save and register",
       targetsSaved: "Discord registered the commands where you chose.",
       targetsFailed: "Could not register the commands.",
       globalScope: "Global",
-      serverScope: (guildId) => `Server ${guildId}`,
-      commandKind: (kind) =>
-        kind === "chat_input"
-          ? "Slash command"
-          : kind === "user"
-            ? "User menu"
-            : kind === "message"
-              ? "Message menu"
-              : kind,
+      serverScope: message.en("Server {guildId}", "guildId"),
+      commandKind: message.en(
+        "{kind, select, chat_input {Slash command} user {User menu} message {Message menu} other {{kind}}}",
+        "kind",
+      ),
       historyTitle: "Deployment history",
       historyEmpty: "No deployment has been recorded.",
-      outcome: (outcome) =>
-        outcome === "succeeded" ? "Succeeded" : outcome === "failed" ? "Failed" : outcome,
+      outcome: message.en(
+        "{outcome, select, succeeded {Succeeded} failed {Failed} other {{outcome}}}",
+        "outcome",
+      ),
       setupNotice:
         "Use a separate Discord application. Its commands, gateway presence and interactions stay isolated from production. The production application cannot be reused here.",
       tokenLabel: "Test application bot token",
@@ -1920,14 +1975,20 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           schedules: "Schedules",
         },
         subflows: "Reusable flows",
-        openInSimulator: (trigger) => `Try ${trigger} in the simulator`,
+        openInSimulator: message.en("Try {trigger} in the simulator", "trigger"),
         recentTitle: "Recent runs",
         viewAllActivity: "All activity",
-        healthyRuns: (runs) => `${runs} recent run${runs === 1 ? "" : "s"}, no errors`,
-        failedRuns: (failed, runs) =>
-          `${failed} error${failed === 1 ? "" : "s"} in the last ${runs} runs`,
+        healthyRuns: message.en(
+          "{runs, plural, one {# recent run} other {# recent runs}}, no errors",
+          "runs",
+        ),
+        failedRuns: message.en(
+          "{failed, plural, one {# error} other {# errors}} in the last {runs} runs",
+          "failed",
+          "runs",
+        ),
         checklistTitle: "Get your bot ready",
-        checklistProgress: (done, total) => `${done} of ${total} done`,
+        checklistProgress: message.en("{done} of {total} done", "done", "total"),
         checkTrigger: "Give it something to do",
         checkTriggerAction: "Open the editor",
         checkEndpoint: "Connect the interactions endpoint",
@@ -1951,23 +2012,25 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         title: "Activity",
         description: "Every time one of your triggers ran, whether it worked, and why it failed.",
         windowLabel: "Time range",
-        windowDays: (days) => `${days} days`,
+        windowDays: message.en("{days} days", "days"),
         logTitle: "Run log",
-        logDescription: (count) =>
-          `The last ${count} runs, newest first. Open one to see its error or replay it in the simulator.`,
+        logDescription: message.en(
+          "The last {count} runs, newest first. Open one to see its error or replay it in the simulator.",
+          "count",
+        ),
         statusFilter: "Filter by result",
         triggerFilter: "Filter by trigger",
-        dailyChart: (days) => `Runs per day over the last ${days} days`,
-        dayTooltip: (day, runs, failed) => `${day}: ${runs} runs, ${failed} failed`,
-        peak: (runs) => `Peak ${runs} a day`,
+        dailyChart: message.en("Runs per day over the last {days} days", "days"),
+        dayTooltip: message.en("{day}: {runs} runs, {failed} failed", "day", "runs", "failed"),
+        peak: message.en("Peak {runs} a day", "runs"),
       },
       deployments: {
         title: "Deployments",
         description:
           "Each save in the editor creates a version. Choose which version runs in each environment, and roll back if something breaks.",
-        updated: (date) => `Updated ${date}`,
+        updated: message.en("Updated {date}", "date"),
         upToDate: "Latest version is live",
-        rollBackTo: (version) => `Roll back to version ${version}`,
+        rollBackTo: message.en("Roll back to version {version}", "version"),
         promoteHint: "Send what runs in test to production.",
         testTitle: "Test",
         testBody:
@@ -2011,7 +2074,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "It ran more times a minute than its plan allows, for several minutes in a row, so it was stopped to protect the service. Fix the loop in its blocks (an event that triggers itself, a schedule that is too frequent), then resume it.",
       admin:
         "Disblock stopped it. Contact support on the Disblock Discord server to have it resumed.",
-      note: (note) => `Note from Disblock: ${note}`,
+      note: message.en("Note from Disblock: {note}", "note"),
       resume: "Resume the bot",
       tag: "Suspended",
     },
@@ -2066,7 +2129,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       connectFirst: "Connecter votre premier bot",
       statusLabel: "Statut",
       editBlocks: "Éditer les blocs",
-      pendingTemplateTitle: (name) => `Ajouter le modèle ${name}`,
+      pendingTemplateTitle: message.fr("Ajouter le modèle {name}", "name"),
       pendingTemplateText:
         "Cliquez sur Éditer les blocs du bot qui doit le recevoir : le modèle s'ouvre dans son éditeur.",
       pendingTemplateDismiss: "Plus tard",
@@ -2138,11 +2201,18 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       referralLinkLabel: "Votre lien de parrainage",
       copyReferral: "Copier le lien",
       copiedReferral: "Copié",
-      referralBonusHint: (reward, cap) =>
-        `${reward} de crédits par filleul converti · jusqu'à ${cap} récompenses par année UTC.`,
-      referralProgress: (rewarded, cap, earned) =>
-        `${rewarded} / ${cap} récompensés cette année · ${earned} gagnés au total`,
-      referralInvitedBy: (username) => `Parrainé par ${username}`,
+      referralBonusHint: message.fr(
+        "{reward} de crédits par filleul converti · jusqu'à {cap} récompenses par année UTC.",
+        "reward",
+        "cap",
+      ),
+      referralProgress: message.fr(
+        "{rewarded} / {cap} récompensés cette année · {earned} gagnés au total",
+        "rewarded",
+        "cap",
+        "earned",
+      ),
+      referralInvitedBy: message.fr("Parrainé par {username}", "username"),
       referralEmpty: "Aucun parrainage pour l'instant.",
       referralUserCol: "Compte",
       referralStatusCol: "Statut",
@@ -2157,7 +2227,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       promoDescription: "Appliquez un code campagne pour ajouter des crédits bonus à votre compte.",
       promoPlaceholder: "LAUNCH2026",
       promoApply: "Appliquer",
-      promoSuccess: (amount, campaign) => `${amount} ajoutés via ${campaign}.`,
+      promoSuccess: message.fr("{amount} ajoutés via {campaign}.", "amount", "campaign"),
     },
     botHeader: {
       startBot: "Démarrer le bot",
@@ -2209,18 +2279,18 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       perMonth: "par mois",
       perYear: "par an",
       twoMonthsFree: "2 mois offerts",
-      choosePlan: (plan) => `Choisir ${plan}`,
+      choosePlan: message.fr("Choisir {plan}", "plan"),
       changeInPortal: "Changer depuis le portail",
       manageSub: "Gérer l'abonnement",
       plansTitle: "Offres",
       plansDescription:
         "Chaque bot a sa propre offre. Prix TTC ; Stripe affiche les conditions de renouvellement avant le paiement.",
       usageTitle: "Ce mois-ci",
-      runsUsed: (used, limit) => `${used} exécutions sur ${limit}`,
-      extraRuns: (extra) => `dont ${extra} achetées avec des crédits`,
+      runsUsed: message.fr("{used} exécutions sur {limit}", "used", "limit"),
+      extraRuns: message.fr("dont {extra} achetées avec des crédits", "extra"),
       serversTitle: "Serveurs",
-      servers: (count, limit) => `${count} serveurs sur ${limit}`,
-      serversUnlimited: (count) => `${count} serveurs`,
+      servers: message.fr("{count} serveurs sur {limit}", "count", "limit"),
+      serversUnlimited: message.fr("{count} serveurs", "count"),
       serversUnknown: "Nombre de serveurs pas encore vérifié",
       creditsHint:
         "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, il s'arrête jusqu'au mois suivant.",
@@ -2229,13 +2299,13 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Paiement reçu. La nouvelle offre s'applique dès que Stripe la confirme, en général en quelques secondes.",
       checkoutCancelled: "Paiement annulé : rien n'a été débité.",
       features: {
-        runs: (count) => `${count} exécutions par mois`,
-        servers: (count) => `Jusqu'à ${count} serveurs`,
+        runs: message.fr("{count} exécutions par mois", "count"),
+        servers: message.fr("Jusqu'à {count} serveurs", "count"),
         unlimitedServers: "Serveurs illimités",
-        variables: (count) => `${count} variables enregistrées`,
+        variables: message.fr("{count} variables enregistrées", "count"),
         unlimitedVariables: "Variables enregistrées illimitées",
-        history: (days) => `${days} jours d'historique d'exécution`,
-        versions: (count) => `${count} dernières versions du programme`,
+        history: message.fr("{days} jours d'historique d'exécution", "days"),
+        versions: message.fr("{count} dernières versions du programme", "count"),
         unlimitedVersions: "Toutes les versions du programme",
         interactionsOnly: "Interactions : commandes, boutons, menus, modales",
         gateway: "Événements gateway et tâches planifiées",
@@ -2250,21 +2320,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Des crédits prépayés partagés par tous vos bots, et l'offre et les exécutions de chaque bot ce mois-ci.",
       open: "Crédits et consommation",
       balanceTitle: "Crédits",
-      balanceDescription: (runs, price) =>
-        `Utilisés seulement quand un bot dépasse ses exécutions mensuelles : ${runs} exécutions pour ${price}. Jamais facturés après coup.`,
-      topUp: (amount) => `Ajouter ${amount}`,
+      balanceDescription: message.fr(
+        "Utilisés seulement quand un bot dépasse ses exécutions mensuelles : {runs} exécutions pour {price}. Jamais facturés après coup.",
+        "runs",
+        "price",
+      ),
+      topUp: message.fr("Ajouter {amount}", "amount"),
       ledgerTitle: "Historique",
       ledgerEmpty: "Aucun crédit acheté ni utilisé pour l'instant.",
       ledgerTopUp: "Recharge",
       ledgerReferralReward: "Récompense parrainage",
       ledgerPromo: "Code promo",
       ledgerAdminAdjustment: "Ajustement de crédits",
-      ledgerExecutions: (runs, bot) => `${runs} exécutions pour ${bot}`,
+      ledgerExecutions: message.fr("{runs} exécutions pour {bot}", "runs", "bot"),
       deletedBot: "un bot supprimé",
       botsTitle: "Bots ce mois-ci",
       botsDescription: "Exécutions utilisées par rapport à l'offre de chaque bot, crédits compris.",
       botsEmpty: "Aucun bot pour l'instant.",
-      botRuns: (used, limit) => `${used} / ${limit}`,
+      botRuns: message.fr("{used} / {limit}", "used", "limit"),
       creditsSuccess:
         "Paiement reçu. Les crédits apparaissent dès que Stripe confirme le paiement.",
       creditsCancelled: "Recharge annulée : rien n'a été débité.",
@@ -2399,36 +2472,28 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       helpersTitle: "Ajouter à ce bot un sous-flux tout prêt, à utiliser et à modifier",
       jumpTitle: "Aller à un bloc de cet espace de travail (⌘J / Ctrl+J)",
       outlineTitle:
-        "Parcourir déclencheurs, subflows, variables et cibles non reliées (⌘⇧O / Ctrl+Maj+O)",
+        "Parcourir déclencheurs, sous-flux, variables et cibles non reliées (⌘⇧O / Ctrl+Maj+O)",
       embedBuilderTitle: "Ouvrir l'éditeur visuel d'embeds et de messages enrichis",
       importExportTitle: "Importer ou exporter l'espace de travail en .disblock.json",
       docsTitle: "Parcourir la référence des blocs, les placeholders et le guide d'aide",
       issues: {
-        count: (errors, warnings) => {
-          const warningText = `${warnings} ${warnings <= 1 ? "avertissement" : "avertissements"}`;
-          if (errors === 0) {
-            return warningText;
-          }
-          const errorText = `${errors} ${errors <= 1 ? "erreur" : "erreurs"}`;
-          return warnings > 0 ? `${errorText} · ${warningText}` : errorText;
-        },
+        count: message.fr(
+          "{errors, plural, =0 {{warnings, plural, one {# avertissement} other {# avertissements}}} one {# erreur{warnings, plural, =0 {} one { · # avertissement} other { · # avertissements}}} other {# erreurs{warnings, plural, =0 {} one { · # avertissement} other { · # avertissements}}}}",
+          "errors",
+          "warnings",
+        ),
         listLabel: "Problèmes de validation de l'éditeur",
         focus: "Afficher",
         unattachedTag: "Bloc détaché",
         unattachedMessage: "Ce bloc n'est relié à aucun déclencheur : il ne s'exécutera pas.",
         incompleteTag: "Bloc incomplet",
         typeTag: "Type de valeur",
-        wrongType: (got, wanted) => {
-          const names = {
-            String: "un texte",
-            Number: "un nombre",
-            Boolean: "un vrai / faux",
-            Array: "une liste",
-            Object: "un objet",
-          };
-          return `Cet emplacement attend ${names[wanted]}, mais le bloc qui s'y trouve donne ${names[got]}.`;
-        },
-        invalidJson: (reason) => `Ce texte n'est pas du JSON valide : ${reason}`,
+        wrongType: message.fr(
+          "Cet emplacement attend {wanted, select, String {un texte} Number {un nombre} Boolean {un vrai / faux} Array {une liste} other {un objet}}, mais le bloc qui s'y trouve donne {got, select, String {un texte} Number {un nombre} Boolean {un vrai / faux} Array {une liste} other {un objet}}.",
+          "got",
+          "wanted",
+        ),
+        invalidJson: message.fr("Ce texte n'est pas du JSON valide : {reason}", "reason"),
       },
       translations: {
         button: "Traductions",
@@ -2440,16 +2505,24 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         mainHint:
           "Celle des textes de vos blocs. Les membres dont vous ne traduisez pas la langue la lisent aussi.",
         chooseMain: "Choisir une langue…",
-        setAside: (count, language) =>
-          `${count} traduction${count === 1 ? "" : "s"} en ${language} ${count === 1 ? "est mise" : "sont mises"} de côté tant que c'est la langue principale.`,
+        setAside: message.fr(
+          "{count, plural, =1 {# traduction en {language} est mise} other {# traductions en {language} sont mises}} de côté tant que c'est la langue principale.",
+          "count",
+          "language",
+        ),
         languagesLabel: "Traductions",
         addLanguage: "Ajouter une langue…",
-        missing: (count) => `${count} à traduire`,
+        missing: message.fr("{count} à traduire", "count"),
         complete: "complet",
         commandLabel: "Commande à traduire",
         allCommands: "Toutes les commandes",
         onlyMissing: "À traduire seulement",
-        inputLabel: (role, original, language) => `${role} « ${original} » en ${language}`,
+        inputLabel: message.fr(
+          "{role} « {original} » en {language}",
+          "role",
+          "original",
+          "language",
+        ),
         roles: {
           command: "Commande",
           group: "Groupe",
@@ -2461,50 +2534,85 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           choice: "Choix",
         },
         menus: { user_menu: "Menu d'un membre", message_menu: "Menu d'un message" },
-        preview: (language) => `Ce que lit un membre en ${language}`,
+        preview: message.fr("Ce que lit un membre en {language}", "language"),
         noCommands: "Aucune commande à traduire. Ajoutez d'abord un bloc de commande.",
         noMain: "Choisissez d'abord la langue dans laquelle vos commandes sont écrites.",
         noLanguage: "Ajoutez maintenant une langue dans laquelle traduire vos commandes.",
-        allTranslated: (language) => `Tout est traduit ici en ${language}.`,
-        removeLanguage: (language) => `Retirer : ${language}`,
-        confirmRemoval: (language, count) =>
-          `Retirer cette langue (${language}) de toutes les commandes ? ${count} traduction${count === 1 ? " sera supprimée" : "s seront supprimées"}. Annuler les fait revenir.`,
+        allTranslated: message.fr("Tout est traduit ici en {language}.", "language"),
+        removeLanguage: message.fr("Retirer : {language}", "language"),
+        confirmRemoval: message.fr(
+          "Retirer cette langue ({language}) de toutes les commandes ? {count, plural, =1 {# traduction sera supprimée} other {# traductions seront supprimées}}. Annuler les fait revenir.",
+          "language",
+          "count",
+        ),
         remove: "Retirer",
         keep: "Garder",
         tag: "Traduction",
-        issue: (original, language, problem) => `« ${original} » en ${language} : ${problem}`,
+        issue: message.fr(
+          "« {original} » en {language} : {problem}",
+          "original",
+          "language",
+          "problem",
+        ),
         problems: {
           empty: "cette traduction est vide.",
-          tooLong: (length, max) => `${max} caractères au plus (${length} actuellement).`,
+          tooLong: message.fr("{max} caractères au plus ({length} actuellement).", "length", "max"),
           characters: "uniquement des lettres minuscules, des chiffres, - _ et '.",
           clash: "un autre nom voisin se lit pareil dans cette langue.",
           unknownLocale: "Discord ne traduit pas les commandes dans cette langue.",
-          conflict: (first, second) =>
-            `deux sous-commandes la traduisent différemment : « ${first} » et « ${second} ».`,
+          conflict: message.fr(
+            "deux sous-commandes la traduisent différemment : « {first} » et « {second} ».",
+            "first",
+            "second",
+          ),
         },
       },
       variables: {
         tag: "Variable",
         problems: {
-          unknown: (token, suggestion) =>
-            suggestion
-              ? `${token} n'est pas une variable. Vouliez-vous dire ${suggestion} ?`
-              : `${token} n'est pas une variable : le texte s'affichera tel quel.`,
-          unavailable: (token) =>
-            `${token} n'existe pas avec ce déclencheur : le texte s'affichera tel quel.`,
-          needsBlock: (token, block) => `${token} a besoin d'un bloc « ${block} » avant celui-ci.`,
-          unknownOption: (_token, name) =>
-            `Cette commande n'a pas d'option « ${name} » : la valeur sera vide.`,
-          unknownField: (_token, name) =>
-            `Le formulaire n'a pas de champ avec l'ID « ${name} » : la valeur sera vide.`,
-          setLater: (_token, name) =>
-            `La variable « ${name} » n'est pas encore définie ici : elle sera vide. Définissez-la avant ce bloc.`,
-          neverSet: (_token, name) =>
-            `Aucun bloc ne définit la variable « ${name} » à cette portée : elle sera vide.`,
-          tooEarly: (token) =>
-            `${token} n'est remplacé que dans les messages envoyés ensuite. Ici, il restera tel quel.`,
-          fixedField: (token) => `Ce champ n'accepte pas de variable : ${token} restera tel quel.`,
-          secret: (token) => `${token} n'est remplacé que dans les requêtes HTTP.`,
+          unknown: message.fr(
+            "{suggestion, select, none {{token} n'est pas une variable : le texte s'affichera tel quel.} other {{token} n'est pas une variable. Vouliez-vous dire {suggestion} ?}}",
+            "token",
+            "suggestion",
+          ),
+          unavailable: message.fr(
+            "{token} n'existe pas avec ce déclencheur : le texte s'affichera tel quel.",
+            "token",
+          ),
+          needsBlock: message.fr(
+            "{token} a besoin d'un bloc « {block} » avant celui-ci.",
+            "token",
+            "block",
+          ),
+          unknownOption: message.fr(
+            "Cette commande n'a pas d'option « {name} » : la valeur sera vide.",
+            "_token",
+            "name",
+          ),
+          unknownField: message.fr(
+            "Le formulaire n'a pas de champ avec l'ID « {name} » : la valeur sera vide.",
+            "_token",
+            "name",
+          ),
+          setLater: message.fr(
+            "La variable « {name} » n'est pas encore définie ici : elle sera vide. Définissez-la avant ce bloc.",
+            "_token",
+            "name",
+          ),
+          neverSet: message.fr(
+            "Aucun bloc ne définit la variable « {name} » à cette portée : elle sera vide.",
+            "_token",
+            "name",
+          ),
+          tooEarly: message.fr(
+            "{token} n'est remplacé que dans les messages envoyés ensuite. Ici, il restera tel quel.",
+            "token",
+          ),
+          fixedField: message.fr(
+            "Ce champ n'accepte pas de variable : {token} restera tel quel.",
+            "token",
+          ),
+          secret: message.fr("{token} n'est remplacé que dans les requêtes HTTP.", "token"),
         },
         types: {
           String: "texte",
@@ -2519,9 +2627,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         insert: "Insérer une variable",
         insertHint: "ou tapez {",
         search: "Chercher une variable",
-        noMatch: (query) => `Aucune variable disponible ici ne correspond à « ${query} ».`,
+        noMatch: message.fr("Aucune variable disponible ici ne correspond à « {query} ».", "query"),
         none: "Aucune variable n'est disponible ici.",
-        example: (value) => `ex. ${value}`,
+        example: message.fr("ex. {value}", "value"),
         keys: "↑ ↓ choisir · Entrée insérer · Échap fermer",
         textLabel: "Texte",
         format: {
@@ -2547,7 +2655,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           all: "Toutes",
           copy: "Copier",
           copied: "Copié",
-          copyToken: (token) => `Copier ${token}`,
+          copyToken: message.fr("Copier {token}", "token"),
         },
         picker: {
           search: {
@@ -2563,8 +2671,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
             member:
               "Pour lister les membres, activez l'intent Server Members. Un ID ou une variable fonctionne sans lui.",
           },
-          noMatch: (query) => `Rien ne correspond à « ${query} » sur vos serveurs.`,
-          more: (count) => `${count} de plus : précisez votre recherche.`,
+          noMatch: message.fr("Rien ne correspond à « {query} » sur vos serveurs.", "query"),
+          more: message.fr("{count} de plus : précisez votre recherche.", "count"),
         },
       },
       fields: {
@@ -2577,8 +2685,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         emoji: {
           label: "Emoji",
           custom: "Tapez un nom pour chercher, ou collez un emoji de serveur (<:nom:ID>).",
-          noMatch: (query) =>
-            `Aucun emoji de cette liste ne correspond à « ${query} ». Vous pouvez en coller un autre.`,
+          noMatch: message.fr(
+            "Aucun emoji de cette liste ne correspond à « {query} ». Vous pouvez en coller un autre.",
+            "query",
+          ),
         },
         choices: {
           title: { channelTypes: "Types de salon", fileTypes: "Types de fichier" },
@@ -2590,9 +2700,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           },
           custom: "Autre type : .psd, .svg…",
           add: "Ajouter",
-          remove: (value) => `Retirer ${value}`,
+          remove: message.fr("Retirer {value}", "value"),
           invalid: "Tapez une extension, par exemple .psd. Discord ne filtre pas par ce type MIME.",
-          full: (max) => `Discord accepte ${max} types au maximum.`,
+          full: message.fr("Discord accepte {max} types au maximum.", "max"),
         },
       },
       status: {
@@ -2604,18 +2714,21 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         saveFailed: "Enregistrement impossible",
         intentsCheckFailed: "Vérification des intents impossible",
         previewFailed: "Impossible de générer l'aperçu.",
-        servers: (count) => `${count} serveur${count <= 1 ? "" : "s"}`,
+        servers: message.fr("{count, plural, one {# serveur} other {# serveurs}}", "count"),
         syncDiscord: "Synchroniser Discord",
         syncTitle: "Recharger les serveurs, salons et rôles Discord",
         costTitle:
           "Une estimation : les boucles et les conditions changent ce qu'une exécution utilise vraiment.",
       },
       missingIntents: {
-        title: (count) => `${count <= 1 ? "Intent Discord manquant" : "Intents Discord manquants"}`,
+        title: message.fr(
+          "{count, plural, one {Intent Discord manquant} other {Intents Discord manquants}}",
+          "count",
+        ),
         open: "Ouvrir les intents Discord",
         recheck: "Revérifier",
         and: "et",
-        enableBefore: (labels) => `Activez ${labels} dans `,
+        enableBefore: message.fr("Activez {labels} dans ", "labels"),
         enableAfter: " avant d'enregistrer.",
       },
       draft: {
@@ -2662,64 +2775,78 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         inspectorTitle: "Afficher le panneau Aperçu, Simulateur et JSON",
       },
       extractSubflow: {
-        title: "Extraire la chaîne en subflow",
+        title: "Extraire la chaîne en sous-flux",
         description:
-          "Déplace ce bloc et tout ce qui est relié en dessous dans un subflow réutilisable.",
-        nameLabel: "Nom du subflow",
+          "Déplace ce bloc et tout ce qui est relié en dessous dans un sous-flux réutilisable.",
+        nameLabel: "Nom du sous-flux",
         normalizedId: "ID normalisé :",
         cancel: "Annuler",
-        submit: "Extraire le subflow",
+        submit: "Extraire le sous-flux",
       },
       outlineDialog: {
         title: "Plan de l'espace de travail",
         description:
-          "Parcourez les déclencheurs, subflows réutilisables, variables et cibles de bouton, menu ou modal non reliées.",
+          "Parcourez les déclencheurs, sous-flux réutilisables, variables et cibles de bouton, menu ou modal non reliées.",
         tabsLabel: "Sections du plan",
-        handlersTab: (count) => `Déclencheurs et subflows (${count})`,
-        variablesTab: (count) => `Variables (${count})`,
-        orphansTab: (count) => `Cibles non reliées (${count})`,
-        triggers: (count) => `Déclencheurs (${count})`,
+        handlersTab: message.fr("Déclencheurs et sous-flux ({count})", "count"),
+        variablesTab: message.fr("Variables ({count})", "count"),
+        orphansTab: message.fr("Cibles non reliées ({count})", "count"),
+        triggers: message.fr("Déclencheurs ({count})", "count"),
         noTriggers:
           "Aucun déclencheur pour l'instant. Glissez un bloc depuis Déclencheurs ou appliquez un modèle.",
         disabled: "Désactivé",
         collapsed: "Replié",
-        topLevelSteps: (count) => `${count} ${count <= 1 ? "étape" : "étapes"} de premier niveau`,
+        topLevelSteps: message.fr(
+          "{count, plural, one {# étape} other {# étapes}} de premier niveau",
+          "count",
+        ),
         focus: "Afficher",
-        subflows: (count) => `Subflows (${count})`,
+        subflows: message.fr("Sous-flux ({count})", "count"),
         noSubflows:
-          "Aucun subflow pour l'instant. Ajoutez un bloc subflow depuis Flux pour réutiliser des actions.",
-        subflowStats: (steps, callers) =>
-          `${steps} ${steps <= 1 ? "étape" : "étapes"} · ${callers} ${callers <= 1 ? "appel" : "appels"}`,
+          "Aucun sous-flux pour l'instant. Ajoutez un bloc sous-flux depuis « Sous-flux et tâches » pour réutiliser des actions.",
+        subflowStats: message.fr(
+          "{steps, plural, one {# étape} other {# étapes}} · {callers, plural, one {# appel} other {# appels}}",
+          "steps",
+          "callers",
+        ),
         noVariables:
           "Aucune variable d'exécution, de membre ou de serveur n'est utilisée dans cet espace pour l'instant.",
-        variableStats: (writes, reads) =>
-          `${writes} ${writes <= 1 ? "écriture" : "écritures"} · ${reads} ${reads <= 1 ? "lecture" : "lectures"}`,
+        variableStats: message.fr(
+          "{writes, plural, one {# écriture} other {# écritures}} · {reads, plural, one {# lecture} other {# lectures}}",
+          "writes",
+          "reads",
+        ),
         notReached: "Atteint par aucun déclencheur",
-        usedBy: (triggers) => `Utilisé par ${triggers}`,
+        usedBy: message.fr("Utilisé par {triggers}", "triggers"),
         noOrphans:
-          "Chaque bouton, menu déroulant, modal et appel de subflow a un déclencheur correspondant.",
+          "Chaque bouton, menu déroulant, modal et appel de sous-flux a un déclencheur correspondant.",
         source: "Source",
         orphanLabel: {
           missing_button_handler: "ID de bouton non relié",
           missing_select_handler: "ID de menu déroulant non relié",
           missing_modal_handler: "ID de modal non relié",
-          missing_subflow_def: "Définition de subflow manquante",
+          missing_subflow_def: "Définition de sous-flux manquante",
         },
         orphanCreate: {
           missing_button_handler: "Créer le déclencheur de bouton",
           missing_select_handler: "Créer le déclencheur de menu",
           missing_modal_handler: "Créer le déclencheur de modal",
-          missing_subflow_def: "Créer le subflow",
+          missing_subflow_def: "Créer le sous-flux",
         },
       },
       inspector: {
         label: "Aperçu et débogage",
         tabsLabel: "Onglets de l'inspecteur",
         formatLabel: "Format de l'aperçu",
-        sampleMessages: (count) => `${count} message${count <= 1 ? "" : "s"} · valeurs d'exemple`,
-        programSummary: (handlers, subflows) =>
-          `${handlers} ${handlers <= 1 ? "déclencheur" : "déclencheurs"}` +
-          (subflows > 0 ? ` · ${subflows} subflow${subflows <= 1 ? "" : "s"}` : ""),
+        sampleMessages: message.fr(
+          "{count, plural, one {# message} other {# messages}} · valeurs d'exemple",
+          "count",
+        ),
+        programSummary: message.fr(
+          "{handlers, plural, one {# déclencheur} other {# déclencheurs}}{subflows, plural, =0 {} other { · # sous-flux}}",
+          "handlers",
+          "subflows",
+        ),
         noProgram: "Aucun programme compilé",
         copied: "Copié",
         copyJson: "Copier le JSON",
@@ -2750,8 +2877,8 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         label: "Aperçu Discord",
         title: "Aperçu Discord en direct",
         subtitle: "Des valeurs d'exemple remplacent les placeholders dynamiques.",
-        messages: (count) => `${count} message${count <= 1 ? "" : "s"}`,
-        when: (trigger) => `quand ${trigger}`,
+        messages: message.fr("{count, plural, one {# message} other {# messages}}", "count"),
+        when: message.fr("quand {trigger}", "trigger"),
         onlyYou: "Vous seul",
         locate: "Voir le bloc",
         locateTitle: "Aller au bloc source sur le canevas",
@@ -2763,11 +2890,16 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         previewOnlyFooter: "Aperçu seul : les boutons, menus et modals ne sont pas interactifs.",
       },
       insights: {
-        subflowTag: "Subflow",
+        subflowTag: "Sous-flux",
         variableTag: "Variable",
-        unreachableSubflow: (name) => `Aucun déclencheur n'exécute le subflow « ${name} ».`,
-        calledOnlyByUnreachable: (name) =>
-          `Le subflow « ${name} » n'est appelé que par des subflows qu'aucun déclencheur n'exécute.`,
+        unreachableSubflow: message.fr(
+          "Aucun déclencheur n'exécute le sous-flux « {name} ».",
+          "name",
+        ),
+        calledOnlyByUnreachable: message.fr(
+          "Le sous-flux « {name} » n'est appelé que par des sous-flux qu'aucun déclencheur n'exécute.",
+          "name",
+        ),
         variable: {
           local: "La variable d'exécution",
           bot: "La variable du bot",
@@ -2778,24 +2910,33 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           message: "La variable de message",
           server: "La variable de serveur",
         },
-        neverRead: (variable, name) => `${variable} « ${name} » est écrite mais jamais lue.`,
-        neverWritten: (variable, name) =>
-          `${variable} « ${name} » est lue mais jamais écrite : elle reste vide.`,
+        neverRead: message.fr(
+          "{variable} « {name} » est écrite mais jamais lue.",
+          "variable",
+          "name",
+        ),
+        neverWritten: message.fr(
+          "{variable} « {name} » est lue mais jamais écrite : elle reste vide.",
+          "variable",
+          "name",
+        ),
       },
       rename: {
         action: "Renommer",
         menuItem: "Renommer la variable…",
-        fieldLabel: (name) => `Nouveau nom de ${name}`,
+        fieldLabel: message.fr("Nouveau nom de {name}", "name"),
         submit: "Renommer",
         cancel: "Annuler",
         invalid: "Lettres minuscules, chiffres et _, 32 caractères au plus.",
         unchanged: "Saisissez un autre nom.",
-        taken: (name) => `« ${name} » existe déjà dans cette portée.`,
-        done: (from, to, blocks, placeholders) =>
-          `« ${from} » renommée en « ${to} » dans ${blocks} ${blocks === 1 ? "bloc" : "blocs"}` +
-          (placeholders > 0
-            ? `, dont ${placeholders} ${placeholders === 1 ? "placeholder" : "placeholders"}.`
-            : "."),
+        taken: message.fr("« {name} » existe déjà dans cette portée.", "name"),
+        done: message.fr(
+          "« {from} » renommée en « {to} » dans {blocks, plural, =1 {# bloc} other {# blocs}}{placeholders, plural, =0 {.} =1 {, dont # placeholder.} other {, dont # placeholders.}}",
+          "from",
+          "to",
+          "blocks",
+          "placeholders",
+        ),
       },
       search: {
         title: "Recherche",
@@ -2803,9 +2944,9 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           "Trouvez un bloc ou un snippet à insérer, un modèle, un placeholder ou un article d'aide, ou allez à un bloc de ce bot.",
         shortcut: "Chercher blocs, modèles, placeholders et docs (aussi /)",
         modeAll: "Tout",
-        modeWorkspace: (count) => `Dans l'espace (${count})`,
-        modeSnippets: (count) => `Snippets (${count})`,
-        results: (count) => `${count} ${count === 1 ? "résultat" : "résultats"}`,
+        modeWorkspace: message.fr("Dans l'espace ({count})", "count"),
+        modeSnippets: message.fr("Snippets ({count})", "count"),
+        results: message.fr("{count, plural, =1 {# résultat} other {# résultats}}", "count"),
         inputLabelAll: "Chercher blocs, snippets, modèles, placeholders et docs",
         inputLabelSnippets: "Chercher des snippets",
         inputLabelWorkspace: "Chercher des blocs dans l'espace de travail",
@@ -2834,7 +2975,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         jump: "Aller",
         openTemplate: "Ouvrir le modèle",
         copy: "Copier",
-        copied: (token) => `${token} copié.`,
+        copied: message.fr("{token} copié.", "token"),
         copyFailed: "Copie impossible : sélectionnez le placeholder et copiez-le à la main.",
         openDoc: "Ouvrir dans un nouvel onglet",
         disabled: "Désactivé",
@@ -2846,7 +2987,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       },
     },
     blockHelp: {
-      docsLink: (label) => `Documentation de ${label}`,
+      docsLink: message.fr("Documentation de {label}", "label"),
       referenceTitle: "Référence des blocs",
       referenceText:
         "Tous les blocs par catégorie : ce qu'ils font, leur offre et leurs intents Discord.",
@@ -2869,10 +3010,15 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Ce bot est en Free : il ne peut pas enregistrer ce bloc tant qu'il n'est pas passé à une offre payante.",
       upgradeBot: "Passer ce bot à une offre payante",
       blockDocs: "Doc du bloc",
-      graceNotice: (date) =>
-        `Ce bot est en Free, qui répond uniquement aux interactions. Ses événements gateway continuent jusqu'au ${date} ; passez-le à une offre payante pour les garder ensuite.`,
-      serverLimitNotice: (servers, limit) =>
-        `Ce bot est sur ${servers.toLocaleString("fr")} serveurs et son offre en autorise ${limit.toLocaleString("fr")}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs.`,
+      graceNotice: message.fr(
+        "Ce bot est en Free, qui répond uniquement aux interactions. Ses événements gateway continuent jusqu'au {date} ; passez-le à une offre payante pour les garder ensuite.",
+        "date",
+      ),
+      serverLimitNotice: message.fr(
+        "Ce bot est sur {servers, number} serveurs et son offre en autorise {limit, number}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs.",
+        "servers",
+        "limit",
+      ),
       presenceLocked: "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max.",
       watermarkNote: "Les bots Free ajoutent « Made with Disblock » sous leur dernier embed.",
       removeWatermark: "Le retirer",
@@ -2882,18 +3028,20 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       description: "Partez d'un bot complet ou ajoutez des blocs sous vos déclencheurs existants.",
       listLabel: "Modèles disponibles",
       freeBadge: "Free",
-      needsIntents: (intents) => `Nécessite ${intents}`,
-      intentsDisabled: (intents) =>
-        `Désactivé sur Discord : activez ${intents} dans le portail développeur Discord avant d'enregistrer.`,
-      intentsRequired: (intents) => `Nécessite ${intents} sur Discord.`,
+      needsIntents: message.fr("Nécessite {intents}", "intents"),
+      intentsDisabled: message.fr(
+        "Désactivé sur Discord : activez {intents} dans le portail développeur Discord avant d'enregistrer.",
+        "intents",
+      ),
+      intentsRequired: message.fr("Nécessite {intents} sur Discord.", "intents"),
       paidTitle: "Ce modèle nécessite Pro, Ultra ou Max",
       paidBody:
         "Il écoute les événements du serveur, et les bots Free ne répondent qu'aux interactions : commandes slash, boutons et menus.",
-      useFreeVersion: (name) => `Utiliser la version Free : ${name}`,
+      useFreeVersion: message.fr("Utiliser la version Free : {name}", "name"),
       quickSetup: "Configuration rapide (facultative)",
       quickSetupHint:
         "Choisissez parmi les serveurs Discord de votre bot ou collez des identifiants : vous pourrez les modifier sur les blocs à tout moment.",
-      pick: (label) => `Choisir ${label}`,
+      pick: message.fr("Choisir {label}", "label"),
       chooseChannel: "Choisir un salon…",
       chooseRole: "Choisir un rôle…",
       replaceWarning:
@@ -2907,8 +3055,10 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
     },
     waitlist: {
       title: "Vous êtes sur la liste d'attente",
-      body: (position) =>
-        `L'hébergement Free est complet pour le moment. Vous êtes en position ${position} dans la file : vos bots démarrent dès qu'une place se libère, et vous pouvez les construire et les tester d'ici là. Un bot avec une offre payante démarre tout de suite.`,
+      body: message.fr(
+        "L'hébergement Free est complet pour le moment. Vous êtes en position {position} dans la file : vos bots démarrent dès qu'une place se libère, et vous pouvez les construire et les tester d'ici là. Un bot avec une offre payante démarre tout de suite.",
+        "position",
+      ),
     },
     environments: {
       loadFailed: "Impossible de charger les environnements.",
@@ -2917,13 +3067,16 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
       rollbackFailed: "Impossible de revenir à ce déploiement.",
       promoteFailed: "Impossible de promouvoir le test en production.",
       configureFailed: "Impossible de configurer l'application de test.",
-      name: (slug) => (slug === "production" ? "Production" : slug === "test" ? "Test" : slug),
-      application: (applicationId) => `Application ${applicationId}`,
+      name: message.fr(
+        "{slug, select, production {Production} test {Test} other {{slug}}}",
+        "slug",
+      ),
+      application: message.fr("Application {applicationId}", "applicationId"),
       liveVersion: "Version en ligne",
       notDeployed: "Non déployé",
-      version: (version) => `Version ${version}`,
+      version: message.fr("Version {version}", "version"),
       prunedVersion: "Version supprimée",
-      deployVersion: (version) => `Déployer la version ${version}`,
+      deployVersion: message.fr("Déployer la version {version}", "version"),
       noSavedVersion: "Aucune version enregistrée",
       promote: "Promouvoir en production",
       commandsEmpty: "Discord n'a encore signalé aucune commande pour cet environnement.",
@@ -2948,37 +3101,41 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Une commande est globale par défaut. Limitez-la à des serveurs choisis : Discord met à jour les commandes de serveur instantanément, et personne ne les voit ailleurs.",
       targetsEmpty: "Déployez une version pour choisir où ses commandes sont enregistrées.",
       targetsLoading: "Chargement des commandes…",
-      targetModeLabel: (name) => `Où ${name} est enregistrée`,
+      targetModeLabel: message.fr("Où {name} est enregistrée", "name"),
       targetGlobal: "Globale",
       targetServers: "Serveurs",
       notTargetable:
         "Globale uniquement : elle fonctionne en DM ou pour les utilisateurs qui ont installé l'app, ce qu'une commande de serveur ne peut pas faire.",
       serversUnavailable: "Impossible de lister les serveurs du bot : saisissez leurs ID.",
-      serverIdLabel: (name) => `ID de serveur pour ${name}`,
+      serverIdLabel: message.fr("ID de serveur pour {name}", "name"),
       serverIdPlaceholder: "ID du serveur",
       addServer: "Ajouter",
-      removeServer: (name) => `Retirer ${name}`,
+      removeServer: message.fr("Retirer {name}", "name"),
       invalidServerId: "Saisissez un ID de serveur Discord : 17 à 20 chiffres.",
-      noServerSelected: (names) =>
-        `Choisissez au moins un serveur pour ${names}, ou gardez-la globale.`,
-      targetsLimit: (count, max) => `${count} serveurs utilisés sur ${max} dans cet environnement.`,
+      noServerSelected: message.fr(
+        "Choisissez au moins un serveur pour {names}, ou gardez-la globale.",
+        "names",
+      ),
+      targetsLimit: message.fr(
+        "{count} serveurs utilisés sur {max} dans cet environnement.",
+        "count",
+        "max",
+      ),
       saveTargets: "Enregistrer et synchroniser",
       targetsSaved: "Discord a enregistré les commandes aux endroits choisis.",
       targetsFailed: "Impossible d'enregistrer les commandes.",
       globalScope: "Globale",
-      serverScope: (guildId) => `Serveur ${guildId}`,
-      commandKind: (kind) =>
-        kind === "chat_input"
-          ? "Commande slash"
-          : kind === "user"
-            ? "Menu utilisateur"
-            : kind === "message"
-              ? "Menu message"
-              : kind,
+      serverScope: message.fr("Serveur {guildId}", "guildId"),
+      commandKind: message.fr(
+        "{kind, select, chat_input {Commande slash} user {Menu utilisateur} message {Menu message} other {{kind}}}",
+        "kind",
+      ),
       historyTitle: "Historique des déploiements",
       historyEmpty: "Aucun déploiement enregistré.",
-      outcome: (outcome) =>
-        outcome === "succeeded" ? "Réussi" : outcome === "failed" ? "Échoué" : outcome,
+      outcome: message.fr(
+        "{outcome, select, succeeded {Réussi} failed {Échoué} other {{outcome}}}",
+        "outcome",
+      ),
       setupNotice:
         "Utilisez une application Discord distincte. Ses commandes, sa présence et ses interactions restent isolées de la production. L'application de production ne peut pas être réutilisée ici.",
       tokenLabel: "Token du bot de l'application de test",
@@ -3011,15 +3168,20 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
           schedules: "Tâches planifiées",
         },
         subflows: "Flux réutilisables",
-        openInSimulator: (trigger) => `Tester ${trigger} dans le simulateur`,
+        openInSimulator: message.fr("Tester {trigger} dans le simulateur", "trigger"),
         recentTitle: "Dernières exécutions",
         viewAllActivity: "Toute l'activité",
-        healthyRuns: (runs) =>
-          `${runs} exécution${runs === 1 ? "" : "s"} récente${runs === 1 ? "" : "s"}, aucune erreur`,
-        failedRuns: (failed, runs) =>
-          `${failed} erreur${failed === 1 ? "" : "s"} sur les ${runs} dernières exécutions`,
+        healthyRuns: message.fr(
+          "{runs, plural, =1 {# exécution récente} other {# exécutions récentes}}, aucune erreur",
+          "runs",
+        ),
+        failedRuns: message.fr(
+          "{failed, plural, =1 {# erreur} other {# erreurs}} sur les {runs} dernières exécutions",
+          "failed",
+          "runs",
+        ),
         checklistTitle: "Préparer votre bot",
-        checklistProgress: (done, total) => `${done} sur ${total}`,
+        checklistProgress: message.fr("{done} sur {total}", "done", "total"),
         checkTrigger: "Lui donner quelque chose à faire",
         checkTriggerAction: "Ouvrir l'éditeur",
         checkEndpoint: "Connecter l'endpoint d'interactions",
@@ -3044,23 +3206,30 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         description:
           "Chaque exécution de vos déclencheurs, si elle a réussi, et pourquoi elle a échoué.",
         windowLabel: "Période",
-        windowDays: (days) => `${days} jours`,
+        windowDays: message.fr("{days} jours", "days"),
         logTitle: "Journal des exécutions",
-        logDescription: (count) =>
-          `Les ${count} dernières exécutions, les plus récentes d'abord. Ouvrez-en une pour voir son erreur ou la rejouer dans le simulateur.`,
+        logDescription: message.fr(
+          "Les {count} dernières exécutions, les plus récentes d'abord. Ouvrez-en une pour voir son erreur ou la rejouer dans le simulateur.",
+          "count",
+        ),
         statusFilter: "Filtrer par résultat",
         triggerFilter: "Filtrer par déclencheur",
-        dailyChart: (days) => `Exécutions par jour sur les ${days} derniers jours`,
-        dayTooltip: (day, runs, failed) => `${day} : ${runs} exécutions, ${failed} en échec`,
-        peak: (runs) => `Pic à ${runs} par jour`,
+        dailyChart: message.fr("Exécutions par jour sur les {days} derniers jours", "days"),
+        dayTooltip: message.fr(
+          "{day} : {runs} exécutions, {failed} en échec",
+          "day",
+          "runs",
+          "failed",
+        ),
+        peak: message.fr("Pic à {runs} par jour", "runs"),
       },
       deployments: {
         title: "Déploiements",
         description:
           "Chaque sauvegarde dans l'éditeur crée une version. Choisissez la version qui tourne dans chaque environnement, et revenez en arrière si quelque chose casse.",
-        updated: (date) => `Mis à jour le ${date}`,
+        updated: message.fr("Mis à jour le {date}", "date"),
         upToDate: "Dernière version en ligne",
-        rollBackTo: (version) => `Revenir à la version ${version}`,
+        rollBackTo: message.fr("Revenir à la version {version}", "version"),
         promoteHint: "Envoie en production ce qui tourne en test.",
         testTitle: "Test",
         testBody:
@@ -3105,7 +3274,7 @@ export const APP_COPY: Record<AppLocale, AppCopy> = {
         "Il s'est exécuté plus de fois par minute que son offre ne le permet, plusieurs minutes d'affilée : il a été arrêté pour protéger le service. Corrigez la boucle dans ses blocs (un événement qui se déclenche lui-même, une tâche planifiée trop fréquente), puis relancez-le.",
       admin:
         "Disblock l'a arrêté. Contactez le support sur le serveur Discord de Disblock pour le faire relancer.",
-      note: (note) => `Note de Disblock : ${note}`,
+      note: message.fr("Note de Disblock : {note}", "note"),
       resume: "Relancer le bot",
       tag: "Suspendu",
     },

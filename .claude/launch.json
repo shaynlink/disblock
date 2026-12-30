@@ -159,6 +159,15 @@
         "--strictPort"
       ],
       "port": 5185
+    },
+    {
+      "name": "admin (prod)",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/admin.mjs",
+        "production"
+      ],
+      "port": 5174
     }
   ]
 }

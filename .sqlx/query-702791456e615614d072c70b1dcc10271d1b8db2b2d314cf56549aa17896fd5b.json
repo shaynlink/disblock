@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bot_environments\n             SET status = $2, status_detail = $3, status_detail_fr = $4, updated_at = now(),\n                 token_rejected_at = CASE WHEN $2 = 'online' THEN NULL ELSE token_rejected_at END\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "702791456e615614d072c70b1dcc10271d1b8db2b2d314cf56549aa17896fd5b"
+}

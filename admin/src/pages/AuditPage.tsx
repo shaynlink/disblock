@@ -2,29 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw, Search } from "lucide-react";
 import { adminApi, formatCount } from "../api.ts";
 import { formatDateTime } from "../format.ts";
-import { useI18n } from "../i18n.ts";
+import { useI18n, useSay } from "../i18n.ts";
 import type { AuditLogEntry } from "../types.ts";
 import { Button, Input, Notice, PageHeader, Panel, PanelBody, Select, Tag } from "../ui.tsx";
-
-const KNOWN_AUDIT_ACTIONS = [
-  "all",
-  "update_settings",
-  "admit_waitlist",
-  "admit_user",
-  "suspend_bot",
-  "resume_bot",
-  "ban_user",
-  "unban_user",
-  "update_user_note",
-  "adjust_user_credits",
-  "create_campaign",
-  "update_campaign",
-  "update_capacity",
-  "review_referral",
-] as const;
+import { AUDIT_ACTION_NAMES, auditAction } from "../serverTexts.ts";
 
 export function AuditPage({ onOpenUser }: { onOpenUser: (id: string) => void }) {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const text = copy.audit;
   const [actionFilter, setActionFilter] = useState("all");
   const [query, setQuery] = useState("");
@@ -49,11 +34,15 @@ export function AuditPage({ onOpenUser }: { onOpenUser: (id: string) => void }) 
       setTotal(res.total);
       setItems(res.items);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not load audit log");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not load audit log", "Impossible de charger le journal d'audit"),
+      );
     } finally {
       setBusy(false);
     }
-  }, [actionFilter, offset, query]);
+  }, [actionFilter, offset, query, say]);
 
   useEffect(() => {
     let active = true;
@@ -66,14 +55,18 @@ export function AuditPage({ onOpenUser }: { onOpenUser: (id: string) => void }) 
       },
       (failure: unknown) => {
         if (active) {
-          setError(failure instanceof Error ? failure.message : "Could not load audit log");
+          setError(
+            failure instanceof Error
+              ? failure.message
+              : say("Could not load audit log", "Impossible de charger le journal d'audit"),
+          );
         }
       },
     );
     return () => {
       active = false;
     };
-  }, [actionFilter, offset, query]);
+  }, [actionFilter, offset, query, say]);
 
   const userTargetAction = (action: string) => action.includes("user") || action.includes("credit");
 
@@ -128,9 +121,9 @@ export function AuditPage({ onOpenUser }: { onOpenUser: (id: string) => void }) 
                     setActionFilter(e.target.value);
                   }}
                 >
-                  {KNOWN_AUDIT_ACTIONS.map((act) => (
+                  {["all", ...AUDIT_ACTION_NAMES].map((act) => (
                     <option key={act} value={act}>
-                      {act === "all" ? text.allActions : act}
+                      {act === "all" ? text.allActions : auditAction(act, locale)}
                     </option>
                   ))}
                 </Select>
@@ -176,7 +169,7 @@ export function AuditPage({ onOpenUser }: { onOpenUser: (id: string) => void }) 
                         {entry.admin_username ?? entry.admin_id ?? "—"}
                       </td>
                       <td className="py-2">
-                        <Tag tone="outline">{entry.action}</Tag>
+                        <Tag tone="outline">{auditAction(entry.action, locale)}</Tag>
                       </td>
                       <td className="py-2 font-mono">
                         {entry.target ? (

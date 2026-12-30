@@ -8,7 +8,8 @@ import {
   TOOL_PANEL,
   ToolLayout,
 } from "../../components/ToolLayout.tsx";
-import { type Locale, publicRoutePath } from "../../data/publicRoutes.ts";
+import { publicRoutePath } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { loadToolsCopy } from "../../data/toolsData.ts";
 import {
   DISCORD_BRAND_COLORS,

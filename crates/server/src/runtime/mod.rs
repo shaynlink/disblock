@@ -20,8 +20,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 use disblock_program::{
-    AtTimeSpec, CompileError, CompiledProgram, GatewayNeeds, Program, RenderedEmbed, ScheduleSpec,
-    apply_watermark,
+    AtTimeSpec, Bilingual, CompileError, CompiledProgram, French, GatewayNeeds, Program,
+    RenderedEmbed, ScheduleSpec, apply_watermark,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -56,7 +56,9 @@ use twilight_model::oauth::{Application, ApplicationFlags};
 use uuid::Uuid;
 
 use crate::crypto::{CryptoError, TokenCipher};
-use crate::guards::{self, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason};
+use crate::guards::{
+    self, Admission, RateDecision, RateWindow, RunBlock, Settings, SuspensionReason,
+};
 use crate::plans::{BotPlan, Plan};
 use commands::{CommandKey, GuildTargets, Installation};
 use interaction_ack::AckReceiver;
@@ -104,16 +106,45 @@ pub enum RuntimeError {
     #[error("Discord rejected the bot token: it was probably reset")]
     TokenRejected,
     #[error("{0}")]
-    Discord(String),
+    Discord(Bilingual),
+}
+
+impl French for RuntimeError {
+    fn french(&self) -> String {
+        match self {
+            Self::NotFound => "bot introuvable".to_owned(),
+            Self::Database(error) => format!("erreur de base de données : {error}"),
+            Self::Crypto(error) => format!("erreur de chiffrement : {error}"),
+            Self::Program(error) => format!(
+                "le programme enregistré n'est plus valide : {}",
+                error.french()
+            ),
+            Self::TokenRejected => {
+                "Discord a refusé le token du bot : il a probablement été réinitialisé".to_owned()
+            }
+            Self::Discord(message) => message.fr.clone(),
+        }
+    }
 }
 
 impl RuntimeError {
+    /// An answer of Discord this server could not read.
+    fn unreadable(error: &impl std::fmt::Display) -> Self {
+        Self::Discord(Bilingual::new(
+            format!("could not read Discord's answer: {error}"),
+            format!("la réponse de Discord est illisible : {error}"),
+        ))
+    }
+
     /// What a failed call to Discord means; `attempt` says what it was for.
-    fn from_http(error: &twilight_http::Error, attempt: &str) -> Self {
+    fn from_http(error: &twilight_http::Error, (attempt, attempt_fr): (&str, &str)) -> Self {
         if is_unauthorized(error) {
             Self::TokenRejected
         } else {
-            Self::Discord(format!("{attempt}: {error}"))
+            Self::Discord(Bilingual::new(
+                format!("{attempt}: {error}"),
+                format!("{attempt_fr} : {error}"),
+            ))
         }
     }
 }
@@ -151,6 +182,7 @@ pub struct BotContext {
     /// interpolate encrypted HTTP secrets immediately before an outbound request.
     cipher: TokenCipher,
     log: ExecutionLog,
+    task_wakeups: Arc<tasks::Wakeups>,
 }
 
 impl BotContext {
@@ -221,10 +253,13 @@ impl Default for BotPresence {
 
 impl BotPresence {
     /// Normalizes and validates user-supplied Discord presence fields.
-    pub fn validated(&self) -> Result<Self, String> {
+    pub fn validated(&self) -> Result<Self, Bilingual> {
         let status = self.status.trim().to_ascii_lowercase();
         if !matches!(status.as_str(), "online" | "idle" | "dnd" | "invisible") {
-            return Err("status must be one of online, idle, dnd, or invisible".to_owned());
+            return Err(Bilingual::new(
+                "status must be one of online, idle, dnd, or invisible",
+                "le statut doit être online, idle, dnd ou invisible",
+            ));
         }
 
         let activity_type = self.activity_type.trim().to_ascii_lowercase();
@@ -232,10 +267,10 @@ impl BotPresence {
             activity_type.as_str(),
             "none" | "playing" | "listening" | "watching" | "competing" | "custom"
         ) {
-            return Err(
-                "activity_type must be one of none, playing, listening, watching, competing, or custom"
-                    .to_owned(),
-            );
+            return Err(Bilingual::new(
+                "activity_type must be one of none, playing, listening, watching, competing, or custom",
+                "le type d'activité doit être none, playing, listening, watching, competing ou custom",
+            ));
         }
 
         let mut activity_text = self.activity_text.trim().to_owned();
@@ -243,10 +278,16 @@ impl BotPresence {
             activity_text.clear();
         } else {
             if activity_text.is_empty() {
-                return Err("enter activity text or choose None for activity type".to_owned());
+                return Err(Bilingual::new(
+                    "enter activity text or choose None for activity type",
+                    "écrivez le texte de l'activité ou choisissez Aucune comme type",
+                ));
             }
             if activity_text.chars().count() > 128 {
-                return Err("activity text must be 128 characters or fewer".to_owned());
+                return Err(Bilingual::new(
+                    "activity text must be 128 characters or fewer",
+                    "le texte de l'activité doit faire au plus 128 caractères",
+                ));
             }
         }
 
@@ -362,6 +403,7 @@ struct Inner {
     events: Arc<permits::EventPermits>,
     interaction_keys: interaction_keys::InteractionKeys,
     guards: Arc<GuardShared>,
+    task_wakeups: Arc<tasks::Wakeups>,
     watermark_icon: Option<Arc<str>>,
     outbound: reqwest::Client,
 }
@@ -490,6 +532,7 @@ impl Runtime {
                     settings: RwLock::new(Settings::DEFAULT),
                     suspensions,
                 }),
+                task_wakeups: Arc::default(),
                 watermark_icon: watermark_icon(public_url),
                 outbound,
             }),
@@ -581,6 +624,23 @@ impl Runtime {
         Ok(application.verify_key)
     }
 
+    /// Let waiting accounts in by order of arrival while the Free capacity has
+    /// room, and start their bots. One pass only: the place it keeps for an
+    /// account without bots yet is not counted by the next one.
+    pub async fn admit_waiting(&self) -> Result<(), sqlx::Error> {
+        let admitted = guards::admit_waiting(&self.inner.db, Admission::UpToCap).await?;
+        if !admitted.is_empty() {
+            tracing::info!(
+                count = admitted.len(),
+                "let accounts in from the waiting list"
+            );
+        }
+        for owner_id in admitted {
+            self.start_bots_of(owner_id).await;
+        }
+        Ok(())
+    }
+
     /// Start the enabled bots of an account let in from the waiting list.
     pub async fn start_bots_of(&self, owner_id: Uuid) {
         let ids = match sqlx::query_scalar!(
@@ -654,6 +714,7 @@ impl Runtime {
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
+            task_wakeups: Arc::clone(&self.inner.task_wakeups),
         });
         if !needs_gateway_worker(&loaded.program) {
             let (program, _) = watch::channel(Arc::new(loaded.program));
@@ -920,7 +981,7 @@ impl Runtime {
     ) -> Result<serde_json::Value, RuntimeError> {
         let guild_targets = load_guild_targets(&self.inner.db, environment_id).await?;
         let registration = commands::partition(program_commands(program)?, &guild_targets)
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+            .map_err(|error| RuntimeError::Discord(error.bilingual()))?;
         Ok(serde_json::json!({
             "global": registration.global,
             "guilds": registration.per_guild,
@@ -952,7 +1013,7 @@ impl Runtime {
                 interaction
                     .set_global_commands(&[])
                     .await
-                    .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+                    .map_err(|error| commands_refused(&error, None))?;
                 let mut unchanged = Vec::new();
                 for guild_id in registered_guilds(&self.inner.db, environment.id).await? {
                     if let Err(error) = interaction.set_guild_commands(guild_id, &[]).await
@@ -964,9 +1025,7 @@ impl Runtime {
                 }
                 record_commands(&self.inner.db, environment.id, &[], &unchanged).await?;
                 match unchanged.first() {
-                    Some(guild_id) => Err(RuntimeError::Discord(format!(
-                        "Discord kept the commands of server {guild_id}"
-                    ))),
+                    Some(guild_id) => Err(RuntimeError::Discord(Bilingual::new(format!("Discord kept the commands of server {guild_id}"), format!("Discord a gardé les commandes du serveur {guild_id}")))),
                     None => Ok::<(), RuntimeError>(()),
                 }
             }
@@ -1089,6 +1148,7 @@ impl Runtime {
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
+            task_wakeups: Arc::clone(&self.inner.task_wakeups),
         });
         Ok((context, Arc::new(loaded.program)))
     }
@@ -1216,7 +1276,10 @@ impl Runtime {
             .await?
             .ok_or(RuntimeError::NotFound)?;
         let mut program: Program = serde_json::from_value(row.program).map_err(|error| {
-            RuntimeError::Discord(format!("stored deployed program is invalid: {error}"))
+            RuntimeError::Discord(Bilingual::new(
+                format!("stored deployed program is invalid: {error}"),
+                format!("le programme déployé n'est pas valide : {error}"),
+            ))
         })?;
         bot_plan.retain_allowed(&mut program, OffsetDateTime::now_utc());
         let limits = bot_plan.plan.limits();
@@ -1294,16 +1357,22 @@ impl Runtime {
         let request = Request::builder(&Route::UpdateCurrentUserApplication)
             .json(&serde_json::json!({ "integration_types_config": config }))
             .build()
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+            .map_err(|error| RuntimeError::unreadable(&error))?;
         let updated = http
             .request::<Application>(request)
             .await
             .map_err(|error| {
-                RuntimeError::from_http(&error, "Discord refused the installation settings")
+                RuntimeError::from_http(
+                    &error,
+                    (
+                        "Discord refused the installation settings",
+                        "Discord a refusé les réglages d'installation",
+                    ),
+                )
             })?
             .model()
             .await
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+            .map_err(|error| RuntimeError::unreadable(&error))?;
         Ok(Installation::of(&updated))
     }
 
@@ -1328,14 +1397,20 @@ impl Runtime {
             http.current_user_application()
         );
         let guilds_resp = guilds_resp.map_err(|error| {
-            RuntimeError::from_http(&error, "Discord did not return the bot's servers")
+            RuntimeError::from_http(
+                &error,
+                (
+                    "Discord did not return the bot's servers",
+                    "Discord n'a pas renvoyé les serveurs du bot",
+                ),
+            )
         });
         let guilds_list = self
             .noting_rejection(id, guilds_resp)
             .await?
             .model()
             .await
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+            .map_err(|error| RuntimeError::unreadable(&error))?;
 
         let include_members = match app_resp {
             Ok(resp) => resp
@@ -1388,15 +1463,16 @@ impl Runtime {
         self.apply_program(id, enabled).await
     }
 
-    async fn set_environment_status(&self, id: Uuid, status: &str, detail: Option<&str>) {
+    async fn set_environment_status(&self, id: Uuid, status: &str, detail: Option<&Bilingual>) {
         let result = sqlx::query!(
             "UPDATE bot_environments
-             SET status = $2, status_detail = $3, updated_at = now(),
+             SET status = $2, status_detail = $3, status_detail_fr = $4, updated_at = now(),
                  token_rejected_at = CASE WHEN $2 = 'online' THEN NULL ELSE token_rejected_at END
              WHERE id = $1",
             id,
             status,
-            detail,
+            detail.map(|detail| &detail.en),
+            detail.map(|detail| &detail.fr),
         )
         .execute(&self.inner.db)
         .await;
@@ -1407,7 +1483,7 @@ impl Runtime {
 
     /// Report an environment that could not start or keep running.
     async fn record_failure(&self, id: Uuid, error: &RuntimeError) {
-        self.set_environment_status(id, "error", Some(&error.to_string()))
+        self.set_environment_status(id, "error", Some(&error.bilingual()))
             .await;
         if matches!(error, RuntimeError::TokenRejected) {
             self.record_token_rejected(id).await;
@@ -1429,16 +1505,18 @@ impl Runtime {
     /// Remember that Discord refuses the environment's token. A bot that looked
     /// alive is in error; a stopped one stays stopped.
     async fn record_token_rejected(&self, id: Uuid) {
-        let detail = RuntimeError::TokenRejected.to_string();
+        let detail = RuntimeError::TokenRejected.bilingual();
         let result = sqlx::query!(
             "UPDATE bot_environments
              SET token_rejected_at = COALESCE(token_rejected_at, now()),
                  status_detail = CASE WHEN status = 'stopped' THEN status_detail ELSE $2 END,
+                 status_detail_fr = CASE WHEN status = 'stopped' THEN status_detail_fr ELSE $3 END,
                  status = CASE WHEN status = 'stopped' THEN status ELSE 'error' END,
                  updated_at = now()
              WHERE id = $1",
             id,
-            detail,
+            detail.en,
+            detail.fr,
         )
         .execute(&self.inner.db)
         .await;
@@ -1450,7 +1528,7 @@ impl Runtime {
     /// Gateway workers report their state through their environment. This
     /// wrapper keeps call sites concise while preventing a test application's
     /// lifecycle from overwriting production state.
-    async fn set_status(&self, environment_id: Uuid, status: &str, detail: Option<&str>) {
+    async fn set_status(&self, environment_id: Uuid, status: &str, detail: Option<&Bilingual>) {
         self.set_environment_status(environment_id, status, detail)
             .await;
     }
@@ -1599,10 +1677,18 @@ pub fn program_commands(program: &Program) -> Result<Vec<Command>, RuntimeError>
 async fn current_application(http: &Client) -> Result<Application, RuntimeError> {
     http.current_user_application()
         .await
-        .map_err(|error| RuntimeError::from_http(&error, "Discord did not return the application"))?
+        .map_err(|error| {
+            RuntimeError::from_http(
+                &error,
+                (
+                    "Discord did not return the application",
+                    "Discord n'a pas renvoyé l'application",
+                ),
+            )
+        })?
         .model()
         .await
-        .map_err(|error| RuntimeError::Discord(error.to_string()))
+        .map_err(|error| RuntimeError::unreadable(&error))
 }
 
 /// What one synchronization left on Discord.
@@ -1632,10 +1718,10 @@ async fn register_commands(
         // type the application does not accept: say which one instead.
         let installation = Installation::of(&current_application(http).await?);
         commands::check_installation(&commands, installation)
-            .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+            .map_err(|error| RuntimeError::Discord(error.bilingual()))?;
     }
     let registration = commands::partition(commands, guild_targets)
-        .map_err(|error| RuntimeError::Discord(error.to_string()))?;
+        .map_err(|error| RuntimeError::Discord(error.bilingual()))?;
     let interaction = http.interaction(application_id);
     let mut registered = read_registered(
         interaction.set_global_commands(&registration.global).await,
@@ -1689,7 +1775,12 @@ async fn read_registered(
         .map_err(|error| commands_refused(&error, guild_id))?
         .models()
         .await
-        .map_err(|error| RuntimeError::Discord(format!("read the registered commands: {error}")))
+        .map_err(|error| {
+            RuntimeError::Discord(Bilingual::new(
+                format!("read the registered commands: {error}"),
+                format!("lecture des commandes enregistrées impossible : {error}"),
+            ))
+        })
 }
 
 fn commands_refused(
@@ -1697,15 +1788,30 @@ fn commands_refused(
     guild_id: Option<Id<GuildMarker>>,
 ) -> RuntimeError {
     match guild_id {
-        Some(guild_id) if is_missing_access(error) => RuntimeError::Discord(format!(
-            "Discord refused the commands of server {guild_id}: the bot is not in that server, \
-             or was added without the applications.commands scope"
+        Some(guild_id) if is_missing_access(error) => RuntimeError::Discord(Bilingual::new(
+            format!(
+                "Discord refused the commands of server {guild_id}: the bot is not in that server, \
+                 or was added without the applications.commands scope"
+            ),
+            format!(
+                "Discord a refusé les commandes du serveur {guild_id} : le bot n'est pas dans ce serveur, \
+                 ou a été ajouté sans le scope applications.commands"
+            ),
         )),
         Some(guild_id) => RuntimeError::from_http(
             error,
-            &format!("Discord refused the commands of server {guild_id}"),
+            (
+                &format!("Discord refused the commands of server {guild_id}"),
+                &format!("Discord a refusé les commandes du serveur {guild_id}"),
+            ),
         ),
-        None => RuntimeError::from_http(error, "Discord refused the slash commands"),
+        None => RuntimeError::from_http(
+            error,
+            (
+                "Discord refused the slash commands",
+                "Discord a refusé les commandes slash",
+            ),
+        ),
     }
 }
 
@@ -1814,10 +1920,12 @@ async fn record_commands(
 }
 
 fn parse_application_id(raw: &str) -> Result<Id<ApplicationMarker>, RuntimeError> {
-    raw.parse()
-        .ok()
-        .and_then(Id::new_checked)
-        .ok_or_else(|| RuntimeError::Discord("stored application id is invalid".to_owned()))
+    raw.parse().ok().and_then(Id::new_checked).ok_or_else(|| {
+        RuntimeError::Discord(Bilingual::new(
+            "stored application id is invalid",
+            "l'ID d'application enregistré n'est pas valide",
+        ))
+    })
 }
 
 async fn stop_session(session: GatewaySession) {
@@ -1881,14 +1989,16 @@ async fn run_bot(
         .await;
 
     let info = match bot.http.gateway().authed().await {
-        Ok(response) => response.model().await.map_err(|error| {
-            RuntimeError::Discord(format!(
-                "could not read Discord's gateway information: {error}"
-            ))
-        }),
+        Ok(response) => response
+            .model()
+            .await
+            .map_err(|error| RuntimeError::unreadable(&error)),
         Err(error) => Err(RuntimeError::from_http(
             &error,
-            "Discord did not open a gateway connection, restart the bot to try again",
+            (
+                "Discord did not open a gateway connection, restart the bot to try again",
+                "Discord n'a pas ouvert de connexion à la passerelle, relancez le bot pour réessayer",
+            ),
         )),
     };
     let info = match info {
@@ -1950,7 +2060,10 @@ async fn run_bot(
     while let Some(result) = shard_tasks.join_next().await {
         let reason = match result {
             Ok(reason) => reason,
-            Err(error) => Some(RuntimeError::Discord(format!("internal error: {error}"))),
+            Err(error) => Some(RuntimeError::Discord(Bilingual::new(
+                format!("internal error: {error}"),
+                format!("erreur interne : {error}"),
+            ))),
         };
         if let Some(reason) = reason {
             failure.get_or_insert(reason);
@@ -1978,8 +2091,10 @@ async fn run_scheduler(
 ) {
     let mut timers: HashMap<ScheduleSpec, CancellationToken> = HashMap::new();
     let mut at_time_timers: HashMap<AtTimeSpec, CancellationToken> = HashMap::new();
-    let mut due_tasks = tokio::time::interval(Duration::from_secs(1));
-    due_tasks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let task_wakeup = bot.task_wakeups.of(bot.environment_id);
+    // When to look for due tasks: now, for those stored before this start,
+    // then when the next one is due. `None` while no task is pending.
+    let mut next_tasks = Some(tokio::time::Instant::now());
     sync_schedule_timers(&bot, &program, &cancel, &mut timers);
     sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
 
@@ -1992,21 +2107,19 @@ async fn run_scheduler(
                 }
                 sync_schedule_timers(&bot, &program, &cancel, &mut timers);
                 sync_at_time_timers(&bot, &program, &cancel, &mut at_time_timers);
+                next_tasks = Some(tokio::time::Instant::now());
             }
-            _ = due_tasks.tick(), if program.borrow().uses_dynamic_tasks() => {
-                match tasks::claim_due(&bot.db, bot.environment_id, 25).await {
-                    Ok(tasks) => {
-                        let current = program.borrow().clone();
-                        for task in tasks {
-                            let bot = bot.clone();
-                            let program = current.clone();
-                            tokio::spawn(async move {
-                                dispatch::on_dynamic_task(&bot, &program, task.event_name, task.payload.0).await;
-                            });
-                        }
+            () = task_wakeup.notified() => next_tasks = Some(tokio::time::Instant::now()),
+            () = sleep_until_tasks(next_tasks), if program.borrow().uses_dynamic_tasks() => {
+                let current = program.borrow().clone();
+                let delay = match run_due_tasks(&bot, &current).await {
+                    Ok(delay) => delay,
+                    Err(error) => {
+                        tracing::error!(bot = %bot.id, %error, "failed to claim dynamic tasks");
+                        Some(tasks::RETRY_DELAY)
                     }
-                    Err(error) => tracing::error!(bot = %bot.id, %error, "failed to claim dynamic tasks"),
-                }
+                };
+                next_tasks = delay.map(|delay| tokio::time::Instant::now() + delay);
             }
         }
     }
@@ -2017,6 +2130,29 @@ async fn run_scheduler(
     for (_, token) in at_time_timers {
         token.cancel();
     }
+}
+
+/// Wait until `at`, or forever when no task is pending.
+async fn sleep_until_tasks(at: Option<tokio::time::Instant>) {
+    match at {
+        Some(at) => tokio::time::sleep_until(at).await,
+        None => std::future::pending().await,
+    }
+}
+
+/// Run the tasks that are due, and tell how long until the next one.
+async fn run_due_tasks(
+    bot: &Arc<BotContext>,
+    program: &Arc<CompiledProgram>,
+) -> Result<Option<Duration>, sqlx::Error> {
+    for task in tasks::claim_due(&bot.db, bot.environment_id, 25).await? {
+        let bot = Arc::clone(bot);
+        let program = Arc::clone(program);
+        tokio::spawn(async move {
+            dispatch::on_dynamic_task(&bot, &program, task.event_name, task.payload.0).await;
+        });
+    }
+    tasks::next_delay(&bot.db, bot.environment_id).await
 }
 
 fn sync_schedule_timers(
@@ -2222,11 +2358,20 @@ fn flush_session<'a>(
 fn close_reason(code: Option<u16>) -> RuntimeError {
     RuntimeError::Discord(match code {
         Some(4004) => return RuntimeError::TokenRejected,
-        Some(4014) => "A privileged intent is disabled. In the Discord developer portal, open Bot and enable \
-                       \"Server Members Intent\" (member join/leave/update) and \"Message Content Intent\" (message triggers)."
-            .to_owned(),
-        Some(code) => format!("Discord closed the connection (code {code})."),
-        None => "Discord closed the connection.".to_owned(),
+        Some(4014) => Bilingual::new(
+            "A privileged intent is disabled. In the Discord developer portal, open Bot and enable \
+             \"Server Members Intent\" (member join/leave/update) and \"Message Content Intent\" (message triggers).",
+            "Un intent privilégié est désactivé. Dans le portail développeur Discord, ouvrez Bot et activez \
+             « Server Members Intent » (arrivée, départ et modification d'un membre) et « Message Content Intent » (déclencheurs de message).",
+        ),
+        Some(code) => Bilingual::new(
+            format!("Discord closed the connection (code {code})."),
+            format!("Discord a fermé la connexion (code {code})."),
+        ),
+        None => Bilingual::new(
+            "Discord closed the connection.",
+            "Discord a fermé la connexion.",
+        ),
     })
 }
 
@@ -2547,6 +2692,117 @@ mod tests {
             ]
         );
         assert!(runtime.clear_commands(bot).await.is_err());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn wakes_the_scheduler_for_a_task_stored_while_it_sleeps(db: PgPool) {
+        let fixture = crate::test_support::bot_with_environments(&db).await;
+        let program: Program = serde_json::from_value(serde_json::json!({"handlers": [{
+            "trigger": {"type": "member_join"},
+            "actions": [{
+                "type": "debounce", "scope": "member", "key": "k",
+                "seconds": {"type": "number", "value": 5},
+                "event_name": "later", "payload": {"type": "empty_object"}
+            }]
+        }, {
+            "trigger": {"type": "custom_event", "name": "later"},
+            "actions": [{"type": "debug_log", "message": "late"}]
+        }]}))
+        .expect("program");
+        let version = sqlx::query_scalar!(
+            "INSERT INTO bot_versions (bot_id, version, summary, handler_count, subflow_count, workspace, program)
+             VALUES ($1, 1, 'v1', 0, 0, '{}', '{\"handlers\": []}') RETURNING id",
+            fixture.bot,
+        )
+        .fetch_one(&db)
+        .await
+        .expect("version");
+        let cipher = TokenCipher::new(&[7; 32]);
+        let token = cipher.seal(fixture.production, "token").expect("seal");
+        sqlx::query!(
+            "UPDATE bot_environments
+             SET application_id = '1', token_nonce = $2, token_ciphertext = $3, deployed_version_id = $4
+             WHERE id = $1",
+            fixture.production,
+            token.nonce,
+            token.ciphertext,
+            version,
+        )
+        .execute(&db)
+        .await
+        .expect("environment");
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (log, _writer) = ExecutionLog::spawn(db.clone());
+        let runtime = Runtime::new(db.clone(), cipher, log, "http://localhost").expect("runtime");
+        let (bot, _) = runtime
+            .interaction_target(fixture.production)
+            .await
+            .expect("target");
+        let program = program.compile().expect("valid program");
+        assert!(program.uses_dynamic_tasks());
+        let (_program, programs) = watch::channel(Arc::new(program));
+        let cancel = CancellationToken::new();
+        let scheduler = tokio::spawn(run_scheduler(Arc::clone(&bot), programs, cancel.clone()));
+        let executed = async |task: Uuid| {
+            for _ in 0..100 {
+                let done = sqlx::query_scalar!(
+                    r#"SELECT executed_at IS NOT NULL AS "done!" FROM bot_scheduled_tasks
+                       WHERE id = $1"#,
+                    task,
+                )
+                .fetch_one(&db)
+                .await
+                .expect("task");
+                if done {
+                    return true;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            false
+        };
+
+        // Let the first look, which finds nothing, put the scheduler to sleep.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let due = OffsetDateTime::now_utc().unix_timestamp() + 1;
+        let task = tasks::schedule(
+            &db,
+            fixture.production,
+            due,
+            "later",
+            disblock_program::Value::Null(()),
+        )
+        .await
+        .expect("schedule");
+        tokio::time::sleep(Duration::from_millis(1_500)).await;
+        let asleep = tasks::next_delay(&db, fixture.production)
+            .await
+            .expect("pending");
+        assert!(
+            asleep.is_some(),
+            "without a wake-up nothing reads the database"
+        );
+        bot.task_wakeups.of(fixture.production).notify_one();
+        assert!(executed(task).await, "a wake-up runs the task that is due");
+
+        // A wake-up before the due time makes the scheduler wait for it.
+        let due = OffsetDateTime::now_utc().unix_timestamp() + 2;
+        let task = tasks::schedule(
+            &db,
+            fixture.production,
+            due,
+            "later",
+            disblock_program::Value::Null(()),
+        )
+        .await
+        .expect("schedule");
+        bot.task_wakeups.of(fixture.production).notify_one();
+        assert!(
+            executed(task).await,
+            "the scheduler wakes when the task is due"
+        );
+
+        cancel.cancel();
+        scheduler.await.expect("scheduler");
     }
 
     #[sqlx::test(migrations = "../../migrations")]

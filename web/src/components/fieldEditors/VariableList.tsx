@@ -6,6 +6,7 @@ import { cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import { Tag } from "../Tag.tsx";
 import { keepFocus } from "./useSuggestions.ts";
+import { pairText } from "../../i18n/catalog.ts";
 
 /** The variables to choose from, under the name of their group unless they were searched. */
 export function VariableList({
@@ -57,7 +58,7 @@ export function VariableList({
                 role="presentation"
                 className="px-1.5 pt-2 pb-1 text-[11px] font-medium text-ink-faint first:pt-1"
               >
-                {PLACEHOLDER_GROUP_NAMES[variable.group][locale]}
+                {pairText(PLACEHOLDER_GROUP_NAMES[variable.group], locale)}
               </div>
             )}
             <button

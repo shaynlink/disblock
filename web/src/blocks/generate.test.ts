@@ -1,5 +1,6 @@
 import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
+import type { StepRef } from "../types.ts";
 import { registerBlocks, sanitizeName, sanitizeVariable, starterWorkspace } from "./blocks.ts";
 import {
   GenerateError,
@@ -21,7 +22,7 @@ function workspaceFrom(state: object): Blockly.Workspace {
 
 describe("generateProgram", () => {
   it("turns the starter workspace into a /ping command", () => {
-    expect(generateProgram(workspaceFrom(starterWorkspace))).toEqual({
+    expect(generateProgram(workspaceFrom(starterWorkspace("en")))).toEqual({
       handlers: [
         {
           trigger: {
@@ -1051,6 +1052,51 @@ describe("editor validation mapping and intents", () => {
         component: { row: 1, option: 1 },
       }),
     ).toBe("sel_opt_1");
+  });
+
+  it("resolves a server error to the block of the switch case at fault", () => {
+    const text = (id: string) => ({ block: { type: "value_text", id, fields: { TEXT: id } } });
+    const reply = (id: string) => ({ block: { type: "reply", id, fields: { CONTENT: id } } });
+    const { map } = generateProgramWithMap(
+      workspaceFrom({
+        blocks: {
+          languageVersion: 0,
+          blocks: [
+            {
+              type: "member_join",
+              id: "trigger",
+              inputs: {
+                ACTIONS: {
+                  block: {
+                    type: "logic_switch_three",
+                    id: "switch",
+                    inputs: {
+                      VALUE: text("value"),
+                      CASE1: text("case_1"),
+                      THEN1: reply("then_1"),
+                      CASE2: text("case_2"),
+                      THEN2: reply("then_2"),
+                      CASE3: text("case_3"),
+                      THEN3: reply("then_3"),
+                      DEFAULT: reply("default"),
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      }),
+    );
+    const resolve = (steps: StepRef[], expr?: number[]) =>
+      resolveErrorBlockId(map, { handler: 0, steps, expr });
+
+    expect(resolve([{ index: 0, branch: "then", case: 0 }, { index: 0 }])).toBe("then_1");
+    expect(resolve([{ index: 0, branch: "then", case: 1 }, { index: 0 }])).toBe("then_2");
+    expect(resolve([{ index: 0, branch: "then", case: 2 }, { index: 0 }])).toBe("then_3");
+    expect(resolve([{ index: 0, branch: "else" }, { index: 0 }])).toBe("default");
+    expect(resolve([{ index: 0 }], [0])).toBe("value");
+    expect(resolve([{ index: 0, case: 1 }], [0])).toBe("case_2");
   });
 
   it("detects missing privileged intents on enabled trigger blocks", () => {

@@ -12,7 +12,9 @@ use axum::response::{IntoResponse, Response};
 use axum::{Json, Router, routing};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use disblock_program::{RESERVED_WEBHOOK_RESPONSE_HEADERS, Value, WebhookSignatureAlgorithm};
+use disblock_program::{
+    Bilingual, French, RESERVED_WEBHOOK_RESPONSE_HEADERS, Value, WebhookSignatureAlgorithm,
+};
 use ring::hmac;
 use serde_json::json;
 use time::OffsetDateTime;
@@ -100,7 +102,12 @@ async fn handle(
     }
 
     let body_text = std::str::from_utf8(&body)
-        .map_err(|_| ApiError::BadRequest("webhook body must be valid UTF-8".to_owned()))?
+        .map_err(|_| {
+            ApiError::BadRequest(Bilingual::new(
+                "webhook body must be valid UTF-8",
+                "le corps du webhook doit être en UTF-8 valide",
+            ))
+        })?
         .to_owned();
     let json = if body_text.trim().is_empty() {
         None
@@ -183,25 +190,27 @@ fn outcome_to_response(outcome: WebhookExecutionOutcome) -> Response {
         }
         WebhookExecutionOutcome::Held => (
             StatusCode::SERVICE_UNAVAILABLE,
-            Json(json!({ "error": "this bot is paused on Disblock" })),
+            error_body(&Bilingual::new(
+                "this bot is paused on Disblock",
+                "ce bot est en pause sur Disblock",
+            )),
         )
             .into_response(),
-        WebhookExecutionOutcome::RateLimited(error) => (
-            StatusCode::TOO_MANY_REQUESTS,
-            Json(json!({ "error": error })),
-        )
-            .into_response(),
-        WebhookExecutionOutcome::QuotaExceeded => (
-            StatusCode::TOO_MANY_REQUESTS,
-            Json(json!({ "error": "monthly execution limit reached for this bot's plan" })),
-        )
-            .into_response(),
-        WebhookExecutionOutcome::Failed(error) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error })),
-        )
-            .into_response(),
+        WebhookExecutionOutcome::RateLimited(error) => {
+            (StatusCode::TOO_MANY_REQUESTS, error_body(&error)).into_response()
+        }
+        WebhookExecutionOutcome::QuotaExceeded(error) => {
+            (StatusCode::TOO_MANY_REQUESTS, error_body(&error)).into_response()
+        }
+        WebhookExecutionOutcome::Failed(error) => {
+            (StatusCode::INTERNAL_SERVER_ERROR, error_body(&error)).into_response()
+        }
     }
+}
+
+/// An error as every response of the API carries it: in both languages.
+fn error_body(error: &Bilingual) -> Json<serde_json::Value> {
+    Json(json!({ "error": error.en, "error_fr": error.fr }))
 }
 
 fn is_sensitive_incoming_header(name: &str) -> bool {
@@ -373,9 +382,9 @@ fn runtime_error(error: RuntimeError) -> ApiError {
         RuntimeError::NotFound => ApiError::NotFound,
         RuntimeError::Database(error) => ApiError::Database(error),
         RuntimeError::Crypto(error) => ApiError::Crypto(error),
-        RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
+        RuntimeError::Program(error) => ApiError::BadRequest(error.bilingual()),
         error @ RuntimeError::TokenRejected => ApiError::Discord(error.to_string()),
-        RuntimeError::Discord(error) => ApiError::Discord(error),
+        RuntimeError::Discord(error) => ApiError::Discord(error.en),
     }
 }
 

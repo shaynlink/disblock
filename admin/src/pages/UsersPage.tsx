@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Download, Loader2, Search, ShieldCheck } from "lucide-react";
 import { adminApi, formatCount } from "../api.ts";
 import { discordAvatarUrl, formatDateTime, formatEuros } from "../format.ts";
-import { useI18n } from "../i18n.ts";
+import { useI18n, useSay } from "../i18n.ts";
 import type {
   AdminUserListItem,
   SortDirection,
@@ -27,6 +27,7 @@ const PAGE_LIMIT = 50;
 
 export function UsersPage({ onOpenUser }: { onOpenUser: (id: string) => void }) {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const text = copy.users;
 
   const [query, setQuery] = useState("");
@@ -58,11 +59,15 @@ export function UsersPage({ onOpenUser }: { onOpenUser: (id: string) => void }) 
       setItems(res.items);
       setTotal(res.total);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not load users directory");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not load users directory", "Impossible de charger la liste des comptes"),
+      );
     } finally {
       setBusy(false);
     }
-  }, [dir, offset, plan, query, sort, status]);
+  }, [dir, offset, plan, query, sort, status, say]);
 
   useEffect(() => {
     let active = true;
@@ -85,14 +90,21 @@ export function UsersPage({ onOpenUser }: { onOpenUser: (id: string) => void }) 
         },
         (failure: unknown) => {
           if (active) {
-            setError(failure instanceof Error ? failure.message : "Could not load users directory");
+            setError(
+              failure instanceof Error
+                ? failure.message
+                : say(
+                    "Could not load users directory",
+                    "Impossible de charger la liste des comptes",
+                  ),
+            );
           }
         },
       );
     return () => {
       active = false;
     };
-  }, [dir, offset, plan, query, sort, status]);
+  }, [dir, offset, plan, query, sort, status, say]);
 
   const handleSort = (col: UserSortColumn) => {
     setOffset(0);
@@ -115,7 +127,11 @@ export function UsersPage({ onOpenUser }: { onOpenUser: (id: string) => void }) 
         dir,
       });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not export users CSV");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not export users CSV", "Impossible d'exporter le CSV des comptes"),
+      );
     } finally {
       setExporting(false);
     }

@@ -2,19 +2,15 @@ import { useId } from "react";
 import { ArrowRight, Globe } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
-import {
-  LOCALE_META,
-  type Locale,
-  type PublicPageKind,
-  SUPPORTED_LOCALES,
-  isLocale,
-  publicRoutePath,
-} from "../data/publicRoutes.ts";
+import { type PublicPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { LOCALE_META, type Locale, SUPPORTED_LOCALES, isLocale } from "../i18n/locales.ts";
 import { SITE_COPY } from "../data/siteCopy.ts";
-import { STATUS_PAGE_URL, SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
+import { STATUS_PAGE_URL } from "../data/supportLinks.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
+import { CommunityLink } from "./CommunityLink.tsx";
 import { DiscordIcon } from "./DiscordIcon.tsx";
 import { Logo } from "./Logo.tsx";
+import { translated } from "../i18n/catalog.ts";
 
 /** Language picker of the public pages: switching keeps the reader on the same page. */
 export function LanguageSelect({
@@ -39,7 +35,7 @@ export function LanguageSelect({
   return (
     <div className={cn("relative flex items-center", className)}>
       <label htmlFor={selectId} className="visually-hidden">
-        {SITE_COPY[locale].landing.a11y.languageLabel}
+        {translated(SITE_COPY, "site", locale).landing.a11y.languageLabel}
       </label>
       <Globe
         className="pointer-events-none absolute left-2.5 size-3.5 text-ink-muted"
@@ -79,8 +75,8 @@ export function PublicSiteHeader({
   /** Which area the page belongs to, for the current-page marker; none for the comparison. */
   section?: PublicSection;
 }) {
-  const help = SITE_COPY[locale].help;
-  const landing = SITE_COPY[locale].landing;
+  const help = translated(SITE_COPY, "site", locale).help;
+  const landing = translated(SITE_COPY, "site", locale).landing;
   const links: Array<{ id: PublicSection; to: string; label: string }> = [
     { id: "pricing", to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },
     { id: "templates", to: publicRoutePath(locale, "templates"), label: landing.nav.templates },
@@ -100,8 +96,8 @@ export function PublicSiteHeader({
           <Link to={publicRoutePath(locale, "landing")} className="shrink-0 rounded-md">
             <Logo />
           </Link>
-          <span aria-hidden="true" className="hidden h-5 w-px bg-line-strong md:block" />
-          <nav aria-label={landing.a11y.primaryNav} className="hidden items-center md:flex">
+          <span aria-hidden="true" className="hidden h-5 w-px bg-line-strong lg:block" />
+          <nav aria-label={landing.a11y.primaryNav} className="hidden items-center lg:flex">
             {links.map((link) => (
               <Link
                 key={link.id}
@@ -116,6 +112,12 @@ export function PublicSiteHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <CommunityLink
+            locale={locale}
+            source="public_header"
+            label="icon"
+            className={appButtonClass("ghost", "icon", "size-8 max-lg:hidden")}
+          />
           <LanguageSelect locale={locale} page={page} className="w-[7.5rem]" />
           {signedIn ? (
             <Link to="/" className={appButtonClass("default", "sm")}>
@@ -136,7 +138,7 @@ export function PublicSiteHeader({
       </div>
       <nav
         aria-label={landing.a11y.primaryNav}
-        className="flex gap-1 overflow-x-auto border-t border-line px-2 py-1.5 md:hidden"
+        className="flex gap-1 overflow-x-auto border-t border-line px-2 py-1.5 lg:hidden"
       >
         {links.map((link) => (
           <Link
@@ -152,6 +154,14 @@ export function PublicSiteHeader({
             {link.label}
           </Link>
         ))}
+        <CommunityLink
+          locale={locale}
+          source="public_menu"
+          className={cn(
+            HEADER_LINK,
+            "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-ink-muted",
+          )}
+        />
       </nav>
     </header>
   );
@@ -159,8 +169,8 @@ export function PublicSiteHeader({
 
 /** Footer of the public pages other than the landing. */
 export function PublicSiteFooter({ locale, page }: { locale: Locale; page: PublicPageKind }) {
-  const help = SITE_COPY[locale].help;
-  const landing = SITE_COPY[locale].landing;
+  const help = translated(SITE_COPY, "site", locale).help;
+  const landing = translated(SITE_COPY, "site", locale).landing;
   const links = [
     { to: publicRoutePath(locale, "landing"), label: help.nav.backToHome },
     { to: publicRoutePath(locale, "pricing"), label: landing.nav.pricing },
@@ -174,11 +184,6 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
     { to: publicRoutePath(locale, "privacy"), label: landing.nav.privacy },
     { to: publicRoutePath(locale, "terms"), label: landing.nav.terms },
   ];
-  const external = [
-    { href: SUPPORT_DISCORD_URL, label: help.nav.community },
-    { href: STATUS_PAGE_URL, label: help.nav.status },
-  ].filter((link): link is { href: string; label: string } => link.href !== null);
-
   return (
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
@@ -187,9 +192,14 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-muted">
             {landing.footer.tagline}
           </p>
+          <CommunityLink
+            locale={locale}
+            source="public_footer"
+            className={appButtonClass("outline", "default", "mt-4")}
+          />
         </div>
         <nav aria-label={landing.a11y.footerNav}>
-          <ul className="grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm sm:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm wrap-anywhere sm:grid-cols-3">
             {links.map((link) => (
               <li key={link.to}>
                 <Link to={link.to} className="text-ink-muted transition-colors hover:text-ink">
@@ -197,40 +207,40 @@ export function PublicSiteFooter({ locale, page }: { locale: Locale; page: Publi
                 </Link>
               </li>
             ))}
-            {external.map((link) => (
-              <li key={link.href}>
+            {STATUS_PAGE_URL && (
+              <li>
                 <a
-                  href={link.href}
+                  href={STATUS_PAGE_URL}
                   rel="noopener"
                   className="text-ink-muted transition-colors hover:text-ink"
                 >
-                  {link.label}
+                  {help.nav.status}
                 </a>
+              </li>
+            )}
+          </ul>
+        </nav>
+      </div>
+      <div className="border-t border-line">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-xs text-ink-faint sm:px-6">
+          <p>© {landing.footer.copyright}</p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {SUPPORTED_LOCALES.map((code) => (
+              <li key={code}>
+                <Link
+                  to={publicRoutePath(code, page)}
+                  aria-current={code === locale ? "page" : undefined}
+                  className={cn(
+                    "transition-colors hover:text-ink",
+                    code === locale ? "font-semibold text-ink" : "text-ink-muted",
+                  )}
+                >
+                  {LOCALE_META[code].label}
+                </Link>
               </li>
             ))}
           </ul>
-        </nav>
-        <ul className="flex gap-4 text-sm">
-          {SUPPORTED_LOCALES.map((code) => (
-            <li key={code}>
-              <Link
-                to={publicRoutePath(code, page)}
-                aria-current={code === locale ? "page" : undefined}
-                className={cn(
-                  "transition-colors hover:text-ink",
-                  code === locale ? "font-semibold text-ink" : "text-ink-muted",
-                )}
-              >
-                {LOCALE_META[code].label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-ink-faint sm:px-6">
-          © {landing.footer.copyright}
-        </p>
+        </div>
       </div>
     </footer>
   );

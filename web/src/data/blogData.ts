@@ -1,7 +1,8 @@
+import { longRead, longReadFiles, message, type SourceCopy } from "../i18n/catalog.ts";
 import type { BlogRelatedPage, BlogSlug, BlogTag } from "./blogMeta.ts";
 import type { DocArticleSection } from "./docsData.ts";
 import type { DocSlug } from "./docsMeta.ts";
-import type { Locale } from "./publicRoutes.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
 import type { ToolSlug } from "./toolsMeta.ts";
 
 /**
@@ -65,7 +66,7 @@ export interface BlogCopy {
   rss: { title: string; description: string };
 }
 
-export const BLOG_COPY: Record<Locale, BlogCopy> = {
+export const BLOG_COPY: SourceCopy<BlogCopy> = {
   en: {
     breadcrumb: "Blog",
     author: "Disblock",
@@ -83,25 +84,30 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
       },
       allTags: "All topics",
       filterLabel: "Filter by topic",
-      postsCount: (count) => (count === 1 ? "1 article" : `${count} articles`),
+      postsCount: message.en("{count, plural, one {# article} other {# articles}}", "count"),
       readPost: "Read article",
       rssLabel: "RSS feed",
     },
     tagPage: {
       eyebrow: "Blog · Topic",
-      title: (tagName) => `${tagName} articles`,
-      subtitle: (tagName, count) =>
-        `${count === 1 ? "1 article" : `${count} articles`} tagged ${tagName}.`,
-      seoTitle: (tagName) => `${tagName} — Disblock Blog`,
-      seoDescription: (tagName) =>
-        `Discord bot guides and tutorials tagged ${tagName} from the Disblock team.`,
+      title: message.en("{tagName} articles", "tagName"),
+      subtitle: message.en(
+        "{count, plural, one {# article} other {# articles}} tagged {tagName}.",
+        "tagName",
+        "count",
+      ),
+      seoTitle: message.en("{tagName} — Disblock Blog", "tagName"),
+      seoDescription: message.en(
+        "Discord bot guides and tutorials tagged {tagName} from the Disblock team.",
+        "tagName",
+      ),
       allPosts: "Back to all articles",
     },
     post: {
-      byline: (author) => `By the ${author} team`,
+      byline: message.en("By the {author} team", "author"),
       publishedOn: "Published",
       updatedOn: "Updated",
-      readingTime: (minutes) => `${minutes} min read`,
+      readingTime: message.en("{minutes} min read", "minutes"),
       tagsLabel: "Topics",
       relatedHeading: "Use this in your bot",
       relatedTemplates: "Templates",
@@ -182,25 +188,30 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
       },
       allTags: "Tous les sujets",
       filterLabel: "Filtrer par sujet",
-      postsCount: (count) => (count === 1 ? "1 article" : `${count} articles`),
+      postsCount: message.fr("{count, plural, =1 {# article} other {# articles}}", "count"),
       readPost: "Lire l'article",
       rssLabel: "Flux RSS",
     },
     tagPage: {
       eyebrow: "Blog · Sujet",
-      title: (tagName) => `Articles « ${tagName} »`,
-      subtitle: (tagName, count) =>
-        `${count === 1 ? "1 article classé" : `${count} articles classés`} sous ${tagName}.`,
-      seoTitle: (tagName) => `${tagName} — Blog Disblock`,
-      seoDescription: (tagName) =>
-        `Guides et tutoriels Discord sur le sujet ${tagName} par l'équipe Disblock.`,
+      title: message.fr("Articles « {tagName} »", "tagName"),
+      subtitle: message.fr(
+        "{count, plural, =1 {# article classé} other {# articles classés}} sous {tagName}.",
+        "tagName",
+        "count",
+      ),
+      seoTitle: message.fr("{tagName} — Blog Disblock", "tagName"),
+      seoDescription: message.fr(
+        "Guides et tutoriels Discord sur le sujet {tagName} par l'équipe Disblock.",
+        "tagName",
+      ),
       allPosts: "Voir tous les articles",
     },
     post: {
-      byline: (author) => `Par l'équipe ${author}`,
+      byline: message.fr("Par l'équipe {author}", "author"),
       publishedOn: "Publié le",
       updatedOn: "Mis à jour le",
-      readingTime: (minutes) => `${minutes} min de lecture`,
+      readingTime: message.fr("{minutes} min de lecture", "minutes"),
       tagsLabel: "Sujets",
       relatedHeading: "Passer à la pratique",
       relatedTemplates: "Modèles",
@@ -268,7 +279,7 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
 };
 
 export function formatBlogDate(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+  return new Intl.DateTimeFormat(LOCALE_META[locale].intl, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -276,25 +287,20 @@ export function formatBlogDate(iso: string, locale: Locale): string {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-const BLOG_POST_LOADERS: Record<Locale, () => Promise<BlogPosts>> = {
-  en: () => import("./blogPosts.en.ts").then((mod) => mod.BLOG_POSTS_EN),
-  fr: () => import("./blogPosts.fr.ts").then((mod) => mod.BLOG_POSTS_FR),
-};
-
-const loadedBlogPosts = new Map<Locale, Promise<BlogPosts>>();
-
 /** Loads one language's blog posts once, read with `use` in React pages. */
-export function loadBlogPosts(locale: Locale): Promise<BlogPosts> {
-  let posts = loadedBlogPosts.get(locale);
-  if (!posts) {
-    posts = BLOG_POST_LOADERS[locale]();
-    loadedBlogPosts.set(locale, posts);
-  }
-  return posts;
-}
+export const loadBlogPosts: (locale: Locale) => Promise<BlogPosts> = longRead(
+  {
+    en: () => import("./blogPosts.en.ts").then((mod) => mod.BLOG_POSTS_EN),
+    fr: () => import("./blogPosts.fr.ts").then((mod) => mod.BLOG_POSTS_FR),
+  },
+  "blog",
+);
 
-/** The source file of each language's blog posts, as the bundle names a chunk's module. */
-export const BLOG_POST_SOURCES: Record<Locale, string> = {
-  en: "src/data/blogPosts.en.ts",
-  fr: "src/data/blogPosts.fr.ts",
-};
+/** The files of a language's blog posts, as the bundle names a chunk's module. */
+export function blogPostSources(locale: Locale): string[] {
+  return longReadFiles(
+    { en: "src/data/blogPosts.en.ts", fr: "src/data/blogPosts.fr.ts" },
+    "blog",
+    locale,
+  );
+}

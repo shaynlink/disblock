@@ -1,6 +1,9 @@
 import * as Blockly from "blockly";
 import { isTriggerBlock } from "./catalog.ts";
 import { generateProgramWithMap } from "./generate.ts";
+import { plainTriggerName } from "./triggerNames.ts";
+import { sayIn } from "../lib/say.ts";
+import { blockLocale, say, unitWord } from "./wording.ts";
 import { appendBlock } from "./slotFields.ts";
 import type { Scope } from "../types.ts";
 
@@ -23,6 +26,8 @@ export interface OutlineHandlerEntry {
 export interface OutlineSubflowEntry {
   blockId: string;
   name: string;
+  /** Its block has no name yet: `name` is only a label. */
+  unnamed: boolean;
   actionCount: number;
   callerCount: number;
   collapsed: boolean;
@@ -90,6 +95,11 @@ function countChainBlocks(start: Blockly.Block | null): number {
 
 function formatTriggerBlockLabel(block: Blockly.Block): string {
   const field = (name: string) => String(block.getFieldValue(name) ?? "").trim();
+  const locale = blockLocale();
+  const plain = locale === "en" ? null : plainTriggerName(block.type, sayIn(locale));
+  if (plain) {
+    return plain;
+  }
   switch (block.type) {
     case "slash_command":
       return `/${field("NAME") || "command"}`;
@@ -100,27 +110,52 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
       return grp ? `/${cmd} ${grp} ${sub}` : `/${cmd} ${sub}`;
     }
     case "user_command":
-      return `user menu “${field("NAME") || "…"}”`;
+      return say("user menu “{value}”", "menu de membre « {value} »", {
+        value: field("NAME") || "…",
+      });
     case "message_command":
-      return `message menu “${field("NAME") || "…"}”`;
+      return say("message menu “{value}”", "menu de message « {value} »", {
+        value: field("NAME") || "…",
+      });
     case "button_click":
-      return `button “${field("ID") || "…"}”`;
+      return say("button “{value}”", "bouton « {value} »", { value: field("ID") || "…" });
     case "select_menu_trigger":
-      return `select menu “${field("ID") || "…"}”`;
+      return say("select menu “{value}”", "menu de choix « {value} »", {
+        value: field("ID") || "…",
+      });
     case "modal_submit":
-      return `modal “${field("ID") || "…"}”`;
+      return say("modal “{value}”", "formulaire « {value} »", { value: field("ID") || "…" });
     case "message_contains":
-      return `message contains “${field("PATTERN") || "…"}”`;
+      return say("message contains “{value}”", "message contenant « {value} »", {
+        value: field("PATTERN") || "…",
+      });
     case "message_create":
       return "message created";
     case "schedule":
-      return `every ${field("INTERVAL") || "1"} ${field("UNIT") || "hours"}`;
+      return say("every {value} {value2}", "intervalle de {value} {value2}", {
+        value: field("INTERVAL") || "1",
+        value2: unitWord(field("UNIT") || "hours"),
+      });
     case "at_time":
-      return `at timestamp ${field("TIMESTAMP") || "…"}`;
+      return say("at timestamp {value}", "date Unix {value}", { value: field("TIMESTAMP") || "…" });
     case "custom_event":
-      return `custom event “${field("NAME") || "…"}”`;
+      return say("custom event “{value}”", "événement personnalisé « {value} »", {
+        value: field("NAME") || "…",
+      });
     case "webhook_received":
       return `webhook “${field("NAME") || "…"}”`;
+    case "reaction_add":
+      return say("reaction add", "réaction ajoutée");
+    case "reaction_remove":
+      return say("reaction remove", "réaction retirée");
+    case "guild_scheduled_event":
+      return say("guild scheduled event", "événement programmé");
+    case "stage_instance_event":
+      return say("stage instance event", "conférence");
+    case "guild_expressions_update":
+      return say("guild expressions update", "emojis ou autocollants modifiés");
+    case "automod_execution":
+      return say("automod execution", "AutoMod agit");
     default:
       return block.type.replace(/_/g, " ");
   }
@@ -204,7 +239,8 @@ export function analyzeWorkspace(workspace: Blockly.Workspace): WorkspaceOutline
       }
       subflows.push({
         blockId: top.id,
-        name: name || "(unnamed subflow)",
+        name: name || say("(unnamed subflow)", "(sous-flux sans nom)"),
+        unnamed: !name,
         actionCount: countChainBlocks(top.getInputTargetBlock("ACTIONS")),
         callerCount: 0,
         collapsed: top.isCollapsed(),
@@ -482,7 +518,14 @@ export function createMissingTargetBlock(
           ACTIONS: {
             block: {
               type: "reply",
-              fields: { CONTENT: `Handled click for ${targetId}!`, EPHEMERAL: true },
+              fields: {
+                CONTENT: say(
+                  "Handled click for {targetId}!",
+                  "Clic sur {targetId} pris en compte !",
+                  { targetId },
+                ),
+                EPHEMERAL: true,
+              },
             },
           },
         },
@@ -498,7 +541,10 @@ export function createMissingTargetBlock(
           ACTIONS: {
             block: {
               type: "reply",
-              fields: { CONTENT: "Selected: {selected}", EPHEMERAL: true },
+              fields: {
+                CONTENT: say("Selected: {selected}", "Choix : {selected}"),
+                EPHEMERAL: true,
+              },
             },
           },
         },
@@ -514,7 +560,10 @@ export function createMissingTargetBlock(
           ACTIONS: {
             block: {
               type: "reply",
-              fields: { CONTENT: "Thanks for submitting!", EPHEMERAL: true },
+              fields: {
+                CONTENT: say("Thanks for submitting!", "Merci, votre réponse est envoyée !"),
+                EPHEMERAL: true,
+              },
             },
           },
         },

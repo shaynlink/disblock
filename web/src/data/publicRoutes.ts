@@ -2,7 +2,7 @@
  * The public site's languages, pages and URLs. Small on purpose: the router and the app
  * shell import it, so page copy lives in `landingData.ts` and the page chunks.
  */
-import { TEMPLATE_CATALOG, templateSlug } from "../blocks/templateCatalog.ts";
+import { TEMPLATE_IDS, templateSlug } from "../blocks/templateCatalog.ts";
 import {
   BLOCK_CATEGORY_SLUG_LIST,
   type BlockCategorySlug,
@@ -18,11 +18,8 @@ import {
   isBlogTag,
 } from "./blogMeta.ts";
 import { TOOL_SLUGS, type ToolSlug, isToolSlug } from "./toolsMeta.ts";
+import { DEFAULT_LOCALE, LOCALE_META, localeOfSegment, type Locale } from "../i18n/locales.ts";
 
-export const DEFAULT_LOCALE = "en" as const;
-export const SUPPORTED_LOCALES = ["en", "fr"] as const;
-
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export type LegalPageKind = "privacy" | "terms" | "legal";
 export type DocPageKind = `docs/${DocSlug}`;
 /** The block reference: its index, and one page per palette category. */
@@ -73,7 +70,7 @@ export const PUBLIC_PAGE_KINDS: readonly PublicPageKind[] = [
   "landing",
   "pricing",
   "templates",
-  ...TEMPLATE_CATALOG.map((template) => templatePageKind(templateSlug(template.id))),
+  ...TEMPLATE_IDS.map((id) => templatePageKind(templateSlug(id))),
   "compare/botghost",
   "tools",
   ...TOOL_SLUGS.map(toolPageKind),
@@ -160,55 +157,6 @@ export function blockDocsPath(locale: Locale, category: BlockCategorySlug, type:
   return `${publicRoutePath(locale, blockCategoryPageKind(category))}#${type}`;
 }
 
-export interface LocaleMeta {
-  code: Locale;
-  language: string;
-  region?: string;
-  label: string;
-  shortLabel: string;
-  htmlLang: string;
-  hreflang: string;
-  ogLocale: string;
-  /** Route prefix inside React Router ("" for default locale, "/fr" for French). */
-  routePrefix: string;
-  /** Landing route path inside React Router (without trailing slash except root). */
-  routePath: string;
-  /** Canonical pathname on disk / CDN (trailing slash on locale directories). */
-  canonicalPath: string;
-}
-
-export const LOCALE_META: Record<Locale, LocaleMeta> = {
-  en: {
-    code: "en",
-    language: "en",
-    label: "English",
-    shortLabel: "EN",
-    htmlLang: "en",
-    hreflang: "en",
-    ogLocale: "en_US",
-    routePrefix: "",
-    routePath: "/",
-    canonicalPath: "/",
-  },
-  fr: {
-    code: "fr",
-    language: "fr",
-    region: "FR",
-    label: "Français",
-    shortLabel: "FR",
-    htmlLang: "fr",
-    hreflang: "fr",
-    ogLocale: "fr_FR",
-    routePrefix: "/fr",
-    routePath: "/fr",
-    canonicalPath: "/fr/",
-  },
-};
-
-export function isLocale(value: string): value is Locale {
-  return (SUPPORTED_LOCALES as readonly string[]).includes(value);
-}
-
 export function publicRoutePath(locale: Locale, page: PublicPageKind): string {
   const prefix = LOCALE_META[locale].routePrefix;
   if (page === "landing") {
@@ -229,8 +177,7 @@ export function publicRouteFromPath(
   pathname: string,
 ): { page: PublicPageKind; locale: Locale } | null {
   const segments = pathname.split("/").filter(Boolean);
-  const first = segments[0] ?? "";
-  const locale = isLocale(first) && first !== DEFAULT_LOCALE ? first : DEFAULT_LOCALE;
+  const locale = localeOfSegment(segments[0] ?? "") ?? DEFAULT_LOCALE;
   const rest = locale === DEFAULT_LOCALE ? segments : segments.slice(1);
 
   if (rest.length === 0) {
@@ -248,11 +195,7 @@ export function localeFromPath(pathname: string): Locale {
   if (parsed) {
     return parsed.locale;
   }
-  const segment = pathname.split("/").filter(Boolean)[0];
-  if (segment && isLocale(segment) && segment !== DEFAULT_LOCALE) {
-    return segment;
-  }
-  return DEFAULT_LOCALE;
+  return localeOfSegment(pathname.split("/").filter(Boolean)[0] ?? "") ?? DEFAULT_LOCALE;
 }
 
 export function localeUrl(

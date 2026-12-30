@@ -4,6 +4,7 @@ import type { PendingCommandSpec } from "../discord/slashCommand.ts";
 import { type DiscordTimestampStyle, discordTimestampToken } from "../discord/snowflake.ts";
 import type { ButtonStyle, CommandOption, ComponentRow, Embed } from "../types.ts";
 
+import type { Say } from "../lib/say.ts";
 export { type DiscordTimestampStyle, discordTimestampToken };
 
 const VALID_BUTTON_STYLES: ReadonlySet<ButtonStyle> = new Set([
@@ -104,7 +105,10 @@ function trimmed(value: string): string | undefined {
 }
 
 /** The message a draft sends, as the previews and the JSON export read it. */
-export function draftMessage(spec: EmbedDraftSpec): {
+export function draftMessage(
+  spec: EmbedDraftSpec,
+  say: Say,
+): {
   content: string;
   embeds: Embed[];
   components?: ComponentRow[];
@@ -126,8 +130,8 @@ export function draftMessage(spec: EmbedDraftSpec): {
     fields: spec.fields
       .filter((field) => field.name.trim() || field.value.trim())
       .map((field) => ({
-        name: field.name || "Field",
-        value: field.value || "Value",
+        name: field.name || say("Field", "Champ"),
+        value: field.value || say("Value", "Valeur"),
         inline: field.inline,
       })),
   };
@@ -143,7 +147,7 @@ export function draftMessage(spec: EmbedDraftSpec): {
               buttons: buttons.map((button) => ({
                 type: "action",
                 id: button.id || "btn",
-                label: button.label || "Button",
+                label: button.label || say("Button", "Bouton"),
                 style: button.style,
                 disabled: false,
               })),
@@ -210,6 +214,7 @@ function chainBlockStates(
  */
 export function buildRichMessageBlockState(
   spec: EmbedDraftSpec,
+  say: Say,
 ): Blockly.serialization.blocks.State {
   const parts: Blockly.serialization.blocks.State[] = [];
 
@@ -230,8 +235,8 @@ export function buildRichMessageBlockState(
     parts.push({
       type: "embed_field",
       fields: {
-        NAME: field.name.trim() || "Field",
-        VALUE: field.value.trim() || "Value",
+        NAME: field.name.trim() || say("Field", "Champ"),
+        VALUE: field.value.trim() || say("Value", "Valeur"),
         INLINE: field.inline,
       },
     });
@@ -277,7 +282,7 @@ export function buildRichMessageBlockState(
     .map((btn) => ({
       type: "component_button",
       fields: {
-        LABEL: btn.label.trim() || "Button",
+        LABEL: btn.label.trim() || say("Button", "Bouton"),
         STYLE: VALID_BUTTON_STYLES.has(btn.style) ? btn.style : "primary",
         ID: btn.id.trim() || "action_btn",
         EMOJI: "",
@@ -395,12 +400,13 @@ function componentRowsToBlockStates(rows: ComponentRow[]): Blockly.serialization
  */
 export function buildComponentsMessageBlockState(
   spec: PendingComponentsSpec,
+  say: Say,
 ): Blockly.serialization.blocks.State {
   const componentBlocks = componentRowsToBlockStates(spec.rows);
   return {
     type: "reply_rich",
     fields: {
-      CONTENT: spec.content.trim() || "Choose an option:",
+      CONTENT: spec.content.trim() || say("Choose an option:", "Choisissez une option :"),
       EPHEMERAL: false,
     },
     ...(componentBlocks.length > 0
@@ -441,10 +447,11 @@ function commandOptionToBlockState(opt: CommandOption): Blockly.serialization.bl
  */
 export function buildSlashCommandBlockStates(
   spec: PendingCommandSpec,
+  say: Say,
 ): Blockly.serialization.blocks.State[] {
   const defaultAction: Blockly.serialization.blocks.State = {
     type: "reply",
-    fields: { CONTENT: "Done!", EPHEMERAL: false },
+    fields: { CONTENT: say("Done!", "C'est fait !"), EPHEMERAL: false },
   };
   if (spec.kind === "slash_command") {
     const optionBlocks = spec.options.map(commandOptionToBlockState);

@@ -12,11 +12,13 @@ import { type PendingImportKind, clearPendingImport, pendingImport } from "../li
 import { clearPendingTemplate, pendingTemplate } from "../lib/pendingTemplate.ts";
 import { appButtonClass } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import { useSay } from "../lib/useSay.ts";
 import type { Bot } from "../types.ts";
 import { usePolling } from "../usePolling.ts";
 
 export function BotsPage() {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
+  const say = useSay();
   const [bots, setBots] = useState<Bot[] | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,11 @@ export function BotsPage() {
     try {
       await api.setEnabled(bot.id, enabled);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not change the bot");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not change the bot", "Impossible de modifier le bot"),
+      );
     }
     setBots(await api.bots());
   };
@@ -73,7 +79,7 @@ export function BotsPage() {
       {template && (
         <Notice
           className="mb-6"
-          title={copy.botsPage.pendingTemplateTitle(templateInfo(template).name)}
+          title={copy.botsPage.pendingTemplateTitle(templateInfo(template, locale).name)}
           action={
             <Button variant="ghost" size="sm" onClick={dismissTemplate}>
               {copy.botsPage.pendingTemplateDismiss}

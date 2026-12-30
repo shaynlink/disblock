@@ -3,7 +3,7 @@ import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { loginUrl, trackEvent } from "../lib/analytics.ts";
 import {
-  TEMPLATE_CATALOG,
+  templateCatalog,
   type TemplateInfo,
   paidOriginal,
   templateInfo,
@@ -19,16 +19,13 @@ import {
   SiteBlock,
 } from "../components/PublicSite.tsx";
 import { Tag } from "../components/Tag.tsx";
-import {
-  type Locale,
-  type TemplatePageKind,
-  publicRoutePath,
-  templatePageKind,
-} from "../data/publicRoutes.ts";
+import { type TemplatePageKind, publicRoutePath, templatePageKind } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
 import { rememberPendingTemplate } from "../lib/pendingTemplate.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { cn, siteButtonClass } from "../lib/styles.ts";
+import { translated } from "../i18n/catalog.ts";
 
 const SUB_HEADING =
   "font-display text-[26px] leading-[1.1] font-bold tracking-[-0.025em] text-ink sm:text-[32px]";
@@ -41,7 +38,7 @@ function templatePath(locale: Locale, template: TemplateInfo): string {
 }
 
 function PlanTag({ locale, template }: { locale: Locale; template: TemplateInfo }) {
-  const copy = TEMPLATE_PAGES_COPY[locale];
+  const copy = translated(TEMPLATE_PAGES_COPY, "templatePages", locale);
   return template.plan === "free" ? (
     <Tag tone="accent" title={copy.freeHint}>
       {copy.free}
@@ -66,7 +63,7 @@ function TemplateCard({ locale, template }: { locale: Locale; template: Template
           </span>
           <PlanTag locale={locale} template={template} />
         </span>
-        <span className="mt-2.5 text-[15px] leading-relaxed text-ink-muted">
+        <span className="mt-2.5 text-[15px] leading-relaxed wrap-anywhere text-ink-muted">
           <DocInline locale={locale} text={template.summary} />
         </span>
       </Link>
@@ -82,8 +79,8 @@ export function TemplatesPage({
   locale: Locale;
   signedIn?: boolean;
 }) {
-  const copy = TEMPLATE_PAGES_COPY[locale];
-  const categories = [...new Set(TEMPLATE_CATALOG.map((template) => template.category))];
+  const copy = translated(TEMPLATE_PAGES_COPY, "templatePages", locale);
+  const categories = [...new Set(templateCatalog(locale).map((template) => template.category))];
 
   useEffect(() => {
     syncDocumentSeo(locale, "templates", {
@@ -132,11 +129,11 @@ export function TemplatesPage({
               {category}
             </h2>
             <ul className="grid gap-4 sm:grid-cols-2">
-              {TEMPLATE_CATALOG.filter((template) => template.category === category).map(
-                (template) => (
+              {templateCatalog(locale)
+                .filter((template) => template.category === category)
+                .map((template) => (
                   <TemplateCard key={template.id} locale={locale} template={template} />
-                ),
-              )}
+                ))}
             </ul>
           </section>
         ))}
@@ -157,11 +154,11 @@ export function TemplatePage({
   template: TemplateInfo;
   signedIn?: boolean;
 }) {
-  const copy = TEMPLATE_PAGES_COPY[locale];
+  const copy = translated(TEMPLATE_PAGES_COPY, "templatePages", locale);
   const navigate = useNavigate();
-  const freeVersion = template.freeVariant ? templateInfo(template.freeVariant) : null;
-  const original = paidOriginal(template.id);
-  const related = TEMPLATE_CATALOG.filter(
+  const freeVersion = template.freeVariant ? templateInfo(template.freeVariant, locale) : null;
+  const original = paidOriginal(template.id, locale);
+  const related = templateCatalog(locale).filter(
     (other) =>
       other.id !== template.id &&
       (other.category === template.category ||
@@ -171,8 +168,8 @@ export function TemplatePage({
 
   useEffect(() => {
     syncDocumentSeo(locale, page, {
-      title: copy.seo.pageTitle(template),
-      description: copy.seo.pageDescription(template),
+      title: copy.seo.pageTitle(template.name),
+      description: copy.seo.pageDescription(template.summary.replaceAll("`", ""), template.plan),
     });
   }, [locale, page, copy, template]);
 

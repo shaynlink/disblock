@@ -655,7 +655,7 @@ export const valueBlocks = [
       { type: "input_value", name: "PATH" },
     ],
     inputsInline: true,
-    tooltip: "Reads a object or list with a simple path such as profile.name or items[0].",
+    tooltip: "Reads an object or list with a simple path such as profile.name or items[0].",
   },
   {
     type: "value_object_create",

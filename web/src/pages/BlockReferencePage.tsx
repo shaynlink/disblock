@@ -11,17 +11,20 @@ import {
   blockCategory,
   blockReferenceSeo,
   blocksOfCategory,
+  blockReferenceLabel,
 } from "../data/blockReference.ts";
 import { BLOCK_REFERENCE_COPY, loadBlockDescriptions } from "../data/blockReferenceCopy.ts";
 import { loadDocArticles } from "../data/docsArticles.ts";
 import { HELP_COPY } from "../data/docsData.ts";
-import { type Locale, blockCategoryPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { blockCategoryPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { syncDocumentSeo } from "../lib/seo.ts";
 import { useScrollToHash } from "../lib/useDocsScroll.ts";
+import { translated } from "../i18n/catalog.ts";
 
 function Breadcrumbs({ locale, current }: { locale: Locale; current?: string }) {
-  const help = HELP_COPY[locale];
-  const copy = BLOCK_REFERENCE_COPY[locale];
+  const help = translated(HELP_COPY, "help", locale);
+  const copy = translated(BLOCK_REFERENCE_COPY, "blockReference", locale);
   return (
     <nav aria-label={help.article.breadcrumb}>
       <ol className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-muted">
@@ -132,18 +135,18 @@ function BlockEntry({
   colour: string;
   description: string;
 }) {
-  const copy = BLOCK_REFERENCE_COPY[locale].block;
+  const copy = translated(BLOCK_REFERENCE_COPY, "blockReference", locale).block;
   const capability = getCapabilityForBlockType(block.type);
   const paid = requiresPaidPlan(block.type);
   return (
     <section aria-labelledby={block.type} className="border-b border-line py-8">
       <h2 id={block.type} className="group flex scroll-mt-24 items-center gap-2">
         <BlockShape colour={colour} trigger={block.trigger}>
-          <span>{block.label[locale]}</span>
+          <span>{blockReferenceLabel(block, locale)}</span>
         </BlockShape>
         <a
           href={`#${block.type}`}
-          aria-label={copy.anchor(block.label[locale])}
+          aria-label={copy.anchor(blockReferenceLabel(block, locale))}
           className="text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Hash className="size-4" aria-hidden="true" />
@@ -210,7 +213,7 @@ export function BlockReferenceIndexPage({
   signedIn?: boolean;
 }) {
   const docs = use(loadDocArticles(locale));
-  const copy = BLOCK_REFERENCE_COPY[locale];
+  const copy = translated(BLOCK_REFERENCE_COPY, "blockReference", locale);
   useScrollToHash("docs/blocks");
 
   useEffect(() => {
@@ -272,13 +275,13 @@ export function BlockCategoryPage({
   signedIn?: boolean;
 }) {
   const docs = use(loadDocArticles(locale));
-  const translated = use(loadBlockDescriptions(locale));
-  const copy = BLOCK_REFERENCE_COPY[locale];
+  const descriptions = use(loadBlockDescriptions(locale));
+  const copy = translated(BLOCK_REFERENCE_COPY, "blockReference", locale);
   const page = blockCategoryPageKind(category);
   const { colour } = blockCategory(category);
   const blocks = useMemo(() => blocksOfCategory(category), [category]);
   const toc = useMemo(
-    () => blocks.map((block) => ({ id: block.type, heading: block.label[locale] })),
+    () => blocks.map((block) => ({ id: block.type, heading: blockReferenceLabel(block, locale) })),
     [blocks, locale],
   );
   useScrollToHash(page);
@@ -313,7 +316,7 @@ export function BlockCategoryPage({
             locale={locale}
             block={block}
             colour={colour}
-            description={translated?.[block.type] ?? block.description}
+            description={descriptions?.[block.type] ?? block.description}
           />
         ))}
         <DocsPager

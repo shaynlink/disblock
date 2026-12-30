@@ -2,8 +2,9 @@
  * The block reference's page text, in English and French. The blocks' own descriptions are
  * in `blockReference.json` (English) and `blockReference.fr.ts` (French, a chunk of its own).
  */
+import { catalogEntries, loadLocale, message, type SourceCopy } from "../i18n/catalog.ts";
 import type { BlockCategorySlug } from "./blockCategories.ts";
-import type { Locale } from "./publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 
 export interface BlockReferenceCopy {
   /** The reference's name, in navigation and breadcrumbs. */
@@ -35,16 +36,19 @@ export interface BlockReferenceCopy {
   searchHeading: string;
 }
 
-export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
+export const BLOCK_REFERENCE_COPY: SourceCopy<BlockReferenceCopy> = {
   en: {
     title: "Block reference",
     seo: {
       indexTitle: "Block reference — every Disblock block, by category",
       indexDescription:
         "Every block of the Disblock editor: triggers, options, logic, values, variables, messages, embeds, components, server actions, moderation and flow, with the plan and Discord intents each one needs.",
-      categoryTitle: (category) => `${category} blocks — Disblock block reference`,
-      categoryDescription: (category, count) =>
-        `The ${count} ${category.toLowerCase()} blocks of the Disblock editor: what each one does, the plan it needs, and its Discord intents and permissions.`,
+      categoryTitle: message.en("{category} blocks — Disblock block reference", "category"),
+      categoryDescription: message.en(
+        "The {count} {category} blocks of the Disblock editor: what each one does, the plan it needs, and its Discord intents and permissions.",
+        "category",
+        "count",
+      ),
     },
     hero: {
       eyebrow: "Documentation",
@@ -52,7 +56,7 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
       subtitle:
         "Every block of the editor, by palette category: what it does, whether Free bots can use it, and what Discord needs for it to work.",
     },
-    blocksCount: (count) => (count === 1 ? "1 block" : `${count} blocks`),
+    blocksCount: message.en("{count, plural, one {# block} other {# blocks}}", "count"),
     categories: {
       interactions: {
         name: "Commands & clicks",
@@ -162,7 +166,7 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
       intents: "Intents",
       privileged: "Privileged: turn it on in the Discord Developer Portal.",
       permissions: "Bot permissions for this kind of action",
-      anchor: (label) => `Link to ${label}`,
+      anchor: message.en("Link to {label}", "label"),
     },
     previous: "Previous category",
     next: "Next category",
@@ -175,9 +179,12 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
       indexTitle: "Référence des blocs — tous les blocs Disblock, par catégorie",
       indexDescription:
         "Tous les blocs de l'éditeur Disblock : déclencheurs, options, logique, valeurs, variables, messages, embeds, composants, actions serveur, modération et flux, avec le plan et les intents Discord nécessaires à chacun.",
-      categoryTitle: (category) => `Blocs ${category} — référence des blocs Disblock`,
-      categoryDescription: (category, count) =>
-        `Les ${count} blocs ${category} de l'éditeur Disblock : ce que fait chacun, le plan nécessaire, et ses intents et permissions Discord.`,
+      categoryTitle: message.fr("Blocs {category} — référence des blocs Disblock", "category"),
+      categoryDescription: message.fr(
+        "Les {count} blocs {category} de l'éditeur Disblock : ce que fait chacun, le plan nécessaire, et ses intents et permissions Discord.",
+        "category",
+        "count",
+      ),
     },
     hero: {
       eyebrow: "Documentation",
@@ -185,7 +192,7 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
       subtitle:
         "Tous les blocs de l'éditeur, par catégorie de la palette : ce qu'ils font, si les bots Free peuvent les utiliser, et ce dont Discord a besoin pour qu'ils fonctionnent.",
     },
-    blocksCount: (count) => (count === 1 ? "1 bloc" : `${count} blocs`),
+    blocksCount: message.fr("{count, plural, =1 {# bloc} other {# blocs}}", "count"),
     categories: {
       interactions: {
         name: "Commandes et clics",
@@ -303,7 +310,7 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
       intents: "Intents",
       privileged: "Privilégié : activez-le dans le Discord Developer Portal.",
       permissions: "Permissions du bot pour ce type d'action",
-      anchor: (label) => `Lien vers ${label}`,
+      anchor: message.fr("Lien vers {label}", "label"),
     },
     previous: "Catégorie précédente",
     next: "Catégorie suivante",
@@ -312,28 +319,32 @@ export const BLOCK_REFERENCE_COPY: Record<Locale, BlockReferenceCopy> = {
   },
 };
 
-const BLOCK_DESCRIPTION_LOADERS: Record<Locale, () => Promise<Record<string, string> | null>> = {
-  en: () => Promise.resolve(null),
-  fr: () => import("./blockReference.fr.ts").then((mod) => mod.BLOCK_DESCRIPTIONS_FR),
-};
-
 const loadedBlockDescriptions = new Map<Locale, Promise<Record<string, string> | null>>();
 
 /**
  * The blocks' descriptions in a language other than English, or null for English, which
  * `blockReference.json` holds. Loaded once per language and read with `use`, like the articles.
+ * A translated language's file is keyed by block type, like the French one.
  */
 export function loadBlockDescriptions(locale: Locale): Promise<Record<string, string> | null> {
   let descriptions = loadedBlockDescriptions.get(locale);
   if (!descriptions) {
-    descriptions = BLOCK_DESCRIPTION_LOADERS[locale]();
+    descriptions =
+      locale === "en"
+        ? Promise.resolve(null)
+        : locale === "fr"
+          ? import("./blockReference.fr.ts").then((mod) => mod.BLOCK_DESCRIPTIONS_FR)
+          : loadLocale(locale).then(() => catalogEntries(locale, "blockDescriptions"));
     loadedBlockDescriptions.set(locale, descriptions);
   }
   return descriptions;
 }
 
-/** The source file of each language's descriptions, as the bundle names a chunk's module. */
-export const BLOCK_DESCRIPTION_SOURCES: Record<Locale, string | null> = {
-  en: null,
-  fr: "src/data/blockReference.fr.ts",
-};
+/** The file of a language's descriptions, as the bundle names a chunk's module. */
+export function blockDescriptionSources(locale: Locale): string[] {
+  return locale === "en"
+    ? []
+    : locale === "fr"
+      ? ["src/data/blockReference.fr.ts"]
+      : [`src/i18n/${locale}/blockDescriptions.json`];
+}

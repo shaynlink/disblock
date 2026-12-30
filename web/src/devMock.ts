@@ -234,6 +234,7 @@ export function createDevMockHandler(
     enabled: tokenRejected,
     status: tokenRejected ? "error" : "stopped",
     status_detail: null,
+    status_detail_fr: null,
     token_rejected: tokenRejected,
     presence: {
       status: "online",
@@ -247,7 +248,7 @@ export function createDevMockHandler(
       at: hoursAgo(1),
       note: suspended === "admin" ? "Spam reported in several servers." : null,
     },
-    workspace: structuredClone(starterWorkspace),
+    workspace: structuredClone(starterWorkspace("en")),
     program_version: 2,
     program: structuredClone(INITIAL_PROGRAM),
   };
@@ -262,7 +263,7 @@ export function createDevMockHandler(
         handler_count: 1,
         subflow_count: 0,
         created_at: new Date("2026-11-29T12:05:00Z").toISOString(),
-        workspace: structuredClone(starterWorkspace),
+        workspace: structuredClone(starterWorkspace("en")),
         program: structuredClone(INITIAL_PROGRAM),
       },
     },
@@ -317,6 +318,7 @@ export function createDevMockHandler(
       trigger: "/ticket",
       success: true,
       error: null,
+      error_fr: null,
       duration_ms: 42,
       created_at: hoursAgo(0.1),
     },
@@ -326,6 +328,8 @@ export function createDevMockHandler(
       success: false,
       error:
         "Missing Permissions (HTTP 403): bot needs Manage Webhooks in #mod-logs to execute relay webhook 123456789012345688.",
+      error_fr:
+        "Missing Permissions (HTTP 403) : le bot a besoin de Gérer les webhooks dans #mod-logs pour exécuter le webhook 123456789012345688.",
       duration_ms: 118,
       created_at: hoursAgo(0.4),
     },
@@ -334,6 +338,7 @@ export function createDevMockHandler(
       trigger: "member join",
       success: true,
       error: null,
+      error_fr: null,
       duration_ms: 19,
       created_at: hoursAgo(2),
     },
@@ -342,6 +347,7 @@ export function createDevMockHandler(
       trigger: "/ticket",
       success: false,
       error: "Channel category 999888777666555444 was not found on this server.",
+      error_fr: "La catégorie 999888777666555444 est introuvable sur ce serveur.",
       duration_ms: 85,
       created_at: hoursAgo(26),
     },
@@ -350,6 +356,7 @@ export function createDevMockHandler(
       trigger: "/hello",
       success: true,
       error: null,
+      error_fr: null,
       duration_ms: 11,
       created_at: hoursAgo(28),
     },
@@ -358,6 +365,7 @@ export function createDevMockHandler(
       trigger: "/hello",
       success: true,
       error: null,
+      error_fr: null,
       duration_ms: 14,
       created_at: hoursAgo(72),
     },
@@ -384,6 +392,7 @@ export function createDevMockHandler(
     deployed_by: user.id,
     outcome: "succeeded",
     detail: null,
+    detail_fr: null,
     discord_payload: {},
     created_at: hoursAgo(24 * (index + 1)),
   }));
@@ -400,6 +409,7 @@ export function createDevMockHandler(
       deployed_by: user.id,
       outcome: "succeeded",
       detail: null,
+      detail_fr: null,
       discord_payload: {},
       created_at: new Date().toISOString(),
     });
@@ -413,6 +423,7 @@ export function createDevMockHandler(
       versions.find((item) => item.detail.id === deployedVersionId)?.detail.version ?? null,
     status: bot.status,
     status_detail: bot.status_detail,
+    status_detail_fr: bot.status_detail_fr,
     token_rejected: bot.token_rejected,
     updated_at: deployments[0]?.created_at ?? bot.created_at,
   });
@@ -457,6 +468,7 @@ export function createDevMockHandler(
     enabled: bot.enabled,
     status: bot.status,
     status_detail: bot.status_detail,
+    status_detail_fr: bot.status_detail_fr,
     token_rejected: bot.token_rejected,
     presence: structuredClone(bot.presence),
     created_at: bot.created_at,
@@ -546,6 +558,7 @@ export function createDevMockHandler(
           ...bot,
           status: bot.enabled ? "online" : bot.status,
           status_detail: null,
+          status_detail_fr: null,
           token_rejected: false,
         };
         return botSummary() as T;

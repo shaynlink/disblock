@@ -2,16 +2,16 @@ import * as Blockly from "blockly";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks } from "./blocks.ts";
 import { generateProgram } from "./generate.ts";
-import { BLOCK_SNIPPETS, insertSnippet } from "./snippets.ts";
+import { blockSnippets, insertSnippet } from "./snippets.ts";
 import { validateWorkspace } from "./validate.ts";
 
 beforeAll(() => {
   registerBlocks();
 });
 
-describe("BLOCK_SNIPPETS", () => {
+describe("blockSnippets", () => {
   it("inserts and generates valid Disblock programs inside a trigger", () => {
-    for (const snippet of BLOCK_SNIPPETS) {
+    for (const snippet of blockSnippets("en")) {
       const workspace = new Blockly.Workspace();
       Blockly.serialization.workspaces.load(
         {

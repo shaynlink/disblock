@@ -1,13 +1,9 @@
 import { BLOG_COPY } from "../data/blogData.ts";
 import { BLOG_META, BLOG_SLUGS_BY_DATE } from "../data/blogMeta.ts";
-import { BLOG_POSTS } from "../data/blogPostsAll.ts";
-import {
-  DEFAULT_LOCALE,
-  LOCALE_META,
-  type Locale,
-  blogPostPageKind,
-  localeUrl,
-} from "../data/publicRoutes.ts";
+import { blogPostsIn } from "../data/blogPostsAll.ts";
+import { blogPostPageKind, localeUrl } from "../data/publicRoutes.ts";
+import { DEFAULT_LOCALE, LOCALE_META, type Locale } from "../i18n/locales.ts";
+import { translated } from "../i18n/catalog.ts";
 
 function escapeXml(value: string): string {
   return value
@@ -22,9 +18,9 @@ function rfc822Date(isoDate: string): string {
   return new Date(`${isoDate}T09:00:00Z`).toUTCString();
 }
 
-/** Where the RSS feed is written relative to `dist/`: `blog/rss.xml` or `fr/blog/rss.xml`. */
+/** Where the RSS feed is written relative to `dist/`: `blog/rss.xml`, `fr/blog/rss.xml`, `es/blog/rss.xml`. */
 export function rssFilePath(locale: Locale): string {
-  return locale === DEFAULT_LOCALE ? "blog/rss.xml" : `${locale}/blog/rss.xml`;
+  return `${LOCALE_META[locale].routePrefix.slice(1)}${locale === DEFAULT_LOCALE ? "" : "/"}blog/rss.xml`;
 }
 
 export function rssUrl(siteUrl: string, locale: Locale): string {
@@ -34,8 +30,8 @@ export function rssUrl(siteUrl: string, locale: Locale): string {
 /** RSS 2.0 feed with `atom:link` self for one language's blog posts, newest first. */
 export function rssXml(siteUrl: string, locale: Locale): string {
   const base = siteUrl.replace(/\/+$/, "");
-  const copy = BLOG_COPY[locale];
-  const posts = BLOG_POSTS[locale];
+  const copy = translated(BLOG_COPY, "blogPage", locale);
+  const posts = blogPostsIn(locale);
   const latestPublished = BLOG_META[BLOG_SLUGS_BY_DATE[0]!].published;
   const selfUrl = rssUrl(base, locale);
   const blogUrl = localeUrl(base, locale, "blog");

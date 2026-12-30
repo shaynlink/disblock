@@ -1,10 +1,6 @@
 import { isDocSlug } from "../data/docsMeta.ts";
-import {
-  type Locale,
-  docPageKind,
-  isPublicPageKind,
-  publicRoutePath,
-} from "../data/publicRoutes.ts";
+import { docPageKind, isPublicPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 
 /**
  * Where an inline link goes: an https URL, an anchor on this page, or a public page or

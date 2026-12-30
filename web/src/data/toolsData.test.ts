@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import { resolveDocHref } from "../lib/docLinks.ts";
-import { DOCS_COPY } from "./docsCopy.ts";
+import { docsIn } from "./docsCopy.ts";
 import type { DocBlock } from "./docsData.ts";
 import { DOC_SLUGS } from "./docsMeta.ts";
-import { SUPPORTED_LOCALES } from "./publicRoutes.ts";
-import { TOOLS_COPY } from "./toolsCopyAll.ts";
+import { SUPPORTED_LOCALES } from "../i18n/locales.ts";
+import { toolsCopyIn } from "./toolsCopyAll.ts";
 import { TOOL_RELATED, TOOL_SLUGS } from "./toolsMeta.ts";
 
 const LINK_PATTERN = /\[[^\]]+\]\(([^)\s]+)\)/g;
@@ -34,7 +34,7 @@ describe("tools content", () => {
   it("names each article as the documentation does", () => {
     for (const locale of SUPPORTED_LOCALES) {
       for (const slug of DOC_SLUGS) {
-        expect(TOOLS_COPY[locale].common.docTitles[slug]).toBe(DOCS_COPY[locale][slug].title);
+        expect(toolsCopyIn(locale).common.docTitles[slug]).toBe(docsIn(locale)[slug].title);
       }
     }
   });
@@ -42,7 +42,7 @@ describe("tools content", () => {
   it("gives both locales the same sections, steps and questions", () => {
     for (const slug of TOOL_SLUGS) {
       const shapes = SUPPORTED_LOCALES.map((locale) => {
-        const tool = TOOLS_COPY[locale].tools[slug];
+        const tool = toolsCopyIn(locale).tools[slug];
         return {
           sections: tool.sections.map((section) => ({
             id: section.id,
@@ -59,7 +59,7 @@ describe("tools content", () => {
 
   it("keeps titles and descriptions as short as the documentation's", () => {
     for (const locale of SUPPORTED_LOCALES) {
-      const copy = TOOLS_COPY[locale];
+      const copy = toolsCopyIn(locale);
       expect(copy.index.seo.title.length).toBeLessThanOrEqual(75);
       expect(copy.index.seo.description.length).toBeLessThanOrEqual(200);
       for (const slug of TOOL_SLUGS) {
@@ -75,7 +75,7 @@ describe("tools content", () => {
   it("only links to pages that exist", () => {
     for (const locale of SUPPORTED_LOCALES) {
       for (const slug of TOOL_SLUGS) {
-        const tool = TOOLS_COPY[locale].tools[slug];
+        const tool = toolsCopyIn(locale).tools[slug];
         const texts = [
           ...tool.sections.flatMap((section) => section.blocks.flatMap(blockStrings)),
           ...tool.faq.map((item) => item.answer),

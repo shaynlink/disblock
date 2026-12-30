@@ -8,9 +8,11 @@ import { canvasCommand, hostCanvasStudio } from "./canvasBlock.ts";
 import { generateProgram } from "./generate.ts";
 import { getPreviewMessages } from "./preview.ts";
 import { loadProgram } from "./slotFields.ts";
-import { BOT_TEMPLATES, type BotTemplate } from "./templates.ts";
+import { botTemplates, type BotTemplate } from "./templates.ts";
 import { insertTemplate } from "./templateInsert.ts";
 import { validateWorkspace } from "./validate.ts";
+
+const BOT_TEMPLATES = botTemplates("en");
 
 function setUp(canvas: BotCanvas = makeCanvas("rank", "en")) {
   registerBlocks();

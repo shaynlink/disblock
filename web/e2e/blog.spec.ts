@@ -38,7 +38,7 @@ test.describe("Blog", () => {
     const errors = watchPageErrors(page);
 
     await page.goto("/blog/welcome-bot-without-code");
-    await page.getByLabel("Language").selectOption("fr");
+    await page.getByRole("combobox", { name: "Language" }).selectOption("fr");
 
     await expect(page).toHaveURL(/\/fr\/blog\/welcome-bot-without-code$/);
     await expect(

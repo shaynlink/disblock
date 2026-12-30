@@ -13,6 +13,7 @@ import {
   PanelHeader,
 } from "../../../components/ui.tsx";
 import { useI18n } from "../../../lib/useI18n.ts";
+import { useSay } from "../../../lib/useSay.ts";
 import type { BotSecretSummary, BotWebhookSummary } from "../../../types.ts";
 import { useBot } from "../context.ts";
 import { useEnvironmentSelection } from "../useEnvironmentSelection.ts";
@@ -21,6 +22,7 @@ const SECRET_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 
 function SecretsPanel({ environment }: { environment: string }) {
   const { copy } = useI18n();
+  const say = useSay();
   const { bot } = useBot();
   const [secrets, setSecrets] = useState<BotSecretSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -43,13 +45,17 @@ function SecretsPanel({ environment }: { environment: string }) {
       },
       (failure: unknown) => {
         if (!active) return;
-        setError(failure instanceof Error ? failure.message : "Could not load bot secrets.");
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : say("Could not load bot secrets.", "Impossible de charger les secrets du bot."),
+        );
       },
     );
     return () => {
       active = false;
     };
-  }, [bot.id, environment]);
+  }, [bot.id, environment, say]);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -61,7 +67,11 @@ function SecretsPanel({ environment }: { environment: string }) {
       setValue("");
       await refresh();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not save bot secret.");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not save bot secret.", "Impossible d'enregistrer le secret du bot."),
+      );
     } finally {
       setSaving(false);
     }
@@ -74,7 +84,11 @@ function SecretsPanel({ environment }: { environment: string }) {
       await api.deleteBotSecret(bot.id, environment, secret);
       await refresh();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not remove bot secret.");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not remove bot secret.", "Impossible de supprimer le secret du bot."),
+      );
     } finally {
       setDeleting(null);
     }
@@ -158,6 +172,7 @@ function WebhookCard({
   onError: (message: string) => void;
 }) {
   const { copy } = useI18n();
+  const say = useSay();
   const { bot } = useBot();
   const [draft, setDraft] = useState("");
   const [generated, setGenerated] = useState<string | null>(null);
@@ -178,21 +193,33 @@ function WebhookCard({
   };
 
   const save = (generate: boolean) =>
-    void change(async () => {
-      const result = await api.setWebhookSecret(
-        bot.id,
-        environment,
-        hook.name,
-        generate ? { generate: true } : { secret: draft },
-      );
-      return result.secret ?? null;
-    }, "Could not save webhook signing secret.");
+    void change(
+      async () => {
+        const result = await api.setWebhookSecret(
+          bot.id,
+          environment,
+          hook.name,
+          generate ? { generate: true } : { secret: draft },
+        );
+        return result.secret ?? null;
+      },
+      say(
+        "Could not save webhook signing secret.",
+        "Impossible d'enregistrer le secret de signature du webhook.",
+      ),
+    );
 
   const clear = () =>
-    void change(async () => {
-      await api.deleteWebhookSecret(bot.id, environment, hook.name);
-      return null;
-    }, "Could not remove webhook signing secret.");
+    void change(
+      async () => {
+        await api.deleteWebhookSecret(bot.id, environment, hook.name);
+        return null;
+      },
+      say(
+        "Could not remove webhook signing secret.",
+        "Impossible de supprimer le secret de signature du webhook.",
+      ),
+    );
 
   return (
     <li className="grid gap-3 px-5 py-4">
@@ -270,6 +297,7 @@ function WebhookCard({
 
 function WebhooksPanel({ environment }: { environment: string }) {
   const { copy } = useI18n();
+  const say = useSay();
   const { bot, detail } = useBot();
   const [webhooks, setWebhooks] = useState<BotWebhookSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -284,13 +312,17 @@ function WebhooksPanel({ environment }: { environment: string }) {
       },
       (failure: unknown) => {
         if (!active) return;
-        setError(failure instanceof Error ? failure.message : "Could not load incoming webhooks.");
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : say("Could not load incoming webhooks.", "Impossible de charger les webhooks reçus."),
+        );
       },
     );
     return () => {
       active = false;
     };
-  }, [bot.id, environment, detail.program]);
+  }, [bot.id, environment, detail.program, say]);
 
   return (
     <Panel>

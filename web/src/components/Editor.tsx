@@ -50,13 +50,13 @@ import { ApiError, type Plan, api } from "../api.ts";
 import { findHandlerIndexByTriggerLabel } from "../blocks/activity.ts";
 import { trackEvent } from "../lib/analytics.ts";
 import { clearPendingImport, pendingImport } from "../lib/pendingImport.ts";
+import { formatPercent } from "../lib/plan.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import {
   CANVAS_COLOURS,
   CANVAS_START_SCALE,
   createBlocklyTheme,
-  blockLocale,
   registerBlocks,
   sanitizeName,
   starterWorkspace,
@@ -64,6 +64,7 @@ import {
 import { RENDERER_NAME } from "../blocks/connections.ts";
 import { appendBlock, loadProgram, redrawProgram } from "../blocks/slotFields.ts";
 import { buildToolbox } from "../blocks/toolbox.ts";
+import { blockLocale, say } from "../blocks/wording.ts";
 import {
   type BlockCatalogEntry,
   describeWorkspaceBlock,
@@ -170,6 +171,7 @@ const HelperLibraryDialog = lazy(() =>
   import("./HelperLibraryDialog.tsx").then((mod) => ({ default: mod.HelperLibraryDialog })),
 );
 import type { VariableRef } from "./WorkspaceOutlineDialog.tsx";
+import { translated } from "../i18n/catalog.ts";
 const CanvasStudio = lazy(() =>
   import("./canvas/CanvasStudio.tsx").then((mod) => ({ default: mod.CanvasStudio })),
 );
@@ -540,7 +542,7 @@ export function Editor({
     workspace.current = editor;
 
     const saved = initialWorkspace.current;
-    loadProgram(hasBlocks(saved) ? saved : starterWorkspace, editor);
+    loadProgram(hasBlocks(saved) ? saved : starterWorkspace(blockLocale()), editor);
     // The starter template counts as unsaved, so the first save registers it.
     draftBaseline.current = JSON.stringify(Blockly.serialization.workspaces.save(editor));
     savedSnapshot.current = hasBlocks(saved) ? draftBaseline.current : "";
@@ -896,11 +898,11 @@ export function Editor({
       return;
     }
     if (importedEntry.kind === "embed") {
-      insertBlockState(editor, buildRichMessageBlockState(importedEntry.spec));
+      insertBlockState(editor, buildRichMessageBlockState(importedEntry.spec, say));
     } else if (importedEntry.kind === "components") {
-      insertBlockState(editor, buildComponentsMessageBlockState(importedEntry.spec));
+      insertBlockState(editor, buildComponentsMessageBlockState(importedEntry.spec, say));
     } else if (importedEntry.kind === "command") {
-      for (const state of buildSlashCommandBlockStates(importedEntry.spec)) {
+      for (const state of buildSlashCommandBlockStates(importedEntry.spec, say)) {
         insertBlockState(editor, state, null);
       }
     }
@@ -1170,6 +1172,10 @@ export function Editor({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // Browser autofill and password managers send "keydown" events without a key.
+      if (!event.key) {
+        return;
+      }
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
 
@@ -1680,7 +1686,11 @@ export function Editor({
     (canvas: BotCanvas) => {
       const editor = workspace.current;
       if (editor) {
-        const command = canvasCommand(editor, canvas, CANVAS_COPY[locale].commandDescription);
+        const command = canvasCommand(
+          editor,
+          canvas,
+          translated(CANVAS_COPY, "canvas", locale).commandDescription,
+        );
         void import("../blocks/templateInsert.ts").then(({ appendBelow }) =>
           appendBelow(editor, command),
         );
@@ -1957,8 +1967,8 @@ export function Editor({
                 setStudio({ workspace: workspace.current, canvasId: null, blockId: null });
               }
             }}
-            title={CANVAS_COPY[locale].open}
-            aria-label={CANVAS_COPY[locale].title}
+            title={translated(CANVAS_COPY, "canvas", locale).open}
+            aria-label={translated(CANVAS_COPY, "canvas", locale).title}
             className="w-7 px-0"
           >
             <ImageIcon aria-hidden="true" />
@@ -2133,7 +2143,7 @@ export function Editor({
                 title={copy.editor.canvas.resetZoom}
                 className="h-7 min-w-11 cursor-pointer rounded-sm px-1 text-center font-mono text-[11px] font-medium text-ink-muted hover:bg-surface-3 hover:text-ink"
               >
-                {zoomPercent}%
+                {formatPercent(zoomPercent, locale)}
               </button>
               <button
                 type="button"

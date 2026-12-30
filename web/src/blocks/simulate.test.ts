@@ -2593,4 +2593,61 @@ describe("flow simulator", () => {
       result.trace.some((step) => step.stepType === "parallel" && step.outcome === "ran"),
     ).toBe(true);
   });
+
+  it("links the steps of a later switch case to their own blocks", () => {
+    const log = (message: string) => ({ type: "debug_log", message }) as const;
+    const text = (value: string) => ({ type: "text", value }) as const;
+    const blocksRun = (value: string) =>
+      simulateHandler(
+        {
+          handlers: [
+            {
+              trigger: { type: "member_join" },
+              actions: [
+                {
+                  type: "switch",
+                  value: text(value),
+                  cases: [
+                    { value: text("one"), then: [log("a"), log("b")] },
+                    { value: text("two"), then: [log("c")] },
+                  ],
+                  default: [log("d")],
+                },
+              ],
+            },
+          ],
+        },
+        0,
+        {
+          userName: "alice",
+          userId: "42",
+          channelId: "111",
+          channelName: "support",
+          roleIds: [],
+          options: {},
+          variables: {},
+        },
+        {
+          handlers: [
+            {
+              triggerBlockId: "trigger",
+              optionBlockIds: [],
+              actions: [
+                {
+                  blockId: "switch",
+                  cases: [[{ blockId: "a" }, { blockId: "b" }], [{ blockId: "c" }]],
+                  else: [{ blockId: "d" }],
+                },
+              ],
+            },
+          ],
+        },
+      )
+        .trace.filter((step) => step.stepType === "debug_log")
+        .map((step) => step.blockId);
+
+    expect(blocksRun("one")).toEqual(["a", "b"]);
+    expect(blocksRun("two")).toEqual(["c"]);
+    expect(blocksRun("other")).toEqual(["d"]);
+  });
 });

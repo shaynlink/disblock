@@ -6,6 +6,7 @@
 
 use axum::extract::State;
 use axum::{Json, Router, routing};
+use disblock_program::Bilingual;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -462,7 +463,10 @@ async fn redeem_promo(
 ) -> Result<Json<RedeemPromoResponse>, ApiError> {
     let code = body.code.trim().to_ascii_uppercase();
     if code.is_empty() || code.len() > 64 {
-        return Err(ApiError::BadRequest("enter a valid promo code".to_owned()));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "enter a valid promo code",
+            "saisissez un code promo valide",
+        )));
     }
 
     let mut tx = state.db.begin().await?;
@@ -493,9 +497,10 @@ async fn redeem_promo(
         == 1;
 
     if !inserted {
-        return Err(ApiError::Conflict(
-            "this promo code has already been redeemed on your account".to_owned(),
-        ));
+        return Err(ApiError::Conflict(Bilingual::new(
+            "this promo code has already been redeemed on your account",
+            "ce code promo a déjà été utilisé sur votre compte",
+        )));
     }
 
     if campaign.bonus_credits_cents > 0 {

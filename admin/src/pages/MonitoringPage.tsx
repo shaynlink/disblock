@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { adminApi, formatCount } from "../api.ts";
 import { formatBytes, formatDateTime, formatDurationMs, providerStatusTone } from "../format.ts";
-import { useI18n } from "../i18n.ts";
+import { useI18n, useSay } from "../i18n.ts";
 import type { MonitoringOverview, ProviderReport } from "../types.ts";
 import {
   Button,
@@ -25,27 +25,36 @@ import {
   SimpleSvgChart,
   Tag,
 } from "../ui.tsx";
+import { savedText, serverSentence, serverWord } from "../serverTexts.ts";
 
 export function MonitoringPage() {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const text = copy.monitoring;
   const [data, setData] = useState<MonitoringOverview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inspected, setInspected] = useState<ProviderReport | null>(null);
 
-  const load = useCallback(async (forceRefresh = false) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await adminApi.monitoring(forceRefresh);
-      setData(result);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not load monitoring telemetry");
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (forceRefresh = false) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const result = await adminApi.monitoring(forceRefresh);
+        setData(result);
+      } catch (failure) {
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : say("Could not load monitoring telemetry", "Impossible de charger la supervision"),
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [say],
+  );
 
   useEffect(() => {
     let active = true;
@@ -56,7 +65,9 @@ export function MonitoringPage() {
       (failure: unknown) => {
         if (active) {
           setError(
-            failure instanceof Error ? failure.message : "Could not load monitoring telemetry",
+            failure instanceof Error
+              ? failure.message
+              : say("Could not load monitoring telemetry", "Impossible de charger la supervision"),
           );
         }
       },
@@ -64,7 +75,7 @@ export function MonitoringPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [say]);
 
   return (
     <div className="grid gap-6">
@@ -107,7 +118,7 @@ export function MonitoringPage() {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <h3 className="font-display text-base font-semibold text-ink">
-                            {provider.label}
+                            {serverWord(provider.label, locale)}
                           </h3>
                           <p className="font-mono text-[11px] text-ink-faint">
                             {provider.provider} · {formatDateTime(provider.fetched_at, locale)}
@@ -129,8 +140,10 @@ export function MonitoringPage() {
                         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-xs">
                           {provider.highlights.map((item) => (
                             <div key={item.label}>
-                              <dt className="text-ink-muted">{item.label}</dt>
-                              <dd className="font-mono font-medium text-ink">{item.value}</dd>
+                              <dt className="text-ink-muted">{serverWord(item.label, locale)}</dt>
+                              <dd className="font-mono font-medium text-ink">
+                                {serverSentence(item.value, locale)}
+                              </dd>
                             </div>
                           ))}
                         </dl>
@@ -138,7 +151,7 @@ export function MonitoringPage() {
 
                       {provider.error && (
                         <Notice tone="warning" className="mt-3">
-                          {provider.error}
+                          {serverSentence(provider.error, locale)}
                         </Notice>
                       )}
                     </div>
@@ -276,7 +289,7 @@ export function MonitoringPage() {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-ink-muted">Active queries</dt>
+                    <dt className="text-ink-muted">{say("Active queries", "Requêtes actives")}</dt>
                     <dd className="font-mono">{data.database.active_connections}</dd>
                   </div>
                   <div className="flex justify-between gap-2">
@@ -315,7 +328,9 @@ export function MonitoringPage() {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-ink-muted">HTTP verified / Error / Suspended</dt>
+                    <dt className="text-ink-muted">
+                      {say("HTTP verified / Error / Suspended", "HTTP vérifié / Erreur / Suspendu")}
+                    </dt>
                     <dd className="font-mono">
                       {data.bots.verified_http} / {data.bots.error} / {data.bots.suspended}
                     </dd>
@@ -362,7 +377,7 @@ export function MonitoringPage() {
                               {err.bot_name}
                             </th>
                             <td className="max-w-[240px] truncate py-2 font-mono text-danger">
-                              {err.error}
+                              {savedText(err.error, err.error_fr, locale)}
                             </td>
                             <td className="py-2 text-right tabular-nums">
                               {formatCount(err.count, locale)}
@@ -428,7 +443,7 @@ export function MonitoringPage() {
       <Dialog
         open={Boolean(inspected)}
         onClose={() => setInspected(null)}
-        title={inspected ? `${inspected.label} (${inspected.provider})` : ""}
+        title={inspected ? `${serverWord(inspected.label, locale)} (${inspected.provider})` : ""}
         description={
           inspected
             ? `${copy.providerStatus[inspected.status]} · ${formatDateTime(inspected.fetched_at, locale)}`

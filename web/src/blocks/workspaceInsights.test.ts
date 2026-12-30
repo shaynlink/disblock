@@ -2,10 +2,12 @@ import { Database } from "@liliadb/wasm";
 import * as Blockly from "blockly";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { registerBlocks } from "./blocks.ts";
-import { BOT_TEMPLATES, type TemplateBlockState } from "./templates.ts";
+import { botTemplates, type TemplateBlockState } from "./templates.ts";
 import { analyzeWorkspace } from "./workspaceAnalysis.ts";
 import { syncWorkspaceGraph } from "./workspaceGraph.ts";
 import { type WorkspaceInsight, workspaceInsights } from "./workspaceInsights.ts";
+
+const BOT_TEMPLATES = botTemplates("en");
 
 const BOT_ID = "33333333-3333-3333-3333-333333333333";
 let db: Database;

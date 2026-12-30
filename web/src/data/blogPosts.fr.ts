@@ -33,12 +33,12 @@ export const BLOG_POSTS_FR: BlogPosts = {
             head: ["Approche", "Offre", "Fonctionnement"],
             rows: [
               [
-                "[Verification Gate](templates/verification-gate)",
+                "[Vérification à l'entrée](templates/verification-gate)",
                 "Free (0 €)",
                 "Publie le règlement avec `/verify-panel` ; cliquer sur « J'accepte » donne le rôle membre et incrémente `{server:verified_members}`.",
               ],
               [
-                "[Welcome & Goodbye](templates/welcome)",
+                "[Bienvenue et au revoir](templates/welcome)",
                 "Pro (6 €/mois)",
                 "Se lance automatiquement sur [[trigger:quand un membre arrive]] et [[trigger:quand un membre part]], attribue un rôle de départ et compte `{server:member_joins}`.",
               ],
@@ -48,7 +48,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
             type: "callout",
             tone: "note",
             title: "Intent privilégié pour les arrivées",
-            text: "Les déclencheurs automatiques d'arrivée et de départ exigent l'intent privilégié **Server Members** dans le portail développeur Discord. Le modèle gratuit [Verification Gate](templates/verification-gate) n'a besoin d'aucun intent privilégié.",
+            text: "Les déclencheurs automatiques d'arrivée et de départ exigent l'intent privilégié **Server Members** dans le portail développeur Discord. Le modèle gratuit [Vérification à l'entrée](templates/verification-gate) n'a besoin d'aucun intent privilégié.",
           },
         ],
       },
@@ -65,7 +65,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
               },
               {
                 title: "Choisir le bon modèle",
-                text: "Partez de [Verification Gate](templates/verification-gate) sur un bot Free, ou de [Welcome & Goodbye](templates/welcome) sur un bot Pro.",
+                text: "Partez de [Vérification à l'entrée](templates/verification-gate) sur un bot Free, ou de [Bienvenue et au revoir](templates/welcome) sur un bot Pro.",
               },
               {
                 title: "Renseigner salons, rôles et dates",
@@ -168,8 +168,8 @@ export const BLOG_POSTS_FR: BlogPosts = {
               ],
               [
                 "Offre Disblock",
-                "Free (0 €) via [Role Menu](templates/role-menu)",
-                "Pro (6 €/mois) via [Reaction Roles](templates/reaction-roles)",
+                "Free (0 €) via [Menu de rôles](templates/role-menu)",
+                "Pro (6 €/mois) via [Rôles par réaction](templates/reaction-roles)",
               ],
               [
                 "Comportement au repos",
@@ -186,7 +186,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Avec le modèle gratuit [Role Menu](templates/role-menu), une commande `/roles-panel` créée avec [[trigger:quand /… est utilisée]] envoie un embed accompagné d'un bloc [[action:menu de choix ID … indication …]] et de choix [[action:option de menu … valeur …]]. Lorsqu'un membre sélectionne un rôle, [[trigger:quand un choix est fait dans le menu …]] vérifie [[logic:le membre a le rôle …]] dans [[logic:si …]], ajoute ou retire le rôle avec [[role:donner le rôle …]] ou [[role:retirer le rôle …]], puis répond en mode éphémère avec [[action:répondre …]].",
+            text: "Avec le modèle gratuit [Menu de rôles](templates/role-menu), une commande `/roles-panel` créée avec [[trigger:quand /… est utilisée]] envoie un embed accompagné d'un bloc [[action:menu de choix ID … indication …]] et de choix [[action:option de menu … valeur …]]. Lorsqu'un membre sélectionne un rôle, [[trigger:quand un choix est fait dans le menu …]] vérifie [[logic:le membre a le rôle …]] dans [[logic:si …]], ajoute ou retire le rôle avec [[role:donner le rôle …]] ou [[role:retirer le rôle …]], puis répond en mode éphémère avec [[action:répondre …]].",
           },
           {
             type: "blocks",
@@ -204,7 +204,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
           },
           {
             type: "p",
-            text: "Avec le modèle Pro [Reaction Roles](templates/reaction-roles), deux déclencheurs gateway — [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand la réaction … est retirée]] — surveillent un message et mettent le rôle à jour automatiquement. Lisez [Déclencheurs](triggers) pour distinguer interactions et événements.",
+            text: "Avec le modèle Pro [Rôles par réaction](templates/reaction-roles), deux déclencheurs gateway — [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand la réaction … est retirée]] — surveillent un message et mettent le rôle à jour automatiquement. Lisez [Déclencheurs](triggers) pour distinguer interactions et événements.",
           },
         ],
       },
@@ -250,7 +250,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Un système de niveaux Discord enregistre un compteur d'XP et un niveau par membre, protégés par un cooldown pour éviter le spam. Sur Disblock Free (0 €), les membres utilisent `/claim-xp` et `/rank` dans la limite des 5 variables sauvegardées grâce à [Levels with commands](templates/command-levels). En Pro (6 €/mois), [Levels & XP](templates/levels) ajoute le gain d'XP automatique sur les réactions.",
+            text: "Un système de niveaux Discord enregistre un compteur d'XP et un niveau par membre, protégés par un cooldown pour éviter le spam. Sur Disblock Free (0 €), les membres utilisent `/claim-xp` et `/rank` dans la limite des 5 variables sauvegardées grâce à [Niveaux par commandes](templates/command-levels). En Pro (6 €/mois), [Niveaux et XP](templates/levels) ajoute le gain d'XP automatique sur les réactions.",
           },
         ],
       },
@@ -312,7 +312,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
           },
           {
             type: "p",
-            text: "Démarrez avec [Levels with commands](templates/command-levels) pour rester en Free (0 €), ou choisissez [Levels & XP](templates/levels) en Pro (6 €/mois) pour l'XP automatique sur réactions et les annonces de niveau.",
+            text: "Démarrez avec [Niveaux par commandes](templates/command-levels) pour rester en Free (0 €), ou choisissez [Niveaux et XP](templates/levels) en Pro (6 €/mois) pour l'XP automatique sur réactions et les annonces de niveau.",
           },
         ],
       },
@@ -395,7 +395,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
           },
           {
             type: "p",
-            text: "C'est pourquoi un bot Disblock Free offre **1 000 exécutions par mois** sur jusqu'à **50 serveurs** sans jamais se mettre en veille. Consultez [Intents, permissions et interactions HTTP](discord-setup), [Déclencheurs](triggers) et le modèle gratuit [Moderation Commands](templates/moderation-commands) pour voir des commandes slash avec vérification de rôle.",
+            text: "C'est pourquoi un bot Disblock Free offre **1 000 exécutions par mois** sur jusqu'à **50 serveurs** sans jamais se mettre en veille. Consultez [Intents, permissions et interactions HTTP](discord-setup), [Déclencheurs](triggers) et le modèle gratuit [Commandes de modération](templates/moderation-commands) pour voir des commandes slash avec vérification de rôle.",
           },
         ],
       },
@@ -597,7 +597,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
           {
             type: "list",
             items: [
-              "**Choisissez Disblock** pour des bots gratuits qui restent en ligne, sans limite sur le nombre de commandes ou boutons (essayez [Role Menu](templates/role-menu) ou [Levels with commands](templates/command-levels)), avec un simulateur, un historique des versions et un tarif Pro de 6 €/mois par bot (voir [Tarifs](pricing) et [Offres, limites et facturation](plans-and-billing)).",
+              "**Choisissez Disblock** pour des bots gratuits qui restent en ligne, sans limite sur le nombre de commandes ou boutons (essayez [Menu de rôles](templates/role-menu) ou [Niveaux par commandes](templates/command-levels)), avec un simulateur, un historique des versions et un tarif Pro de 6 €/mois par bot (voir [Tarifs](pricing) et [Offres, limites et facturation](plans-and-billing)).",
               "**Choisissez BotGhost** si vous voulez des déclencheurs d'événements gratuits (3 à la fois), un abonnement unique pour tous vos bots (25 $/mois) ou la musique prête à l'emploi ([BotGhost Pricing](https://botghost.com/pricing), vérifié le 15 déc. 2026).",
               "**Choisissez du code (`discord.js`, `discord.py`, `serenity`)** si vous avez besoin de bases SQL personnalisées, de streaming audio ou d'un hébergement entièrement maison.",
             ],
@@ -652,7 +652,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Un bot de modération fiable vérifie les rôles et permissions avant d'agir, puis consigne chaque sanction dans un salon de logs privé. Avec Disblock, [Moderation Commands](templates/moderation-commands) fournit `/warn`, `/mute` et `/kick` sur l'offre Free (0 €), tandis que [Moderation](templates/moderation) et [AutoMod & Voice Shield](templates/automod-shield) ajoutent le filtrage automatique de messages et les règles AutoMod natives en Pro (6 €/mois).",
+            text: "Un bot de modération fiable vérifie les rôles et permissions avant d'agir, puis consigne chaque sanction dans un salon de logs privé. Avec Disblock, [Commandes de modération](templates/moderation-commands) fournit `/warn`, `/mute` et `/kick` sur l'offre Free (0 €), tandis que [Modération](templates/moderation) et [AutoMod et protection vocale](templates/automod-shield) ajoutent le filtrage automatique de messages et les règles AutoMod natives en Pro (6 €/mois).",
           },
         ],
       },
@@ -669,17 +669,17 @@ export const BLOG_POSTS_FR: BlogPosts = {
             head: ["Modèle", "Offre", "Fonctions incluses"],
             rows: [
               [
-                "[Moderation Commands](templates/moderation-commands)",
+                "[Commandes de modération](templates/moderation-commands)",
                 "Free (0 €)",
                 "Commandes `/warn`, `/mute` (10 min) et `/kick` restreintes au rôle modérateur, avec journal en embed.",
               ],
               [
-                "[Moderation](templates/moderation)",
+                "[Modération](templates/moderation)",
                 "Pro (6 €/mois)",
                 "Ajoute la suppression automatique par mot-clé via [[trigger:quand un message contient …]] (intent Message Content).",
               ],
               [
-                "[AutoMod & Voice Shield](templates/automod-shield)",
+                "[AutoMod et protection vocale](templates/automod-shield)",
                 "Pro (6 €/mois)",
                 "Déploie une règle Discord AutoMod native, journalise [[trigger:quand AutoMod agit (ID de règle …)]] et déconnecte en vocal.",
               ],
@@ -766,7 +766,7 @@ export const BLOG_POSTS_FR: BlogPosts = {
         blocks: [
           {
             type: "p",
-            text: "Un bot de tickets Discord repose entièrement sur les commandes slash, menus de sélection, boutons et modales : il fonctionne donc sur l'offre Free de Disblock (0 €) sans jamais s'endormir. Choisissez [Support Tickets](templates/tickets) pour une file d'attente staff avec boutons Prendre et Fermer, ou [Dynamic Tickets (Auto-Channel)](templates/dynamic-tickets) pour ouvrir un salon privé par demande.",
+            text: "Un bot de tickets Discord repose entièrement sur les commandes slash, menus de sélection, boutons et modales : il fonctionne donc sur l'offre Free de Disblock (0 €) sans jamais s'endormir. Choisissez [Tickets de support](templates/tickets) pour une file d'attente staff avec boutons Prendre et Fermer, ou [Tickets dynamiques (salon automatique)](templates/dynamic-tickets) pour ouvrir un salon privé par demande.",
           },
         ],
       },
@@ -779,12 +779,12 @@ export const BLOG_POSTS_FR: BlogPosts = {
             head: ["Modèle", "Offre", "Gestion des demandes"],
             rows: [
               [
-                "[Support Tickets](templates/tickets)",
+                "[Tickets de support](templates/tickets)",
                 "Free (0 €)",
                 "`/ticket-panel` publie un menu de catégories ; chaque ticket numéroté (`{server:ticket_count}`) arrive dans le salon staff avec les boutons Prendre et Fermer.",
               ],
               [
-                "[Dynamic Tickets (Auto-Channel)](templates/dynamic-tickets)",
+                "[Tickets dynamiques (salon automatique)](templates/dynamic-tickets)",
                 "Free (0 €)",
                 "`/ticket` crée un salon privé visible uniquement par l'auteur et le staff, avec un bouton Fermer qui supprime le salon.",
               ],

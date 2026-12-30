@@ -19,8 +19,10 @@ import {
 import { permissionFlag } from "../../../discord/permissions.ts";
 import { SELECT_CLASS, appButtonClass, cn } from "../../../lib/styles.ts";
 import { useI18n } from "../../../lib/useI18n.ts";
+import { useSay } from "../../../lib/useSay.ts";
 import type { BotPresence, PresenceActivityType, PresenceStatus } from "../../../types.ts";
 import { useBot } from "../context.ts";
+import { pairText } from "../../../i18n/catalog.ts";
 
 const PRESENCE_DOT_CLASS: Record<PresenceStatus, string> = {
   online: "bg-status-online",
@@ -30,7 +32,8 @@ const PRESENCE_DOT_CLASS: Record<PresenceStatus, string> = {
 };
 
 function PresencePanel() {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
+  const say = useSay();
   const { bot, billing, onBotUpdated } = useBot();
   const locked = billing ? !billing.limits.presence : false;
   const [status, setStatus] = useState<PresenceStatus>(bot.presence.status);
@@ -53,7 +56,7 @@ function PresencePanel() {
     activity_type: activityType,
     activity_text: activityType === "none" ? "" : activityText,
   };
-  const previewActivity = formatPresenceActivity(draft);
+  const previewActivity = formatPresenceActivity(draft, locale);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -71,7 +74,11 @@ function PresencePanel() {
       setActivityText(updated.presence.activity_text);
       setSaved(true);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not update bot presence.");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not update bot presence.", "Impossible de modifier le statut du bot."),
+      );
     } finally {
       setSaving(false);
     }
@@ -199,6 +206,7 @@ function PresencePanel() {
 /** Appearance on Discord, where the bot is invited, its application, and its removal. */
 export function GeneralSettings() {
   const { copy, locale } = useI18n();
+  const say = useSay();
   const { bot, detail } = useBot();
   const navigate = useNavigate();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -213,7 +221,11 @@ export function GeneralSettings() {
       await api.deleteBot(bot.id);
       await navigate("/", { replace: true });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not remove the bot");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not remove the bot", "Impossible de supprimer le bot"),
+      );
       setRemoving(false);
       setConfirmOpen(false);
     }
@@ -244,7 +256,7 @@ export function GeneralSettings() {
           <Tag tone="outline">{copy.settings.corePermissions}</Tag>
           {permissions.extra.map((key) => (
             <Tag key={key} tone="info">
-              {permissionFlag(key).label[locale]}
+              {pairText(permissionFlag(key).label, locale)}
             </Tag>
           ))}
         </PanelBody>

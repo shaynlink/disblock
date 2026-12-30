@@ -37,6 +37,13 @@ export function appButtonClass(
   return cn(APP_BUTTON_BASE, APP_BUTTON_VARIANTS[variant], APP_BUTTON_SIZES[size], className);
 }
 
+/** A tool's button that adds an item: its label wraps when a language makes it wider than the panel. */
+export const ADD_BUTTON_CLASS = appButtonClass(
+  "outline",
+  "sm",
+  "h-auto! min-h-7 max-w-full whitespace-normal! py-1 text-left",
+);
+
 export type SiteButtonVariant = "spark" | "ink" | "line";
 
 const SITE_BUTTON_BASE =

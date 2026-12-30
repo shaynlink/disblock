@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use disblock_program::{
-    CommandOption, CommandPermission, ContextCommandKind, ContextCommandSpec, Localizations,
-    OptionKind, SlashCommandSpec, SlashSubcommandSpec,
+    CommandOption, CommandPermission, ContextCommandKind, ContextCommandSpec, French,
+    Localizations, OptionKind, SlashCommandSpec, SlashSubcommandSpec,
 };
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -148,6 +148,20 @@ pub enum TargetError {
     TooManyGuilds,
 }
 
+impl French for TargetError {
+    fn french(&self) -> String {
+        match self {
+            Self::NotGuildOnly(name) => format!(
+                "`{name}` vise des serveurs, mais une commande de serveur ne fonctionne que dans ces serveurs : \
+                 gardez uniquement le contexte serveur et l'installation par serveur, ou rendez-la globale"
+            ),
+            Self::TooManyGuilds => format!(
+                "les commandes peuvent viser au plus {MAX_TARGET_GUILDS} serveurs par environnement"
+            ),
+        }
+    }
+}
+
 /// Whether Discord accepts the command as a server command: those are never
 /// available in DMs nor installed by a user.
 #[must_use]
@@ -260,6 +274,21 @@ pub enum InstallationError {
          allow server installation: turn it on in the environment's installation settings"
     )]
     GuildInstallOff(String),
+}
+
+impl French for InstallationError {
+    fn french(&self) -> String {
+        match self {
+            Self::UserInstallOff(name) => format!(
+                "`{name}` peut être installée par des utilisateurs, mais l'application Discord de cet environnement \
+                 ne le permet pas : activez-le dans les réglages d'installation de l'environnement"
+            ),
+            Self::GuildInstallOff(name) => format!(
+                "`{name}` peut être installée dans des serveurs, mais l'application Discord de cet environnement \
+                 ne le permet pas : activez-le dans les réglages d'installation de l'environnement"
+            ),
+        }
+    }
 }
 
 /// Discord only registers a command whose installation types the

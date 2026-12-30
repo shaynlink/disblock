@@ -6,6 +6,7 @@ import { DISCORD_LIMITS } from "../../discord/discordLimits.ts";
 import { cn } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
 import { Button, Input } from "../ui.tsx";
+import { pairText } from "../../i18n/catalog.ts";
 
 /** Ticks the values of a predefined list. File types can also be typed. */
 export function ChoicesPicker({ session }: { session: ChoicesSession }) {
@@ -70,7 +71,7 @@ export function ChoicesPicker({ session }: { session: ChoicesSession }) {
                 onChange={() => toggle(value)}
                 className="size-3.5 shrink-0 accent-[var(--spark)]"
               />
-              <span className="shrink-0">{label[locale]}</span>
+              <span className="shrink-0">{pairText(label, locale)}</span>
               {detail && (
                 <span
                   title={detail}

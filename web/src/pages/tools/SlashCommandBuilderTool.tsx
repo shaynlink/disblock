@@ -19,7 +19,7 @@ import {
   TOOL_PANEL,
   ToolLayout,
 } from "../../components/ToolLayout.tsx";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { type SlashCommandToolUi, loadToolsCopy } from "../../data/toolsData.ts";
 import { DISCORD_LIMITS } from "../../discord/discordLimits.ts";
 import {
@@ -39,6 +39,7 @@ import {
 } from "../../discord/slashCommand.ts";
 import { rememberPendingImport } from "../../lib/pendingImport.ts";
 import { appButtonClass, cn, SELECT_CLASS } from "../../lib/styles.ts";
+import { type Say, sayIn } from "../../lib/say.ts";
 import type { CommandPermission, OptionKind } from "../../types.ts";
 
 const SLUG = "discord-slash-command-builder";
@@ -75,6 +76,7 @@ const CONTEXT_ITEMS: Array<{ code: 0 | 1 | 2; key: "guild" | "botDm" | "privateC
 
 /** `/tools/discord-slash-command-builder`. */
 export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedIn?: boolean }) {
+  const say = sayIn(locale);
   const copy = use(loadToolsCopy(locale));
   const ui = copy.ui[SLUG];
   const navigate = useNavigate();
@@ -121,13 +123,13 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
       kind === "subcommand_group"
         ? {
             name: `group_${index}`,
-            description: "Subcommand group",
+            description: say("Subcommand group", "Groupe de sous-commandes"),
             kind: "subcommand_group",
             required: false,
             options: [
               {
                 name: "action",
-                description: "Run action",
+                description: say("Run action", "Lancer l'action"),
                 kind: "subcommand",
                 required: false,
                 options: [],
@@ -137,14 +139,14 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
         : kind === "subcommand"
           ? {
               name: `sub_${index}`,
-              description: "Run subcommand",
+              description: say("Run subcommand", "Lancer la sous-commande"),
               kind: "subcommand",
               required: false,
               options: [],
             }
           : {
               name: `option_${index}`,
-              description: "Option description",
+              description: say("Option description", "Description de l'option"),
               kind,
               required: false,
             };
@@ -248,7 +250,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
                     default_member_permissions: COMMAND_PERMISSION_VALUES[key],
                   }));
                 }}
-                className={SELECT_CLASS}
+                className={cn(SELECT_CLASS, "max-w-full")}
               >
                 {PERMISSION_KEYS.map((key) => (
                   <option key={key} value={key}>
@@ -320,6 +322,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
                 index={index}
                 depth={0}
                 ui={ui}
+                say={say}
                 onChange={(next) =>
                   setCmd((prev) => ({
                     ...prev,
@@ -394,7 +397,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
                       <code className="mr-1.5 rounded bg-surface-0 px-1 py-0.5 font-mono text-xs text-ink">
                         {err.path}
                       </code>
-                      {ui.errors[err.code](err.value)}
+                      {ui.errors[err.code](err.value ?? "none")}
                     </span>
                   </li>
                 ))}
@@ -407,7 +410,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
               <h2 id="cmd-json-heading" className="font-display text-lg font-semibold text-ink">
                 {ui.jsonHeading}
               </h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <CopyButton text={json} label={ui.copyJson} copiedLabel={copy.common.copied} />
                 <button
                   type="button"
@@ -522,6 +525,7 @@ function OptionNodeEditor({
   index,
   depth,
   ui,
+  say,
   onChange,
   onRemove,
 }: {
@@ -529,6 +533,7 @@ function OptionNodeEditor({
   index: number;
   depth: 0 | 1 | 2;
   ui: SlashCommandToolUi;
+  say: Say;
   onChange: (next: SlashOptionDraft) => void;
   onRemove: () => void;
 }) {
@@ -557,7 +562,7 @@ function OptionNodeEditor({
 
   return (
     <div className="space-y-3 rounded-lg border border-line bg-surface-0/50 p-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor={ids.name} className={TOOL_LABEL}>
             {ui.optionNameLabel}
@@ -590,7 +595,7 @@ function OptionNodeEditor({
                     : undefined,
               });
             }}
-            className={SELECT_CLASS}
+            className={cn(SELECT_CLASS, "max-w-full")}
           >
             {availableKinds.map((kind) => (
               <option key={kind} value={kind}>
@@ -641,7 +646,7 @@ function OptionNodeEditor({
       )}
 
       {supportsNumericBounds && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor={ids.minVal} className={TOOL_LABEL}>
               {ui.minValueLabel}
@@ -674,7 +679,7 @@ function OptionNodeEditor({
       )}
 
       {node.kind === "string" && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor={ids.minLen} className={TOOL_LABEL}>
               {ui.minLengthLabel}
@@ -794,7 +799,9 @@ function OptionNodeEditor({
                   choices: [
                     ...(node.choices ?? []),
                     {
-                      name: `Choice ${(node.choices?.length ?? 0) + 1}`,
+                      name: say("Choice {value}", "Choix {value}", {
+                        value: (node.choices?.length ?? 0) + 1,
+                      }),
                       value:
                         node.kind === "string"
                           ? `choice_${(node.choices?.length ?? 0) + 1}`
@@ -825,6 +832,7 @@ function OptionNodeEditor({
               index={cIndex}
               depth={isGroup ? 1 : 2}
               ui={ui}
+              say={say}
               onChange={(nextChild) =>
                 onChange({
                   ...node,
@@ -850,14 +858,14 @@ function OptionNodeEditor({
                     isGroup
                       ? {
                           name: `sub_${(node.options?.length ?? 0) + 1}`,
-                          description: "Subcommand",
+                          description: say("Subcommand", "Sous-commande"),
                           kind: "subcommand",
                           required: false,
                           options: [],
                         }
                       : {
                           name: `option_${(node.options?.length ?? 0) + 1}`,
-                          description: "Option description",
+                          description: say("Option description", "Description de l'option"),
                           kind: "string",
                           required: false,
                         },

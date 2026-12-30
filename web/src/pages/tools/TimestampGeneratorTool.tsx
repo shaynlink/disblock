@@ -9,7 +9,7 @@ import {
   TOOL_PANEL,
   ToolLayout,
 } from "../../components/ToolLayout.tsx";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { loadToolsCopy } from "../../data/toolsData.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";
 import { useHydrated } from "../../lib/useHydrated.ts";

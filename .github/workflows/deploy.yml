@@ -55,6 +55,9 @@ jobs:
           test -n "$HEALTH_URL"
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "::warning::SENTRY_AUTH_TOKEN is missing from the $TARGET environment: no source maps are uploaded, and Sentry shows minified code"
+          fi
           echo "sentry=${SENTRY_AUTH_TOKEN:+true}" >> "$GITHUB_OUTPUT"
           echo "alerts=${OPS_ALERT_WEBHOOK_URL:+true}" >> "$GITHUB_OUTPUT"
       # The public pages are built with these: a production site without them

@@ -9,6 +9,7 @@ use axum_extra::extract::CookieJar;
 use axum_extra::extract::cookie::{Cookie, SameSite};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use disblock_program::Bilingual;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use time::Duration;
@@ -102,9 +103,10 @@ async fn delete_account(
     Json(body): Json<DeleteAccount>,
 ) -> Result<Response, ApiError> {
     if body.confirmation != "DELETE" {
-        return Err(ApiError::BadRequest(
-            "type DELETE to confirm account deletion".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "type DELETE to confirm account deletion",
+            "écrivez DELETE pour confirmer la suppression du compte",
+        )));
     }
 
     let bot_ids = sqlx::query_scalar!("SELECT id FROM bots WHERE owner_id = $1", user.id)
@@ -237,9 +239,10 @@ async fn callback(
         return Ok((jar, Redirect::to("/?login=cancelled")).into_response());
     };
     if returned_state != expected_state {
-        return Err(ApiError::BadRequest(
-            "sign in expired, please try again".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "sign in expired, please try again",
+            "la connexion a expiré, réessayez",
+        )));
     }
 
     let discord_user = fetch_discord_user(&state, &code).await?;
@@ -257,9 +260,10 @@ async fn callback(
     .fetch_optional(&mut *transaction)
     .await?;
     if existing.as_ref().is_some_and(|row| row.banned_at.is_some()) {
-        return Err(ApiError::Forbidden(
-            "this account has been suspended by Disblock".to_owned(),
-        ));
+        return Err(ApiError::Forbidden(Bilingual::new(
+            "this account has been suspended by Disblock",
+            "ce compte a été suspendu par Disblock",
+        )));
     }
     let admit = if existing.is_none() {
         guards::lock_admissions(&mut transaction).await?;

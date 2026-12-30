@@ -1016,6 +1016,8 @@ export interface Bot {
   enabled: boolean;
   status: BotStatus;
   status_detail: string | null;
+  /** `null` when the detail was saved before it had a French version. */
+  status_detail_fr: string | null;
   /** Discord refuses the production token: the owner has to replace it. */
   token_rejected: boolean;
   presence: BotPresence;
@@ -1100,6 +1102,8 @@ export interface BotResources {
 export interface StepRef {
   index: number;
   branch?: "then" | "else";
+  /** The case of a switch: its value without a `branch`, its actions with one. */
+  case?: number;
 }
 
 export type EmbedPartLocation =
@@ -1138,6 +1142,8 @@ export interface ExecutionEntry {
   trigger: string;
   success: boolean;
   error: string | null;
+  /** `null` when the error was saved before it had a French version. */
+  error_fr: string | null;
   duration_ms: number;
   created_at: string;
 }
@@ -1166,6 +1172,8 @@ export interface BotEnvironment {
   deployed_version: number | null;
   status: BotStatus;
   status_detail: string | null;
+  /** `null` when the detail was saved before it had a French version. */
+  status_detail_fr: string | null;
   /** Discord refuses this environment's token: the owner has to replace it. */
   token_rejected: boolean;
   updated_at: string;
@@ -1181,6 +1189,7 @@ export interface BotDeployment {
   deployed_by: string | null;
   outcome: string;
   detail: string | null;
+  detail_fr: string | null;
   discord_payload: unknown;
   created_at: string;
 }

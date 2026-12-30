@@ -1,6 +1,6 @@
 /** The variables a text can use where it is written, and what is wrong with those it uses. */
 import type * as Blockly from "blockly";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import type { AppCopy } from "../lib/i18nCopy.ts";
 import type { Scope } from "../types.ts";
 import { blockLabel } from "./catalog.ts";
@@ -10,6 +10,7 @@ import {
   PLACEHOLDER_ENTRIES,
   type PlaceholderEntry,
   type PlaceholderGroup,
+  placeholderExample,
 } from "./placeholders.ts";
 import { type TextUse, createdIdFor, textUse } from "./textFields.ts";
 import { variableOutputType } from "./typeInference.ts";
@@ -22,6 +23,7 @@ import {
   familyOf,
   producerOf,
 } from "./variableScope.ts";
+import { pairText } from "../i18n/catalog.ts";
 
 /** A variable as the writing help offers it. */
 export interface TextVariable {
@@ -222,7 +224,12 @@ export class TextVariables {
       if (name.includes(":") || name === "option.NAME" || name === "modal.ID" || !availability) {
         continue;
       }
-      given.push({ ...entry, description: entry.description[this.locale], availability });
+      given.push({
+        ...entry,
+        description: pairText(entry.description, this.locale),
+        example: placeholderExample(entry, this.locale),
+        availability,
+      });
     }
     const inputs: TextVariable[] = [];
     for (const [name, availability] of scope.variables) {
@@ -248,7 +255,7 @@ export class TextVariables {
       ...entry,
       token: `{${kind}.${name}}`,
       type: OPTION_TYPES[String(block?.getFieldValue("KIND"))] ?? "String",
-      description: words || entry.description[this.locale],
+      description: words || pairText(entry.description, this.locale),
       example: "",
     };
   }
@@ -273,7 +280,7 @@ export class TextVariables {
             ...entry,
             token: `{${prefix}:${name}}`,
             type: variableOutputType(this.workspace, variableScope, name) ?? "String",
-            description: entry.description[this.locale],
+            description: pairText(entry.description, this.locale),
             example: "",
             availability,
           });
@@ -414,7 +421,7 @@ export function problemMessage(
 ): string {
   switch (problem.kind) {
     case "unknown":
-      return text.unknown(token, problem.suggestion);
+      return text.unknown(token, problem.suggestion ?? "none");
     case "needsBlock":
       // Up to its first field, a block's words say what it does.
       return text.needsBlock(token, blockLabel(problem.type, locale).split("…", 1)[0].trim());

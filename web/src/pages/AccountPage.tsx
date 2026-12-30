@@ -28,9 +28,11 @@ import { trackEvent } from "../lib/analytics.ts";
 import { formatEuros } from "../lib/plan.ts";
 import { appButtonClass } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import { useSay } from "../lib/useSay.ts";
 
 export function AccountPage() {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -99,7 +101,10 @@ export function AccountPage() {
     } catch (failure) {
       setPromoStatus({
         ok: false,
-        text: failure instanceof Error ? failure.message : "Could not redeem promo code",
+        text:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not redeem promo code", "Impossible d'utiliser le code promo"),
       });
     } finally {
       setPromoBusy(false);
@@ -118,7 +123,11 @@ export function AccountPage() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not export data");
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : say("Could not export data", "Impossible d'exporter les données"),
+      );
     } finally {
       setExporting(false);
     }
@@ -131,10 +140,16 @@ export function AccountPage() {
       await api.deleteAccount();
       window.location.assign("/");
     } catch (failure) {
-      const message = failure instanceof Error ? failure.message : "Could not delete account";
+      const message =
+        failure instanceof Error
+          ? failure.message
+          : say("Could not delete account", "Impossible de supprimer le compte");
       setError(
         failure instanceof ApiError && failure.status === 503
-          ? "Billing must be available to safely close an account with a Stripe subscription."
+          ? say(
+              "Billing must be available to safely close an account with a Stripe subscription.",
+              "La facturation doit être disponible pour fermer sans risque un compte qui a un abonnement Stripe.",
+            )
           : message,
       );
       setDeleting(false);

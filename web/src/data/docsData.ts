@@ -1,7 +1,7 @@
 import type { ShowcaseBlock } from "./landingData.ts";
 import { SITE_COPY, type SiteCopy } from "./siteCopy.ts";
 import type { DocSectionId, DocSlug } from "./docsMeta.ts";
-import type { Locale } from "./publicRoutes.ts";
+import { message, type SourceCopy } from "../i18n/catalog.ts";
 
 /*
  * The help center and the documentation articles. Article text supports a small inline
@@ -81,7 +81,7 @@ export interface HelpCopy {
   article: SiteCopy["help"]["article"];
 }
 
-export const HELP_COPY: Record<Locale, HelpCopy> = {
+export const HELP_COPY: SourceCopy<HelpCopy> = {
   en: {
     seo: {
       title: "Help center & documentation — Disblock",
@@ -123,7 +123,7 @@ export const HELP_COPY: Record<Locale, HelpCopy> = {
     browse: {
       eyebrow: "Documentation",
       title: "Browse by topic",
-      articlesCount: (count) => (count === 1 ? "1 article" : `${count} articles`),
+      articlesCount: message.en("{count, plural, one {# article} other {# articles}}", "count"),
       tools: {
         title: "Free Discord tools",
         text: "Build an embed, work out permissions, generate timestamps and preview formatting, without an account.",
@@ -212,7 +212,7 @@ export const HELP_COPY: Record<Locale, HelpCopy> = {
     browse: {
       eyebrow: "Documentation",
       title: "Parcourir par thème",
-      articlesCount: (count) => (count === 1 ? "1 article" : `${count} articles`),
+      articlesCount: message.fr("{count, plural, =1 {# article} other {# articles}}", "count"),
       tools: {
         title: "Outils Discord gratuits",
         text: "Créez un embed, calculez des permissions, générez des timestamps et prévisualisez la mise en forme, sans compte.",
@@ -263,10 +263,7 @@ export const HELP_COPY: Record<Locale, HelpCopy> = {
 };
 
 /** Search terms shown under the help center's search field, each opening an article. */
-export const HELP_POPULAR: Record<
-  Locale,
-  Array<{ label: string; slug: DocSlug; anchor?: string }>
-> = {
+export const HELP_POPULAR: SourceCopy<Array<{ label: string; slug: DocSlug; anchor?: string }>> = {
   en: [
     { label: "Privileged intents", slug: "discord-setup", anchor: "privileged-intents" },
     { label: "Placeholders", slug: "messages-and-placeholders", anchor: "placeholders" },

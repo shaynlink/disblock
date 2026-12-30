@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { adminApi, formatCount } from "../api.ts";
 import { formatDateTime, formatEuros, providerStatusTone } from "../format.ts";
-import { useI18n } from "../i18n.ts";
+import { useI18n, useSay } from "../i18n.ts";
 import type {
   AdminBot,
   AdminIdentity,
@@ -163,6 +163,7 @@ export function AdminPage({
   onOpenUser?: (userId: string) => void;
 }) {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const text = copy.admin;
   const admitId = useId();
   const [data, setData] = useState<AdminOverview | null>(null);
@@ -185,12 +186,15 @@ export function AdminPage({
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not load admin overview",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not load admin overview", "Impossible de charger la vue d'ensemble"),
       });
     } finally {
       setBusy(null);
     }
-  }, [onIdentity]);
+  }, [onIdentity, say]);
 
   useEffect(() => {
     let active = true;
@@ -205,14 +209,17 @@ export function AdminPage({
         if (!active) return;
         setNotice({
           tone: "danger",
-          message: failure instanceof Error ? failure.message : "Could not load admin overview",
+          message:
+            failure instanceof Error
+              ? failure.message
+              : say("Could not load admin overview", "Impossible de charger la vue d'ensemble"),
         });
       },
     );
     return () => {
       active = false;
     };
-  }, [onIdentity]);
+  }, [onIdentity, say]);
 
   const setNumber = (key: NumberSetting, value: number) => {
     setSettings((current) => (current ? { ...current, [key]: value } : current));
@@ -233,7 +240,10 @@ export function AdminPage({
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not save settings",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not save settings", "Impossible d'enregistrer les réglages"),
       });
     } finally {
       setBusy(null);
@@ -251,7 +261,10 @@ export function AdminPage({
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not admit accounts",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not admit accounts", "Impossible d'admettre des comptes"),
       });
     } finally {
       setBusy(null);
@@ -274,7 +287,10 @@ export function AdminPage({
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not suspend bot",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not suspend bot", "Impossible de suspendre le bot"),
       });
     } finally {
       setBusy(null);
@@ -291,7 +307,10 @@ export function AdminPage({
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not resume bot",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not resume bot", "Impossible de relancer le bot"),
       });
     } finally {
       setBusy(null);

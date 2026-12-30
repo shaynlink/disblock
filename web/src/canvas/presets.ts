@@ -1,5 +1,5 @@
 /** What a new canvas can start from: sizes, whole images, and ready-made parts. */
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import {
   type BotCanvas,
   type CanvasArg,
@@ -9,6 +9,7 @@ import {
   type Paint,
 } from "./canvas.ts";
 import { type Frame, makeElement } from "./edit.ts";
+import { sayIn } from "../lib/say.ts";
 
 export interface SizePreset {
   id: "banner" | "rank" | "wide" | "square" | "portrait" | "icon";
@@ -86,46 +87,24 @@ export const CANVAS_TEMPLATES: readonly TemplateId[] = [
   "goodbye",
 ];
 
-const WORDS: Record<
-  Locale,
-  Record<TemplateId, string> & {
-    welcomeTitle: string;
-    goodbyeTitle: string;
-    levelText: string;
-    levelUp: string;
-    xp: string;
-  }
-> = {
-  en: {
-    blank: "Image",
-    welcome: "Welcome",
-    rank: "Rank",
-    level: "Level up",
-    goodbye: "Goodbye",
-    welcomeTitle: "Welcome, {name}!",
-    goodbyeTitle: "Goodbye, {name}",
-    levelText: "Level {level}",
-    levelUp: "Level up!",
-    xp: "{xp} / {goal} XP",
-  },
-  fr: {
-    blank: "Image",
-    welcome: "Bienvenue",
-    rank: "Niveau",
-    level: "Niveau gagné",
-    goodbye: "Au revoir",
-    welcomeTitle: "Bienvenue, {name} !",
-    goodbyeTitle: "Au revoir, {name}",
-    levelText: "Niveau {level}",
-    levelUp: "Niveau supérieur !",
-    xp: "{xp} / {goal} XP",
-  },
-};
-
-const MESSAGES: Record<Locale, { welcome: string; goodbye: string }> = {
-  en: { welcome: "Glad to have you here.", goodbye: "We hope to see you again." },
-  fr: { welcome: "Content de te voir parmi nous.", goodbye: "Au plaisir de te revoir." },
-};
+/** The texts of the example images, in a language. `{name}` and the like are the image's arguments. */
+function presetWords(locale: Locale) {
+  const say = sayIn(locale);
+  return {
+    blank: say("Image", "Image"),
+    welcome: say("Welcome", "Bienvenue"),
+    rank: say("Rank", "Niveau"),
+    level: say("Level up", "Niveau gagné"),
+    goodbye: say("Goodbye", "Au revoir"),
+    welcomeTitle: say("Welcome, {name}!", "Bienvenue, {name} !"),
+    goodbyeTitle: say("Goodbye, {name}", "Au revoir, {name}"),
+    levelText: say("Level {level}", "Niveau {level}"),
+    levelUp: say("Level up!", "Niveau supérieur !"),
+    xp: say("{xp} / {goal} XP", "{xp} / {goal} XP"),
+    welcomeMessage: say("Glad to have you here.", "Content de te voir parmi nous."),
+    goodbyeMessage: say("We hope to see you again.", "Au plaisir de te revoir."),
+  };
+}
 
 type Design = Pick<BotCanvas, "width" | "height" | "background" | "args" | "elements">;
 
@@ -154,7 +133,7 @@ function greeting(title: string, message: string, from: string, to: string): Des
   };
 }
 
-function rank(words: (typeof WORDS)[Locale]): Design {
+function rank(words: ReturnType<typeof presetWords>): Design {
   const bar = { x: 270, y: 186, width: 620, height: 36 };
   return {
     width: 934,
@@ -191,7 +170,7 @@ function rank(words: (typeof WORDS)[Locale]): Design {
   };
 }
 
-function level(words: (typeof WORDS)[Locale]): Design {
+function level(words: ReturnType<typeof presetWords>): Design {
   const ring = { x: 106, y: 70, width: 300, height: 300 };
   return {
     width: 512,
@@ -225,15 +204,15 @@ export function makeCanvas(
   locale: Locale,
   size: { width: number; height: number } = SIZE_PRESETS[0],
 ): BotCanvas {
-  const words = WORDS[locale];
+  const words = presetWords(locale);
   const design = (): Design => {
     switch (template) {
       case "blank":
         return { ...size, background: solid("#1E1F22"), args: [], elements: [] };
       case "welcome":
-        return greeting(words.welcomeTitle, MESSAGES[locale].welcome, "#4752C4", "#EB459E");
+        return greeting(words.welcomeTitle, words.welcomeMessage, "#4752C4", "#EB459E");
       case "goodbye":
-        return greeting(words.goodbyeTitle, MESSAGES[locale].goodbye, "#2B2D31", "#4E5058");
+        return greeting(words.goodbyeTitle, words.goodbyeMessage, "#2B2D31", "#4E5058");
       case "rank":
         return rank(words);
       case "level":

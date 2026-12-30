@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { resolveDocHref } from "../lib/docLinks.ts";
 import { searchDocs, troubleshootingEntry } from "./docsSearch.ts";
-import { DOCS_COPY } from "./docsCopy.ts";
+import { docsIn } from "./docsCopy.ts";
 import {
   type DocBlock,
   HELP_COMMON_ISSUES,
@@ -11,7 +11,8 @@ import {
   readingMinutes,
 } from "./docsData.ts";
 import { DOC_READING_ORDER, DOC_SECTION_ARTICLES, DOC_SECTION_IDS, DOC_SLUGS } from "./docsMeta.ts";
-import { SUPPORTED_LOCALES } from "./publicRoutes.ts";
+import { SUPPORTED_LOCALES } from "../i18n/locales.ts";
+import { translated } from "../i18n/catalog.ts";
 
 const LINK_PATTERN = /\[[^\]]+\]\(([^)\s]+)\)/g;
 
@@ -37,7 +38,7 @@ function blockStrings(block: DocBlock): string[] {
 
 /** Every anchor an article exposes: its section headings and troubleshooting answers. */
 function anchorsOf(locale: (typeof SUPPORTED_LOCALES)[number], slug: (typeof DOC_SLUGS)[number]) {
-  const article = DOCS_COPY[locale][slug];
+  const article = docsIn(locale)[slug];
   return new Set([
     ...article.sections.map((section) => section.id),
     ...article.sections.flatMap((section) =>
@@ -60,7 +61,7 @@ describe("documentation content", () => {
         expect([...anchors]).toEqual([...(first ?? [])]);
       }
       for (const locale of SUPPORTED_LOCALES) {
-        const article = DOCS_COPY[locale][slug];
+        const article = docsIn(locale)[slug];
         const ids = article.sections.map((section) => section.id);
         expect(new Set(ids).size).toBe(ids.length);
         expect(article.title.length).toBeGreaterThan(0);
@@ -73,7 +74,7 @@ describe("documentation content", () => {
   it("only links to pages and anchors that exist", () => {
     for (const locale of SUPPORTED_LOCALES) {
       for (const slug of DOC_SLUGS) {
-        const texts = DOCS_COPY[locale][slug].sections.flatMap((section) =>
+        const texts = docsIn(locale)[slug].sections.flatMap((section) =>
           section.blocks.flatMap(blockStrings),
         );
         for (const text of texts) {
@@ -94,7 +95,7 @@ describe("documentation content", () => {
     let named = 0;
     for (const locale of SUPPORTED_LOCALES) {
       for (const slug of DOC_SLUGS) {
-        const texts = DOCS_COPY[locale][slug].sections.flatMap((section) =>
+        const texts = docsIn(locale)[slug].sections.flatMap((section) =>
           section.blocks.flatMap(blockStrings),
         );
         for (const text of texts) {
@@ -110,28 +111,28 @@ describe("documentation content", () => {
 
   it("points the help center's shortcuts at real anchors", () => {
     for (const locale of SUPPORTED_LOCALES) {
-      for (const item of HELP_POPULAR[locale]) {
+      for (const item of translated(HELP_POPULAR, "helpPopular", locale)) {
         if (item.anchor) {
           expect(anchorsOf(locale, item.slug)).toContain(item.anchor);
         }
       }
       for (const id of HELP_COMMON_ISSUES) {
-        expect(troubleshootingEntry(DOCS_COPY[locale], id)).not.toBeNull();
+        expect(troubleshootingEntry(docsIn(locale), id)).not.toBeNull();
       }
-      expect(HELP_COPY[locale].quickStart.steps).toHaveLength(4);
+      expect(translated(HELP_COPY, "help", locale).quickStart.steps).toHaveLength(4);
     }
   });
 
   it("finds articles by title, by section and across accents", () => {
-    const intents = searchDocs(DOCS_COPY.en, "privileged intents");
+    const intents = searchDocs(docsIn("en"), "privileged intents");
     expect(intents[0]?.slug).toBe("discord-setup");
     expect(intents[0]?.anchor).toBe("privileged-intents");
 
-    expect(searchDocs(DOCS_COPY.en, "{member:")[0]?.slug).toBe("logic-and-variables");
-    expect(searchDocs(DOCS_COPY.fr, "depannage").map((hit) => hit.slug)).toContain(
+    expect(searchDocs(docsIn("en"), "{member:")[0]?.slug).toBe("logic-and-variables");
+    expect(searchDocs(docsIn("fr"), "depannage").map((hit) => hit.slug)).toContain(
       "troubleshooting",
     );
-    expect(searchDocs(DOCS_COPY.en, "   ")).toEqual([]);
-    expect(searchDocs(DOCS_COPY.en, "zzzz-no-such-thing")).toEqual([]);
+    expect(searchDocs(docsIn("en"), "   ")).toEqual([]);
+    expect(searchDocs(docsIn("en"), "zzzz-no-such-thing")).toEqual([]);
   });
 });

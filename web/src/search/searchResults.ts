@@ -5,10 +5,11 @@
  */
 import { type BlockCatalogEntry, getBlockCatalog, searchBlockCatalog } from "../blocks/catalog.ts";
 import { PLACEHOLDER_ENTRIES, type PlaceholderEntry } from "../blocks/placeholders.ts";
-import { BLOCK_SNIPPETS, type BlockSnippet } from "../blocks/snippets.ts";
-import { TEMPLATE_CATALOG, type TemplateInfo } from "../blocks/templateCatalog.ts";
+import { blockSnippets, type BlockSnippet } from "../blocks/snippets.ts";
+import { templateCatalog, type TemplateInfo } from "../blocks/templateCatalog.ts";
 import type { BlockCategorySlug } from "../data/blockCategories.ts";
-import { type Locale, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import { docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { type SearchDocument, type SearchKind, docTarget } from "./searchDocuments.ts";
 import type { SearchHit } from "./searchIndex.ts";
 
@@ -78,8 +79,10 @@ export function searchResults({
     });
   }
 
-  const snippets = new Map(BLOCK_SNIPPETS.map((snippet) => [snippet.id, snippet]));
-  const templates = new Map(TEMPLATE_CATALOG.map((template) => [template.id as string, template]));
+  const snippets = new Map(blockSnippets(locale).map((snippet) => [snippet.id, snippet]));
+  const templates = new Map(
+    templateCatalog(locale).map((template) => [template.id as string, template]),
+  );
   const placeholders = new Map(PLACEHOLDER_ENTRIES.map((entry) => [entry.token, entry]));
 
   const byKind = new Map<SearchKind, SearchResult[]>(SEARCH_KIND_ORDER.map((kind) => [kind, []]));

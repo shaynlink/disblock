@@ -415,8 +415,14 @@ fn resolves_http_secrets_only_at_dispatch_and_redacts_diagnostics() {
     );
     assert!(secrets.render("{secret:missing}").is_err());
     assert_eq!(
-        secrets.redact("request rejected: never-log-this {secret:weather_api}"),
-        "request rejected: [secret redacted] [secret redacted]"
+        secrets.redact(&Bilingual::new(
+            "request rejected: never-log-this {secret:weather_api}",
+            "requête refusée : never-log-this {secret:weather_api}",
+        )),
+        Bilingual::new(
+            "request rejected: [secret redacted] [secret redacted]",
+            "requête refusée : [secret redacted] [secret redacted]",
+        )
     );
     assert!(!is_secret_name("Weather"));
     assert!(is_secret_name("weather_api2"));

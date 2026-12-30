@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { SUPPORTED_LOCALES } from "../data/publicRoutes.ts";
+import { SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import { type BotCanvas, type CanvasElement, PATH_SCALE, programCanvas } from "./canvas.ts";
 import {
   alignTo,

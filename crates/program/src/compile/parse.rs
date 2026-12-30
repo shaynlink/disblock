@@ -3,6 +3,7 @@
 
 use base64::Engine;
 
+use crate::french::Bilingual;
 use crate::model::WebhookSignatureAlgorithm;
 use crate::run::EmojiRef;
 
@@ -293,20 +294,23 @@ pub(super) fn parse_http_headers(raw: &str) -> Result<Vec<(String, String)>, Ste
             continue;
         }
         if headers.len() >= MAX_HTTP_HEADERS {
-            return Err(StepError::InvalidHttpHeader(format!(
-                "at most {MAX_HTTP_HEADERS} headers are allowed"
+            return Err(StepError::InvalidHttpHeader(Bilingual::new(
+                format!("at most {MAX_HTTP_HEADERS} headers are allowed"),
+                format!("au plus {MAX_HTTP_HEADERS} en-têtes sont autorisés"),
             )));
         }
         let Some((raw_name, raw_value)) = line.split_once(':') else {
-            return Err(StepError::InvalidHttpHeader(format!(
-                "`{line}` must use `Name: Value` format"
+            return Err(StepError::InvalidHttpHeader(Bilingual::new(
+                format!("`{line}` must use `Name: Value` format"),
+                format!("`{line}` doit être écrit `Nom: Valeur`"),
             )));
         };
         let name = raw_name.trim();
         let value = raw_value.trim();
         if name.is_empty() || !name.chars().all(is_http_token_char) {
-            return Err(StepError::InvalidHttpHeader(format!(
-                "`{name}` is not a valid header name"
+            return Err(StepError::InvalidHttpHeader(Bilingual::new(
+                format!("`{name}` is not a valid header name"),
+                format!("`{name}` n'est pas un nom d'en-tête valide"),
             )));
         }
         let lower = name.to_ascii_lowercase();
@@ -322,13 +326,15 @@ pub(super) fn parse_http_headers(raw: &str) -> Result<Vec<(String, String)>, Ste
                 | "trailer"
         ) || lower.starts_with("proxy-")
         {
-            return Err(StepError::InvalidHttpHeader(format!(
-                "header `{name}` is managed automatically and cannot be overridden"
+            return Err(StepError::InvalidHttpHeader(Bilingual::new(
+                format!("header `{name}` is managed automatically and cannot be overridden"),
+                format!("l'en-tête `{name}` est géré automatiquement et ne peut pas être remplacé"),
             )));
         }
         if value.chars().any(|c| c.is_control() && c != '\t') {
-            return Err(StepError::InvalidHttpHeader(format!(
-                "header `{name}` contains invalid control characters"
+            return Err(StepError::InvalidHttpHeader(Bilingual::new(
+                format!("header `{name}` contains invalid control characters"),
+                format!("l'en-tête `{name}` contient des caractères de contrôle non valides"),
             )));
         }
         headers.push((name.to_owned(), value.to_owned()));
@@ -344,13 +350,15 @@ pub(super) fn parse_http_query(raw: &str) -> Result<Vec<(String, String)>, StepE
             continue;
         }
         if query.len() >= MAX_HTTP_QUERY_PARAMETERS {
-            return Err(StepError::InvalidHttpQuery(format!(
-                "at most {MAX_HTTP_QUERY_PARAMETERS} parameters are allowed"
+            return Err(StepError::InvalidHttpQuery(Bilingual::new(
+                format!("at most {MAX_HTTP_QUERY_PARAMETERS} parameters are allowed"),
+                format!("au plus {MAX_HTTP_QUERY_PARAMETERS} paramètres sont autorisés"),
             )));
         }
         let Some((raw_name, raw_value)) = line.split_once('=') else {
-            return Err(StepError::InvalidHttpQuery(format!(
-                "`{line}` must use `name=value` format"
+            return Err(StepError::InvalidHttpQuery(Bilingual::new(
+                format!("`{line}` must use `name=value` format"),
+                format!("`{line}` doit être écrit `nom=valeur`"),
             )));
         };
         let name = raw_name.trim();
@@ -361,15 +369,17 @@ pub(super) fn parse_http_query(raw: &str) -> Result<Vec<(String, String)>, StepE
                 .chars()
                 .any(|c| c.is_whitespace() || c.is_control() || c == '&' || c == '=')
         {
-            return Err(StepError::InvalidHttpQuery(format!(
-                "`{name}` is not a valid parameter name"
+            return Err(StepError::InvalidHttpQuery(Bilingual::new(
+                format!("`{name}` is not a valid parameter name"),
+                format!("`{name}` n'est pas un nom de paramètre valide"),
             )));
         }
         if value.chars().count() > MAX_HTTP_QUERY_VALUE_LEN
             || value.chars().any(|c| c.is_control() && c != '\t')
         {
-            return Err(StepError::InvalidHttpQuery(format!(
-                "`{name}` has an invalid value"
+            return Err(StepError::InvalidHttpQuery(Bilingual::new(
+                format!("`{name}` has an invalid value"),
+                format!("`{name}` a une valeur non valide"),
             )));
         }
         query.push((name.to_owned(), value.to_owned()));

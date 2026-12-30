@@ -12,6 +12,29 @@ tagged release yet: everything below ships with the V1 described in
 - Production problems reach Slack: a Cloudflare Worker (`alerts/`) checks
   Fly, Sentry, Neon, Postgres and Stripe every five minutes, and posts what
   opens and what is resolved. Better Stack does the same for the site and API.
+- The official Discord server is one click away everywhere: in the headers and
+  menus of the public pages, their footers, the landing's questions, the blog
+  and the end of each of its posts, the docs, the help center, the app's sidebar
+  and the waiting list notice. The links read the invite from
+  `VITE_SUPPORT_DISCORD_URL` and stay hidden without it.
+- Disblock speaks every language Discord does, 31 of them: the dashboard, the
+  editor and its blocks, the templates, the errors, the public site, the docs,
+  the blog and the tools. The browser's language is picked on a first visit,
+  and a menu changes it. Each public page exists in every language, with its
+  own address (`/de/pricing`), social card and RSS feed.
+- Everything reads in French as well as in English: the templates with their
+  commands' descriptions, messages and public pages, the problems the editor
+  finds, its dialogs, the simulator and the preview, the texts new blocks start
+  with, and the admin. The API sends its errors in both languages (`error` and
+  `error_fr`), and the execution history, the status of an environment and its
+  deployments keep both (`executions.error_fr`,
+  `bot_environments.status_detail_fr`, `bot_deployments.detail_fr`).
+- When Disblock itself answers on Discord, for a command that failed, was
+  removed or whose bot is paused, it does so in the language of the person's
+  Discord.
+- A test fails when a text of the dashboard or the admin is written in one
+  language only (`web/src/bilingual.test.ts`). On the server, an error without
+  its French does not compile.
 - An image editor: draw your own images, at the size you choose, with texts,
   pictures, shapes, rings, freehand drawings, layers, gradients, shadows,
   snapping and undo, from scratch or from an example. An image takes arguments,
@@ -237,6 +260,8 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Changed
 
+- A message quoted or forwarded by a bot names its author without the English
+  words "said" and "Forwarded from", since bots speak every language.
 - Block fields look like what they take: numbers are blue figures in a pill,
   yes/no are switches, colours show themselves, and an empty field says what
   goes in it. Numbers take a decimal comma in French.
@@ -304,6 +329,53 @@ tagged release yet: everything below ships with the V1 described in
 
 ### Fixed
 
+- A bot's invite link asks for the permissions of every block. Those of blocks
+  inside a switch, a try/catch, a cooldown, a transaction, a sample, a parallel
+  or any other block that holds blocks were left out, unless it was an "if" or
+  a loop.
+- The preview shows the messages of blocks inside a switch, a try/catch, a
+  transaction, a parallel or any other block that holds blocks, and the
+  simulator offers a mock HTTP response for the requests made there.
+- The editor finds the problems of blocks inside a switch, a try/catch, a sample
+  or a measured duration, which only showed up when saving. The simulator links
+  the steps of a switch's second and third cases to the right blocks, and an
+  error the server finds in a case names it and highlights its block.
+- Two sections of the same colour on the public pages are separated by a seam
+  that follows the tab, instead of a grey shape floating on white. The example
+  blocks lock together: a C-shaped block's foot takes the tab of its last child.
+- The sidebar's "Workspace" title stands clear of the links above it.
+- The public site reads in the visitor's language again: its pages, the plan
+  comparison and the legal texts are translated anew in 29 languages, some of
+  which showed English or another language. The plan cards' prices and billing
+  periods, left in English, are translated too.
+- The footer of the docs and the help center wraps its 31 languages instead of
+  running off the page, and their header no longer overflows on a tablet.
+- A tab left open during a deploy no longer ends on "Unexpected Application
+  Error!" when it opens a page whose file the deploy replaced: it reloads once
+  with the new version, at the address asked for. A page that still cannot load
+  says so in the visitor's language, with a button to refresh it. A missing
+  file of the build now answers 404; it used to answer the landing's HTML, kept
+  by browsers for a year.
+- The landing page fits every screen in every language: it no longer scrolls
+  sideways on small phones, its header no longer runs over at tablet width, and
+  its comparison shows both products on a phone. Prices, lists and buttons of
+  the plan cards line up.
+- An idle server lets the database go to sleep. The waiting list was checked
+  every minute, and the delayed tasks of each bot that uses them every second,
+  which kept Neon running day and night until its quota ran out. The waiting
+  list is now checked every hour and whenever an admin changes the cost guards;
+  delayed tasks are read when the next one is due. A dashboard left open stops
+  refreshing after ten minutes without input, and refreshes on the next one.
+- The editor and the image editor no longer fail when the browser or a password
+  manager fills a field in: the key events they send name no key.
+- Sentry lists different server errors as different issues. They all carried the
+  same stack, the SDK's own, and ended up in one. Page code that could not be
+  fetched ahead of time, Session Replay included, is no longer an error, and
+  the end-to-end tests report nothing.
+- In development, changing a block's code reloads the editor instead of
+  breaking it.
+- The admin's audit log filters by the actions the server records. Most of the
+  filter's choices matched nothing.
 - The first reply to an interaction sends its files. They were left out when
   the bot answered within three seconds.
 - A block pressed while one of its fields was open, or after opening an embed's

@@ -99,6 +99,7 @@ struct HourlyExecutionPoint {
 struct TopErrorRow {
     bot_name: String,
     error: String,
+    error_fr: Option<String>,
     count: i64,
     #[serde(with = "time::serde::rfc3339")]
     last_seen: OffsetDateTime,
@@ -201,12 +202,13 @@ async fn load_execution_telemetry(db: &PgPool) -> Result<ExecutionTelemetry, sql
         TopErrorRow,
         r#"SELECT b.name AS bot_name,
                   COALESCE(e.error, 'unknown error') AS "error!",
+                  CASE WHEN e.error IS NULL THEN 'erreur inconnue' ELSE max(e.error_fr) END AS error_fr,
                   count(*)::int8 AS "count!",
                   max(e.created_at) AS "last_seen!"
            FROM executions e
            JOIN bots b ON b.id = e.bot_id
            WHERE e.created_at > now() - interval '24 hours' AND NOT e.success
-           GROUP BY b.name, COALESCE(e.error, 'unknown error')
+           GROUP BY b.name, e.error
            ORDER BY count(*) DESC
            LIMIT 10"#,
     )

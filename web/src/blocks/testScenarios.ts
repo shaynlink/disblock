@@ -1,6 +1,7 @@
 import { simulateHandler, type SimulationInput, type SimulationResult } from "./simulate.ts";
 import type { ProgramMap } from "./generate.ts";
 import type { Program } from "../types.ts";
+import { say } from "./wording.ts";
 
 export interface ScenarioAssertion {
   expectNoError: boolean;
@@ -84,21 +85,35 @@ export function evaluateScenario(
   const { assertion } = scenario;
 
   if (assertion.expectNoError && result.error) {
-    reasons.push(`Simulation error: ${result.error}`);
+    reasons.push(
+      say("Simulation error: {error}", "Erreur de simulation : {error}", { error: result.error }),
+    );
   }
 
   const needle = assertion.responseContains?.trim();
   if (needle) {
     const haystack = collectMessageText(result);
     if (!haystack.includes(needle.toLowerCase())) {
-      reasons.push(`Expected response text to contain "${needle}".`);
+      reasons.push(
+        say(
+          'Expected response text to contain "{needle}".',
+          "La réponse devait contenir « {needle} ».",
+          { needle },
+        ),
+      );
     }
   }
 
   if (typeof assertion.minActions === "number" && assertion.minActions > 0) {
     const totalEffects = result.messages.length + result.actions.length;
     if (totalEffects < assertion.minActions) {
-      reasons.push(`Expected at least ${assertion.minActions} effect(s), got ${totalEffects}.`);
+      reasons.push(
+        say(
+          "Expected at least {minActions} effect(s), got {totalEffects}.",
+          "Au moins {minActions} effet(s) attendu(s), {totalEffects} obtenu(s).",
+          { minActions: assertion.minActions, totalEffects },
+        ),
+      );
     }
   }
 
@@ -109,9 +124,21 @@ export function evaluateScenario(
       (write) => `${write.scope}:${write.name}` === rawKey || write.name === rawKey,
     );
     if (!match) {
-      reasons.push(`Variable "${rawKey}" was not written.`);
+      reasons.push(
+        say(
+          'Variable "{rawKey}" was not written.',
+          "La variable « {rawKey} » n'a pas été écrite.",
+          { rawKey },
+        ),
+      );
     } else if (String(match.value) !== expectedVal) {
-      reasons.push(`Expected "${rawKey}" to equal "${expectedVal}", got "${String(match.value)}".`);
+      reasons.push(
+        say(
+          'Expected "{rawKey}" to equal "{expectedVal}", got "{matchValue}".',
+          "« {rawKey} » devait valoir « {expectedVal} », mais vaut « {matchValue} ».",
+          { rawKey, expectedVal, matchValue: String(match.value) },
+        ),
+      );
     }
   }
 

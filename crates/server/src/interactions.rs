@@ -4,6 +4,7 @@ use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::{Json, Router, routing};
+use disblock_program::{Bilingual, French};
 use ring::signature::{ED25519, UnparsedPublicKey};
 use serde::Deserialize;
 use sqlx::PgPool;
@@ -53,7 +54,10 @@ async fn handle(
                 .await
                 .map_err(runtime_error)?
                 .ok_or_else(|| {
-                    ApiError::BadRequest("invalid autocomplete interaction".to_owned())
+                    ApiError::BadRequest(Bilingual::new(
+                        "invalid autocomplete interaction",
+                        "interaction d'autocomplétion non valide",
+                    ))
                 })?;
             Ok(Json(response))
         }
@@ -113,7 +117,10 @@ fn interaction_kind(body: &[u8]) -> Result<InteractionType, ApiError> {
 }
 
 fn invalid() -> ApiError {
-    ApiError::BadRequest("invalid Discord interaction".to_owned())
+    ApiError::BadRequest(Bilingual::new(
+        "invalid Discord interaction",
+        "interaction Discord non valide",
+    ))
 }
 
 /// Answer Discord's endpoint check, and remember that it reached the bot.
@@ -143,9 +150,9 @@ fn runtime_error(error: crate::runtime::RuntimeError) -> ApiError {
         crate::runtime::RuntimeError::NotFound => ApiError::NotFound,
         crate::runtime::RuntimeError::Database(error) => ApiError::Database(error),
         crate::runtime::RuntimeError::Crypto(error) => ApiError::Crypto(error),
-        crate::runtime::RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
+        crate::runtime::RuntimeError::Program(error) => ApiError::BadRequest(error.bilingual()),
         error @ crate::runtime::RuntimeError::TokenRejected => ApiError::Discord(error.to_string()),
-        crate::runtime::RuntimeError::Discord(error) => ApiError::Discord(error),
+        crate::runtime::RuntimeError::Discord(error) => ApiError::Discord(error.en),
     }
 }
 

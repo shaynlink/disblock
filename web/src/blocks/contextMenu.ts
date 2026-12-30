@@ -4,6 +4,7 @@ import { canExtractToSubflow } from "./subflowRefactor.ts";
 import { variableOfBlock } from "./variableRefactor.ts";
 import type { Scope } from "../types.ts";
 import { findTargetBlockForReference } from "./workspaceAnalysis.ts";
+import { say } from "./wording.ts";
 
 export interface WorkspaceContextActions {
   onTestTrigger: (triggerBlock: Blockly.Block) => void;
@@ -44,7 +45,8 @@ export function registerWorkspaceContextActions(
       registry.register({
         id: "disblock_test_trigger",
         scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
-        displayText: "Test trigger in Simulator",
+        displayText: () =>
+          say("Test trigger in Simulator", "Tester ce déclencheur dans le simulateur"),
         weight: 2,
         preconditionFn: (scope) => {
           const block = scope.block;
@@ -67,7 +69,8 @@ export function registerWorkspaceContextActions(
       registry.register({
         id: "disblock_jump_target",
         scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
-        displayText: "Jump to linked handler / subflow",
+        displayText: () =>
+          say("Jump to linked handler / subflow", "Aller au déclencheur ou au sous-flux lié"),
         weight: 3,
         preconditionFn: (scope) => {
           const block = scope.block;
@@ -97,7 +100,7 @@ export function registerWorkspaceContextActions(
       registry.register({
         id: "disblock_extract_subflow",
         scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
-        displayText: "Extract chain to Subflow…",
+        displayText: () => say("Extract chain to Subflow…", "Extraire la suite dans un sous-flux…"),
         weight: 4,
         preconditionFn: (scope) => {
           const block = scope.block;
@@ -123,7 +126,9 @@ export function registerWorkspaceContextActions(
         scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK,
         displayText: (scope) => {
           const actions = scope.block ? workspaceActions.get(scope.block.workspace) : undefined;
-          return actions?.renameVariableLabel?.() ?? "Rename variable…";
+          return (
+            actions?.renameVariableLabel?.() ?? say("Rename variable…", "Renommer la variable…")
+          );
         },
         weight: 5,
         preconditionFn: (scope) => {

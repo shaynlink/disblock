@@ -6,12 +6,8 @@
 import { BLOG_COPY } from "../data/blogData.ts";
 import { isBlogTagIndexable } from "../data/blogMeta.ts";
 import {
-  DEFAULT_LOCALE,
-  LOCALE_META,
-  type Locale,
   PUBLIC_PAGE_KINDS,
   type PublicPageKind,
-  SUPPORTED_LOCALES,
   blogSlugOf,
   blogTagOf,
   docSlugOf,
@@ -22,11 +18,13 @@ import {
   templateSlugOf,
   toolSlugOf,
 } from "../data/publicRoutes.ts";
+import { DEFAULT_LOCALE, LOCALE_META, type Locale, SUPPORTED_LOCALES } from "../i18n/locales.ts";
 import { publicPageSources } from "../pages/publicPageModules.ts";
 import { renderPublicPageHtml } from "../prerender.ts";
 import { withAppLoader } from "./appLoader.ts";
 import { buildJsonLd, publicPageLastModified, publicPageSeo } from "./pages.ts";
 import { rssFilePath, rssUrl, rssXml } from "./rss.ts";
+import { translated } from "../i18n/catalog.ts";
 
 export { rssFilePath, rssUrl, rssXml };
 
@@ -128,7 +126,7 @@ export function seoHead(siteUrl: string, locale: Locale, page: PublicPageKind): 
     : [`<meta name="robots" content="noindex, follow" />`];
   const rss = isBlogPageKind(page)
     ? [
-        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(BLOG_COPY[locale].rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
+        `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(translated(BLOG_COPY, "blogPage", locale).rss.title)}" href="${escapeHtml(rssUrl(siteUrl, locale))}" />`,
       ]
     : [];
 

@@ -1,8 +1,8 @@
-import { TEMPLATE_CATALOG, type TemplateId } from "../blocks/templateCatalog.ts";
+import { filled, message, type SourceCopy } from "../i18n/catalog.ts";
+import { TEMPLATE_IDS, type TemplateId } from "../blocks/templateCatalog.ts";
 import type { PlaygroundFields, PlaygroundStep } from "../lib/playground.ts";
 import { PLAN_GRID, gridLimits } from "./planGrid.ts";
 import { PLANS_COPY, type PlansCopy } from "./plansCopy.ts";
-import type { Locale } from "./publicRoutes.ts";
 
 /** A block drawn on the public pages: in the docs' examples and the landing's template cards. */
 export interface ShowcaseBlock {
@@ -29,7 +29,7 @@ export interface FaqItem {
 /** Blocks in the editor: `landing.test.tsx` checks it against the block reference. */
 export const BLOCK_COUNT = 327;
 
-const TEMPLATE_COUNT = TEMPLATE_CATALOG.length;
+const TEMPLATE_COUNT = TEMPLATE_IDS.length;
 const FREE_VERSIONS = gridLimits("free").versions ?? 0;
 const FREE_BOTS = PLAN_GRID.free_bots_per_account;
 
@@ -141,7 +141,7 @@ export interface LandingCopy {
   };
 }
 
-export const LANDING_COPY: Record<Locale, LandingCopy> = {
+export const LANDING_COPY: SourceCopy<LandingCopy> = {
   en: {
     seo: {
       title: "Free Discord Bot Maker | No-Code & Scratch-Style | Disblock",
@@ -197,14 +197,14 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       },
       trayTitle: "Snap on another block",
       trayEmpty: "Every block is in. Run it a few times and watch the coins add up.",
-      remove: (name) => `Remove the block “${name}”`,
+      remove: message.en("Remove the block “{name}”", "name"),
       previewTitle: "What members see in Discord",
       botName: "Your bot",
       usedCommand: "used",
       announceChannel: "in #general",
-      roleGiven: (member, role) => `${member} received the role ${role}.`,
+      roleGiven: message.en("{member} received the role {role}.", "member", "role"),
       noReply: "The command ran, but nothing answered. Snap on a reply block.",
-      run: (command) => `Run /${command}`,
+      run: message.en("Run /{command}", "command"),
       reset: "Reset",
     },
     templates: {
@@ -275,7 +275,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
           ],
         },
       ],
-      all: `See all ${TEMPLATE_COUNT} templates`,
+      all: filled.en("See all {templateCount} templates", { templateCount: TEMPLATE_COUNT }),
     },
     steps: {
       title: "Online in three steps",
@@ -292,7 +292,10 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
         {
           title: "Snap your blocks",
-          text: `${BLOCK_COUNT} blocks cover commands, buttons, roles, moderation, saved variables and web requests. Anything incomplete is flagged before you save.`,
+          text: filled.en(
+            "{blockCount} blocks cover commands, buttons, roles, moderation, saved variables and web requests. Anything incomplete is flagged before you save.",
+            { blockCount: BLOCK_COUNT },
+          ),
         },
         {
           title: "Press Save",
@@ -300,7 +303,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
       ],
       guide: "Read the setup guide",
-      blocks: `Browse all ${BLOCK_COUNT} blocks`,
+      blocks: filled.en("Browse all {blockCount} blocks", { blockCount: BLOCK_COUNT }),
     },
     proof: {
       title: "Break it here, not on your server",
@@ -314,7 +317,10 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       },
       history: {
         title: "Undo a bad save",
-        text: `Every save is a version you can compare and restore in one click. A Free bot keeps the last ${FREE_VERSIONS}.`,
+        text: filled.en(
+          "Every save is a version you can compare and restore in one click. A Free bot keeps the last {freeVersions}.",
+          { freeVersions: FREE_VERSIONS },
+        ),
         versions: [
           { name: "Version 12", change: "Changed the reply of /daily" },
           { name: "Version 11", change: "Added /ticket" },
@@ -402,7 +408,10 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
     },
     finalCta: {
       title: "Snap your first block",
-      subtitle: `Up to ${FREE_BOTS} Free bots per account, no card needed. Sign in with Discord and start with one command.`,
+      subtitle: filled.en(
+        "Up to {freeBots} Free bots per account, no card needed. Sign in with Discord and start with one command.",
+        { freeBots: FREE_BOTS },
+      ),
       cta: "Build my bot for free",
     },
   },
@@ -463,14 +472,14 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       trayTitle: "Emboîtez un autre bloc",
       trayEmpty:
         "Tous les blocs sont en place. Lancez la commande plusieurs fois et regardez les pièces s'accumuler.",
-      remove: (name) => `Retirer le bloc « ${name} »`,
+      remove: message.fr("Retirer le bloc « {name} »", "name"),
       previewTitle: "Ce que voient les membres sur Discord",
       botName: "Votre bot",
       usedCommand: "a utilisé",
       announceChannel: "dans #général",
-      roleGiven: (member, role) => `${member} a reçu le rôle ${role}.`,
+      roleGiven: message.fr("{member} a reçu le rôle {role}.", "member", "role"),
       noReply: "La commande s'est exécutée, mais rien n'a répondu. Emboîtez un bloc répondre.",
-      run: (command) => `Lancer /${command}`,
+      run: message.fr("Lancer /{command}", "command"),
       reset: "Réinitialiser",
     },
     templates: {
@@ -541,7 +550,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
           ],
         },
       ],
-      all: `Voir les ${TEMPLATE_COUNT} modèles`,
+      all: filled.fr("Voir les {templateCount} modèles", { templateCount: TEMPLATE_COUNT }),
     },
     steps: {
       title: "En ligne en trois étapes",
@@ -558,7 +567,10 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
         {
           title: "Emboîtez vos blocs",
-          text: `${BLOCK_COUNT} blocs couvrent commandes, boutons, rôles, modération, variables enregistrées et requêtes web. Ce qui est incomplet est signalé avant l'enregistrement.`,
+          text: filled.fr(
+            "{blockCount} blocs couvrent commandes, boutons, rôles, modération, variables enregistrées et requêtes web. Ce qui est incomplet est signalé avant l'enregistrement.",
+            { blockCount: BLOCK_COUNT },
+          ),
         },
         {
           title: "Enregistrez",
@@ -566,7 +578,7 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         },
       ],
       guide: "Lire le guide d'installation",
-      blocks: `Parcourir les ${BLOCK_COUNT} blocs`,
+      blocks: filled.fr("Parcourir les {blockCount} blocs", { blockCount: BLOCK_COUNT }),
     },
     proof: {
       title: "Cassez tout ici, pas sur votre serveur",
@@ -581,7 +593,10 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
       },
       history: {
         title: "Annulez un mauvais enregistrement",
-        text: `Chaque enregistrement est une version à comparer et à restaurer en un clic. Un bot Free garde les ${FREE_VERSIONS} dernières.`,
+        text: filled.fr(
+          "Chaque enregistrement est une version à comparer et à restaurer en un clic. Un bot Free garde les {freeVersions} dernières.",
+          { freeVersions: FREE_VERSIONS },
+        ),
         versions: [
           { name: "Version 12", change: "Réponse de /daily modifiée" },
           { name: "Version 11", change: "Ajout de /ticket" },
@@ -662,14 +677,17 @@ export const LANDING_COPY: Record<Locale, LandingCopy> = {
         {
           question: "Combien coûte Disblock ?",
           answer:
-            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
+            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
         },
       ],
       help: "Chercher dans le centre d'aide",
     },
     finalCta: {
       title: "Emboîtez votre premier bloc",
-      subtitle: `Jusqu'à ${FREE_BOTS} bots Free par compte, sans carte bancaire. Connectez-vous avec Discord et commencez par une commande.`,
+      subtitle: filled.fr(
+        "Jusqu'à {freeBots} bots Free par compte, sans carte bancaire. Connectez-vous avec Discord et commencez par une commande.",
+        { freeBots: FREE_BOTS },
+      ),
       cta: "Créer mon bot gratuitement",
     },
   },

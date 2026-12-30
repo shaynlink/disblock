@@ -10,7 +10,7 @@
  * it also tells the server the browser's IP, for per-client rate limits.
  */
 
-import { isBlockedProbePath, isProxiedPath } from "./paths";
+import { isBlockedProbePath, isBuildFilePath, isProxiedPath } from "./paths";
 
 declare global {
   interface Env {
@@ -36,7 +36,23 @@ async function withTextCharset(response: Response): Promise<Response> {
   return declared;
 }
 
-function blockedProbeResponse(): Response {
+/**
+ * The file at the request's path, or index.html for a client-side route such as /bots/:id.
+ * A missing build file stays a 404: `_headers` would have browsers keep the HTML sent in its
+ * place for a year.
+ */
+async function assetOrApp(request: Request, url: URL, assets: Fetcher): Promise<Response> {
+  const asset = await assets.fetch(request);
+  if (asset.status !== 404) {
+    return asset;
+  }
+  if (isBuildFilePath(url.pathname)) {
+    return notFoundResponse();
+  }
+  return assets.fetch(new Request(new URL("/", url), request));
+}
+
+function notFoundResponse(): Response {
   return new Response(null, {
     status: 404,
     headers: {
@@ -54,9 +70,9 @@ export default {
     const url = new URL(request.url);
     if (!isProxiedPath(url.pathname)) {
       if (isBlockedProbePath(url.pathname)) {
-        return blockedProbeResponse();
+        return notFoundResponse();
       }
-      return withTextCharset(await env.ASSETS.fetch(request));
+      return withTextCharset(await assetOrApp(request, url, env.ASSETS));
     }
 
     const headers = new Headers(request.headers);

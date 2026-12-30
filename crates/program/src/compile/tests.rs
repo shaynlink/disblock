@@ -878,11 +878,13 @@ fn diagnoses_nested_step_and_expression_locations() {
             steps: vec![
                 StepRef {
                     index: 1,
-                    branch: Some(Branch::Then)
+                    branch: Some(Branch::Then),
+                    case: None,
                 },
                 StepRef {
                     index: 0,
-                    branch: None
+                    branch: None,
+                    case: None,
                 },
             ],
             expr: vec![0, 1],
@@ -902,6 +904,58 @@ fn diagnoses_nested_step_and_expression_locations() {
     .compile_diagnosed()
     .expect_err("required after optional");
     assert_eq!(*bad_option.location, ErrorLocation::option(0, 1));
+}
+
+#[test]
+fn locates_errors_inside_switch_cases() {
+    let diagnose = |second_case: &str, second_action: &str, default: &str| {
+        serde_json::from_str::<Program>(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"member_join"}},"actions":[
+                {{"type":"switch","value":{{"type":"text","value":"a"}},
+                 "cases":[
+                    {{"value":{{"type":"text","value":"a"}},"then":[{{"type":"stop"}}]}},
+                    {{"value":{second_case},"then":[{second_action}]}}
+                 ],
+                 "default":[{default}]}}
+            ]}}]}}"#
+        ))
+        .unwrap()
+        .compile_diagnosed()
+        .expect_err("the switch holds an error")
+    };
+    let text = r#"{"type":"text","value":"b"}"#;
+    let stop = r#"{"type":"stop"}"#;
+    let reply = r#"{"type":"reply","content":"welcome"}"#;
+    let switch = |branch, case| StepRef {
+        index: 0,
+        branch,
+        case,
+    };
+    let action = StepRef {
+        index: 0,
+        branch: None,
+        case: None,
+    };
+
+    let in_case = diagnose(text, reply, stop);
+    assert_eq!(
+        in_case.location.steps,
+        [switch(Some(Branch::Then), Some(1)), action]
+    );
+    assert_eq!(
+        in_case.error.to_string(),
+        "trigger #1: step 1 › case 2 › step 1: `reply` cannot be used with a `member join` trigger"
+    );
+
+    let in_value = diagnose(r#"{"type":"has_role","role_id":"bad"}"#, stop, stop);
+    assert_eq!(in_value.location.steps, [switch(None, Some(1))]);
+    assert_eq!(in_value.location.expr, [0]);
+
+    let in_default = diagnose(text, stop, reply);
+    assert_eq!(
+        in_default.location.steps,
+        [switch(Some(Branch::Else), None), action]
+    );
 }
 
 #[test]
@@ -925,7 +979,8 @@ fn diagnoses_embed_and_component_locations() {
             option: None,
             steps: vec![StepRef {
                 index: 0,
-                branch: None
+                branch: None,
+                case: None,
             }],
             expr: Vec::new(),
             embed: Some(EmbedLocation {
@@ -955,7 +1010,8 @@ fn diagnoses_embed_and_component_locations() {
             option: None,
             steps: vec![StepRef {
                 index: 0,
-                branch: None
+                branch: None,
+                case: None,
             }],
             expr: Vec::new(),
             embed: None,

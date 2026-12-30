@@ -17,10 +17,10 @@ use twilight_model::id::marker::{ChannelMarker, MessageMarker, UserMarker};
 use crate::runtime::BotContext;
 use crate::runtime::interaction_ack::InteractionAck;
 
+use super::notices::Notice;
 use super::reply::{InteractionReply, Reply, ReplyState};
 use super::{
-    FAILURE_NOTICE, HELD_NOTICE, RATE_LIMIT_NOTICE, SERVER_LIMIT_NOTICE, Target, admit_run,
-    apply_interaction_channel_context, apply_interaction_install_context,
+    Target, admit_run, apply_interaction_channel_context, apply_interaction_install_context,
     apply_message_author_context, autocomplete_response, context_for, display_name,
     message_embed_values, plan, record_failure, render_option, role_ids, run,
 };
@@ -129,7 +129,7 @@ pub(super) async fn on_interaction(
                         interaction_target(&interaction, user.id),
                         interaction_reply(&interaction, false, None, ack),
                         &label,
-                        "This command is not available anymore.",
+                        Notice::MissingCommand,
                     )
                     .await;
                 }
@@ -177,7 +177,7 @@ pub(super) async fn on_interaction(
                         interaction_target(&interaction, user.id),
                         interaction_reply(&interaction, false, None, ack),
                         &format!("user menu \"{}\"", data.name),
-                        "This command is not available anymore.",
+                        Notice::MissingCommand,
                     )
                     .await;
                 }
@@ -228,7 +228,7 @@ pub(super) async fn on_interaction(
                         interaction_target(&interaction, user.id),
                         interaction_reply(&interaction, false, None, ack),
                         &format!("message menu \"{}\"", data.name),
-                        "This command is not available anymore.",
+                        Notice::MissingCommand,
                     )
                     .await;
                 }
@@ -250,7 +250,7 @@ pub(super) async fn on_interaction(
                     },
                     None,
                     format!("button \"{}\"", data.custom_id),
-                    "This button is not available anymore.",
+                    Notice::MissingButton,
                 ),
                 ComponentType::TextSelectMenu
                 | ComponentType::UserSelectMenu
@@ -262,7 +262,7 @@ pub(super) async fn on_interaction(
                     },
                     Some(selected.as_str()),
                     format!("select menu \"{}\"", data.custom_id),
-                    "This menu is not available anymore.",
+                    Notice::MissingMenu,
                 ),
                 _ => return,
             };
@@ -329,7 +329,7 @@ pub(super) async fn on_interaction(
                 interaction_target(&interaction, user.id),
                 interaction_reply(&interaction, false, None, ack),
                 &format!("modal \"{}\"", data.custom_id),
-                "This form is not available anymore.",
+                Notice::MissingForm,
             )
             .await;
         }
@@ -459,6 +459,7 @@ pub(super) fn interaction_reply(
     Reply::Interaction(InteractionReply {
         id: interaction.id,
         token: &interaction.token,
+        locale: interaction.locale.as_deref(),
         is_component,
         source_message,
         original_is_source: false,
@@ -474,20 +475,20 @@ pub(super) async fn run_interaction(
     target: Target,
     mut reply: Reply<'_>,
     trigger_label: &str,
-    missing_notice: &str,
+    missing_notice: Notice,
 ) {
     if bot.held.load(Ordering::Relaxed) {
-        reply.finish(bot, Some(HELD_NOTICE)).await;
+        reply.finish(bot, Some(Notice::Held)).await;
         return;
     }
     if bot.over_server_limit.load(Ordering::Relaxed) {
-        reply.finish(bot, Some(SERVER_LIMIT_NOTICE)).await;
+        reply.finish(bot, Some(Notice::ServerLimit)).await;
         return;
     }
     let minute = match admit_run(bot) {
         Ok(minute) => minute,
         Err(error) => {
-            reply.finish(bot, Some(RATE_LIMIT_NOTICE)).await;
+            reply.finish(bot, Some(Notice::RateLimit)).await;
             record_failure(bot, trigger_label, error);
             return;
         }
@@ -496,7 +497,7 @@ pub(super) async fn run_interaction(
     let executions = match planned {
         Ok(executions) => executions,
         Err(error) => {
-            reply.finish(bot, Some(FAILURE_NOTICE)).await;
+            reply.finish(bot, Some(Notice::Failure)).await;
             record_failure(bot, trigger_label, error);
             return;
         }

@@ -14,6 +14,7 @@ const SAMPLE_ENTRIES: ExecutionEntry[] = [
     trigger: "/ticket",
     success: true,
     error: null,
+    error_fr: null,
     duration_ms: 40,
     created_at: "2026-11-30T15:00:00Z",
   },
@@ -22,6 +23,7 @@ const SAMPLE_ENTRIES: ExecutionEntry[] = [
     trigger: "audit log entry created",
     success: false,
     error: "Missing Permissions (HTTP 403): Manage Webhooks required",
+    error_fr: null,
     duration_ms: 120,
     created_at: "2026-11-30T14:50:00Z",
   },
@@ -30,6 +32,7 @@ const SAMPLE_ENTRIES: ExecutionEntry[] = [
     trigger: "/hello",
     success: true,
     error: null,
+    error_fr: null,
     duration_ms: 10,
     created_at: "2026-11-30T14:00:00Z",
   },
@@ -38,6 +41,7 @@ const SAMPLE_ENTRIES: ExecutionEntry[] = [
     trigger: "/ticket",
     success: true,
     error: null,
+    error_fr: null,
     duration_ms: 30,
     created_at: "2026-11-30T13:00:00Z",
   },
@@ -108,17 +112,26 @@ describe("activity analytics and replay helpers", () => {
 
   it("formats Discord presence activity labels cleanly", () => {
     expect(
-      formatPresenceActivity({ status: "online", activity_type: "none", activity_text: "ignored" }),
+      formatPresenceActivity(
+        { status: "online", activity_type: "none", activity_text: "ignored" },
+        "en",
+      ),
     ).toBeNull();
     expect(
-      formatPresenceActivity({ status: "idle", activity_type: "watching", activity_text: "/help" }),
+      formatPresenceActivity(
+        { status: "idle", activity_type: "watching", activity_text: "/help" },
+        "en",
+      ),
     ).toBe("Watching /help");
     expect(
-      formatPresenceActivity({
-        status: "dnd",
-        activity_type: "custom",
-        activity_text: "Maintenance",
-      }),
+      formatPresenceActivity(
+        {
+          status: "dnd",
+          activity_type: "custom",
+          activity_text: "Maintenance",
+        },
+        "en",
+      ),
     ).toBe("Maintenance");
   });
 
@@ -132,6 +145,7 @@ describe("activity analytics and replay helpers", () => {
           trigger: "/ancient",
           success: false,
           error: "Old",
+          error_fr: null,
           duration_ms: 999,
           created_at: "2026-10-01T10:00:00Z",
         },

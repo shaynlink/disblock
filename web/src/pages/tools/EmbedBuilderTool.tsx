@@ -2,6 +2,7 @@ import { type ReactNode, use, useId, useMemo, useState } from "react";
 import { Download, Plus, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
 import { loginUrl, trackEvent } from "../../lib/analytics.ts";
+import { sayIn } from "../../lib/say.ts";
 import {
   type EmbedDraftSpec,
   MAX_DRAFT_BUTTONS,
@@ -17,7 +18,7 @@ import {
   TOOL_PANEL,
   ToolLayout,
 } from "../../components/ToolLayout.tsx";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { type EmbedToolUi, loadToolsCopy } from "../../data/toolsData.ts";
 import {
   DiscordJsonReadError,
@@ -176,7 +177,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
     setDraft((current) => ({ ...current, [key]: value }));
   };
 
-  const message = useMemo(() => draftMessage(spec), [spec]);
+  const message = useMemo(() => draftMessage(spec, sayIn(locale)), [spec, locale]);
   const json = useMemo(
     () => JSON.stringify(messageToJson(message, hydrated ? sentAt : PRERENDER_SENT_AT), null, 2),
     [message, hydrated, sentAt],
@@ -555,7 +556,7 @@ export function ToolPage({ locale, signedIn = false }: { locale: Locale; signedI
               <h2 id="embed-json-heading" className="font-display text-lg font-semibold text-ink">
                 {ui.jsonHeading}
               </h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <CopyButton text={json} label={ui.copyJson} copiedLabel={copy.common.copied} />
                 <button
                   type="button"
@@ -650,7 +651,7 @@ function ButtonStyleSelect({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value as ButtonStyle)}
-        className={SELECT_CLASS}
+        className={cn(SELECT_CLASS, "max-w-full")}
       >
         {BUTTON_STYLES.map((style) => (
           <option key={style} value={style}>

@@ -7,10 +7,10 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use disblock_program::{
-    AtTimeSpec, ChannelTarget, CompiledProgram, Context, Effect, EmojiTarget, Event, EventEmoji,
-    EventKind, Execution, ExpressionEventKind, InviteTarget, Random, RoleTarget, SavedVariables,
-    ScheduleSpec, ScheduledEventKind, ScheduledEventTarget, StageEventKind, StickerTarget,
-    TaskTarget, Value, VariableWrite,
+    AtTimeSpec, Bilingual, ChannelTarget, CompiledProgram, Context, Effect, EmojiTarget, Event,
+    EventEmoji, EventKind, Execution, ExpressionEventKind, French, InviteTarget, Random,
+    RoleTarget, RunError, SavedVariables, ScheduleSpec, ScheduledEventKind, ScheduledEventTarget,
+    StageEventKind, StickerTarget, TaskTarget, Value, VariableWrite,
 };
 use time::OffsetDateTime;
 use twilight_http::api_error::ApiError as DiscordApiError;
@@ -37,6 +37,7 @@ use twilight_util::builder::interaction_response::{AutocompleteBuilder, ChannelM
 
 use crate::guards::RateDecision;
 
+use self::notices::Notice;
 use super::interaction_ack::{self, AckReceiver, DeferKind, InteractionAck};
 use super::log::Record;
 use super::{BotContext, metrics, tasks, variables};
@@ -73,6 +74,7 @@ mod discord_read;
 mod events;
 mod http_request;
 mod interactions;
+mod notices;
 mod payloads;
 mod reply;
 mod secrets;
@@ -86,17 +88,27 @@ impl Random for ThreadRandom {
     }
 }
 
+fn monthly_limit() -> Bilingual {
+    Bilingual::new(
+        "monthly execution limit reached for this bot's plan",
+        "limite mensuelle d'exécutions de l'offre de ce bot atteinte",
+    )
+}
+
 /// Check the bot's per-minute limit before a run; returns the minute the run
 /// counts in.
-fn admit_run(bot: &BotContext) -> Result<i64, String> {
+fn admit_run(bot: &BotContext) -> Result<i64, Bilingual> {
     let minute = OffsetDateTime::now_utc().unix_timestamp().div_euclid(60);
     match bot.admit_run(minute) {
         RateDecision::Allowed => Ok(minute),
-        RateDecision::Refused => Err("per-minute execution limit reached".to_owned()),
-        RateDecision::Suspend => Err(
-            "per-minute execution limit reached for too long: Disblock suspended this bot"
-                .to_owned(),
-        ),
+        RateDecision::Refused => Err(Bilingual::new(
+            "per-minute execution limit reached",
+            "limite d'exécutions par minute atteinte",
+        )),
+        RateDecision::Suspend => Err(Bilingual::new(
+            "per-minute execution limit reached for too long: Disblock suspended this bot",
+            "limite d'exécutions par minute dépassée trop longtemps : Disblock a suspendu ce bot",
+        )),
     }
 }
 
@@ -108,7 +120,7 @@ async fn plan(
     program: &CompiledProgram,
     event: &Event<'_>,
     minute: i64,
-) -> Result<Vec<Execution>, String> {
+) -> Result<Vec<Execution>, Bilingual> {
     let planned = plan_executions(bot, program, event).await?;
     bot.record_runs(minute, planned.len());
     Ok(planned)
@@ -118,7 +130,7 @@ async fn plan_executions(
     bot: &BotContext,
     program: &CompiledProgram,
     event: &Event<'_>,
-) -> Result<Vec<Execution>, String> {
+) -> Result<Vec<Execution>, Bilingual> {
     if program.uses_saved_variables() {
         variables::plan_and_save(
             &bot.db,
@@ -135,29 +147,35 @@ async fn plan_executions(
         .await
         .map_err(|error| {
             tracing::error!(bot = %bot.id, %error, "failed to load variables");
-            "could not load saved variables".to_owned()
+            Bilingual::new(
+                "could not load saved variables",
+                "impossible de charger les variables enregistrées",
+            )
         })?
-        .ok_or_else(|| "monthly execution limit reached for this bot's plan".to_owned())
+        .ok_or_else(monthly_limit)
     } else {
         let executions = program.handle(event, &SavedVariables::default(), &mut ThreadRandom);
-        let count =
-            i32::try_from(executions.len()).map_err(|_| "too many executions".to_owned())?;
+        let count = i32::try_from(executions.len())
+            .map_err(|_| Bilingual::new("too many executions", "trop d'exécutions"))?;
         if super::quota::reserve_many(&bot.db, bot.id, count)
             .await
             .map_err(|error| {
                 tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");
-                "could not reserve the execution quota".to_owned()
+                Bilingual::new(
+                    "could not reserve the execution quota",
+                    "impossible de réserver le quota d'exécutions",
+                )
             })?
         {
             Ok(executions)
         } else {
-            Err("monthly execution limit reached for this bot's plan".to_owned())
+            Err(monthly_limit())
         }
     }
 }
 
 /// Record a run that could not even start.
-fn record_failure(bot: &BotContext, trigger: &str, error: String) {
+fn record_failure(bot: &BotContext, trigger: &str, error: Bilingual) {
     bot.log.record(Record {
         bot_id: bot.id,
         environment_id: bot.environment_id,
@@ -523,7 +541,7 @@ pub fn http_ack(interaction: &Interaction) -> (InteractionAck, AckReceiver) {
         DeferKind::Update.response()
     } else {
         ChannelMessageBuilder::new()
-            .content(FAILURE_NOTICE)
+            .content(Notice::Failure.text(interaction.locale.as_deref()))
             .flags(MessageFlags::EPHEMERAL)
             .build()
     };
@@ -684,9 +702,9 @@ pub enum WebhookExecutionOutcome {
     /// Disblock holds the bot (waiting list or suspension): nothing runs.
     Held,
     /// The bot is over its per-minute run limit.
-    RateLimited(String),
-    QuotaExceeded,
-    Failed(String),
+    RateLimited(Bilingual),
+    QuotaExceeded(Bilingual),
+    Failed(Bilingual),
 }
 
 const WEBHOOK_RESPONSE_WAIT: Duration = Duration::from_secs(10);
@@ -727,8 +745,8 @@ pub async fn handle_incoming_webhook(
         Ok(executions) => executions,
         Err(error) => {
             record_failure(&bot, &label, error.clone());
-            if error.contains("monthly execution limit") {
-                return WebhookExecutionOutcome::QuotaExceeded;
+            if error == monthly_limit() {
+                return WebhookExecutionOutcome::QuotaExceeded(error);
             }
             return WebhookExecutionOutcome::Failed(error);
         }
@@ -894,19 +912,12 @@ struct Target {
     user_id: Option<Id<UserMarker>>,
 }
 
-const FAILURE_NOTICE: &str = "Something went wrong while running this command.";
 const MAX_HTTP_RESPONSE_HEADERS: usize = 50;
 const MAX_HTTP_RESPONSE_HEADER_LEN: usize = 1_000;
 const MAX_HTTP_REQUEST_URL_LEN: usize = 8_192;
 // Keep this in sync with the program planner's `MAX_HTTP_BODY_LEN`: templates are bounded when
 // planned, but `{secret:name}` expands only immediately before the request is sent.
 const MAX_HTTP_REQUEST_BODY_LEN: usize = 4_000;
-const HELD_NOTICE: &str =
-    "This bot is paused on Disblock for now. Its owner can see why in the dashboard.";
-const RATE_LIMIT_NOTICE: &str =
-    "This bot is receiving too many requests right now. Try again in a minute.";
-const SERVER_LIMIT_NOTICE: &str =
-    "This bot is in more servers than its plan allows. Its owner can upgrade it on Disblock.";
 
 async fn run(bot: &BotContext, execution: Execution, target: Target, reply: Reply<'_>) {
     let _ = run_with_webhook(bot, execution, target, reply, None).await;
@@ -917,8 +928,10 @@ async fn run_with_webhook(
     execution: Execution,
     target: Target,
     mut reply: Reply<'_>,
-    webhook_tx: Option<tokio::sync::oneshot::Sender<Result<WebhookHttpResponse, Option<String>>>>,
-) -> Option<String> {
+    webhook_tx: Option<
+        tokio::sync::oneshot::Sender<Result<WebhookHttpResponse, Option<Bilingual>>>,
+    >,
+) -> Option<Bilingual> {
     let started = Instant::now();
     let mut error = save_writes(bot, &execution, target).await.err();
     let mut webhook_tx = webhook_tx;
@@ -966,7 +979,7 @@ async fn run_with_webhook(
             error = execution
                 .error
                 .as_ref()
-                .map(|reason| secrets.redact(&format!("stopped: {reason}")));
+                .map(|reason| secrets.redact(&stopped(reason)));
         }
         if let Some((outer_tx, _)) = rx_slot {
             let _ = outer_tx.send(Err(error.clone()));
@@ -979,12 +992,12 @@ async fn run_with_webhook(
             error = execution
                 .error
                 .as_ref()
-                .map(|reason| secrets.redact(&format!("stopped: {reason}")));
+                .map(|reason| secrets.redact(&stopped(reason)));
         }
     }
 
     reply
-        .finish(bot, error.as_ref().map(|_| FAILURE_NOTICE))
+        .finish(bot, error.as_ref().map(|_| Notice::Failure))
         .await;
 
     bot.log.record(Record {
@@ -1002,7 +1015,7 @@ async fn save_writes(
     bot: &BotContext,
     execution: &Execution,
     target: Target,
-) -> Result<(), String> {
+) -> Result<(), Bilingual> {
     if execution.writes.is_empty() {
         return Ok(());
     }
@@ -1016,7 +1029,10 @@ async fn save_writes(
     .await
     .map_err(|error| {
         tracing::error!(bot = %bot.id, %error, "failed to save variables");
-        "could not save variables".to_owned()
+        Bilingual::new(
+            "could not save variables",
+            "impossible d'enregistrer les variables",
+        )
     })
 }
 
@@ -1051,17 +1067,23 @@ async fn perform(
     reply: &mut Reply<'_>,
     created_state: &mut RunCreatedState,
     secrets: &SecretResolver,
-) -> Result<(), String> {
+) -> Result<(), Bilingual> {
     let http = &bot.http;
     let guild_id = || {
-        target
-            .guild_id
-            .ok_or_else(|| "this action can only be used inside a server".to_owned())
+        target.guild_id.ok_or_else(|| {
+            Bilingual::new(
+                "this action can only be used inside a server",
+                "cette action ne s'utilise que dans un serveur",
+            )
+        })
     };
     let member_target = || {
-        target
-            .user_id
-            .ok_or("roles can only be changed for a member")
+        target.user_id.ok_or_else(|| {
+            Bilingual::new(
+                "roles can only be changed for a member",
+                "les rôles ne se changent que pour un membre",
+            )
+        })
     };
     let created_channel = created_state.channel;
     let created_role = created_state.role;
@@ -1071,7 +1093,10 @@ async fn perform(
             if matches!(reply, Reply::Interaction(_)) {
                 Ok(())
             } else {
-                Err("deferring needs an interaction trigger".to_owned())
+                Err(Bilingual::new(
+                    "deferring needs an interaction trigger",
+                    "différer la réponse demande un déclencheur d'interaction",
+                ))
             }
         }
         Effect::Reply { message, ephemeral } => {
@@ -1097,7 +1122,13 @@ async fn perform(
                 payload.clone(),
             )
             .await
-            .map_err(|error| format!("could not schedule task: {error}"))?;
+            .map_err(|error| {
+                Bilingual::new(
+                    format!("could not schedule task: {error}"),
+                    format!("impossible de programmer la tâche : {error}"),
+                )
+            })?;
+            bot.task_wakeups.of(bot.environment_id).notify_one();
             let write = VariableWrite {
                 scope: *result_scope,
                 name: result_name.clone(),
@@ -1114,23 +1145,37 @@ async fn perform(
             .await
             {
                 let _ = tasks::cancel(&bot.db, bot.environment_id, task_id).await;
-                return Err(format!("could not save task ID: {error}"));
+                return Err(Bilingual::new(
+                    format!("could not save task ID: {error}"),
+                    format!("impossible d'enregistrer l'ID de la tâche : {error}"),
+                ));
             }
             created_state.task = Some(task_id);
             Ok(())
         }
         Effect::CancelTask { task_id } => {
             let task_id = match task_id {
-                TaskTarget::Id(id) => {
-                    uuid::Uuid::parse_str(id).map_err(|_| "task ID must be a UUID".to_owned())?
-                }
-                TaskTarget::LastCreated => created_state
-                    .task
-                    .ok_or_else(|| "no dynamic task was created earlier in this run".to_owned())?,
+                TaskTarget::Id(id) => uuid::Uuid::parse_str(id).map_err(|_| {
+                    Bilingual::new(
+                        "task ID must be a UUID",
+                        "l'ID de la tâche doit être un UUID",
+                    )
+                })?,
+                TaskTarget::LastCreated => created_state.task.ok_or_else(|| {
+                    Bilingual::new(
+                        "no dynamic task was created earlier in this run",
+                        "aucune tâche n'a été programmée plus tôt dans cette exécution",
+                    )
+                })?,
             };
             tasks::cancel(&bot.db, bot.environment_id, task_id)
                 .await
-                .map_err(|error| format!("could not cancel task: {error}"))
+                .map_err(|error| {
+                    Bilingual::new(
+                        format!("could not cancel task: {error}"),
+                        format!("impossible d'annuler la tâche : {error}"),
+                    )
+                })
         }
         Effect::Wait { seconds } => {
             tokio::time::sleep(Duration::from_secs(u64::from(*seconds))).await;
@@ -1163,7 +1208,13 @@ async fn perform(
             },
         )
         .await
-        .map_err(|error| format!("could not debounce task: {error}")),
+        .map_err(|error| {
+            Bilingual::new(
+                format!("could not debounce task: {error}"),
+                format!("impossible d'appliquer l'anti-rebond : {error}"),
+            )
+        })
+        .inspect(|()| bot.task_wakeups.of(bot.environment_id).notify_one()),
         Effect::DebugLog { message } => {
             tracing::debug!(bot = %bot.id, message, "flow debug log");
             Ok(())
@@ -1213,7 +1264,9 @@ async fn perform(
                     tokio::time::sleep(Duration::from_secs(delay)).await;
                 }
             }
-            Err(last_error.unwrap_or_else(|| "retry did not run".to_owned()))
+            Err(last_error.unwrap_or_else(|| {
+                Bilingual::new("retry did not run", "aucune tentative n'a été faite")
+            }))
         }
         Effect::ActionTimeout { seconds, effect } => {
             match tokio::time::timeout(
@@ -1223,13 +1276,21 @@ async fn perform(
             .await
             {
                 Ok(result) => result,
-                Err(_) => Err(format!("action timed out after {seconds} seconds")),
+                Err(_) => Err(Bilingual::new(
+                    format!("action timed out after {seconds} seconds"),
+                    format!("l'action a dépassé {seconds} secondes"),
+                )),
             }
         }
         Effect::IncrementMetric { name, by } => {
             metrics::increment(&bot.db, bot.environment_id, name, *by)
                 .await
-                .map_err(|error| format!("could not increment metric: {error}"))
+                .map_err(|error| {
+                    Bilingual::new(
+                        format!("could not increment metric: {error}"),
+                        format!("impossible d'augmenter le compteur : {error}"),
+                    )
+                })
         }
         Effect::NotifyOwner { message } => {
             let owner_id = sqlx::query_scalar!(
@@ -1238,7 +1299,12 @@ async fn perform(
             )
             .fetch_optional(&bot.db)
             .await
-            .map_err(|error| format!("could not find bot owner: {error}"))?;
+            .map_err(|error| {
+                Bilingual::new(
+                    format!("could not find bot owner: {error}"),
+                    format!("impossible de trouver le propriétaire du bot : {error}"),
+                )
+            })?;
             match owner_id.and_then(|id| id.parse::<u64>().ok()) {
                 Some(owner_id) => {
                     if let Err(error) = perform_dm(http, owner_id, message).await {
@@ -1278,7 +1344,8 @@ async fn perform(
             let source_channel_id = resolve_channel_target(*source_channel_id, created_channel)?;
             let destination_channel_id =
                 resolve_channel_target(*destination_channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             transfer_message(
                 http,
                 target.guild_id,
@@ -1308,7 +1375,10 @@ async fn perform(
                 message_id,
             } = *reply
             else {
-                return Err("starting a thread from a message needs a message trigger".to_owned());
+                return Err(Bilingual::new(
+                    "starting a thread from a message needs a message trigger",
+                    "ouvrir un fil sur un message demande un déclencheur de message",
+                ));
             };
             let mut req = http.create_thread_from_message(channel_id, message_id, name);
             if let Some(archive) = auto_archive_duration(*auto_archive_minutes) {
@@ -1316,7 +1386,7 @@ async fn perform(
             }
             req.await
                 .map(drop)
-                .map_err(|error| describe(&error, "create the thread"))
+                .map_err(|error| describe(&error, ("create the thread", "créer le fil")))
         }
         Effect::CreateThread {
             channel_id,
@@ -1336,7 +1406,7 @@ async fn perform(
             }
             req.await
                 .map(drop)
-                .map_err(|error| describe(&error, "create the thread"))
+                .map_err(|error| describe(&error, ("create the thread", "créer le fil")))
         }
         Effect::CreateChannel {
             name,
@@ -1370,7 +1440,7 @@ async fn perform(
             request
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "delete the channel"))
+                .map_err(|error| describe(&error, ("delete the channel", "supprimer le salon")))
         }
         Effect::SetChannelPermission {
             channel_id,
@@ -1413,89 +1483,111 @@ async fn perform(
             if !built_embeds.is_empty() {
                 msg = msg.embeds(&built_embeds);
             }
-            msg.await
-                .map(drop)
-                .map_err(|error| describe(&error, "create the forum post"))
+            msg.await.map(drop).map_err(|error| {
+                describe(&error, ("create the forum post", "créer le post de forum"))
+            })
         }
         Effect::JoinThread { thread_id } => {
             let thread_id = resolve_channel_target(*thread_id, created_channel)?;
             http.join_thread(thread_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "join the thread"))
+                .map_err(|error| describe(&error, ("join the thread", "rejoindre le fil")))
         }
         Effect::AddThreadMember {
             thread_id,
             member_id,
         } => {
             let thread_id = resolve_channel_target(*thread_id, created_channel)?;
-            let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
+            let member_id = Id::new_checked(*member_id)
+                .ok_or_else(|| Bilingual::new("invalid member ID", "ID de membre non valide"))?;
             http.add_thread_member(thread_id, member_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "add the member to the thread"))
+                .map_err(|error| {
+                    describe(
+                        &error,
+                        ("add the member to the thread", "ajouter le membre au fil"),
+                    )
+                })
         }
         Effect::RemoveThreadMember {
             thread_id,
             member_id,
         } => {
             let thread_id = resolve_channel_target(*thread_id, created_channel)?;
-            let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
+            let member_id = Id::new_checked(*member_id)
+                .ok_or_else(|| Bilingual::new("invalid member ID", "ID de membre non valide"))?;
             http.remove_thread_member(thread_id, member_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "remove the member from the thread"))
+                .map_err(|error| {
+                    describe(
+                        &error,
+                        (
+                            "remove the member from the thread",
+                            "retirer le membre du fil",
+                        ),
+                    )
+                })
         }
         Effect::PinMessage {
             channel_id,
             message_id,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             http.create_pin(channel_id, message_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "pin the message"))
+                .map_err(|error| describe(&error, ("pin the message", "épingler le message")))
         }
         Effect::UnpinMessage {
             channel_id,
             message_id,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             http.delete_pin(channel_id, message_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "unpin the message"))
+                .map_err(|error| describe(&error, ("unpin the message", "désépingler le message")))
         }
         Effect::PublishMessage {
             channel_id,
             message_id,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             http.crosspost_message(channel_id, message_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "publish the announcement"))
+                .map_err(|error| {
+                    describe(&error, ("publish the announcement", "publier l'annonce"))
+                })
         }
         Effect::BulkDeleteMessages { channel_id, count } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             perform_bulk_delete(http, channel_id, *count).await
         }
         Effect::AddRole { role_id } => {
-            let role_id = Id::new_checked(*role_id).ok_or("invalid role ID")?;
+            let role_id = Id::new_checked(*role_id)
+                .ok_or_else(|| Bilingual::new("invalid role ID", "ID de rôle non valide"))?;
             http.add_guild_member_role(guild_id()?, member_target()?, role_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "add the role"))
+                .map_err(|error| describe(&error, ("add the role", "donner le rôle")))
         }
         Effect::RemoveRole { role_id } => {
-            let role_id = Id::new_checked(*role_id).ok_or("invalid role ID")?;
+            let role_id = Id::new_checked(*role_id)
+                .ok_or_else(|| Bilingual::new("invalid role ID", "ID de rôle non valide"))?;
             http.remove_guild_member_role(guild_id()?, member_target()?, role_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "remove the role"))
+                .map_err(|error| describe(&error, ("remove the role", "retirer le rôle")))
         }
         Effect::Timeout {
             member_id,
@@ -1503,7 +1595,8 @@ async fn perform(
             reason,
         } => perform_timeout(http, guild_id()?, *member_id, *seconds, reason.as_deref()).await,
         Effect::Kick { member_id, reason } => {
-            let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
+            let member_id = Id::new_checked(*member_id)
+                .ok_or_else(|| Bilingual::new("invalid member ID", "ID de membre non valide"))?;
             let mut request = http.remove_guild_member(guild_id()?, member_id);
             if let Some(reason) = reason {
                 request = request.reason(reason);
@@ -1511,10 +1604,11 @@ async fn perform(
             request
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "kick the member"))
+                .map_err(|error| describe(&error, ("kick the member", "expulser le membre")))
         }
         Effect::Ban { member_id, reason } => {
-            let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
+            let member_id = Id::new_checked(*member_id)
+                .ok_or_else(|| Bilingual::new("invalid member ID", "ID de membre non valide"))?;
             let mut request = http.create_ban(guild_id()?, member_id);
             if let Some(reason) = reason {
                 request = request.reason(reason);
@@ -1522,10 +1616,11 @@ async fn perform(
             request
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "ban the member"))
+                .map_err(|error| describe(&error, ("ban the member", "bannir le membre")))
         }
         Effect::Unban { user_id, reason } => {
-            let user_id = Id::new_checked(*user_id).ok_or("invalid user ID")?;
+            let user_id = Id::new_checked(*user_id)
+                .ok_or_else(|| Bilingual::new("invalid user ID", "ID d'utilisateur non valide"))?;
             let mut request = http.delete_ban(guild_id()?, user_id);
             if let Some(reason) = reason {
                 request = request.reason(reason);
@@ -1533,37 +1628,43 @@ async fn perform(
             request
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "unban the user"))
+                .map_err(|error| describe(&error, ("unban the user", "débannir l'utilisateur")))
         }
         Effect::RemoveTimeout { member_id, reason } => {
-            let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
+            let member_id = Id::new_checked(*member_id)
+                .ok_or_else(|| Bilingual::new("invalid member ID", "ID de membre non valide"))?;
             let mut request = http
                 .update_guild_member(guild_id()?, member_id)
                 .communication_disabled_until(None);
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "remove the timeout"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    ("remove the timeout", "lever l'exclusion temporaire"),
+                )
+            })
         }
         Effect::SetNickname {
             member_id,
             nickname,
             reason,
         } => {
-            let member_id = Id::new_checked(*member_id).ok_or("invalid member ID")?;
+            let member_id = Id::new_checked(*member_id)
+                .ok_or_else(|| Bilingual::new("invalid member ID", "ID de membre non valide"))?;
             let mut request = http
                 .update_guild_member(guild_id()?, member_id)
                 .nick(nickname.as_deref());
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "update the member nickname"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    ("update the member nickname", "changer le pseudo du membre"),
+                )
+            })
         }
         Effect::ModerateVoice {
             member_id,
@@ -1667,7 +1768,7 @@ async fn perform(
             request
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "update the server"))
+                .map_err(|error| describe(&error, ("update the server", "modifier le serveur")))
         }
         Effect::UpdateGuildWidget {
             enabled,
@@ -1689,10 +1790,12 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "update the server widget"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    ("update the server widget", "modifier le widget du serveur"),
+                )
+            })
         }
         Effect::UpdateGuildRulesChannel {
             channel_id,
@@ -1711,10 +1814,15 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "update the server rules channel"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    (
+                        "update the server rules channel",
+                        "modifier le salon du règlement",
+                    ),
+                )
+            })
         }
         Effect::UpdateGuildPublicUpdatesChannel {
             channel_id,
@@ -1733,10 +1841,15 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "update the server public updates channel"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    (
+                        "update the server public updates channel",
+                        "modifier le salon des nouveautés",
+                    ),
+                )
+            })
         }
         Effect::UpdateGuildSystemChannel {
             channel_id,
@@ -1755,10 +1868,15 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "update the server system channel"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    (
+                        "update the server system channel",
+                        "modifier le salon système",
+                    ),
+                )
+            })
         }
         Effect::DeleteRole { role_id, reason } => {
             let role_id = resolve_role_target(*role_id, created_role)?;
@@ -1769,7 +1887,7 @@ async fn perform(
             request
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "delete the role"))
+                .map_err(|error| describe(&error, ("delete the role", "supprimer le rôle")))
         }
         Effect::CreateGuildSticker {
             name,
@@ -1784,10 +1902,23 @@ async fn perform(
             }
             let sticker = request
                 .await
-                .map_err(|error| describe(&error, "create the server sticker"))?
+                .map_err(|error| {
+                    describe(
+                        &error,
+                        (
+                            "create the server sticker",
+                            "créer l'autocollant du serveur",
+                        ),
+                    )
+                })?
                 .model()
                 .await
-                .map_err(|error| format!("could not read created server sticker: {error}"))?;
+                .map_err(|error| {
+                    Bilingual::new(
+                        format!("could not read created server sticker: {error}"),
+                        format!("impossible de lire l'autocollant créé : {error}"),
+                    )
+                })?;
             created_state.sticker = Some(sticker.id);
             Ok(())
         }
@@ -1807,10 +1938,15 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "update the server sticker"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    (
+                        "update the server sticker",
+                        "modifier l'autocollant du serveur",
+                    ),
+                )
+            })
         }
         Effect::CreateGuildEmoji {
             name,
@@ -1823,10 +1959,20 @@ async fn perform(
             }
             let emoji = request
                 .await
-                .map_err(|error| describe(&error, "create the server emoji"))?
+                .map_err(|error| {
+                    describe(
+                        &error,
+                        ("create the server emoji", "créer l'emoji du serveur"),
+                    )
+                })?
                 .model()
                 .await
-                .map_err(|error| format!("could not read created server emoji: {error}"))?;
+                .map_err(|error| {
+                    Bilingual::new(
+                        format!("could not read created server emoji: {error}"),
+                        format!("impossible de lire l'emoji créé : {error}"),
+                    )
+                })?;
             created_state.emoji = Some(emoji.id);
             Ok(())
         }
@@ -1836,10 +1982,12 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "delete the server emoji"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    ("delete the server emoji", "supprimer l'emoji du serveur"),
+                )
+            })
         }
         Effect::UpdateGuildEmoji {
             emoji_id,
@@ -1851,10 +1999,12 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "update the server emoji"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    ("update the server emoji", "modifier l'emoji du serveur"),
+                )
+            })
         }
         Effect::DeleteGuildSticker { sticker_id, reason } => {
             let sticker_id = resolve_sticker_target(*sticker_id, created_state.sticker)?;
@@ -1862,10 +2012,15 @@ async fn perform(
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "delete the server sticker"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    (
+                        "delete the server sticker",
+                        "supprimer l'autocollant du serveur",
+                    ),
+                )
+            })
         }
         Effect::CreateAutoModRule {
             name,
@@ -1894,7 +2049,9 @@ async fn perform(
             enabled,
             reason,
         } => {
-            let rule_id = Id::new_checked(*rule_id).ok_or("invalid AutoMod rule ID")?;
+            let rule_id = Id::new_checked(*rule_id).ok_or_else(|| {
+                Bilingual::new("invalid AutoMod rule ID", "ID de règle AutoMod non valide")
+            })?;
             perform_update_automod_rule(
                 http,
                 guild_id()?,
@@ -1906,15 +2063,19 @@ async fn perform(
             .await
         }
         Effect::DeleteAutoModRule { rule_id, reason } => {
-            let rule_id = Id::new_checked(*rule_id).ok_or("invalid AutoMod rule ID")?;
+            let rule_id = Id::new_checked(*rule_id).ok_or_else(|| {
+                Bilingual::new("invalid AutoMod rule ID", "ID de règle AutoMod non valide")
+            })?;
             let mut request = http.delete_auto_moderation_rule(guild_id()?, rule_id);
             if let Some(reason) = reason {
                 request = request.reason(reason);
             }
-            request
-                .await
-                .map(drop)
-                .map_err(|error| describe(&error, "delete the AutoMod rule"))
+            request.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    ("delete the AutoMod rule", "supprimer la règle AutoMod"),
+                )
+            })
         }
         Effect::DeleteMessage => {
             let Reply::Message {
@@ -1922,12 +2083,15 @@ async fn perform(
                 message_id,
             } = *reply
             else {
-                return Err("deleting a message needs a message trigger".to_owned());
+                return Err(Bilingual::new(
+                    "deleting a message needs a message trigger",
+                    "supprimer un message demande un déclencheur de message",
+                ));
             };
             http.delete_message(channel_id, message_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "delete the message"))
+                .map_err(|error| describe(&error, ("delete the message", "supprimer le message")))
         }
         Effect::DeleteMessageById {
             channel_id,
@@ -1935,7 +2099,8 @@ async fn perform(
             reason,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             let mut request = http.delete_message(channel_id, message_id);
             if let Some(reason) = reason {
                 request = request.reason(reason);
@@ -1943,7 +2108,7 @@ async fn perform(
             request
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "delete the message"))
+                .map_err(|error| describe(&error, ("delete the message", "supprimer le message")))
         }
         Effect::EditMessage {
             channel_id,
@@ -1951,7 +2116,8 @@ async fn perform(
             message,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             let message = finish_message(bot, message, created_state);
             perform_edit_message(http, channel_id, message_id, &message).await
         }
@@ -1961,7 +2127,8 @@ async fn perform(
             emoji,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             perform_clear_reactions(http, channel_id, message_id, emoji.as_ref()).await
         }
         Effect::RemoveUserReaction {
@@ -1971,8 +2138,10 @@ async fn perform(
             emoji,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
-            let user_id = Id::new_checked(*user_id).ok_or("invalid user ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
+            let user_id = Id::new_checked(*user_id)
+                .ok_or_else(|| Bilingual::new("invalid user ID", "ID d'utilisateur non valide"))?;
             perform_remove_user_reaction(http, channel_id, message_id, user_id, emoji).await
         }
         Effect::EndPoll {
@@ -1980,11 +2149,12 @@ async fn perform(
             message_id,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let message_id = Id::new_checked(*message_id).ok_or("invalid message ID")?;
+            let message_id = Id::new_checked(*message_id)
+                .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             http.end_poll(channel_id, message_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "end the poll"))
+                .map_err(|error| describe(&error, ("end the poll", "terminer le sondage")))
         }
         Effect::CreateInvite {
             channel_id,
@@ -2015,7 +2185,7 @@ async fn perform(
             request
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "delete the invite"))
+                .map_err(|error| describe(&error, ("delete the invite", "supprimer l'invitation")))
         }
         Effect::CreateScheduledEvent {
             name,
@@ -2067,7 +2237,13 @@ async fn perform(
                 .map(drop)
                 .map_err(|error| {
                     let _ = reason;
-                    describe(&error, "delete the scheduled event")
+                    describe(
+                        &error,
+                        (
+                            "delete the scheduled event",
+                            "supprimer l'événement programmé",
+                        ),
+                    )
                 })
         }
         Effect::CreateWebhook {
@@ -2147,9 +2323,12 @@ async fn perform(
             if let Some(reason) = reason {
                 req = req.reason(reason);
             }
-            req.await
-                .map(drop)
-                .map_err(|error| describe(&error, "start the Stage instance"))
+            req.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    ("start the Stage instance", "démarrer la conférence"),
+                )
+            })
         }
         Effect::UpdateStageInstance {
             channel_id,
@@ -2164,9 +2343,12 @@ async fn perform(
             if let Some(reason) = reason {
                 req = req.reason(reason);
             }
-            req.await
-                .map(drop)
-                .map_err(|error| describe(&error, "update the Stage instance"))
+            req.await.map(drop).map_err(|error| {
+                describe(
+                    &error,
+                    ("update the Stage instance", "modifier la conférence"),
+                )
+            })
         }
         Effect::DeleteStageInstance { channel_id, reason } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
@@ -2174,9 +2356,9 @@ async fn perform(
             if let Some(reason) = reason {
                 req = req.reason(reason);
             }
-            req.await
-                .map(drop)
-                .map_err(|error| describe(&error, "end the Stage instance"))
+            req.await.map(drop).map_err(|error| {
+                describe(&error, ("end the Stage instance", "terminer la conférence"))
+            })
         }
         Effect::UpdateChannel {
             channel_id,
@@ -2201,7 +2383,15 @@ async fn perform(
             http.create_typing_trigger(channel_id)
                 .await
                 .map(drop)
-                .map_err(|error| describe(&error, "send the typing indicator"))
+                .map_err(|error| {
+                    describe(
+                        &error,
+                        (
+                            "send the typing indicator",
+                            "afficher « en train d'écrire »",
+                        ),
+                    )
+                })
         }
         Effect::DirectMessage { member_id, content } => {
             let content = replace_created_placeholders(content, created_state);
@@ -2224,16 +2414,16 @@ async fn perform(
             let headers = headers
                 .iter()
                 .map(|(name, value)| Ok((name.clone(), secrets.render_header(name, value)?)))
-                .collect::<Result<Vec<_>, String>>()?;
+                .collect::<Result<Vec<_>, Bilingual>>()?;
             if headers.iter().any(|(_, value)| {
                 value
                     .chars()
                     .any(|character| character.is_control() && character != '\t')
             }) {
-                return Err(
-                    "HTTP header value contains invalid control characters after resolving secrets"
-                        .to_owned(),
-                );
+                return Err(Bilingual::new(
+                    "HTTP header value contains invalid control characters after resolving secrets",
+                    "un en-tête HTTP contient des caractères de contrôle non valides une fois les secrets remplacés",
+                ));
             }
             let body = body
                 .as_deref()
@@ -2243,8 +2433,13 @@ async fn perform(
                 .as_deref()
                 .is_some_and(|value| value.chars().count() > MAX_HTTP_REQUEST_BODY_LEN)
             {
-                return Err(format!(
-                    "HTTP request body exceeds {MAX_HTTP_REQUEST_BODY_LEN} characters after resolving secrets"
+                return Err(Bilingual::new(
+                    format!(
+                        "HTTP request body exceeds {MAX_HTTP_REQUEST_BODY_LEN} characters after resolving secrets"
+                    ),
+                    format!(
+                        "le corps de la requête HTTP dépasse {MAX_HTTP_REQUEST_BODY_LEN} caractères une fois les secrets remplacés"
+                    ),
                 ));
             }
             let response = perform_http_request_with_policy(
@@ -2291,7 +2486,10 @@ async fn perform(
             body,
         } => {
             let Some(tx) = created_state.webhook_tx.take() else {
-                return Err("webhook response was already sent".to_owned());
+                return Err(Bilingual::new(
+                    "webhook response was already sent",
+                    "la réponse au webhook a déjà été envoyée",
+                ));
             };
             let rendered_headers = headers
                 .iter()
@@ -2324,7 +2522,7 @@ async fn perform_parallel(
     effects: &[Effect],
     target: Target,
     secrets: &SecretResolver,
-) -> Result<(), String> {
+) -> Result<(), Bilingual> {
     match effects {
         [first, second] => {
             let mut first_reply = Reply::Unavailable;
@@ -2437,7 +2635,10 @@ async fn perform_parallel(
             third_result?;
             fourth_result
         }
-        _ => Err("parallel needs two to four independent actions".to_owned()),
+        _ => Err(Bilingual::new(
+            "parallel needs two to four independent actions",
+            "un bloc en parallèle demande deux à quatre actions indépendantes",
+        )),
     }
 }
 
@@ -2451,19 +2652,40 @@ fn auto_archive_duration(minutes: Option<u16>) -> Option<AutoArchiveDuration> {
     }
 }
 
+/// Why the plan stopped, after the effects it had already planned.
+fn stopped(reason: &RunError) -> Bilingual {
+    Bilingual::new(
+        format!("stopped: {reason}"),
+        format!("arrêté : {}", reason.french()),
+    )
+}
+
 async fn perform_bulk_delete(
     http: &twilight_http::Client,
     channel_id: Id<ChannelMarker>,
     count: u8,
-) -> Result<(), String> {
+) -> Result<(), Bilingual> {
     let messages = http
         .channel_messages(channel_id)
         .limit(u16::from(count))
         .await
-        .map_err(|error| describe(&error, "fetch messages to delete"))?
+        .map_err(|error| {
+            describe(
+                &error,
+                (
+                    "fetch messages to delete",
+                    "charger les messages à supprimer",
+                ),
+            )
+        })?
         .model()
         .await
-        .map_err(|error| format!("could not read channel messages: {error}"))?;
+        .map_err(|error| {
+            Bilingual::new(
+                format!("could not read channel messages: {error}"),
+                format!("impossible de lire les messages du salon : {error}"),
+            )
+        })?;
     let ids: Vec<Id<MessageMarker>> = messages.into_iter().map(|m| m.id).collect();
     match ids.len() {
         0 => Ok(()),
@@ -2471,120 +2693,194 @@ async fn perform_bulk_delete(
             .delete_message(channel_id, ids[0])
             .await
             .map(drop)
-            .map_err(|error| describe(&error, "delete the message")),
+            .map_err(|error| describe(&error, ("delete the message", "supprimer le message"))),
         _ => http
             .delete_messages(channel_id, &ids)
             .await
             .map(drop)
-            .map_err(|error| describe(&error, "bulk delete messages")),
+            .map_err(|error| describe(&error, ("bulk delete messages", "supprimer des messages"))),
     }
 }
 
 fn resolve_channel_target(
     target: ChannelTarget,
     last_created_channel: Option<Id<ChannelMarker>>,
-) -> Result<Id<ChannelMarker>, String> {
+) -> Result<Id<ChannelMarker>, Bilingual> {
     match target {
-        ChannelTarget::Id(id) => Id::new_checked(id).ok_or_else(|| "invalid channel ID".to_owned()),
-        ChannelTarget::LastCreated => last_created_channel
-            .ok_or_else(|| "no channel was created earlier in this run".to_owned()),
+        ChannelTarget::Id(id) => Id::new_checked(id)
+            .ok_or_else(|| Bilingual::new("invalid channel ID", "ID de salon non valide")),
+        ChannelTarget::LastCreated => last_created_channel.ok_or_else(|| {
+            Bilingual::new(
+                "no channel was created earlier in this run",
+                "aucun salon n'a été créé plus tôt dans cette exécution",
+            )
+        }),
     }
 }
 
 fn resolve_role_target(
     target: RoleTarget,
     last_created_role: Option<Id<RoleMarker>>,
-) -> Result<Id<RoleMarker>, String> {
+) -> Result<Id<RoleMarker>, Bilingual> {
     match target {
-        RoleTarget::Id(id) => Id::new_checked(id).ok_or_else(|| "invalid role ID".to_owned()),
-        RoleTarget::LastCreated => {
-            last_created_role.ok_or_else(|| "no role was created earlier in this run".to_owned())
-        }
+        RoleTarget::Id(id) => Id::new_checked(id)
+            .ok_or_else(|| Bilingual::new("invalid role ID", "ID de rôle non valide")),
+        RoleTarget::LastCreated => last_created_role.ok_or_else(|| {
+            Bilingual::new(
+                "no role was created earlier in this run",
+                "aucun rôle n'a été créé plus tôt dans cette exécution",
+            )
+        }),
     }
 }
 
 fn resolve_invite_target<'a>(
     target: &'a InviteTarget,
     last_created_invite: Option<&'a str>,
-) -> Result<&'a str, String> {
+) -> Result<&'a str, Bilingual> {
     match target {
         InviteTarget::Code(code) => Ok(code.as_str()),
-        InviteTarget::LastCreated => last_created_invite
-            .ok_or_else(|| "no invite was created earlier in this run".to_owned()),
+        InviteTarget::LastCreated => last_created_invite.ok_or_else(|| {
+            Bilingual::new(
+                "no invite was created earlier in this run",
+                "aucune invitation n'a été créée plus tôt dans cette exécution",
+            )
+        }),
     }
 }
 
 fn resolve_scheduled_event_target(
     target: ScheduledEventTarget,
     last_created_event: Option<Id<ScheduledEventMarker>>,
-) -> Result<Id<ScheduledEventMarker>, String> {
+) -> Result<Id<ScheduledEventMarker>, Bilingual> {
     match target {
-        ScheduledEventTarget::Id(id) => {
-            Id::new_checked(id).ok_or_else(|| "invalid scheduled event ID".to_owned())
-        }
-        ScheduledEventTarget::LastCreated => last_created_event
-            .ok_or_else(|| "no scheduled event was created earlier in this run".to_owned()),
+        ScheduledEventTarget::Id(id) => Id::new_checked(id).ok_or_else(|| {
+            Bilingual::new(
+                "invalid scheduled event ID",
+                "ID d'événement programmé non valide",
+            )
+        }),
+        ScheduledEventTarget::LastCreated => last_created_event.ok_or_else(|| {
+            Bilingual::new(
+                "no scheduled event was created earlier in this run",
+                "aucun événement n'a été programmé plus tôt dans cette exécution",
+            )
+        }),
     }
 }
 
 fn resolve_emoji_target(
     target: EmojiTarget,
     last_created_emoji: Option<Id<EmojiMarker>>,
-) -> Result<Id<EmojiMarker>, String> {
+) -> Result<Id<EmojiMarker>, Bilingual> {
     match target {
-        EmojiTarget::Id(id) => {
-            Id::new_checked(id).ok_or_else(|| "invalid server emoji ID".to_owned())
-        }
-        EmojiTarget::LastCreated => {
-            last_created_emoji.ok_or_else(|| "no emoji was created earlier in this run".to_owned())
-        }
+        EmojiTarget::Id(id) => Id::new_checked(id).ok_or_else(|| {
+            Bilingual::new(
+                "invalid server emoji ID",
+                "ID d'emoji du serveur non valide",
+            )
+        }),
+        EmojiTarget::LastCreated => last_created_emoji.ok_or_else(|| {
+            Bilingual::new(
+                "no emoji was created earlier in this run",
+                "aucun emoji n'a été créé plus tôt dans cette exécution",
+            )
+        }),
     }
 }
 
 fn resolve_sticker_target(
     target: StickerTarget,
     last_created_sticker: Option<Id<StickerMarker>>,
-) -> Result<Id<StickerMarker>, String> {
+) -> Result<Id<StickerMarker>, Bilingual> {
     match target {
-        StickerTarget::Id(id) => {
-            Id::new_checked(id).ok_or_else(|| "invalid server sticker ID".to_owned())
-        }
-        StickerTarget::LastCreated => last_created_sticker
-            .ok_or_else(|| "no sticker was created earlier in this run".to_owned()),
+        StickerTarget::Id(id) => Id::new_checked(id).ok_or_else(|| {
+            Bilingual::new(
+                "invalid server sticker ID",
+                "ID d'autocollant du serveur non valide",
+            )
+        }),
+        StickerTarget::LastCreated => last_created_sticker.ok_or_else(|| {
+            Bilingual::new(
+                "no sticker was created earlier in this run",
+                "aucun autocollant n'a été créé plus tôt dans cette exécution",
+            )
+        }),
     }
 }
 
-fn discord_id<T>(value: &str, label: &str) -> Result<Id<T>, String> {
+/// `what` names the thing with its ID, in both languages.
+fn discord_id<T>(value: &str, (what, what_fr): (&str, &str)) -> Result<Id<T>, Bilingual> {
     let value = value
         .parse::<u64>()
         .ok()
         .and_then(Id::new_checked)
-        .ok_or_else(|| format!("invalid {label} ID"))?;
+        .ok_or_else(|| {
+            Bilingual::new(
+                format!("invalid {what} ID"),
+                format!("ID non valide pour {what_fr}"),
+            )
+        })?;
     Ok(value)
 }
 
 /// A message the bot owner can act on, shown in the execution history.
-fn describe(error: &twilight_http::Error, action: &str) -> String {
+fn describe(error: &twilight_http::Error, (action, action_fr): (&str, &str)) -> Bilingual {
     let ErrorType::Response {
         error: DiscordApiError::General(api),
         ..
     } = error.kind()
     else {
-        return format!("could not {action}: {error}");
+        return Bilingual::new(
+            format!("could not {action}: {error}"),
+            format!("impossible de {action_fr} : {error}"),
+        );
     };
-    let hint = match api.code {
-        50_013 => "the bot is missing a permission, or its role is below the role it manages",
-        50_001 => "the bot cannot see this channel",
-        10_003 => "this channel does not exist anymore",
-        10_011 => "this role does not exist anymore",
-        10_014 => "this emoji is unknown to the bot",
-        10_008 => "the message was deleted",
-        10_007 => "this member is no longer in the server",
-        10_013 => "this user does not exist anymore",
-        50_007 => "this user does not accept direct messages from the bot",
-        _ => return format!("could not {action}: {} (code {})", api.message, api.code),
+    let (hint, hint_fr) = match api.code {
+        50_013 => (
+            "the bot is missing a permission, or its role is below the role it manages",
+            "il manque une permission au bot, ou son rôle est sous le rôle qu'il gère",
+        ),
+        50_001 => (
+            "the bot cannot see this channel",
+            "le bot ne voit pas ce salon",
+        ),
+        10_003 => (
+            "this channel does not exist anymore",
+            "ce salon n'existe plus",
+        ),
+        10_011 => ("this role does not exist anymore", "ce rôle n'existe plus"),
+        10_014 => (
+            "this emoji is unknown to the bot",
+            "le bot ne connaît pas cet emoji",
+        ),
+        10_008 => ("the message was deleted", "le message a été supprimé"),
+        10_007 => (
+            "this member is no longer in the server",
+            "ce membre n'est plus dans le serveur",
+        ),
+        10_013 => (
+            "this user does not exist anymore",
+            "cet utilisateur n'existe plus",
+        ),
+        50_007 => (
+            "this user does not accept direct messages from the bot",
+            "cet utilisateur n'accepte pas les messages privés du bot",
+        ),
+        _ => {
+            return Bilingual::new(
+                format!("could not {action}: {} (code {})", api.message, api.code),
+                format!(
+                    "impossible de {action_fr} : {} (code {})",
+                    api.message, api.code
+                ),
+            );
+        }
     };
-    format!("could not {action}: {hint}")
+    Bilingual::new(
+        format!("could not {action}: {hint}"),
+        format!("impossible de {action_fr} : {hint_fr}"),
+    )
 }
 
 #[cfg(test)]

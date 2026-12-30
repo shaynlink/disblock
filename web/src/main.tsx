@@ -3,8 +3,11 @@ import * as Sentry from "@sentry/react";
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
+import { localeFromPath } from "./data/publicRoutes.ts";
+import { loadLocale } from "./i18n/catalog.ts";
 import { RouterProvider } from "react-router/dom";
 import { prefetchOnIntent } from "./lib/prefetchOnIntent.ts";
+import { readStoredLocale } from "./lib/uiLocale.ts";
 import { adoptSignInReturn, readSessionHint, rendersPublicPageFirst } from "./lib/session.ts";
 import { prefetchPublicPage } from "./pages/publicPageModules.ts";
 import { appRoutes, preloadBotsPage } from "./routes.tsx";
@@ -41,6 +44,9 @@ if (pathname === "/" && readSessionHint()) {
 const prerendered =
   root.dataset.prerendered === (pathname.endsWith("/") ? pathname : `${pathname}/`) &&
   rendersPublicPageFirst(pathname);
+
+// The page's language, and the dashboard's, are drawn in their own words from the first paint.
+await Promise.all([loadLocale(localeFromPath(pathname)), loadLocale(readStoredLocale())]);
 
 if (prerendered) {
   hydrateRoot(root, app, rootOptions);

@@ -1,4 +1,6 @@
+import type { Say } from "../lib/say.ts";
 import { useI18n } from "../lib/useI18n.ts";
+import { useSay } from "../lib/useSay.ts";
 import { Dialog } from "./ui.tsx";
 
 interface ShortcutItem {
@@ -9,52 +11,85 @@ interface ShortcutItem {
 /** The shortcuts by group; `searchLabel` names Cmd+K in the interface's language. */
 function shortcutGroups(
   searchLabel: string,
+  say: Say,
 ): ReadonlyArray<{ title: string; items: readonly ShortcutItem[] }> {
+  const shift = say("Shift", "Maj");
   return [
     {
-      title: "Navigation & palette",
+      title: say("Navigation & palette", "Navigation et palette"),
       items: [
         { keys: ["⌘/Ctrl", "K"], label: searchLabel },
-        { keys: ["⌘/Ctrl", "J"], label: "Jump to an existing block in workspace" },
         {
-          keys: ["⌘/Ctrl", "Shift", "O"],
-          label: "Open workspace outline (handlers, vars & orphans)",
+          keys: ["⌘/Ctrl", "J"],
+          label: say("Jump to an existing block in workspace", "Aller à un bloc déjà placé"),
         },
-        { keys: ["?"], label: "Show keyboard shortcuts" },
+        {
+          keys: ["⌘/Ctrl", shift, "O"],
+          label: say(
+            "Open workspace outline (handlers, vars & orphans)",
+            "Ouvrir le plan du bot (déclencheurs, variables et cibles non reliées)",
+          ),
+        },
+        { keys: ["?"], label: say("Show keyboard shortcuts", "Afficher les raccourcis clavier") },
       ],
     },
     {
-      title: "Editing blocks",
+      title: say("Editing blocks", "Modifier les blocs"),
       items: [
-        { keys: ["⌘/Ctrl", "D"], label: "Duplicate selected block" },
-        { keys: ["⌘/Ctrl", "E"], label: "Enable or disable selected block" },
-        { keys: ["⌘/Ctrl", "C / V / X"], label: "Copy, paste, or cut selected block" },
-        { keys: ["Delete / Backspace"], label: "Delete selected block" },
+        {
+          keys: ["⌘/Ctrl", "D"],
+          label: say("Duplicate selected block", "Dupliquer le bloc sélectionné"),
+        },
+        {
+          keys: ["⌘/Ctrl", "E"],
+          label: say(
+            "Enable or disable selected block",
+            "Activer ou désactiver le bloc sélectionné",
+          ),
+        },
+        {
+          keys: ["⌘/Ctrl", "C / V / X"],
+          label: say(
+            "Copy, paste, or cut selected block",
+            "Copier, coller ou couper le bloc sélectionné",
+          ),
+        },
+        {
+          keys: [say("Delete / Backspace", "Suppr / Retour arrière")],
+          label: say("Delete selected block", "Supprimer le bloc sélectionné"),
+        },
       ],
     },
     {
-      title: "History & saving",
+      title: say("History & saving", "Historique et enregistrement"),
       items: [
-        { keys: ["⌘/Ctrl", "Z"], label: "Undo" },
-        { keys: ["⌘/Ctrl", "Shift", "Z"], label: "Redo" },
-        { keys: ["⌘/Ctrl", "S"], label: "Save bot & deploy changes" },
+        { keys: ["⌘/Ctrl", "Z"], label: say("Undo", "Annuler") },
+        { keys: ["⌘/Ctrl", shift, "Z"], label: say("Redo", "Rétablir") },
+        {
+          keys: ["⌘/Ctrl", "S"],
+          label: say("Save bot & deploy changes", "Enregistrer et déployer le bot"),
+        },
       ],
     },
   ];
 }
 
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const say = useSay();
   const searchLabel = useI18n().copy.editor.search.shortcut;
   return (
     <Dialog
       open={open}
       onClose={onClose}
       size="md"
-      title="Editor shortcuts"
-      description="Speed up editing when building and navigating bot flows."
+      title={say("Editor shortcuts", "Raccourcis de l'éditeur")}
+      description={say(
+        "Speed up editing when building and navigating bot flows.",
+        "Allez plus vite pour construire le bot et vous y déplacer.",
+      )}
     >
       <div className="space-y-4">
-        {shortcutGroups(searchLabel).map((group) => (
+        {shortcutGroups(searchLabel, say).map((group) => (
           <section key={group.title} className="space-y-2">
             <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               {group.title}

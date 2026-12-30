@@ -3,21 +3,20 @@
  * plans and its documentation, in Markdown, for AI assistants that cite it.
  * Built from the same data as the pages, so they never drift.
  */
-import { TEMPLATE_CATALOG, templateSlug } from "../blocks/templateCatalog.ts";
+import { templateCatalog, templateSlug } from "../blocks/templateCatalog.ts";
 import { BLOCK_CATEGORY_SLUG_LIST } from "../data/blockCategories.ts";
 import { BLOCK_REFERENCE, blockReferenceSeo, blocksOfCategory } from "../data/blockReference.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { requiresPaidPlan } from "../blocks/discordCapabilities.ts";
 import { BLOG_COPY } from "../data/blogData.ts";
 import { BLOG_SLUGS_BY_DATE } from "../data/blogMeta.ts";
-import { BLOG_POSTS } from "../data/blogPostsAll.ts";
+import { blogPostsIn } from "../data/blogPostsAll.ts";
 import { COMPARE_COPY } from "../data/compareData.ts";
-import { DOCS_COPY } from "../data/docsCopy.ts";
+import { docsIn } from "../data/docsCopy.ts";
 import { type DocBlock, HELP_COPY, INLINE_BLOCK_PATTERN } from "../data/docsData.ts";
 import { DOC_SECTION_ARTICLES, DOC_SECTION_IDS, isDocSlug } from "../data/docsMeta.ts";
 import { LANDING_COPY } from "../data/landingData.ts";
 import {
-  type Locale,
   type PublicPageKind,
   blockCategoryPageKind,
   blogPostPageKind,
@@ -26,12 +25,14 @@ import {
   templatePageKind,
   toolPageKind,
 } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { PLAN_GRID, PLAN_NAMES } from "../data/planGrid.ts";
-import { PRICING_COPY } from "../data/pricingData.ts";
+import { PRICING_COPY, pricingValue } from "../data/pricingData.ts";
 import { TEMPLATE_PAGES_COPY } from "../data/templatePagesData.ts";
-import { TOOLS_COPY } from "../data/toolsCopyAll.ts";
+import { toolsCopyIn } from "../data/toolsCopyAll.ts";
 import { TOOL_SLUGS } from "../data/toolsMeta.ts";
 import { resolveDocHref } from "../lib/docLinks.ts";
+import { translated } from "../i18n/catalog.ts";
 
 const LOCALE: Locale = "en";
 
@@ -97,18 +98,20 @@ function blockMarkdown(siteUrl: string, articleUrl: string, block: DocBlock): st
 
 /** The plan grid as a Markdown table, from the pricing page's own rows. */
 function plansTable(): string {
-  const copy = PRICING_COPY[LOCALE].table;
+  const copy = translated(PRICING_COPY, "pricing", LOCALE).table;
   return tableMarkdown(
     ["", ...PLAN_GRID.plans.map(({ plan }) => PLAN_NAMES[plan])],
     copy.rows.map((row) => [
       row.label,
-      ...PLAN_GRID.plans.map(({ plan, limits }) => row.value(limits, plan)),
+      ...PLAN_GRID.plans.map(({ plan, limits }) =>
+        pricingValue(row.value, limits, plan, copy.words, LOCALE),
+      ),
     ]),
   );
 }
 
 function intro(): string[] {
-  const landing = LANDING_COPY[LOCALE];
+  const landing = translated(LANDING_COPY, "landing", LOCALE);
   return [
     `# Disblock`,
     ``,
@@ -119,13 +122,13 @@ function intro(): string[] {
 }
 
 export function llmsTxt(siteUrl: string): string {
-  const docs = DOCS_COPY[LOCALE];
-  const templates = TEMPLATE_PAGES_COPY[LOCALE];
-  const tools = TOOLS_COPY[LOCALE];
-  const blog = BLOG_COPY[LOCALE];
-  const blogPosts = BLOG_POSTS[LOCALE];
-  const compare = COMPARE_COPY[LOCALE];
-  const pricing = PRICING_COPY[LOCALE];
+  const docs = docsIn(LOCALE);
+  const templates = translated(TEMPLATE_PAGES_COPY, "templatePages", LOCALE);
+  const tools = toolsCopyIn(LOCALE);
+  const blog = translated(BLOG_COPY, "blogPage", LOCALE);
+  const blogPosts = blogPostsIn(LOCALE);
+  const compare = translated(COMPARE_COPY, "compare", LOCALE);
+  const pricing = translated(PRICING_COPY, "pricing", LOCALE);
   const plans = PLAN_GRID.plans.map(
     ({ plan, limits }) =>
       `- ${PLAN_NAMES[plan]}: €${limits.price_month_cents / 100} per bot per month, ${limits.monthly_executions.toLocaleString("en-GB")} runs per month${limits.gateway ? ", gateway events and scheduled tasks" : ", interactions only"}`,
@@ -140,7 +143,7 @@ export function llmsTxt(siteUrl: string): string {
     ``,
     `## Docs`,
     ``,
-    `- [${HELP_COPY[LOCALE].seo.title}](${pageUrl(siteUrl, "help")}): ${HELP_COPY[LOCALE].seo.description}`,
+    `- [${translated(HELP_COPY, "help", LOCALE).seo.title}](${pageUrl(siteUrl, "help")}): ${translated(HELP_COPY, "help", LOCALE).seo.description}`,
     ...DOC_SECTION_IDS.flatMap((section) =>
       DOC_SECTION_ARTICLES[section].map(
         (slug) =>
@@ -174,7 +177,7 @@ export function llmsTxt(siteUrl: string): string {
     `- [${blockReferenceSeo(LOCALE, null).title}](${pageUrl(siteUrl, "docs/blocks")}): ${blockReferenceSeo(LOCALE, null).description}`,
     ...BLOCK_CATEGORY_SLUG_LIST.map(
       (slug) =>
-        `- [${BLOCK_REFERENCE_COPY[LOCALE].categories[slug].name}](${pageUrl(siteUrl, blockCategoryPageKind(slug))}): ${BLOCK_REFERENCE_COPY[LOCALE].categories[slug].intro}`,
+        `- [${translated(BLOCK_REFERENCE_COPY, "blockReference", LOCALE).categories[slug].name}](${pageUrl(siteUrl, blockCategoryPageKind(slug))}): ${translated(BLOCK_REFERENCE_COPY, "blockReference", LOCALE).categories[slug].intro}`,
     ),
     ``,
     `## Pricing`,
@@ -185,7 +188,7 @@ export function llmsTxt(siteUrl: string): string {
     `## Templates`,
     ``,
     `- [${templates.seo.indexTitle}](${pageUrl(siteUrl, "templates")}): ${templates.seo.indexDescription}`,
-    ...TEMPLATE_CATALOG.map(
+    ...templateCatalog("en").map(
       (template) =>
         `- [${template.name}](${pageUrl(siteUrl, templatePageKind(templateSlug(template.id)))}): ${template.plan === "free" ? "Free" : "Pro"}. ${template.summary.replaceAll("`", "")}`,
     ),
@@ -217,10 +220,10 @@ export function llmsTxt(siteUrl: string): string {
 }
 
 export function llmsFullTxt(siteUrl: string): string {
-  const docs = DOCS_COPY[LOCALE];
-  const pricing = PRICING_COPY[LOCALE];
-  const tools = TOOLS_COPY[LOCALE];
-  const blogPosts = BLOG_POSTS[LOCALE];
+  const docs = docsIn(LOCALE);
+  const pricing = translated(PRICING_COPY, "pricing", LOCALE);
+  const tools = toolsCopyIn(LOCALE);
+  const blogPosts = blogPostsIn(LOCALE);
   const articles = DOC_SECTION_IDS.flatMap((section) => DOC_SECTION_ARTICLES[section]).map(
     (slug) => {
       const article = docs[slug];
@@ -259,7 +262,7 @@ export function llmsFullTxt(siteUrl: string): string {
     ``,
     `Source: ${pageUrl(siteUrl, "templates")}`,
     ``,
-    ...TEMPLATE_CATALOG.flatMap((template) => [
+    ...templateCatalog("en").flatMap((template) => [
       `### ${template.name} (${template.plan === "free" ? "Free" : "Pro"})`,
       ``,
       template.summary,
@@ -314,7 +317,7 @@ export function llmsFullTxt(siteUrl: string): string {
     `Every block of the editor (${BLOCK_REFERENCE.length}), by palette category. "Pro" blocks need Pro, Ultra or Max; the others work on every plan.`,
     ``,
     ...BLOCK_CATEGORY_SLUG_LIST.flatMap((slug) => [
-      `### ${BLOCK_REFERENCE_COPY[LOCALE].categories[slug].name}`,
+      `### ${translated(BLOCK_REFERENCE_COPY, "blockReference", LOCALE).categories[slug].name}`,
       ``,
       `Source: ${pageUrl(siteUrl, blockCategoryPageKind(slug))}`,
       ``,

@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.version_id, v.version AS \"version?\", d.deployed_by, d.outcome,\n                  d.detail, d.detail_fr, d.discord_payload, d.created_at\n           FROM bot_deployments d LEFT JOIN bot_versions v ON v.id = d.version_id\n           WHERE d.environment_id = $1 ORDER BY d.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "version_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "version_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "version?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "deployed_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "deployed_by"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "outcome",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "outcome"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "detail",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "detail"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "detail_fr",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "detail_fr"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "discord_payload",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "discord_payload"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bot_deployments",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "db5ee746a8a206e69a396d4e34a71d1887bb35016775fddd2742aa7aead3e6e8"
+}

@@ -1,0 +1,2910 @@
+{
+  "index.seo.title": {
+    "en": "Free Discord tools — Embed builder, permissions, timestamps | Disblock",
+    "fr": "Outils Discord gratuits — Embeds, permissions, timestamps | Disblock"
+  },
+  "index.seo.description": {
+    "en": "Free Discord tools in your browser: embed, components and slash command builders, permissions calculator, snowflake decoder, colour picker, timestamps and formatting.",
+    "fr": "Outils Discord gratuits dans votre navigateur : créateurs d'embeds, de composants et de commandes slash, permissions, snowflake, couleur, timestamps et mise en forme."
+  },
+  "index.hero.eyebrow": {
+    "en": "Free Discord tools",
+    "fr": "Outils Discord gratuits"
+  },
+  "index.hero.title": {
+    "en": "Small tools for Discord, free and in your browser",
+    "fr": "De petits outils pour Discord, gratuits et dans votre navigateur"
+  },
+  "index.hero.subtitle": {
+    "en": "Build an embed, work out a bot's permissions, write a timestamp everyone reads in their own time zone, check how a message will look. No sign-in, nothing sent anywhere.",
+    "fr": "Créez un embed, calculez les permissions d'un bot, écrivez une date que chacun lit dans son propre fuseau horaire, vérifiez le rendu d'un message. Sans connexion, rien n'est envoyé nulle part."
+  },
+  "index.open(name)": {
+    "en": "Open the {name}",
+    "fr": "Ouvrir l'outil {name}"
+  },
+  "common.breadcrumb": {
+    "en": "Tools",
+    "fr": "Outils"
+  },
+  "common.browserOnly": {
+    "en": "Runs entirely in your browser: nothing you type is sent to Disblock or Discord.",
+    "fr": "Fonctionne entièrement dans votre navigateur : rien de ce que vous saisissez n'est envoyé à Disblock ni à Discord."
+  },
+  "common.toolLabel(name)": {
+    "en": "{name}",
+    "fr": "{name}"
+  },
+  "common.faqHeading": {
+    "en": "Questions",
+    "fr": "Questions"
+  },
+  "common.relatedHeading": {
+    "en": "Go further",
+    "fr": "Aller plus loin"
+  },
+  "common.relatedDocs": {
+    "en": "Documentation",
+    "fr": "Documentation"
+  },
+  "common.relatedTemplates": {
+    "en": "Templates that use it",
+    "fr": "Templates qui s'en servent"
+  },
+  "common.allTools": {
+    "en": "All tools",
+    "fr": "Tous les outils"
+  },
+  "common.docTitles.getting-started": {
+    "en": "Create and host your first bot",
+    "fr": "Créer et héberger votre premier bot"
+  },
+  "common.docTitles.block-editor": {
+    "en": "Tour of the block editor",
+    "fr": "Découvrir l'éditeur de blocs"
+  },
+  "common.docTitles.triggers": {
+    "en": "Triggers: commands, components and events",
+    "fr": "Déclencheurs : commandes, composants et événements"
+  },
+  "common.docTitles.logic-and-variables": {
+    "en": "Logic and saved variables",
+    "fr": "Logique et variables sauvegardées"
+  },
+  "common.docTitles.messages-and-placeholders": {
+    "en": "Messages, embeds and placeholders",
+    "fr": "Messages, embeds et placeholders"
+  },
+  "common.docTitles.testing-and-activity": {
+    "en": "Test, simulate and read activity",
+    "fr": "Tester, simuler et suivre l'activité"
+  },
+  "common.docTitles.discord-setup": {
+    "en": "Intents, permissions and HTTP interactions",
+    "fr": "Intents, permissions et interactions HTTP"
+  },
+  "common.docTitles.plans-and-billing": {
+    "en": "Plans, limits and billing",
+    "fr": "Offres, limites et facturation"
+  },
+  "common.docTitles.security-and-data": {
+    "en": "Security and your data",
+    "fr": "Sécurité et données personnelles"
+  },
+  "common.docTitles.troubleshooting": {
+    "en": "Troubleshooting",
+    "fr": "Dépannage"
+  },
+  "common.copy": {
+    "en": "Copy",
+    "fr": "Copier"
+  },
+  "common.copied": {
+    "en": "Copied",
+    "fr": "Copié"
+  },
+  "common.cta.title": {
+    "en": "Build this into a bot with Disblock",
+    "fr": "Faites-en un bot avec Disblock"
+  },
+  "common.cta.subtitle": {
+    "en": "Disblock turns what you make here into a Discord bot you build with blocks and that we host for you. Free bots run on interactions and never sleep.",
+    "fr": "Disblock transforme ce que vous créez ici en bot Discord que vous construisez en blocs et que nous hébergeons pour vous. Les bots Free fonctionnent par interactions et ne s'endorment jamais."
+  },
+  "common.cta.button": {
+    "en": "Start free with Discord",
+    "fr": "Commencer gratuitement avec Discord"
+  },
+  "common.cta.templates": {
+    "en": "Browse templates",
+    "fr": "Voir les templates"
+  },
+  "tools.discord-embed-builder.name": {
+    "en": "Embed builder",
+    "fr": "Créateur d'embeds"
+  },
+  "tools.discord-embed-builder.summary": {
+    "en": "Design a Discord embed with a live preview, export it as JSON, or send it to a Disblock bot.",
+    "fr": "Composez un embed Discord avec un aperçu en direct, exportez-le en JSON ou envoyez-le à un bot Disblock."
+  },
+  "tools.discord-embed-builder.seoTitle": {
+    "en": "Discord Embed Builder — Free, with live preview and JSON | Disblock",
+    "fr": "Créateur d'embeds Discord — Gratuit, aperçu en direct et JSON | Disblock"
+  },
+  "tools.discord-embed-builder.seoDescription": {
+    "en": "Build Discord embeds with a live preview: author, title, fields, colour, images, footer and buttons. Copy the JSON for a bot or webhook, or open it in Disblock.",
+    "fr": "Créez des embeds Discord avec un aperçu en direct : auteur, titre, champs, couleur, images, pied de page et boutons. Copiez le JSON pour un bot ou un webhook, ou ouvrez-le dans Disblock."
+  },
+  "tools.discord-embed-builder.hero.eyebrow": {
+    "en": "Free tool",
+    "fr": "Outil gratuit"
+  },
+  "tools.discord-embed-builder.hero.title": {
+    "en": "Discord embed builder",
+    "fr": "Créateur d'embeds Discord"
+  },
+  "tools.discord-embed-builder.hero.subtitle": {
+    "en": "Fill in the embed on the left and watch it render as Discord shows it. Every field counts its characters against Discord's limits, and the JSON is ready for a bot or a webhook.",
+    "fr": "Remplissez l'embed à gauche et voyez-le tel que Discord l'affiche. Chaque champ compte ses caractères selon les limites de Discord, et le JSON est prêt pour un bot ou un webhook."
+  },
+  "tools.discord-embed-builder.sections.0.heading": {
+    "en": "What a Discord embed is",
+    "fr": "Ce qu'est un embed Discord"
+  },
+  "tools.discord-embed-builder.sections.0.blocks.0.text": {
+    "en": "An embed is the card with a coloured bar that bots and webhooks attach to a message. It holds an **author**, a **title** that can link somewhere, a **description**, up to 25 **fields**, a **thumbnail**, a large **image** and a **footer** with an optional timestamp. Members cannot send embeds themselves: only bots and webhooks can.",
+    "fr": "Un embed est la carte à barre colorée que les bots et les webhooks joignent à un message. Il contient un **auteur**, un **titre** qui peut être un lien, une **description**, jusqu'à 25 **champs**, une **miniature**, une grande **image** et un **pied de page** avec une heure facultative. Les membres ne peuvent pas envoyer d'embeds eux-mêmes : seuls les bots et les webhooks le peuvent."
+  },
+  "tools.discord-embed-builder.sections.0.blocks.1.text": {
+    "en": "Text inside an embed supports Discord's formatting, links included: `[label](https://example.com)` becomes a link in the description and in field values. Mentions show, but they do not ping anyone from inside an embed.",
+    "fr": "Le texte d'un embed accepte la mise en forme de Discord, liens compris : `[texte](https://example.com)` devient un lien dans la description et dans la valeur des champs. Les mentions s'affichent, mais elles ne notifient personne depuis un embed."
+  },
+  "tools.discord-embed-builder.sections.1.heading": {
+    "en": "Discord's embed limits",
+    "fr": "Les limites des embeds Discord"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.head.0": {
+    "en": "Part",
+    "fr": "Partie"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.head.1": {
+    "en": "Limit",
+    "fr": "Limite"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.0.0": {
+    "en": "Title",
+    "fr": "Titre"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.0.1": {
+    "en": "256 characters",
+    "fr": "256 caractères"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.1.0": {
+    "en": "Description",
+    "fr": "Description"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.1.1": {
+    "en": "4,096 characters",
+    "fr": "4 096 caractères"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.2.0": {
+    "en": "Fields",
+    "fr": "Champs"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.2.1": {
+    "en": "25 per embed",
+    "fr": "25 par embed"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.3.0": {
+    "en": "Field name / value",
+    "fr": "Nom / valeur d'un champ"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.3.1": {
+    "en": "256 / 1,024 characters",
+    "fr": "256 / 1 024 caractères"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.4.0": {
+    "en": "Author name",
+    "fr": "Nom de l'auteur"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.4.1": {
+    "en": "256 characters",
+    "fr": "256 caractères"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.5.0": {
+    "en": "Footer text",
+    "fr": "Texte du pied de page"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.5.1": {
+    "en": "2,048 characters",
+    "fr": "2 048 caractères"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.6.0": {
+    "en": "All text of all embeds in a message",
+    "fr": "Tout le texte des embeds d'un message"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.6.1": {
+    "en": "6,000 characters",
+    "fr": "6 000 caractères"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.7.0": {
+    "en": "Embeds per message",
+    "fr": "Embeds par message"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.8.0": {
+    "en": "Message content",
+    "fr": "Texte du message"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.0.rows.8.1": {
+    "en": "2,000 characters",
+    "fr": "2 000 caractères"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.1.title": {
+    "en": "Over a limit, Discord refuses the whole message",
+    "fr": "Au-delà d'une limite, Discord refuse tout le message"
+  },
+  "tools.discord-embed-builder.sections.1.blocks.1.text": {
+    "en": "It does not cut the text for you. The builder turns a counter red as soon as a part is too long, so you can fix it before a bot tries to send it.",
+    "fr": "Il ne coupe pas le texte pour vous. Le créateur passe un compteur en rouge dès qu'une partie est trop longue, pour que vous la corrigiez avant qu'un bot ne l'envoie."
+  },
+  "tools.discord-embed-builder.sections.2.heading": {
+    "en": "Use the JSON",
+    "fr": "Utiliser le JSON"
+  },
+  "tools.discord-embed-builder.sections.2.blocks.0.items.0.title": {
+    "en": "For a bot",
+    "fr": "Pour un bot"
+  },
+  "tools.discord-embed-builder.sections.2.blocks.0.items.0.text": {
+    "en": "The JSON is the body of Discord's **Create Message** call: `content`, `embeds` and `components`. Pass it as is to your library's send method.",
+    "fr": "Le JSON est le corps de l'appel **Create Message** de Discord : `content`, `embeds` et `components`. Passez-le tel quel à la méthode d'envoi de votre bibliothèque."
+  },
+  "tools.discord-embed-builder.sections.2.blocks.0.items.1.title": {
+    "en": "For a webhook",
+    "fr": "Pour un webhook"
+  },
+  "tools.discord-embed-builder.sections.2.blocks.0.items.1.text": {
+    "en": "Post the same JSON to a channel webhook URL. A channel webhook cannot send buttons that run a bot's code, so leave buttons out for it.",
+    "fr": "Envoyez le même JSON à l'URL d'un webhook de salon. Un webhook de salon ne peut pas envoyer de boutons qui lancent le code d'un bot : retirez les boutons pour lui."
+  },
+  "tools.discord-embed-builder.sections.2.blocks.0.items.2.title": {
+    "en": "In Disblock",
+    "fr": "Dans Disblock"
+  },
+  "tools.discord-embed-builder.sections.2.blocks.0.items.2.text": {
+    "en": "**Open in Disblock** adds the message to one of your bots as a **reply with embed** block, ready to run from a slash command. Placeholders such as `{user}` work there; plain Discord JSON shows them as written.",
+    "fr": "**Ouvrir dans Disblock** ajoute le message à l'un de vos bots sous forme de bloc **répondre avec un embed**, prêt à partir d'une commande slash. Les placeholders comme `{user}` y fonctionnent ; le JSON Discord brut les affiche tels quels."
+  },
+  "tools.discord-embed-builder.faq.0.question": {
+    "en": "Is the embed builder free?",
+    "fr": "Le créateur d'embeds est-il gratuit ?"
+  },
+  "tools.discord-embed-builder.faq.0.answer": {
+    "en": "Yes. It runs entirely in your browser, needs no account and sends nothing to Disblock or Discord.",
+    "fr": "Oui. Il fonctionne entièrement dans votre navigateur, sans compte, et n'envoie rien à Disblock ni à Discord."
+  },
+  "tools.discord-embed-builder.faq.1.question": {
+    "en": "Why is the colour an integer in the JSON?",
+    "fr": "Pourquoi la couleur est-elle un nombre dans le JSON ?"
+  },
+  "tools.discord-embed-builder.faq.1.answer": {
+    "en": "Discord's API reads an embed's colour as a decimal integer: #5865F2 is 5793266. The builder converts it for you, and reads it back when you import JSON.",
+    "fr": "L'API de Discord lit la couleur d'un embed comme un entier décimal : #5865F2 vaut 5793266. Le créateur la convertit pour vous, et la relit quand vous importez du JSON."
+  },
+  "tools.discord-embed-builder.faq.2.question": {
+    "en": "Can I import an embed I already have?",
+    "fr": "Puis-je importer un embed existant ?"
+  },
+  "tools.discord-embed-builder.faq.2.answer": {
+    "en": "Yes: paste a message's JSON, or a single embed object, in the import box. The builder keeps the first embed and the message's action buttons.",
+    "fr": "Oui : collez le JSON d'un message, ou un seul objet embed, dans la zone d'import. Le créateur garde le premier embed et les boutons d'action du message."
+  },
+  "tools.discord-embed-builder.faq.3.question": {
+    "en": "Does a Disblock bot add anything to my embed?",
+    "fr": "Un bot Disblock ajoute-t-il quelque chose à mon embed ?"
+  },
+  "tools.discord-embed-builder.faq.3.answer": {
+    "en": "On the Free plan, Disblock adds a small \"Made with Disblock\" mention to the footer of a message's last embed. Pro, Ultra and Max remove it.",
+    "fr": "Sur le plan Free, Disblock ajoute une petite mention « Made with Disblock » au pied de page du dernier embed d'un message. Pro, Ultra et Max la retirent."
+  },
+  "tools.discord-permissions-calculator.name": {
+    "en": "Permissions calculator",
+    "fr": "Calculateur de permissions"
+  },
+  "tools.discord-permissions-calculator.summary": {
+    "en": "Tick Discord permissions to get their integer, decode an integer, and build a bot invite link.",
+    "fr": "Cochez des permissions Discord pour obtenir leur nombre, décodez un nombre et créez un lien d'invitation de bot."
+  },
+  "tools.discord-permissions-calculator.seoTitle": {
+    "en": "Discord Permissions Calculator & Bot Invite Link Generator | Disblock",
+    "fr": "Calculateur de permissions Discord et lien d'invitation de bot | Disblock"
+  },
+  "tools.discord-permissions-calculator.seoDescription": {
+    "en": "Calculate a Discord permissions integer from checkboxes, decode any permissions number, and generate a bot invite link with the right scopes. Free, in your browser.",
+    "fr": "Calculez le nombre de permissions Discord à partir de cases à cocher, décodez n'importe quel nombre et générez un lien d'invitation de bot avec les bons scopes. Gratuit, dans votre navigateur."
+  },
+  "tools.discord-permissions-calculator.hero.eyebrow": {
+    "en": "Free tool",
+    "fr": "Outil gratuit"
+  },
+  "tools.discord-permissions-calculator.hero.title": {
+    "en": "Discord permissions calculator",
+    "fr": "Calculateur de permissions Discord"
+  },
+  "tools.discord-permissions-calculator.hero.subtitle": {
+    "en": "Tick the permissions a bot needs to get the integer Discord expects, or paste an integer to see what it grants. Then build the invite link that asks for exactly those.",
+    "fr": "Cochez les permissions dont un bot a besoin pour obtenir le nombre que Discord attend, ou collez un nombre pour voir ce qu'il accorde. Puis créez le lien d'invitation qui demande exactement celles-là."
+  },
+  "tools.discord-permissions-calculator.sections.0.heading": {
+    "en": "How Discord stores permissions",
+    "fr": "Comment Discord stocke les permissions"
+  },
+  "tools.discord-permissions-calculator.sections.0.blocks.0.text": {
+    "en": "Each Discord permission is one bit of a large number. **View Channels** is bit 10 (1,024), **Send Messages** is bit 11 (2,048), and a set of permissions is the sum of its bits: View Channels and Send Messages together are 3,072. Discord's API writes that number as a string, because it no longer fits in some languages' integers.",
+    "fr": "Chaque permission Discord est un bit d'un grand nombre. **Voir les salons** est le bit 10 (1 024), **Envoyer des messages** le bit 11 (2 048), et un ensemble de permissions est la somme de ses bits : les deux ensemble font 3 072. L'API de Discord écrit ce nombre sous forme de texte, car il ne tient plus dans les entiers de certains langages."
+  },
+  "tools.discord-permissions-calculator.sections.0.blocks.1.text": {
+    "en": "The calculator lists every permission Discord documents, grouped the way the server settings group them, and works in both directions: ticking boxes writes the integer, typing an integer ticks the boxes.",
+    "fr": "Le calculateur liste chaque permission que Discord documente, groupée comme dans les paramètres du serveur, et fonctionne dans les deux sens : cocher des cases écrit le nombre, saisir un nombre coche les cases."
+  },
+  "tools.discord-permissions-calculator.sections.1.heading": {
+    "en": "Build the invite link",
+    "fr": "Créer le lien d'invitation"
+  },
+  "tools.discord-permissions-calculator.sections.1.blocks.0.items.0.title": {
+    "en": "Copy the application ID",
+    "fr": "Copier l'ID de l'application"
+  },
+  "tools.discord-permissions-calculator.sections.1.blocks.0.items.0.text": {
+    "en": "In the [Discord Developer Portal](https://discord.com/developers/applications), open your application: the **Application ID** is on its General Information page.",
+    "fr": "Dans le [Discord Developer Portal](https://discord.com/developers/applications), ouvrez votre application : l'**Application ID** est sur sa page General Information."
+  },
+  "tools.discord-permissions-calculator.sections.1.blocks.0.items.1.title": {
+    "en": "Keep both scopes",
+    "fr": "Garder les deux scopes"
+  },
+  "tools.discord-permissions-calculator.sections.1.blocks.0.items.1.text": {
+    "en": "`bot` adds the bot user with its permissions; `applications.commands` lets it register slash commands. A bot needs both.",
+    "fr": "`bot` ajoute l'utilisateur du bot avec ses permissions ; `applications.commands` lui permet d'enregistrer des commandes slash. Un bot a besoin des deux."
+  },
+  "tools.discord-permissions-calculator.sections.1.blocks.0.items.2.title": {
+    "en": "Open the link",
+    "fr": "Ouvrir le lien"
+  },
+  "tools.discord-permissions-calculator.sections.1.blocks.0.items.2.text": {
+    "en": "Discord asks which server to add the bot to and shows the permissions you chose. Whoever adds it needs the **Manage Server** permission there.",
+    "fr": "Discord demande sur quel serveur ajouter le bot et affiche les permissions choisies. La personne qui l'ajoute doit y avoir la permission **Gérer le serveur**."
+  },
+  "tools.discord-permissions-calculator.sections.2.heading": {
+    "en": "Ask for as little as possible",
+    "fr": "Demander le moins possible"
+  },
+  "tools.discord-permissions-calculator.sections.2.blocks.0.title": {
+    "en": "Avoid Administrator",
+    "fr": "Évitez Administrateur"
+  },
+  "tools.discord-permissions-calculator.sections.2.blocks.0.text": {
+    "en": "**Administrator** grants every permission and ignores channel overrides. If the bot's token ever leaks, whoever holds it controls the server. Ask for the permissions the bot uses instead.",
+    "fr": "**Administrateur** accorde toutes les permissions et ignore les réglages des salons. Si le token du bot fuite un jour, celui qui le détient contrôle le serveur. Demandez plutôt les permissions que le bot utilise."
+  },
+  "tools.discord-permissions-calculator.sections.2.blocks.1.text": {
+    "en": "A role can only manage roles below it, and a bot cannot give a permission it does not have. When a moderation or role command fails, check the bot's role position as well as its permissions: see [troubleshooting](troubleshooting).",
+    "fr": "Un rôle ne peut gérer que les rôles placés en dessous de lui, et un bot ne peut pas accorder une permission qu'il n'a pas. Quand une commande de modération ou de rôles échoue, vérifiez la position du rôle du bot autant que ses permissions : voir le [dépannage](troubleshooting)."
+  },
+  "tools.discord-permissions-calculator.faq.0.question": {
+    "en": "What does permissions=8 mean in an invite link?",
+    "fr": "Que signifie permissions=8 dans un lien d'invitation ?"
+  },
+  "tools.discord-permissions-calculator.faq.0.answer": {
+    "en": "8 is bit 3 alone: Administrator. The bot would get every permission on the server, which is rarely what it needs.",
+    "fr": "8 est le bit 3 seul : Administrateur. Le bot obtiendrait toutes les permissions du serveur, ce dont il a rarement besoin."
+  },
+  "tools.discord-permissions-calculator.faq.1.question": {
+    "en": "Why do some numbers show unknown bits?",
+    "fr": "Pourquoi certains nombres affichent-ils des bits inconnus ?"
+  },
+  "tools.discord-permissions-calculator.faq.1.answer": {
+    "en": "Bits Discord has not assigned, or has retired, match no permission. Discord ignores them; the calculator shows them so you can remove them.",
+    "fr": "Les bits que Discord n'a pas attribués, ou a retirés, ne correspondent à aucune permission. Discord les ignore ; le calculateur les montre pour que vous les retiriez."
+  },
+  "tools.discord-permissions-calculator.faq.2.question": {
+    "en": "Can I change a bot's permissions after inviting it?",
+    "fr": "Puis-je changer les permissions d'un bot après l'avoir invité ?"
+  },
+  "tools.discord-permissions-calculator.faq.2.answer": {
+    "en": "Yes: edit the bot's role in the server settings, or open a new invite link with other permissions. The link only sets the role Discord creates for the bot.",
+    "fr": "Oui : modifiez le rôle du bot dans les paramètres du serveur, ou ouvrez un nouveau lien d'invitation avec d'autres permissions. Le lien ne règle que le rôle que Discord crée pour le bot."
+  },
+  "tools.discord-permissions-calculator.faq.3.question": {
+    "en": "Which permissions does a Disblock bot ask for?",
+    "fr": "Quelles permissions un bot Disblock demande-t-il ?"
+  },
+  "tools.discord-permissions-calculator.faq.3.answer": {
+    "en": "Every Disblock bot asks for View Channels, Send Messages, Add Reactions, Read Message History and Manage Roles, plus what its blocks need. Its settings page builds the link for you.",
+    "fr": "Chaque bot Disblock demande Voir les salons, Envoyer des messages, Ajouter des réactions, Voir les anciens messages et Gérer les rôles, plus ce dont ses blocs ont besoin. Sa page de réglages crée le lien pour vous."
+  },
+  "tools.discord-timestamp-generator.name": {
+    "en": "Timestamp generator",
+    "fr": "Générateur de timestamps"
+  },
+  "tools.discord-timestamp-generator.summary": {
+    "en": "Pick a date and time and get Discord's <t:…> codes, shown to each reader in their own time zone.",
+    "fr": "Choisissez une date et une heure et obtenez les codes <t:…> de Discord, que chacun lit dans son propre fuseau horaire."
+  },
+  "tools.discord-timestamp-generator.seoTitle": {
+    "en": "Discord Timestamp Generator — Dynamic <t:> times | Disblock",
+    "fr": "Générateur de timestamps Discord — Dates dynamiques <t:> | Disblock"
+  },
+  "tools.discord-timestamp-generator.seoDescription": {
+    "en": "Generate Discord timestamps: pick a date and time, copy the <t:unix:style> code, and every member sees it in their own time zone and language. All seven styles.",
+    "fr": "Générez des timestamps Discord : choisissez une date et une heure, copiez le code <t:unix:style>, et chaque membre le voit dans son fuseau horaire et sa langue. Les sept styles."
+  },
+  "tools.discord-timestamp-generator.hero.eyebrow": {
+    "en": "Free tool",
+    "fr": "Outil gratuit"
+  },
+  "tools.discord-timestamp-generator.hero.title": {
+    "en": "Discord timestamp generator",
+    "fr": "Générateur de timestamps Discord"
+  },
+  "tools.discord-timestamp-generator.hero.subtitle": {
+    "en": "Pick a date and a time in your time zone. Copy one of the seven codes, paste it in a message, and each member reads it in their own time zone and language.",
+    "fr": "Choisissez une date et une heure dans votre fuseau horaire. Copiez l'un des sept codes, collez-le dans un message, et chaque membre le lit dans son propre fuseau et sa langue."
+  },
+  "tools.discord-timestamp-generator.sections.0.heading": {
+    "en": "How Discord timestamps work",
+    "fr": "Comment fonctionnent les timestamps Discord"
+  },
+  "tools.discord-timestamp-generator.sections.0.blocks.0.text": {
+    "en": "A Discord timestamp is a code such as `<t:1767225600:F>`: the moment as a Unix time (seconds since 1 January 1970, UTC) and a letter for the style. Discord replaces it with a date written for whoever reads it, so an event at 20:00 in Paris shows as 14:00 in New York.",
+    "fr": "Un timestamp Discord est un code comme `<t:1767225600:F>` : le moment en temps Unix (secondes depuis le 1er janvier 1970, UTC) et une lettre pour le style. Discord le remplace par une date écrite pour la personne qui lit : un événement à 20 h à Paris s'affiche 14 h à New York."
+  },
+  "tools.discord-timestamp-generator.sections.0.blocks.1.text": {
+    "en": "Without a style letter, Discord uses `f`, the short date and time. `R` counts up or down live: \"in 3 hours\", then \"2 minutes ago\".",
+    "fr": "Sans lettre de style, Discord utilise `f`, la date et l'heure courtes. `R` se met à jour en direct : « dans 3 heures », puis « il y a 2 minutes »."
+  },
+  "tools.discord-timestamp-generator.sections.1.heading": {
+    "en": "Where timestamps work",
+    "fr": "Où les timestamps fonctionnent"
+  },
+  "tools.discord-timestamp-generator.sections.1.blocks.0.items.0": {
+    "en": "In messages, from members, bots and webhooks.",
+    "fr": "Dans les messages, des membres, des bots et des webhooks."
+  },
+  "tools.discord-timestamp-generator.sections.1.blocks.0.items.1": {
+    "en": "In embed descriptions and field values. Embed footers and author names are plain text and show the code as written.",
+    "fr": "Dans la description et la valeur des champs d'un embed. Le pied de page et le nom de l'auteur d'un embed sont du texte brut et affichent le code tel quel."
+  },
+  "tools.discord-timestamp-generator.sections.1.blocks.0.items.2": {
+    "en": "In a bot's slash command replies: a Disblock **reply** block takes the code like any other text.",
+    "fr": "Dans les réponses d'un bot à une commande slash : un bloc **répondre** de Disblock prend le code comme n'importe quel texte."
+  },
+  "tools.discord-timestamp-generator.faq.0.question": {
+    "en": "Which time zone does the generator use?",
+    "fr": "Quel fuseau horaire le générateur utilise-t-il ?"
+  },
+  "tools.discord-timestamp-generator.faq.0.answer": {
+    "en": "Yours, as your browser reports it. The code itself holds no time zone: it is a single moment, which Discord shows in each reader's own zone.",
+    "fr": "Le vôtre, tel que votre navigateur l'indique. Le code ne contient aucun fuseau : c'est un seul moment, que Discord affiche dans le fuseau de chaque lecteur."
+  },
+  "tools.discord-timestamp-generator.faq.1.question": {
+    "en": "What is the difference between f and F?",
+    "fr": "Quelle différence entre f et F ?"
+  },
+  "tools.discord-timestamp-generator.faq.1.answer": {
+    "en": "f is the short date and time, \"1 January 2027 20:00\". F adds the weekday, \"Friday, 1 January 2027 20:00\". The exact wording follows each reader's language.",
+    "fr": "f est la date et l'heure courtes, « 1 janvier 2027 20:00 ». F ajoute le jour de la semaine, « vendredi 1 janvier 2027 20:00 ». La formulation exacte suit la langue de chaque lecteur."
+  },
+  "tools.discord-timestamp-generator.faq.2.question": {
+    "en": "Can a bot write the current time?",
+    "fr": "Un bot peut-il écrire l'heure actuelle ?"
+  },
+  "tools.discord-timestamp-generator.faq.2.answer": {
+    "en": "Yes. In Disblock, write `<t:{now.unix}:R>` in a message, or use the **Discord timestamp** value block: the time is filled in when the message is sent.",
+    "fr": "Oui. Dans Disblock, écrivez `<t:{now.unix}:R>` dans un message, ou utilisez le bloc de valeur **Discord timestamp** : l'heure est remplie à l'envoi du message."
+  },
+  "tools.discord-text-formatting.name": {
+    "en": "Text formatting preview",
+    "fr": "Aperçu de mise en forme"
+  },
+  "tools.discord-text-formatting.summary": {
+    "en": "Type Discord Markdown and see the message as Discord draws it: bold, spoilers, headings, lists, code.",
+    "fr": "Tapez du Markdown Discord et voyez le message tel que Discord l'affiche : gras, spoilers, titres, listes, code."
+  },
+  "tools.discord-text-formatting.seoTitle": {
+    "en": "Discord Text Formatting & Markdown Preview | Disblock",
+    "fr": "Mise en forme du texte Discord et aperçu Markdown | Disblock"
+  },
+  "tools.discord-text-formatting.seoDescription": {
+    "en": "Preview Discord Markdown live: bold, italics, underline, spoilers, headings, subtext, lists, quotes, code blocks, masked links and timestamps, with a cheat sheet.",
+    "fr": "Prévisualisez le Markdown Discord en direct : gras, italique, souligné, spoilers, titres, sous-texte, listes, citations, blocs de code, liens masqués et timestamps, avec un aide-mémoire."
+  },
+  "tools.discord-text-formatting.hero.eyebrow": {
+    "en": "Free tool",
+    "fr": "Outil gratuit"
+  },
+  "tools.discord-text-formatting.hero.title": {
+    "en": "Discord text formatting preview",
+    "fr": "Aperçu de mise en forme Discord"
+  },
+  "tools.discord-text-formatting.hero.subtitle": {
+    "en": "Write a message with Discord's Markdown and see how it renders, before you post it or put it in a bot. The cheat sheet inserts any syntax in one click.",
+    "fr": "Écrivez un message avec le Markdown de Discord et voyez son rendu, avant de le publier ou de le mettre dans un bot. L'aide-mémoire insère n'importe quelle syntaxe en un clic."
+  },
+  "tools.discord-text-formatting.sections.0.heading": {
+    "en": "Discord's formatting at a glance",
+    "fr": "La mise en forme de Discord en un coup d'œil"
+  },
+  "tools.discord-text-formatting.sections.0.blocks.0.text": {
+    "en": "Discord reads a small Markdown: `**bold**`, `*italic*` or `_italic_`, `__underline__`, `~~strikethrough~~`, `||spoiler||` and `` `code` `` inside a line; headings with `#`, `##` and `###`, small print with `-#`, lists with `-` or `1.`, quotes with `>` (or `>>>` to the end of the message) and code blocks between three backticks.",
+    "fr": "Discord lit un petit Markdown : `**gras**`, `*italique*` ou `_italique_`, `__souligné__`, `~~barré~~`, `||spoiler||` et `` `code` `` dans une ligne ; des titres avec `#`, `##` et `###`, du petit texte avec `-#`, des listes avec `-` ou `1.`, des citations avec `>` (ou `>>>` jusqu'à la fin du message) et des blocs de code entre trois accents graves."
+  },
+  "tools.discord-text-formatting.sections.0.blocks.1.text": {
+    "en": "Styles combine: `***bold italic***`, `__*underlined italic*__`. A backslash shows a symbol as written: `\\*not italic\\*`.",
+    "fr": "Les styles se combinent : `***gras italique***`, `__*italique souligné*__`. Une barre oblique inversée affiche un symbole tel quel : `\\*pas en italique\\*`."
+  },
+  "tools.discord-text-formatting.sections.1.heading": {
+    "en": "Formatting in a bot's messages",
+    "fr": "La mise en forme dans les messages d'un bot"
+  },
+  "tools.discord-text-formatting.sections.1.blocks.0.text": {
+    "en": "Bots use the same syntax. Masked links, `[label](https://example.com)`, work in messages and embed descriptions. Mentions such as `<@id>` and `<#id>` show as names; who gets pinged depends on the message's `allowed_mentions`.",
+    "fr": "Les bots utilisent la même syntaxe. Les liens masqués, `[texte](https://example.com)`, fonctionnent dans les messages et la description des embeds. Les mentions comme `<@id>` et `<#id>` s'affichent par leur nom ; qui reçoit une notification dépend du champ `allowed_mentions` du message."
+  },
+  "tools.discord-text-formatting.sections.1.blocks.1.title": {
+    "en": "In Disblock",
+    "fr": "Dans Disblock"
+  },
+  "tools.discord-text-formatting.sections.1.blocks.1.text": {
+    "en": "Every text field of a **reply** or **send message** block takes this syntax, and its preview draws it the same way. Placeholders such as `{user}` are filled in when the message is sent: see [messages and placeholders](messages-and-placeholders).",
+    "fr": "Chaque champ de texte d'un bloc **répondre** ou **envoyer un message** accepte cette syntaxe, et son aperçu l'affiche de la même façon. Les placeholders comme `{user}` sont remplis à l'envoi : voir [messages et placeholders](messages-and-placeholders)."
+  },
+  "tools.discord-text-formatting.faq.0.question": {
+    "en": "Do headings and subtext work everywhere?",
+    "fr": "Les titres et le sous-texte fonctionnent-ils partout ?"
+  },
+  "tools.discord-text-formatting.faq.0.answer": {
+    "en": "In messages, yes, from members and bots. In embeds, use them in the description and field values; footers and author names stay plain text.",
+    "fr": "Dans les messages, oui, des membres comme des bots. Dans un embed, utilisez-les dans la description et la valeur des champs ; le pied de page et le nom de l'auteur restent du texte brut."
+  },
+  "tools.discord-text-formatting.faq.1.question": {
+    "en": "Why does my underscore not make italics?",
+    "fr": "Pourquoi mon tiret bas ne met-il pas en italique ?"
+  },
+  "tools.discord-text-formatting.faq.1.answer": {
+    "en": "Discord leaves underscores inside words alone, so snake_case_names stay readable. Put spaces or punctuation around _the text_ to make it italic.",
+    "fr": "Discord ignore les tirets bas à l'intérieur des mots, pour que les noms_en_snake_case restent lisibles. Mettez des espaces ou de la ponctuation autour de _votre texte_ pour l'italique."
+  },
+  "tools.discord-text-formatting.faq.2.question": {
+    "en": "Does the preview send anything?",
+    "fr": "L'aperçu envoie-t-il quelque chose ?"
+  },
+  "tools.discord-text-formatting.faq.2.answer": {
+    "en": "No. It runs in your browser; custom emojis load their images from Discord's servers, nothing else leaves the page.",
+    "fr": "Non. Il fonctionne dans votre navigateur ; seules les images des émojis personnalisés viennent des serveurs de Discord, rien d'autre ne quitte la page."
+  },
+  "tools.discord-components-builder.name": {
+    "en": "Components builder",
+    "fr": "Créateur de composants"
+  },
+  "tools.discord-components-builder.summary": {
+    "en": "Build Discord button rows, string select menus and user/role/channel menus with live preview, validation and JSON.",
+    "fr": "Assemblez des rangées de boutons et des menus de sélection Discord avec aperçu en direct, validation et export JSON."
+  },
+  "tools.discord-components-builder.seoTitle": {
+    "en": "Discord Components Builder — Buttons & Select Menus JSON | Disblock",
+    "fr": "Créateur de composants Discord — Boutons et menus JSON | Disblock"
+  },
+  "tools.discord-components-builder.seoDescription": {
+    "en": "Build Discord message components with a live preview: action and link buttons, string select menus and entity selects. Validate limits, export JSON or open in Disblock.",
+    "fr": "Construisez des composants Discord avec aperçu en direct : boutons d'action ou lien, menus texte et sélecteurs d'entités. Vérifiez les limites, exportez en JSON ou ouvrez dans Disblock."
+  },
+  "tools.discord-components-builder.hero.eyebrow": {
+    "en": "Free tool",
+    "fr": "Outil gratuit"
+  },
+  "tools.discord-components-builder.hero.title": {
+    "en": "Discord components builder",
+    "fr": "Créateur de composants Discord"
+  },
+  "tools.discord-components-builder.hero.subtitle": {
+    "en": "Assemble up to five action rows of buttons and select menus, check every Discord limit and duplicate ID, export the components JSON, or open them in Disblock.",
+    "fr": "Composez jusqu'à cinq rangées de boutons et menus de sélection, vérifiez chaque limite Discord et l'unicité des custom_id, exportez le JSON ou ouvrez-le dans Disblock."
+  },
+  "tools.discord-components-builder.sections.0.heading": {
+    "en": "How Discord action rows work",
+    "fr": "Comment fonctionnent les rangées Discord"
+  },
+  "tools.discord-components-builder.sections.0.blocks.0.text": {
+    "en": "Discord arranges interactive message components inside up to **5 action rows** per message. One row holds either up to **5 buttons** or **1 select menu** (string, user, role, mentionable or channel).",
+    "fr": "Discord organise les composants interactifs dans un maximum de **5 rangées (action rows)** par message. Chaque rangée contient soit jusqu'à **5 boutons**, soit **1 menu de sélection** (texte, utilisateur, rôle, mentionnable ou salon)."
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.head.0": {
+    "en": "Part",
+    "fr": "Élément"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.head.1": {
+    "en": "Limit",
+    "fr": "Limite"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.0.0": {
+    "en": "Action rows per message",
+    "fr": "Rangées par message"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.1.0": {
+    "en": "Buttons per row",
+    "fr": "Boutons par rangée"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.2.0": {
+    "en": "Button label",
+    "fr": "Libellé de bouton"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.2.1": {
+    "en": "80 characters",
+    "fr": "80 caractères"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.3.0": {
+    "en": "Link button URL",
+    "fr": "URL d'un bouton lien"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.3.1": {
+    "en": "512 characters (`http://` or `https://`)",
+    "fr": "512 caractères (`http://` ou `https://`)"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.4.0": {
+    "en": "Custom ID",
+    "fr": "Custom ID"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.4.1": {
+    "en": "100 characters, unique in the message",
+    "fr": "100 caractères, unique dans le message"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.5.0": {
+    "en": "Select menu placeholder",
+    "fr": "Placeholder d'un menu"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.5.1": {
+    "en": "150 characters",
+    "fr": "150 caractères"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.6.0": {
+    "en": "Select menu options",
+    "fr": "Options d'un menu texte"
+  },
+  "tools.discord-components-builder.sections.0.blocks.1.rows.6.1": {
+    "en": "1 to 25 (label, value, description max 100 chars)",
+    "fr": "1 à 25 (libellé, valeur, description max 100 car.)"
+  },
+  "tools.discord-components-builder.sections.1.heading": {
+    "en": "Use the components JSON",
+    "fr": "Utiliser le JSON des composants"
+  },
+  "tools.discord-components-builder.sections.1.blocks.0.items.0.title": {
+    "en": "For a bot",
+    "fr": "Pour un bot"
+  },
+  "tools.discord-components-builder.sections.1.blocks.0.items.0.text": {
+    "en": "Pass the exported array as the `components` field of a Discord message or interaction reply.",
+    "fr": "Passez le tableau exporté dans le champ `components` d'un message ou d'une réponse d'interaction Discord."
+  },
+  "tools.discord-components-builder.sections.1.blocks.0.items.1.title": {
+    "en": "Import existing rows",
+    "fr": "Importer des rangées existantes"
+  },
+  "tools.discord-components-builder.sections.1.blocks.0.items.1.text": {
+    "en": "Paste a `components` array or a full message JSON to edit and validate it against Discord's rules.",
+    "fr": "Collez un tableau `components` ou le JSON d'un message complet pour le modifier et le valider selon les règles Discord."
+  },
+  "tools.discord-components-builder.sections.1.blocks.0.items.2.title": {
+    "en": "In Disblock",
+    "fr": "Dans Disblock"
+  },
+  "tools.discord-components-builder.sections.1.blocks.0.items.2.text": {
+    "en": "**Open in Disblock** inserts a **reply with embed** block carrying all your rows, then pair each button or menu ID with its [component trigger](triggers#components).",
+    "fr": "**Ouvrir dans Disblock** ajoute un bloc **répondre avec embed** portant toutes vos rangées ; associez ensuite chaque ID à son [déclencheur de composant](triggers#components)."
+  },
+  "tools.discord-components-builder.faq.0.question": {
+    "en": "Can a link button have a custom_id?",
+    "fr": "Un bouton lien peut-il avoir un custom_id ?"
+  },
+  "tools.discord-components-builder.faq.0.answer": {
+    "en": "No. Discord rejects a link button (`style: 5`) that sets `custom_id`, and rejects an interactive button (`style: 1–4`) that sets `url`.",
+    "fr": "Non. Discord refuse un bouton lien (`style: 5`) qui définit `custom_id`, et refuse un bouton interactif (`style: 1–4`) qui définit `url`."
+  },
+  "tools.discord-components-builder.faq.1.question": {
+    "en": "Why must every custom_id be unique?",
+    "fr": "Pourquoi chaque custom_id doit-il être unique ?"
+  },
+  "tools.discord-components-builder.faq.1.answer": {
+    "en": "Discord requires every interactive component in the same message to have its own `custom_id`, so interactions identify which button or select menu was used.",
+    "fr": "Discord exige que chaque composant interactif d'un même message ait un `custom_id` distinct afin d'identifier quel bouton ou menu a été utilisé."
+  },
+  "tools.discord-components-builder.faq.2.question": {
+    "en": "Can a channel webhook send buttons or select menus?",
+    "fr": "Un webhook de salon peut-il envoyer des boutons ou des menus ?"
+  },
+  "tools.discord-components-builder.faq.2.answer": {
+    "en": "An application-owned webhook can attach link buttons, while interactive buttons and select menus require a bot endpoint to answer clicks.",
+    "fr": "Un webhook lié à une application peut envoyer des boutons lien, mais les boutons interactifs et les menus de sélection nécessitent un bot pour répondre aux clics."
+  },
+  "tools.discord-snowflake-decoder.name": {
+    "en": "Snowflake decoder",
+    "fr": "Décodeur de Snowflake"
+  },
+  "tools.discord-snowflake-decoder.summary": {
+    "en": "Turn any Discord ID, mention or message link into its exact creation date, worker, process and increment, or convert a date to an ID.",
+    "fr": "Convertissez tout ID Discord, mention ou lien de message en date exacte, worker, process et incrément, ou convertissez une date en ID."
+  },
+  "tools.discord-snowflake-decoder.seoTitle": {
+    "en": "Discord Snowflake Decoder — ID to Date & Timestamp | Disblock",
+    "fr": "Décodeur de Snowflake Discord — ID vers date et timestamp | Disblock"
+  },
+  "tools.discord-snowflake-decoder.seoDescription": {
+    "en": "Decode a Discord snowflake ID, mention or message link to its UTC and local creation date, worker, process and increment, or convert any date into a snowflake.",
+    "fr": "Décodez un ID snowflake Discord, une mention ou un lien de message vers la date locale et UTC, le worker, le process et l'incrément, ou trouvez le plus petit ID d'une date."
+  },
+  "tools.discord-snowflake-decoder.hero.eyebrow": {
+    "en": "Free tool",
+    "fr": "Outil gratuit"
+  },
+  "tools.discord-snowflake-decoder.hero.title": {
+    "en": "Discord snowflake decoder",
+    "fr": "Décodeur de Snowflake Discord"
+  },
+  "tools.discord-snowflake-decoder.hero.subtitle": {
+    "en": "Paste a Discord user, channel, role, server or message ID — or a mention or full message link — to read when it was created and generate a Discord timestamp or search boundary ID.",
+    "fr": "Collez un ID Discord (utilisateur, salon, rôle, serveur, message), une mention ou un lien de message pour connaître sa date de création, générer un timestamp ou convertir une date en ID."
+  },
+  "tools.discord-snowflake-decoder.sections.0.heading": {
+    "en": "What is inside a Discord snowflake",
+    "fr": "Ce que contient un snowflake Discord"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.0.text": {
+    "en": "Every Discord object ID is a 64-bit integer called a **snowflake**. Its upper 42 bits store the milliseconds elapsed since Discord's epoch (`2015-01-01T00:00:00.000Z`, `1420070400000` ms), followed by the internal worker ID, process ID and per-millisecond increment.",
+    "fr": "Chaque identifiant Discord est un entier sur 64 bits appelé **snowflake**. Ses 42 bits de poids fort stockent les millisecondes écoulées depuis l'époque Discord (`2015-01-01T00:00:00.000Z`, soit `1420070400000` ms), suivies du worker, du process et de l'incrément dans la milliseconde."
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.head.0": {
+    "en": "Bits",
+    "fr": "Bits"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.head.1": {
+    "en": "Meaning",
+    "fr": "Signification"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.rows.0.0": {
+    "en": "63..22 (42 bits)",
+    "fr": "63..22 (42 bits)"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.rows.0.1": {
+    "en": "Milliseconds since Discord's epoch (`(id >> 22) + 1420070400000`)",
+    "fr": "Millisecondes depuis l'époque Discord (`(id >> 22) + 1420070400000`)"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.rows.1.0": {
+    "en": "21..17 (5 bits)",
+    "fr": "21..17 (5 bits)"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.rows.1.1": {
+    "en": "Internal worker ID (`(id & 0x3E0000) >> 17`)",
+    "fr": "Worker ID interne (`(id & 0x3E0000) >> 17`)"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.rows.2.0": {
+    "en": "16..12 (5 bits)",
+    "fr": "16..12 (5 bits)"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.rows.2.1": {
+    "en": "Internal process ID (`(id & 0x1F000) >> 12`)",
+    "fr": "Process ID interne (`(id & 0x1F000) >> 12`)"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.rows.3.0": {
+    "en": "11..0 (12 bits)",
+    "fr": "11..0 (12 bits)"
+  },
+  "tools.discord-snowflake-decoder.sections.0.blocks.1.rows.3.1": {
+    "en": "Increment for IDs created in the same millisecond (`id & 0xFFF`)",
+    "fr": "Incrément dans la même milliseconde (`id & 0xFFF`)"
+  },
+  "tools.discord-snowflake-decoder.sections.1.heading": {
+    "en": "Convert a date to a snowflake",
+    "fr": "Convertir une date en snowflake"
+  },
+  "tools.discord-snowflake-decoder.sections.1.blocks.0.text": {
+    "en": "Discord's message and audit-log endpoints paginate with `before`, `after` and `around` snowflake IDs. Converting a date sets the lower 22 bits to zero, giving the smallest ID that could exist at or after that millisecond.",
+    "fr": "Les endpoints d'historique et de journaux d'audit Discord paginent avec des ID `before`, `after` et `around`. Mettre les 22 bits inférieurs à zéro donne le plus petit snowflake créé à cet instant ou après."
+  },
+  "tools.discord-snowflake-decoder.faq.0.question": {
+    "en": "Does a Discord ID reveal a user's personal information?",
+    "fr": "Un ID Discord révèle-t-il des données personnelles ?"
+  },
+  "tools.discord-snowflake-decoder.faq.0.answer": {
+    "en": "No. A snowflake only records when the account, server, channel or message was created, plus internal Discord shard counters.",
+    "fr": "Non. Un snowflake ne contient que l'instant de création du compte, serveur, salon ou message et des compteurs internes à Discord."
+  },
+  "tools.discord-snowflake-decoder.faq.1.question": {
+    "en": "Can I paste a Discord message link directly?",
+    "fr": "Puis-je coller directement un lien de message Discord ?"
+  },
+  "tools.discord-snowflake-decoder.faq.1.answer": {
+    "en": "Yes. The decoder extracts the server, channel and message IDs from `discord.com/channels/...` links, as well as `<@...>`, `<@&...>` and `<#...>` mentions.",
+    "fr": "Oui. Le décodeur extrait les ID de serveur, salon et message depuis un lien `discord.com/channels/...`, ainsi que les mentions `<@...>`, `<@&...>` et `<#...>`."
+  },
+  "tools.discord-snowflake-decoder.faq.2.question": {
+    "en": "Why does the reverse converter refuse dates before 2015?",
+    "fr": "Pourquoi les dates avant 2015 sont-elles refusées ?"
+  },
+  "tools.discord-snowflake-decoder.faq.2.answer": {
+    "en": "Discord's snowflake epoch starts on 1 January 2015 at 00:00:00 UTC (`1420070400000`). Earlier timestamps cannot be represented as Discord snowflakes.",
+    "fr": "L'époque des snowflakes Discord débute le 1er janvier 2015 à 00:00:00 UTC (`1420070400000`). Les dates antérieures n'ont pas de snowflake valide."
+  },
+  "tools.discord-color-picker.name": {
+    "en": "Colour picker",
+    "fr": "Sélecteur de couleur"
+  },
+  "tools.discord-color-picker.summary": {
+    "en": "Convert colours between hex, Discord integer, RGB and HSL, browse role and brand palettes, check contrast and open in the embed builder.",
+    "fr": "Convertissez hex, entier Discord, RGB et HSL, parcourez les 20 couleurs de rôle et la palette Discord, vérifiez le contraste et ouvrez dans l'éditeur d'embeds."
+  },
+  "tools.discord-color-picker.seoTitle": {
+    "en": "Discord Color Picker — Embed Integer, Hex & Role Colors | Disblock",
+    "fr": "Sélecteur de couleur Discord — Entier embed, hex et rôles | Disblock"
+  },
+  "tools.discord-color-picker.seoDescription": {
+    "en": "Pick Discord embed and role colours: convert hex, decimal integer, RGB and HSL, check dark and light theme contrast, browse Discord's 20 role swatches and send to the embed builder.",
+    "fr": "Choisissez une couleur d'embed ou de rôle Discord : conversions hex, entier décimal, RGB et HSL, contraste en thème sombre et clair, 20 couleurs de rôle et envoi vers le créateur d'embeds."
+  },
+  "tools.discord-color-picker.hero.eyebrow": {
+    "en": "Free tool",
+    "fr": "Outil gratuit"
+  },
+  "tools.discord-color-picker.hero.title": {
+    "en": "Discord colour picker",
+    "fr": "Sélecteur de couleur Discord"
+  },
+  "tools.discord-color-picker.hero.subtitle": {
+    "en": "Convert any colour between `#RRGGBB` hex, Discord's 24-bit decimal integer, RGB and HSL. Preview it as an embed bar and a role name on Discord's dark and light themes.",
+    "fr": "Convertissez toute couleur entre hex `#RRGGBB`, entier 24 bits de l'API Discord, RGB et HSL. Prévisualisez la barre d'embed et le nom de rôle sur les thèmes sombre et clair de Discord."
+  },
+  "tools.discord-color-picker.sections.0.heading": {
+    "en": "How Discord stores colours",
+    "fr": "Comment Discord stocke les couleurs"
+  },
+  "tools.discord-color-picker.sections.0.blocks.0.text": {
+    "en": "Discord's API expects a 24-bit integer between `0` and `16777215` (`0xFFFFFF`) instead of a `#RRGGBB` string. For example, Discord Blurple `#5865F2` is `5793266`.",
+    "fr": "L'API Discord attend un entier 24 bits compris entre `0` et `16777215` (`0xFFFFFF`) au lieu d'un code `#RRGGBB`. Par exemple, le Blurple Discord `#5865F2` vaut `5793266`."
+  },
+  "tools.discord-color-picker.sections.0.blocks.1.title": {
+    "en": "0 means default colour for roles",
+    "fr": "0 signifie « aucune couleur » pour les rôles"
+  },
+  "tools.discord-color-picker.sections.0.blocks.1.text": {
+    "en": "On an embed, `0` draws a black bar (`#000000`). On a Discord **role**, `0` means no colour is set and the member's name uses the theme's default text colour.",
+    "fr": "Sur un embed, `0` affiche une barre noire (`#000000`). Sur un **rôle** Discord, `0` signifie qu'aucune couleur n'est définie et que le nom garde la couleur par défaut du thème."
+  },
+  "tools.discord-color-picker.sections.1.heading": {
+    "en": "Role readability in dark and light themes",
+    "fr": "Lisibilité des rôles en thème sombre et clair"
+  },
+  "tools.discord-color-picker.sections.1.blocks.0.text": {
+    "en": "Members view your server in either Discord's dark theme (`#313338`) or light theme (`#FFFFFF`). Checking WCAG contrast against both backgrounds helps keep role names legible for everyone.",
+    "fr": "Vos membres utilisent Discord en thème sombre (`#313338`) ou en thème clair (`#FFFFFF`). Vérifier le ratio de contraste WCAG sur les deux fonds évite les noms de rôles illisibles."
+  },
+  "tools.discord-color-picker.faq.0.question": {
+    "en": "How do I use the picked colour in an embed?",
+    "fr": "Comment utiliser la couleur choisie dans un embed ?"
+  },
+  "tools.discord-color-picker.faq.0.answer": {
+    "en": "Copy the integer value for Discord's API JSON (`\"color\": 5793266`), or click **Use in the embed builder** to open the embed builder with that colour preselected.",
+    "fr": "Copiez l'entier pour le JSON de l'API Discord (`\"color\": 5793266`), ou cliquez sur **Utiliser dans le créateur d'embeds** pour l'ouvrir avec cette couleur."
+  },
+  "tools.discord-color-picker.faq.1.question": {
+    "en": "Are the 20 role swatches Discord's own palette?",
+    "fr": "Les 20 couleurs de rôle sont-elles celles de Discord ?"
+  },
+  "tools.discord-color-picker.faq.1.answer": {
+    "en": "Yes. They match the two rows of ten preset colours in Discord's Server Settings role editor.",
+    "fr": "Oui. Elles correspondent aux deux rangées de dix couleurs prédéfinies dans l'éditeur de rôles de Discord."
+  },
+  "tools.discord-color-picker.faq.2.question": {
+    "en": "What contrast ratio should a role name aim for?",
+    "fr": "Quel ratio de contraste viser pour un nom de rôle ?"
+  },
+  "tools.discord-color-picker.faq.2.answer": {
+    "en": "WCAG AA recommends at least 4.5:1 for normal text. Very dark or very bright role colours often fail on one of Discord's two themes.",
+    "fr": "WCAG AA recommande au moins 4,5:1 pour du texte courant. Les couleurs très sombres ou très claires échouent souvent sur l'un des deux thèmes."
+  },
+  "tools.discord-slash-command-builder.name": {
+    "en": "Slash command builder",
+    "fr": "Générateur de commandes slash"
+  },
+  "tools.discord-slash-command-builder.summary": {
+    "en": "Build and validate a CHAT_INPUT slash command with options, choices, subcommands and permissions, export PUT JSON and curl, or open in Disblock.",
+    "fr": "Construisez et validez une commande CHAT_INPUT avec options, choix, sous-commandes et permissions, exportez le JSON PUT et curl, ou ouvrez dans Disblock."
+  },
+  "tools.discord-slash-command-builder.seoTitle": {
+    "en": "Discord Slash Command Builder & JSON Validator | Disblock",
+    "fr": "Générateur de commandes slash Discord et validateur JSON | Disblock"
+  },
+  "tools.discord-slash-command-builder.seoDescription": {
+    "en": "Build and validate Discord CHAT_INPUT slash commands against every limit (4,000-char total, choices, bounds, subcommands). Export PUT JSON and curl, or open in Disblock.",
+    "fr": "Créez et validez des commandes slash Discord CHAT_INPUT selon toutes les limites (4 000 caractères, choix, bornes, sous-commandes). Export PUT JSON et curl, ou ouverture dans Disblock."
+  },
+  "tools.discord-slash-command-builder.hero.eyebrow": {
+    "en": "Free tool",
+    "fr": "Outil gratuit"
+  },
+  "tools.discord-slash-command-builder.hero.title": {
+    "en": "Discord slash command builder",
+    "fr": "Générateur de commandes slash Discord"
+  },
+  "tools.discord-slash-command-builder.hero.subtitle": {
+    "en": "Configure a `CHAT_INPUT` command, options, choices, bounds, subcommands and default member permissions. Validate pasted JSON with exact JSON paths, copy the `PUT` payload or open it in Disblock.",
+    "fr": "Configurez une commande `CHAT_INPUT`, ses options, choix, bornes, sous-commandes et permissions par défaut. Validez tout JSON avec son chemin exact, copiez le `PUT` ou ouvrez dans Disblock."
+  },
+  "tools.discord-slash-command-builder.sections.0.heading": {
+    "en": "Discord slash command rules checked here",
+    "fr": "Les règles Discord vérifiées ici"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.head.0": {
+    "en": "Rule",
+    "fr": "Règle"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.head.1": {
+    "en": "Discord limit",
+    "fr": "Limite Discord"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.0.0": {
+    "en": "Command & option names",
+    "fr": "Noms de commande et d'option"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.0.1": {
+    "en": "1–32 chars, lowercase `a–z`, `0–9`, `-` or `_`",
+    "fr": "1–32 car., minuscules `a–z`, `0–9`, `-` ou `_`"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.1.0": {
+    "en": "Descriptions & choice names",
+    "fr": "Descriptions et noms de choix"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.1.1": {
+    "en": "1–100 characters",
+    "fr": "1–100 caractères"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.2.0": {
+    "en": "String choice values",
+    "fr": "Valeurs de choix texte"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.2.1": {
+    "en": "1–100 characters",
+    "fr": "1–100 caractères"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.3.0": {
+    "en": "Options, choices, subcommands or groups",
+    "fr": "Options, choix, sous-commandes ou groupes"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.3.1": {
+    "en": "At most 25 per level",
+    "fr": "25 maximum par niveau"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.4.0": {
+    "en": "Combined command text",
+    "fr": "Texte total de la commande"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.4.1": {
+    "en": "At most 4,000 characters across names, descriptions and string choices",
+    "fr": "4 000 caractères max (noms, descriptions et choix texte)"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.5.0": {
+    "en": "Ordering & exclusivity",
+    "fr": "Ordre et exclusivité"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.5.1": {
+    "en": "Required options first; choices and autocomplete are mutually exclusive",
+    "fr": "Options requises d'abord ; choix fixes et autocomplétion exclusifs"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.6.0": {
+    "en": "Nesting",
+    "fr": "Imbrication"
+  },
+  "tools.discord-slash-command-builder.sections.0.blocks.0.rows.6.1": {
+    "en": "Subcommand groups nest at most 1 level deep",
+    "fr": "Les groupes de sous-commandes ont 1 niveau au maximum"
+  },
+  "tools.discord-slash-command-builder.sections.1.heading": {
+    "en": "Register or import the command",
+    "fr": "Enregistrer ou importer la commande"
+  },
+  "tools.discord-slash-command-builder.sections.1.blocks.0.items.0.title": {
+    "en": "Validate in real time",
+    "fr": "Valider en direct"
+  },
+  "tools.discord-slash-command-builder.sections.1.blocks.0.items.0.text": {
+    "en": "Every error lists its JSON path (such as `options[1].choices[0].value` or `$` for the 4,000-character budget) so you can fix it before calling Discord.",
+    "fr": "Chaque erreur indique son chemin JSON (comme `options[1].choices[0].value` ou `$` pour la limite de 4 000 caractères) afin de la corriger avant l'appel API."
+  },
+  "tools.discord-slash-command-builder.sections.1.blocks.0.items.1.title": {
+    "en": "Register with PUT",
+    "fr": "Enregistrer avec PUT"
+  },
+  "tools.discord-slash-command-builder.sections.1.blocks.0.items.1.text": {
+    "en": "Copy the JSON array or the `curl` command for `PUT /applications/{id}/commands` to overwrite your bot's global commands.",
+    "fr": "Copiez le tableau JSON ou la commande `curl` pour `PUT /applications/{id}/commands` afin de mettre à jour les commandes globales de votre bot."
+  },
+  "tools.discord-slash-command-builder.sections.1.blocks.0.items.2.title": {
+    "en": "In Disblock",
+    "fr": "Dans Disblock"
+  },
+  "tools.discord-slash-command-builder.sections.1.blocks.0.items.2.text": {
+    "en": "**Open in Disblock** imports the command as a `slash_command` or `slash_subcommand` trigger with matching option blocks. Any Discord-only fields that the block editor does not store are listed clearly first.",
+    "fr": "**Ouvrir dans Disblock** importe la commande comme déclencheur `slash_command` ou `slash_subcommand` avec ses blocs d'options. Les champs propres à l'API Discord non conservés sont listés avant l'import."
+  },
+  "tools.discord-slash-command-builder.faq.0.question": {
+    "en": "Why is the exported JSON wrapped in an array?",
+    "fr": "Pourquoi le JSON exporté est-il entouré d'un tableau ?"
+  },
+  "tools.discord-slash-command-builder.faq.0.answer": {
+    "en": "Discord's bulk overwrite endpoint `PUT /applications/{id}/commands` expects a JSON array of command objects. The importer accepts both a single command object and an array.",
+    "fr": "L'endpoint `PUT /applications/{id}/commands` de Discord attend un tableau JSON de commandes. L'importateur accepte aussi bien un objet commande seul qu'un tableau."
+  },
+  "tools.discord-slash-command-builder.faq.1.question": {
+    "en": "How does Discord count the 4,000-character limit?",
+    "fr": "Comment Discord compte-t-il les 4 000 caractères ?"
+  },
+  "tools.discord-slash-command-builder.faq.1.answer": {
+    "en": "Discord sums the length of `name` and `description` on the command, every option, subcommand and group, plus every choice `name` and string `value`.",
+    "fr": "Discord additionne la longueur des `name` et `description` de la commande, de chaque option, sous-commande et groupe, ainsi que le `name` et la `value` texte de chaque choix."
+  },
+  "tools.discord-slash-command-builder.faq.2.question": {
+    "en": "Can a command have both top-level options and subcommands?",
+    "fr": "Une commande peut-elle mélanger options directes et sous-commandes ?"
+  },
+  "tools.discord-slash-command-builder.faq.2.answer": {
+    "en": "No. Once a command defines subcommands or subcommand groups, all value options must live inside the subcommands.",
+    "fr": "Non. Dès qu'une commande contient des sous-commandes ou groupes, toutes les options doivent se trouver dans les sous-commandes."
+  },
+  "ui.discord-embed-builder.editorHeading": {
+    "en": "Embed",
+    "fr": "Embed"
+  },
+  "ui.discord-embed-builder.previewHeading": {
+    "en": "Preview",
+    "fr": "Aperçu"
+  },
+  "ui.discord-embed-builder.botName": {
+    "en": "Your bot",
+    "fr": "Votre bot"
+  },
+  "ui.discord-embed-builder.reset": {
+    "en": "Start over",
+    "fr": "Recommencer"
+  },
+  "ui.discord-embed-builder.content": {
+    "en": "Message text",
+    "fr": "Texte du message"
+  },
+  "ui.discord-embed-builder.contentHint": {
+    "en": "Shown above the embed. Optional.",
+    "fr": "Affiché au-dessus de l'embed. Facultatif."
+  },
+  "ui.discord-embed-builder.embed": {
+    "en": "Embed",
+    "fr": "Embed"
+  },
+  "ui.discord-embed-builder.author": {
+    "en": "Author",
+    "fr": "Auteur"
+  },
+  "ui.discord-embed-builder.authorName": {
+    "en": "Author name",
+    "fr": "Nom de l'auteur"
+  },
+  "ui.discord-embed-builder.authorUrl": {
+    "en": "Author link",
+    "fr": "Lien de l'auteur"
+  },
+  "ui.discord-embed-builder.authorIconUrl": {
+    "en": "Author icon URL",
+    "fr": "URL de l'icône de l'auteur"
+  },
+  "ui.discord-embed-builder.title": {
+    "en": "Title",
+    "fr": "Titre"
+  },
+  "ui.discord-embed-builder.titleUrl": {
+    "en": "Title link",
+    "fr": "Lien du titre"
+  },
+  "ui.discord-embed-builder.description": {
+    "en": "Description",
+    "fr": "Description"
+  },
+  "ui.discord-embed-builder.color": {
+    "en": "Colour",
+    "fr": "Couleur"
+  },
+  "ui.discord-embed-builder.colorSwatch(hex)": {
+    "en": "Use colour {hex}",
+    "fr": "Utiliser la couleur {hex}"
+  },
+  "ui.discord-embed-builder.timestamp": {
+    "en": "Show the time it is sent in the footer",
+    "fr": "Afficher l'heure d'envoi dans le pied de page"
+  },
+  "ui.discord-embed-builder.images": {
+    "en": "Images",
+    "fr": "Images"
+  },
+  "ui.discord-embed-builder.thumbnailUrl": {
+    "en": "Thumbnail URL",
+    "fr": "URL de la miniature"
+  },
+  "ui.discord-embed-builder.imageUrl": {
+    "en": "Image URL",
+    "fr": "URL de l'image"
+  },
+  "ui.discord-embed-builder.footer": {
+    "en": "Footer",
+    "fr": "Pied de page"
+  },
+  "ui.discord-embed-builder.footerText": {
+    "en": "Footer text",
+    "fr": "Texte du pied de page"
+  },
+  "ui.discord-embed-builder.footerIconUrl": {
+    "en": "Footer icon URL",
+    "fr": "URL de l'icône du pied de page"
+  },
+  "ui.discord-embed-builder.fields": {
+    "en": "Fields",
+    "fr": "Champs"
+  },
+  "ui.discord-embed-builder.addField": {
+    "en": "Add a field",
+    "fr": "Ajouter un champ"
+  },
+  "ui.discord-embed-builder.fieldName": {
+    "en": "Name",
+    "fr": "Nom"
+  },
+  "ui.discord-embed-builder.fieldValue": {
+    "en": "Value",
+    "fr": "Valeur"
+  },
+  "ui.discord-embed-builder.fieldInline": {
+    "en": "Inline",
+    "fr": "En ligne"
+  },
+  "ui.discord-embed-builder.removeField(index)": {
+    "en": "Remove field {index}",
+    "fr": "Retirer le champ {index}"
+  },
+  "ui.discord-embed-builder.buttons": {
+    "en": "Buttons",
+    "fr": "Boutons"
+  },
+  "ui.discord-embed-builder.addButton": {
+    "en": "Add a button",
+    "fr": "Ajouter un bouton"
+  },
+  "ui.discord-embed-builder.buttonLabel": {
+    "en": "Label",
+    "fr": "Texte"
+  },
+  "ui.discord-embed-builder.buttonStyle": {
+    "en": "Style",
+    "fr": "Style"
+  },
+  "ui.discord-embed-builder.buttonId": {
+    "en": "Custom ID",
+    "fr": "ID personnalisé"
+  },
+  "ui.discord-embed-builder.removeButton(index)": {
+    "en": "Remove button {index}",
+    "fr": "Retirer le bouton {index}"
+  },
+  "ui.discord-embed-builder.buttonStyles.primary": {
+    "en": "Blurple",
+    "fr": "Blurple"
+  },
+  "ui.discord-embed-builder.buttonStyles.secondary": {
+    "en": "Grey",
+    "fr": "Gris"
+  },
+  "ui.discord-embed-builder.buttonStyles.success": {
+    "en": "Green",
+    "fr": "Vert"
+  },
+  "ui.discord-embed-builder.buttonStyles.danger": {
+    "en": "Red",
+    "fr": "Rouge"
+  },
+  "ui.discord-embed-builder.characters(used,limit)": {
+    "en": "{used, number} / {limit, number}",
+    "fr": "{used, number} / {limit, number}"
+  },
+  "ui.discord-embed-builder.totalCharacters(used,limit)": {
+    "en": "{used, number} of {limit, number} characters across the embed",
+    "fr": "{used, number} sur {limit, number} caractères dans l'embed"
+  },
+  "ui.discord-embed-builder.overLimit": {
+    "en": "Over Discord's limit: Discord would refuse this message.",
+    "fr": "Au-delà de la limite de Discord : Discord refuserait ce message."
+  },
+  "ui.discord-embed-builder.jsonHeading": {
+    "en": "JSON",
+    "fr": "JSON"
+  },
+  "ui.discord-embed-builder.jsonHint": {
+    "en": "The body of a Create Message call, for a bot or a webhook.",
+    "fr": "Le corps d'un appel Create Message, pour un bot ou un webhook."
+  },
+  "ui.discord-embed-builder.copyJson": {
+    "en": "Copy JSON",
+    "fr": "Copier le JSON"
+  },
+  "ui.discord-embed-builder.downloadJson": {
+    "en": "Download",
+    "fr": "Télécharger"
+  },
+  "ui.discord-embed-builder.importHeading": {
+    "en": "Import JSON",
+    "fr": "Importer du JSON"
+  },
+  "ui.discord-embed-builder.importLabel": {
+    "en": "Paste a message or an embed as JSON",
+    "fr": "Collez un message ou un embed en JSON"
+  },
+  "ui.discord-embed-builder.importButton": {
+    "en": "Import",
+    "fr": "Importer"
+  },
+  "ui.discord-embed-builder.imported": {
+    "en": "Imported. The builder keeps the first embed and its action buttons.",
+    "fr": "Importé. Le créateur garde le premier embed et ses boutons d'action."
+  },
+  "ui.discord-embed-builder.importErrors.invalid_json": {
+    "en": "This is not valid JSON.",
+    "fr": "Ce n'est pas du JSON valide."
+  },
+  "ui.discord-embed-builder.importErrors.not_a_message": {
+    "en": "This JSON is neither a message nor an embed.",
+    "fr": "Ce JSON n'est ni un message ni un embed."
+  },
+  "ui.discord-embed-builder.openHeading": {
+    "en": "Use it in a bot",
+    "fr": "L'utiliser dans un bot"
+  },
+  "ui.discord-embed-builder.openText": {
+    "en": "Sign in with Discord, pick one of your bots, and the message lands in its editor as a block.",
+    "fr": "Connectez-vous avec Discord, choisissez l'un de vos bots, et le message arrive dans son éditeur sous forme de bloc."
+  },
+  "ui.discord-embed-builder.openButton": {
+    "en": "Open in Disblock",
+    "fr": "Ouvrir dans Disblock"
+  },
+  "ui.discord-embed-builder.sample.title": {
+    "en": "Welcome to the server!",
+    "fr": "Bienvenue sur le serveur !"
+  },
+  "ui.discord-embed-builder.sample.description": {
+    "en": "Hi {user}, glad you are here.\nRead the rules, then pick your roles in #roles.",
+    "fr": "Salut {user}, content de te voir ici.\nLis le règlement, puis choisis tes rôles dans #roles."
+  },
+  "ui.discord-embed-builder.sample.authorName": {
+    "en": "Server team",
+    "fr": "L'équipe du serveur"
+  },
+  "ui.discord-embed-builder.sample.footerText": {
+    "en": "Have fun",
+    "fr": "Amuse-toi bien"
+  },
+  "ui.discord-embed-builder.sample.fields.0.name": {
+    "en": "Rules",
+    "fr": "Règlement"
+  },
+  "ui.discord-embed-builder.sample.fields.0.value": {
+    "en": "Be kind, no spam.",
+    "fr": "Sois sympa, pas de spam."
+  },
+  "ui.discord-embed-builder.sample.fields.1.name": {
+    "en": "Help",
+    "fr": "Aide"
+  },
+  "ui.discord-embed-builder.sample.fields.1.value": {
+    "en": "Ask in #support.",
+    "fr": "Demande dans #support."
+  },
+  "ui.discord-embed-builder.sample.buttons.0.label": {
+    "en": "Get roles",
+    "fr": "Choisir mes rôles"
+  },
+  "ui.discord-embed-builder.sample.buttons.0.style": {
+    "en": "primary",
+    "fr": "primary"
+  },
+  "ui.discord-permissions-calculator.bitfieldLabel": {
+    "en": "Permissions integer",
+    "fr": "Nombre de permissions"
+  },
+  "ui.discord-permissions-calculator.bitfieldHint": {
+    "en": "Type or paste a number to see what it grants.",
+    "fr": "Saisissez ou collez un nombre pour voir ce qu'il accorde."
+  },
+  "ui.discord-permissions-calculator.invalidBitfield": {
+    "en": "A permissions integer is a whole number, with digits only.",
+    "fr": "Un nombre de permissions est un entier, uniquement des chiffres."
+  },
+  "ui.discord-permissions-calculator.unknownBits(bits)": {
+    "en": "Unknown bits {bits}: they match no Discord permission.",
+    "fr": "Bits inconnus {bits} : ils ne correspondent à aucune permission Discord."
+  },
+  "ui.discord-permissions-calculator.selected(count)": {
+    "en": "{count, plural, one {# permission selected} other {# permissions selected}}",
+    "fr": "{count, plural, one {# permission sélectionnée} other {# permissions sélectionnées}}"
+  },
+  "ui.discord-permissions-calculator.selectAll": {
+    "en": "Select all",
+    "fr": "Tout cocher"
+  },
+  "ui.discord-permissions-calculator.clear": {
+    "en": "Clear",
+    "fr": "Tout décocher"
+  },
+  "ui.discord-permissions-calculator.presetsLabel": {
+    "en": "Start from",
+    "fr": "Partir de"
+  },
+  "ui.discord-permissions-calculator.presets.disblock": {
+    "en": "Disblock default",
+    "fr": "Défaut de Disblock"
+  },
+  "ui.discord-permissions-calculator.presets.moderation": {
+    "en": "Moderation bot",
+    "fr": "Bot de modération"
+  },
+  "ui.discord-permissions-calculator.presets.readOnly": {
+    "en": "Read only",
+    "fr": "Lecture seule"
+  },
+  "ui.discord-permissions-calculator.presets.administrator": {
+    "en": "Administrator",
+    "fr": "Administrateur"
+  },
+  "ui.discord-permissions-calculator.groups.general": {
+    "en": "General server",
+    "fr": "Serveur"
+  },
+  "ui.discord-permissions-calculator.groups.membership": {
+    "en": "Membership",
+    "fr": "Membres"
+  },
+  "ui.discord-permissions-calculator.groups.text": {
+    "en": "Text channels",
+    "fr": "Salons textuels"
+  },
+  "ui.discord-permissions-calculator.groups.voice": {
+    "en": "Voice channels",
+    "fr": "Salons vocaux"
+  },
+  "ui.discord-permissions-calculator.groups.events": {
+    "en": "Events",
+    "fr": "Événements"
+  },
+  "ui.discord-permissions-calculator.groups.advanced": {
+    "en": "Advanced",
+    "fr": "Avancé"
+  },
+  "ui.discord-permissions-calculator.administratorWarning": {
+    "en": "Administrator grants every permission and bypasses channel overrides. Avoid it for bots.",
+    "fr": "Administrateur accorde toutes les permissions et ignore les réglages des salons. Évitez-le pour un bot."
+  },
+  "ui.discord-permissions-calculator.inviteHeading": {
+    "en": "Invite link",
+    "fr": "Lien d'invitation"
+  },
+  "ui.discord-permissions-calculator.clientIdLabel": {
+    "en": "Application ID",
+    "fr": "ID de l'application"
+  },
+  "ui.discord-permissions-calculator.clientIdHint": {
+    "en": "From the Developer Portal, General Information.",
+    "fr": "Dans le Developer Portal, General Information."
+  },
+  "ui.discord-permissions-calculator.invalidClientId": {
+    "en": "An application ID is 17 to 20 digits.",
+    "fr": "Un ID d'application fait 17 à 20 chiffres."
+  },
+  "ui.discord-permissions-calculator.guildIdLabel": {
+    "en": "Server ID (optional)",
+    "fr": "ID du serveur (facultatif)"
+  },
+  "ui.discord-permissions-calculator.guildIdHint": {
+    "en": "Preselects the server on Discord's page.",
+    "fr": "Présélectionne le serveur sur la page de Discord."
+  },
+  "ui.discord-permissions-calculator.scopesLabel": {
+    "en": "Scopes",
+    "fr": "Scopes"
+  },
+  "ui.discord-permissions-calculator.scopes.bot": {
+    "en": "bot: add the bot user",
+    "fr": "bot : ajouter l'utilisateur du bot"
+  },
+  "ui.discord-permissions-calculator.scopes.commands": {
+    "en": "applications.commands: slash commands",
+    "fr": "applications.commands : commandes slash"
+  },
+  "ui.discord-permissions-calculator.inviteLink": {
+    "en": "Invite link",
+    "fr": "Lien d'invitation"
+  },
+  "ui.discord-permissions-calculator.openInvite": {
+    "en": "Open on Discord",
+    "fr": "Ouvrir sur Discord"
+  },
+  "ui.discord-permissions-calculator.copyLink": {
+    "en": "Copy link",
+    "fr": "Copier le lien"
+  },
+  "ui.discord-timestamp-generator.dateLabel": {
+    "en": "Date",
+    "fr": "Date"
+  },
+  "ui.discord-timestamp-generator.timeLabel": {
+    "en": "Time",
+    "fr": "Heure"
+  },
+  "ui.discord-timestamp-generator.now": {
+    "en": "Now",
+    "fr": "Maintenant"
+  },
+  "ui.discord-timestamp-generator.timeZone(zone)": {
+    "en": "In your time zone: {zone}",
+    "fr": "Dans votre fuseau horaire : {zone}"
+  },
+  "ui.discord-timestamp-generator.unixLabel": {
+    "en": "Unix time (seconds)",
+    "fr": "Temps Unix (secondes)"
+  },
+  "ui.discord-timestamp-generator.invalidUnix": {
+    "en": "A Unix time is a whole number of seconds.",
+    "fr": "Un temps Unix est un nombre entier de secondes."
+  },
+  "ui.discord-timestamp-generator.tableCaption": {
+    "en": "Discord timestamp codes for the chosen moment",
+    "fr": "Codes de timestamp Discord pour le moment choisi"
+  },
+  "ui.discord-timestamp-generator.styleColumn": {
+    "en": "Style",
+    "fr": "Style"
+  },
+  "ui.discord-timestamp-generator.codeColumn": {
+    "en": "Code",
+    "fr": "Code"
+  },
+  "ui.discord-timestamp-generator.previewColumn": {
+    "en": "What members see",
+    "fr": "Ce que voient les membres"
+  },
+  "ui.discord-timestamp-generator.styles.t": {
+    "en": "Short time",
+    "fr": "Heure courte"
+  },
+  "ui.discord-timestamp-generator.styles.T": {
+    "en": "Long time",
+    "fr": "Heure longue"
+  },
+  "ui.discord-timestamp-generator.styles.d": {
+    "en": "Short date",
+    "fr": "Date courte"
+  },
+  "ui.discord-timestamp-generator.styles.D": {
+    "en": "Long date",
+    "fr": "Date longue"
+  },
+  "ui.discord-timestamp-generator.styles.f": {
+    "en": "Short date and time",
+    "fr": "Date et heure courtes"
+  },
+  "ui.discord-timestamp-generator.styles.F": {
+    "en": "Long date and time",
+    "fr": "Date et heure longues"
+  },
+  "ui.discord-timestamp-generator.styles.R": {
+    "en": "Relative",
+    "fr": "Relatif"
+  },
+  "ui.discord-timestamp-generator.copyCode(style)": {
+    "en": "Copy the {style} code",
+    "fr": "Copier le code « {style} »"
+  },
+  "ui.discord-text-formatting.inputLabel": {
+    "en": "Message",
+    "fr": "Message"
+  },
+  "ui.discord-text-formatting.inputHint": {
+    "en": "Discord Markdown. Mentions and timestamps use Discord's codes.",
+    "fr": "Markdown Discord. Les mentions et les timestamps utilisent les codes de Discord."
+  },
+  "ui.discord-text-formatting.previewHeading": {
+    "en": "Preview",
+    "fr": "Aperçu"
+  },
+  "ui.discord-text-formatting.botName": {
+    "en": "You",
+    "fr": "Vous"
+  },
+  "ui.discord-text-formatting.reset": {
+    "en": "Back to the example",
+    "fr": "Revenir à l'exemple"
+  },
+  "ui.discord-text-formatting.cheatSheetHeading": {
+    "en": "Cheat sheet",
+    "fr": "Aide-mémoire"
+  },
+  "ui.discord-text-formatting.syntaxColumn": {
+    "en": "Type",
+    "fr": "Saisie"
+  },
+  "ui.discord-text-formatting.resultColumn": {
+    "en": "Result",
+    "fr": "Résultat"
+  },
+  "ui.discord-text-formatting.insert(name)": {
+    "en": "Insert {name}",
+    "fr": "Insérer : {name}"
+  },
+  "ui.discord-text-formatting.cheatSheet.0.name": {
+    "en": "bold",
+    "fr": "gras"
+  },
+  "ui.discord-text-formatting.cheatSheet.0.syntax": {
+    "en": "**bold**",
+    "fr": "**gras**"
+  },
+  "ui.discord-text-formatting.cheatSheet.1.name": {
+    "en": "italic",
+    "fr": "italique"
+  },
+  "ui.discord-text-formatting.cheatSheet.1.syntax": {
+    "en": "*italic*",
+    "fr": "*italique*"
+  },
+  "ui.discord-text-formatting.cheatSheet.2.name": {
+    "en": "underline",
+    "fr": "souligné"
+  },
+  "ui.discord-text-formatting.cheatSheet.2.syntax": {
+    "en": "__underline__",
+    "fr": "__souligné__"
+  },
+  "ui.discord-text-formatting.cheatSheet.3.name": {
+    "en": "strikethrough",
+    "fr": "barré"
+  },
+  "ui.discord-text-formatting.cheatSheet.3.syntax": {
+    "en": "~~strikethrough~~",
+    "fr": "~~barré~~"
+  },
+  "ui.discord-text-formatting.cheatSheet.4.name": {
+    "en": "spoiler",
+    "fr": "spoiler"
+  },
+  "ui.discord-text-formatting.cheatSheet.4.syntax": {
+    "en": "||spoiler||",
+    "fr": "||spoiler||"
+  },
+  "ui.discord-text-formatting.cheatSheet.5.name": {
+    "en": "inline code",
+    "fr": "code en ligne"
+  },
+  "ui.discord-text-formatting.cheatSheet.5.syntax": {
+    "en": "`code`",
+    "fr": "`code`"
+  },
+  "ui.discord-text-formatting.cheatSheet.6.name": {
+    "en": "heading",
+    "fr": "titre"
+  },
+  "ui.discord-text-formatting.cheatSheet.7.name": {
+    "en": "subtext",
+    "fr": "sous-texte"
+  },
+  "ui.discord-text-formatting.cheatSheet.7.syntax": {
+    "en": "-# small print",
+    "fr": "-# petit texte"
+  },
+  "ui.discord-text-formatting.cheatSheet.8.name": {
+    "en": "list",
+    "fr": "liste"
+  },
+  "ui.discord-text-formatting.cheatSheet.8.syntax": {
+    "en": "- item",
+    "fr": "- élément"
+  },
+  "ui.discord-text-formatting.cheatSheet.9.name": {
+    "en": "quote",
+    "fr": "citation"
+  },
+  "ui.discord-text-formatting.cheatSheet.9.syntax": {
+    "en": "> quote",
+    "fr": "> citation"
+  },
+  "ui.discord-text-formatting.cheatSheet.10.name": {
+    "en": "masked link",
+    "fr": "lien masqué"
+  },
+  "ui.discord-text-formatting.cheatSheet.10.syntax": {
+    "en": "[Disblock](https://disblock.org)",
+    "fr": "[Disblock](https://disblock.org)"
+  },
+  "ui.discord-text-formatting.cheatSheet.11.name": {
+    "en": "timestamp",
+    "fr": "timestamp"
+  },
+  "ui.discord-text-formatting.cheatSheet.11.syntax": {
+    "en": "<t:1767225600:R>",
+    "fr": "<t:1767225600:R>"
+  },
+  "ui.discord-text-formatting.length(used,limit)": {
+    "en": "{used, number} / {limit, number} characters",
+    "fr": "{used, number} / {limit, number} caractères"
+  },
+  "ui.discord-components-builder.editorHeading": {
+    "en": "Action rows",
+    "fr": "Rangées de composants"
+  },
+  "ui.discord-components-builder.previewHeading": {
+    "en": "Preview",
+    "fr": "Aperçu"
+  },
+  "ui.discord-components-builder.botName": {
+    "en": "Your bot",
+    "fr": "Votre bot"
+  },
+  "ui.discord-components-builder.reset": {
+    "en": "Start over",
+    "fr": "Recommencer"
+  },
+  "ui.discord-components-builder.contentLabel": {
+    "en": "Message text (optional for JSON, used when opening in Disblock)",
+    "fr": "Texte du message (facultatif en JSON, utilisé à l'ouverture dans Disblock)"
+  },
+  "ui.discord-components-builder.contentHint": {
+    "en": "Discord messages need text or an embed alongside components.",
+    "fr": "Un message Discord a besoin d'un texte ou d'un embed avec ses composants."
+  },
+  "ui.discord-components-builder.rowsCount(used,limit)": {
+    "en": "{used} / {limit} rows",
+    "fr": "{used} / {limit} rangées"
+  },
+  "ui.discord-components-builder.addButtonRow": {
+    "en": "Add button row",
+    "fr": "Ajouter une rangée de boutons"
+  },
+  "ui.discord-components-builder.addSelectRow": {
+    "en": "Add select menu",
+    "fr": "Ajouter un menu texte"
+  },
+  "ui.discord-components-builder.addEntitySelectRow": {
+    "en": "Add user / role / channel menu",
+    "fr": "Ajouter un menu membre / rôle / salon"
+  },
+  "ui.discord-components-builder.rowTitle(index)": {
+    "en": "Row {index}",
+    "fr": "Rangée {index}"
+  },
+  "ui.discord-components-builder.buttonsRowLabel": {
+    "en": "Buttons",
+    "fr": "Boutons"
+  },
+  "ui.discord-components-builder.selectRowLabel": {
+    "en": "String select menu",
+    "fr": "Menu de sélection texte"
+  },
+  "ui.discord-components-builder.entitySelectRowLabel": {
+    "en": "Entity select menu",
+    "fr": "Menu de sélection d'entités"
+  },
+  "ui.discord-components-builder.removeRow(index)": {
+    "en": "Remove row {index}",
+    "fr": "Retirer la rangée {index}"
+  },
+  "ui.discord-components-builder.addButton": {
+    "en": "Add button",
+    "fr": "Ajouter un bouton"
+  },
+  "ui.discord-components-builder.removeButton(index)": {
+    "en": "Remove button {index}",
+    "fr": "Retirer le bouton {index}"
+  },
+  "ui.discord-components-builder.buttonKindLabel": {
+    "en": "Kind",
+    "fr": "Type"
+  },
+  "ui.discord-components-builder.buttonKinds.action": {
+    "en": "Interactive",
+    "fr": "Interactif"
+  },
+  "ui.discord-components-builder.buttonKinds.link": {
+    "en": "Link (URL)",
+    "fr": "Lien (URL)"
+  },
+  "ui.discord-components-builder.buttonLabel": {
+    "en": "Label",
+    "fr": "Libellé"
+  },
+  "ui.discord-components-builder.buttonStyle": {
+    "en": "Style",
+    "fr": "Style"
+  },
+  "ui.discord-components-builder.buttonStyles.primary": {
+    "en": "Blurple",
+    "fr": "Blurple"
+  },
+  "ui.discord-components-builder.buttonStyles.secondary": {
+    "en": "Grey",
+    "fr": "Gris"
+  },
+  "ui.discord-components-builder.buttonStyles.success": {
+    "en": "Green",
+    "fr": "Vert"
+  },
+  "ui.discord-components-builder.buttonStyles.danger": {
+    "en": "Red",
+    "fr": "Rouge"
+  },
+  "ui.discord-components-builder.buttonId": {
+    "en": "Custom ID",
+    "fr": "Custom ID"
+  },
+  "ui.discord-components-builder.buttonUrl": {
+    "en": "URL",
+    "fr": "URL"
+  },
+  "ui.discord-components-builder.buttonEmoji": {
+    "en": "Emoji (optional)",
+    "fr": "Émoji (facultatif)"
+  },
+  "ui.discord-components-builder.disabledLabel": {
+    "en": "Disabled",
+    "fr": "Désactivé"
+  },
+  "ui.discord-components-builder.menuId": {
+    "en": "Custom ID",
+    "fr": "Custom ID"
+  },
+  "ui.discord-components-builder.placeholderLabel": {
+    "en": "Placeholder",
+    "fr": "Placeholder"
+  },
+  "ui.discord-components-builder.minValuesLabel": {
+    "en": "Min values",
+    "fr": "Min valeurs"
+  },
+  "ui.discord-components-builder.maxValuesLabel": {
+    "en": "Max values",
+    "fr": "Max valeurs"
+  },
+  "ui.discord-components-builder.optionsLabel": {
+    "en": "Options",
+    "fr": "Options"
+  },
+  "ui.discord-components-builder.addOption": {
+    "en": "Add option",
+    "fr": "Ajouter une option"
+  },
+  "ui.discord-components-builder.removeOption(index)": {
+    "en": "Remove option {index}",
+    "fr": "Retirer l'option {index}"
+  },
+  "ui.discord-components-builder.optionLabel": {
+    "en": "Label",
+    "fr": "Libellé"
+  },
+  "ui.discord-components-builder.optionValue": {
+    "en": "Value",
+    "fr": "Valeur"
+  },
+  "ui.discord-components-builder.optionDescription": {
+    "en": "Description",
+    "fr": "Description"
+  },
+  "ui.discord-components-builder.optionEmoji": {
+    "en": "Emoji",
+    "fr": "Émoji"
+  },
+  "ui.discord-components-builder.optionDefault": {
+    "en": "Default",
+    "fr": "Par défaut"
+  },
+  "ui.discord-components-builder.entityKindLabel": {
+    "en": "Picker type",
+    "fr": "Type de sélecteur"
+  },
+  "ui.discord-components-builder.entityKinds.user": {
+    "en": "Users",
+    "fr": "Membres"
+  },
+  "ui.discord-components-builder.entityKinds.role": {
+    "en": "Roles",
+    "fr": "Rôles"
+  },
+  "ui.discord-components-builder.entityKinds.mentionable": {
+    "en": "Users & roles",
+    "fr": "Membres et rôles"
+  },
+  "ui.discord-components-builder.entityKinds.channel": {
+    "en": "Channels",
+    "fr": "Salons"
+  },
+  "ui.discord-components-builder.channelTypesLabel": {
+    "en": "Channel types (optional)",
+    "fr": "Types de salons (facultatif)"
+  },
+  "ui.discord-components-builder.channelTypes.text": {
+    "en": "Text",
+    "fr": "Texte"
+  },
+  "ui.discord-components-builder.channelTypes.voice": {
+    "en": "Voice",
+    "fr": "Vocal"
+  },
+  "ui.discord-components-builder.channelTypes.announcement": {
+    "en": "Announcement",
+    "fr": "Annonces"
+  },
+  "ui.discord-components-builder.channelTypes.forum": {
+    "en": "Forum",
+    "fr": "Forum"
+  },
+  "ui.discord-components-builder.channelTypes.stage": {
+    "en": "Stage",
+    "fr": "Conférence"
+  },
+  "ui.discord-components-builder.channelTypes.category": {
+    "en": "Category",
+    "fr": "Catégorie"
+  },
+  "ui.discord-components-builder.channelTypes.media": {
+    "en": "Media",
+    "fr": "Média"
+  },
+  "ui.discord-components-builder.validationHeading": {
+    "en": "Validation",
+    "fr": "Validation"
+  },
+  "ui.discord-components-builder.validationOk": {
+    "en": "Valid: all Discord limits and unique custom IDs pass.",
+    "fr": "Valide : toutes les limites Discord et l'unicité des custom_id sont respectées."
+  },
+  "ui.discord-components-builder.errors.too_many_rows(limit)": {
+    "en": "At most {limit} action rows per message.",
+    "fr": "Au plus {limit} rangées par message."
+  },
+  "ui.discord-components-builder.errors.empty_row()": {
+    "en": "An action row cannot be empty.",
+    "fr": "Une rangée ne peut pas être vide."
+  },
+  "ui.discord-components-builder.errors.too_many_buttons(limit)": {
+    "en": "A button row can hold at most {limit} buttons.",
+    "fr": "Une rangée peut contenir au plus {limit} boutons."
+  },
+  "ui.discord-components-builder.errors.empty_button()": {
+    "en": "A button needs a label or an emoji.",
+    "fr": "Un bouton a besoin d'un libellé ou d'un émoji."
+  },
+  "ui.discord-components-builder.errors.button_label_too_long(limit)": {
+    "en": "Button label exceeds {limit} characters.",
+    "fr": "Le libellé du bouton dépasse {limit} caractères."
+  },
+  "ui.discord-components-builder.errors.missing_custom_id()": {
+    "en": "Interactive components require a custom_id.",
+    "fr": "Les composants interactifs exigent un custom_id."
+  },
+  "ui.discord-components-builder.errors.custom_id_too_long(limit)": {
+    "en": "custom_id exceeds {limit} characters.",
+    "fr": "Le custom_id dépasse {limit} caractères."
+  },
+  "ui.discord-components-builder.errors.duplicate_custom_id(id)": {
+    "en": "custom_id \"{id}\" is already used in this message.",
+    "fr": "Le custom_id « {id} » est déjà utilisé dans ce message."
+  },
+  "ui.discord-components-builder.errors.action_button_has_url()": {
+    "en": "Interactive buttons cannot have a URL.",
+    "fr": "Un bouton interactif ne peut pas avoir d'URL."
+  },
+  "ui.discord-components-builder.errors.link_button_has_custom_id()": {
+    "en": "Link buttons cannot have a custom_id.",
+    "fr": "Un bouton lien ne peut pas avoir de custom_id."
+  },
+  "ui.discord-components-builder.errors.invalid_button_url()": {
+    "en": "Link button URL must start with http:// or https://.",
+    "fr": "L'URL d'un bouton lien doit commencer par http:// ou https://."
+  },
+  "ui.discord-components-builder.errors.button_url_too_long(limit)": {
+    "en": "Link button URL exceeds {limit} characters.",
+    "fr": "L'URL du bouton lien dépasse {limit} caractères."
+  },
+  "ui.discord-components-builder.errors.select_placeholder_too_long(limit)": {
+    "en": "Placeholder exceeds {limit} characters.",
+    "fr": "Le placeholder dépasse {limit} caractères."
+  },
+  "ui.discord-components-builder.errors.missing_select_options()": {
+    "en": "String select menus need at least 1 option.",
+    "fr": "Un menu texte doit contenir au moins 1 option."
+  },
+  "ui.discord-components-builder.errors.too_many_select_options(limit)": {
+    "en": "A select menu can have at most {limit} options.",
+    "fr": "Un menu peut contenir au plus {limit} options."
+  },
+  "ui.discord-components-builder.errors.select_min_invalid(limit)": {
+    "en": "min_values must be between 0 and {limit}.",
+    "fr": "min_values doit être compris entre 0 et {limit}."
+  },
+  "ui.discord-components-builder.errors.select_max_invalid(limit)": {
+    "en": "max_values must be between 1 and {limit}.",
+    "fr": "max_values doit être compris entre 1 et {limit}."
+  },
+  "ui.discord-components-builder.errors.select_min_exceeds_max()": {
+    "en": "min_values cannot exceed max_values.",
+    "fr": "min_values ne peut pas dépasser max_values."
+  },
+  "ui.discord-components-builder.errors.select_max_exceeds_options(count)": {
+    "en": "max_values cannot exceed the number of options ({count}).",
+    "fr": "max_values ne peut pas dépasser le nombre d'options ({count})."
+  },
+  "ui.discord-components-builder.errors.option_label_missing()": {
+    "en": "Option label is required.",
+    "fr": "Le libellé de l'option est obligatoire."
+  },
+  "ui.discord-components-builder.errors.option_label_too_long(limit)": {
+    "en": "Option label exceeds {limit} characters.",
+    "fr": "Le libellé de l'option dépasse {limit} caractères."
+  },
+  "ui.discord-components-builder.errors.option_value_missing()": {
+    "en": "Option value is required.",
+    "fr": "La valeur de l'option est obligatoire."
+  },
+  "ui.discord-components-builder.errors.option_value_too_long(limit)": {
+    "en": "Option value exceeds {limit} characters.",
+    "fr": "La valeur de l'option dépasse {limit} caractères."
+  },
+  "ui.discord-components-builder.errors.duplicate_option_value(val)": {
+    "en": "Option value \"{val}\" is duplicated in this menu.",
+    "fr": "La valeur d'option « {val} » est en double dans ce menu."
+  },
+  "ui.discord-components-builder.errors.option_description_too_long(limit)": {
+    "en": "Option description exceeds {limit} characters.",
+    "fr": "La description dépasse {limit} caractères."
+  },
+  "ui.discord-components-builder.errors.too_many_default_options(max)": {
+    "en": "At most {max} option(s) can be selected by default (max_values).",
+    "fr": "Au plus {max} option(s) peuvent être sélectionnées par défaut (max_values)."
+  },
+  "ui.discord-components-builder.errors.channel_types_not_allowed()": {
+    "en": "channel_types only applies to channel select menus.",
+    "fr": "channel_types s'applique uniquement aux menus de sélection de salons."
+  },
+  "ui.discord-components-builder.errors.mixed_row_components()": {
+    "en": "A select menu must sit alone in its own action row.",
+    "fr": "Un menu de sélection doit occuper sa propre rangée seul."
+  },
+  "ui.discord-components-builder.errors.unsupported_component()": {
+    "en": "Unsupported or missing component type/style in JSON.",
+    "fr": "Type ou style de composant manquant ou non pris en charge."
+  },
+  "ui.discord-components-builder.jsonHeading": {
+    "en": "Discord JSON",
+    "fr": "JSON Discord"
+  },
+  "ui.discord-components-builder.jsonHint": {
+    "en": "The `components` array for Discord's Create Message or interaction reply API.",
+    "fr": "Le tableau `components` pour Create Message ou une réponse d'interaction Discord."
+  },
+  "ui.discord-components-builder.copyJson": {
+    "en": "Copy JSON",
+    "fr": "Copier le JSON"
+  },
+  "ui.discord-components-builder.downloadJson": {
+    "en": "Download .json",
+    "fr": "Télécharger .json"
+  },
+  "ui.discord-components-builder.importHeading": {
+    "en": "Import JSON",
+    "fr": "Importer un JSON"
+  },
+  "ui.discord-components-builder.importLabel": {
+    "en": "Paste a components array, action row, or message JSON",
+    "fr": "Collez un tableau components, une rangée ou le JSON d'un message"
+  },
+  "ui.discord-components-builder.importButton": {
+    "en": "Import",
+    "fr": "Importer"
+  },
+  "ui.discord-components-builder.imported": {
+    "en": "Imported into the builder.",
+    "fr": "Importé dans l'éditeur."
+  },
+  "ui.discord-components-builder.importErrors.invalid_json": {
+    "en": "This is not valid JSON.",
+    "fr": "Ce texte n'est pas un JSON valide."
+  },
+  "ui.discord-components-builder.importErrors.not_components": {
+    "en": "Expected a components array, action row, or message object.",
+    "fr": "Attendu : un tableau components, une rangée ou un objet message."
+  },
+  "ui.discord-components-builder.openHeading": {
+    "en": "Use it in a bot",
+    "fr": "L'utiliser dans un bot"
+  },
+  "ui.discord-components-builder.openText": {
+    "en": "Adds a reply block with all of these buttons and menus to one of your bots in Disblock.",
+    "fr": "Ajoute un bloc de réponse avec tous ces boutons et menus à l'un de vos bots dans Disblock."
+  },
+  "ui.discord-components-builder.openButton": {
+    "en": "Open in Disblock",
+    "fr": "Ouvrir dans Disblock"
+  },
+  "ui.discord-components-builder.adjustmentsNote": {
+    "en": "Adjusted for the block editor:",
+    "fr": "Ajustements pour l'éditeur de blocs :"
+  },
+  "ui.discord-components-builder.adjustments.min_values_zero": {
+    "en": "min_values = 0 becomes 1 in the block editor.",
+    "fr": "min_values = 0 devient 1 dans l'éditeur de blocs."
+  },
+  "ui.discord-components-builder.adjustments.multiple_channel_types": {
+    "en": "Channel select menus in the block editor keep the first channel type filter.",
+    "fr": "Les menus de salons de l'éditeur de blocs gardent uniquement le premier filtre."
+  },
+  "ui.discord-components-builder.sampleContent": {
+    "en": "Need help? Pick an action below.",
+    "fr": "Besoin d'aide ? Choisissez une action ci-dessous."
+  },
+  "ui.discord-components-builder.sampleRows.0.buttons.0.label": {
+    "en": "Open ticket",
+    "fr": "Ouvrir un ticket"
+  },
+  "ui.discord-components-builder.sampleRows.0.buttons.0.style": {
+    "en": "primary",
+    "fr": "primary"
+  },
+  "ui.discord-components-builder.sampleRows.0.buttons.0.emoji": {
+    "en": "🎫",
+    "fr": "🎫"
+  },
+  "ui.discord-components-builder.sampleRows.0.buttons.1.label": {
+    "en": "Read docs",
+    "fr": "Lire la doc"
+  },
+  "ui.discord-components-builder.sampleRows.1.placeholder": {
+    "en": "Choose a topic…",
+    "fr": "Choisir un sujet…"
+  },
+  "ui.discord-components-builder.sampleRows.1.options.0.label": {
+    "en": "General support",
+    "fr": "Support général"
+  },
+  "ui.discord-components-builder.sampleRows.1.options.0.description": {
+    "en": "Ask the staff a question",
+    "fr": "Poser une question à l'équipe"
+  },
+  "ui.discord-components-builder.sampleRows.1.options.1.label": {
+    "en": "Bug report",
+    "fr": "Signaler un bug"
+  },
+  "ui.discord-components-builder.sampleRows.1.options.1.description": {
+    "en": "Report an issue on the server",
+    "fr": "Signaler un souci sur le serveur"
+  },
+  "ui.discord-snowflake-decoder.decodeHeading": {
+    "en": "Decode a Discord ID, mention or link",
+    "fr": "Décoder un ID, une mention ou un lien Discord"
+  },
+  "ui.discord-snowflake-decoder.inputLabel": {
+    "en": "Snowflake ID, mention, or message link",
+    "fr": "ID snowflake, mention ou lien de message"
+  },
+  "ui.discord-snowflake-decoder.inputHint": {
+    "en": "Accepts a numeric ID, `<@id>`, `<@&id>`, `<#id>`, or `discord.com/channels/...`.",
+    "fr": "Accepte un ID numérique, `<@id>`, `<@&id>`, `<#id>` ou `discord.com/channels/...`."
+  },
+  "ui.discord-snowflake-decoder.loadExample": {
+    "en": "Load Discord example",
+    "fr": "Charger l'exemple Discord"
+  },
+  "ui.discord-snowflake-decoder.clear": {
+    "en": "Clear",
+    "fr": "Effacer"
+  },
+  "ui.discord-snowflake-decoder.emptyState": {
+    "en": "Paste a Discord ID, mention, or message link above to inspect its timestamp.",
+    "fr": "Collez un ID, une mention ou un lien de message ci-dessus pour lire sa date."
+  },
+  "ui.discord-snowflake-decoder.invalidInput": {
+    "en": "No valid Discord snowflake found in this input.",
+    "fr": "Aucun snowflake Discord valide trouvé dans cette saisie."
+  },
+  "ui.discord-snowflake-decoder.kinds.id": {
+    "en": "Snowflake ID",
+    "fr": "ID Snowflake"
+  },
+  "ui.discord-snowflake-decoder.kinds.user": {
+    "en": "User mention",
+    "fr": "Mention utilisateur"
+  },
+  "ui.discord-snowflake-decoder.kinds.role": {
+    "en": "Role mention",
+    "fr": "Mention de rôle"
+  },
+  "ui.discord-snowflake-decoder.kinds.channel": {
+    "en": "Channel",
+    "fr": "Salon"
+  },
+  "ui.discord-snowflake-decoder.kinds.emoji": {
+    "en": "Custom emoji",
+    "fr": "Émoji personnalisé"
+  },
+  "ui.discord-snowflake-decoder.kinds.command": {
+    "en": "Slash command",
+    "fr": "Commande slash"
+  },
+  "ui.discord-snowflake-decoder.kinds.guild": {
+    "en": "Server",
+    "fr": "Serveur"
+  },
+  "ui.discord-snowflake-decoder.kinds.message": {
+    "en": "Message",
+    "fr": "Message"
+  },
+  "ui.discord-snowflake-decoder.localDateLabel": {
+    "en": "Your local time",
+    "fr": "Votre heure locale"
+  },
+  "ui.discord-snowflake-decoder.utcDateLabel": {
+    "en": "UTC time",
+    "fr": "Heure UTC"
+  },
+  "ui.discord-snowflake-decoder.ageLabel": {
+    "en": "Age",
+    "fr": "Ancienneté"
+  },
+  "ui.discord-snowflake-decoder.timestampCodeLabel": {
+    "en": "Discord timestamp",
+    "fr": "Timestamp Discord"
+  },
+  "ui.discord-snowflake-decoder.workerLabel": {
+    "en": "Worker ID",
+    "fr": "Worker ID"
+  },
+  "ui.discord-snowflake-decoder.processLabel": {
+    "en": "Process ID",
+    "fr": "Process ID"
+  },
+  "ui.discord-snowflake-decoder.incrementLabel": {
+    "en": "Increment",
+    "fr": "Incrément"
+  },
+  "ui.discord-snowflake-decoder.timeZone(zone)": {
+    "en": "Time zone: {zone}",
+    "fr": "Fuseau horaire : {zone}"
+  },
+  "ui.discord-snowflake-decoder.reverseHeading": {
+    "en": "Date to snowflake ID",
+    "fr": "Date vers ID snowflake"
+  },
+  "ui.discord-snowflake-decoder.reverseHint": {
+    "en": "Builds the smallest Discord snowflake created at or after a moment, useful for `before` and `after` API pagination.",
+    "fr": "Calcule le plus petit snowflake créé à cet instant ou après, utile pour paginer l'API Discord avec `before` et `after`."
+  },
+  "ui.discord-snowflake-decoder.dateLabel": {
+    "en": "Date",
+    "fr": "Date"
+  },
+  "ui.discord-snowflake-decoder.timeLabel": {
+    "en": "Time",
+    "fr": "Heure"
+  },
+  "ui.discord-snowflake-decoder.now": {
+    "en": "Now",
+    "fr": "Maintenant"
+  },
+  "ui.discord-snowflake-decoder.reverseResultLabel": {
+    "en": "Smallest snowflake at or after this moment",
+    "fr": "Plus petit snowflake à partir de cet instant"
+  },
+  "ui.discord-snowflake-decoder.beforeEpochError": {
+    "en": "Pick a moment on or after 1 January 2015 (Discord's epoch).",
+    "fr": "Choisissez une date à partir du 1er janvier 2015 (époque Discord)."
+  },
+  "ui.discord-color-picker.pickerHeading": {
+    "en": "Pick and convert",
+    "fr": "Choisir et convertir"
+  },
+  "ui.discord-color-picker.colorInputLabel": {
+    "en": "Colour picker",
+    "fr": "Sélecteur visuel"
+  },
+  "ui.discord-color-picker.hexLabel": {
+    "en": "Hex (#RRGGBB)",
+    "fr": "Hex (#RRGGBB)"
+  },
+  "ui.discord-color-picker.intLabel": {
+    "en": "Discord integer (0–16777215)",
+    "fr": "Entier Discord (0–16777215)"
+  },
+  "ui.discord-color-picker.rgbLabel": {
+    "en": "RGB",
+    "fr": "RGB"
+  },
+  "ui.discord-color-picker.hslLabel": {
+    "en": "HSL",
+    "fr": "HSL"
+  },
+  "ui.discord-color-picker.invalidHex": {
+    "en": "Enter a 6-digit hex colour such as #5865F2.",
+    "fr": "Entrez un code hex à 6 chiffres comme #5865F2."
+  },
+  "ui.discord-color-picker.invalidInt": {
+    "en": "Enter an integer between 0 and 16777215.",
+    "fr": "Entrez un entier entre 0 et 16777215."
+  },
+  "ui.discord-color-picker.invalidRgb": {
+    "en": "Enter three 0–255 channels, e.g. 88, 101, 242.",
+    "fr": "Entrez trois composantes 0–255, ex. 88, 101, 242."
+  },
+  "ui.discord-color-picker.invalidHsl": {
+    "en": "Enter hue (0–360), saturation (0–100%), lightness (0–100%).",
+    "fr": "Entrez teinte (0–360), saturation (0–100%), luminosité (0–100%)."
+  },
+  "ui.discord-color-picker.roleZeroNote": {
+    "en": "In Discord's API, 0 means black on embeds and \"no colour\" (default) on roles.",
+    "fr": "Dans l'API Discord, 0 signifie noir pour les embeds et « aucune couleur » (par défaut) pour les rôles."
+  },
+  "ui.discord-color-picker.brandHeading": {
+    "en": "Discord brand colours",
+    "fr": "Couleurs de marque Discord"
+  },
+  "ui.discord-color-picker.roleHeading": {
+    "en": "Discord's 20 role colours",
+    "fr": "Les 20 couleurs de rôle Discord"
+  },
+  "ui.discord-color-picker.swatchLabel(name,hex,int)": {
+    "en": "{name} ({hex}, {int})",
+    "fr": "{name} ({hex}, {int})"
+  },
+  "ui.discord-color-picker.swatchNames.blurple": {
+    "en": "Blurple",
+    "fr": "Blurple"
+  },
+  "ui.discord-color-picker.swatchNames.green": {
+    "en": "Green",
+    "fr": "Vert"
+  },
+  "ui.discord-color-picker.swatchNames.yellow": {
+    "en": "Yellow",
+    "fr": "Jaune"
+  },
+  "ui.discord-color-picker.swatchNames.fuchsia": {
+    "en": "Fuchsia",
+    "fr": "Fuchsia"
+  },
+  "ui.discord-color-picker.swatchNames.red": {
+    "en": "Red",
+    "fr": "Rouge"
+  },
+  "ui.discord-color-picker.swatchNames.white": {
+    "en": "White",
+    "fr": "Blanc"
+  },
+  "ui.discord-color-picker.swatchNames.dark": {
+    "en": "Not Quite Black",
+    "fr": "Presque noir"
+  },
+  "ui.discord-color-picker.swatchNames.teal": {
+    "en": "Teal",
+    "fr": "Turquoise"
+  },
+  "ui.discord-color-picker.swatchNames.blue": {
+    "en": "Blue",
+    "fr": "Bleu"
+  },
+  "ui.discord-color-picker.swatchNames.purple": {
+    "en": "Purple",
+    "fr": "Violet"
+  },
+  "ui.discord-color-picker.swatchNames.magenta": {
+    "en": "Magenta",
+    "fr": "Magenta"
+  },
+  "ui.discord-color-picker.swatchNames.orange": {
+    "en": "Orange",
+    "fr": "Orange"
+  },
+  "ui.discord-color-picker.swatchNames.grey": {
+    "en": "Light Grey",
+    "fr": "Gris clair"
+  },
+  "ui.discord-color-picker.swatchNames.slate": {
+    "en": "Slate",
+    "fr": "Ardoise"
+  },
+  "ui.discord-color-picker.swatchNames.darkTeal": {
+    "en": "Dark Teal",
+    "fr": "Turquoise foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkGreen": {
+    "en": "Dark Green",
+    "fr": "Vert foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkBlue": {
+    "en": "Dark Blue",
+    "fr": "Bleu foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkPurple": {
+    "en": "Dark Purple",
+    "fr": "Violet foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkMagenta": {
+    "en": "Dark Magenta",
+    "fr": "Magenta foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkYellow": {
+    "en": "Dark Gold",
+    "fr": "Or foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkOrange": {
+    "en": "Dark Orange",
+    "fr": "Orange foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkRed": {
+    "en": "Dark Red",
+    "fr": "Rouge foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkGrey": {
+    "en": "Dark Grey",
+    "fr": "Gris foncé"
+  },
+  "ui.discord-color-picker.swatchNames.darkSlate": {
+    "en": "Dark Slate",
+    "fr": "Ardoise foncée"
+  },
+  "ui.discord-color-picker.previewHeading": {
+    "en": "Theme preview & contrast",
+    "fr": "Aperçu thème et contraste"
+  },
+  "ui.discord-color-picker.darkThemeLabel": {
+    "en": "Discord dark theme (#313338)",
+    "fr": "Thème sombre Discord (#313338)"
+  },
+  "ui.discord-color-picker.lightThemeLabel": {
+    "en": "Discord light theme (#FFFFFF)",
+    "fr": "Thème clair Discord (#FFFFFF)"
+  },
+  "ui.discord-color-picker.roleNameLabel": {
+    "en": "Role name sample",
+    "fr": "Exemple de nom de rôle"
+  },
+  "ui.discord-color-picker.roleSampleName": {
+    "en": "@Moderator",
+    "fr": "@Modérateur"
+  },
+  "ui.discord-color-picker.embedSampleAuthor": {
+    "en": "Your bot",
+    "fr": "Votre bot"
+  },
+  "ui.discord-color-picker.embedSampleTitle": {
+    "en": "Server announcement",
+    "fr": "Annonce du serveur"
+  },
+  "ui.discord-color-picker.embedSampleBody": {
+    "en": "Preview of the embed colour bar and role contrast.",
+    "fr": "Aperçu de la barre d'embed et du contraste du nom de rôle."
+  },
+  "ui.discord-color-picker.contrastLabel(ratio)": {
+    "en": "Contrast: {ratio}:1",
+    "fr": "Contraste : {ratio}:1"
+  },
+  "ui.discord-color-picker.contrastPass": {
+    "en": "AA pass (≥ 4.5:1)",
+    "fr": "AA valide (≥ 4,5:1)"
+  },
+  "ui.discord-color-picker.contrastLargeOnly": {
+    "en": "Large text only (≥ 3:1)",
+    "fr": "Grand texte seul (≥ 3:1)"
+  },
+  "ui.discord-color-picker.contrastFail": {
+    "en": "Low contrast (< 3:1)",
+    "fr": "Contraste faible (< 3:1)"
+  },
+  "ui.discord-color-picker.useInEmbedBuilder": {
+    "en": "Use in the embed builder",
+    "fr": "Utiliser dans le créateur d'embeds"
+  },
+  "ui.discord-slash-command-builder.editorHeading": {
+    "en": "Command",
+    "fr": "Commande"
+  },
+  "ui.discord-slash-command-builder.reset": {
+    "en": "Start over",
+    "fr": "Recommencer"
+  },
+  "ui.discord-slash-command-builder.nameLabel": {
+    "en": "Command name",
+    "fr": "Nom de la commande"
+  },
+  "ui.discord-slash-command-builder.nameHint": {
+    "en": "1–32 chars, lowercase a–z, 0–9, - or _.",
+    "fr": "1–32 car., minuscules a–z, 0–9, - ou _."
+  },
+  "ui.discord-slash-command-builder.descriptionLabel": {
+    "en": "Description",
+    "fr": "Description"
+  },
+  "ui.discord-slash-command-builder.permissionsLabel": {
+    "en": "Default member permissions",
+    "fr": "Permissions membres par défaut"
+  },
+  "ui.discord-slash-command-builder.permissions.everyone": {
+    "en": "Everyone",
+    "fr": "Tout le monde"
+  },
+  "ui.discord-slash-command-builder.permissions.manage_messages": {
+    "en": "Manage Messages",
+    "fr": "Gérer les messages"
+  },
+  "ui.discord-slash-command-builder.permissions.kick_members": {
+    "en": "Kick Members",
+    "fr": "Expulser des membres"
+  },
+  "ui.discord-slash-command-builder.permissions.ban_members": {
+    "en": "Ban Members",
+    "fr": "Bannir des membres"
+  },
+  "ui.discord-slash-command-builder.permissions.moderate_members": {
+    "en": "Moderate Members (Timeout)",
+    "fr": "Exclure temporairement"
+  },
+  "ui.discord-slash-command-builder.permissions.manage_channels": {
+    "en": "Manage Channels",
+    "fr": "Gérer les salons"
+  },
+  "ui.discord-slash-command-builder.permissions.manage_roles": {
+    "en": "Manage Roles",
+    "fr": "Gérer les rôles"
+  },
+  "ui.discord-slash-command-builder.permissions.manage_guild": {
+    "en": "Manage Server",
+    "fr": "Gérer le serveur"
+  },
+  "ui.discord-slash-command-builder.permissions.administrator": {
+    "en": "Administrator",
+    "fr": "Administrateur"
+  },
+  "ui.discord-slash-command-builder.contextsLabel": {
+    "en": "Interaction contexts (optional)",
+    "fr": "Contextes d'interaction (facultatif)"
+  },
+  "ui.discord-slash-command-builder.contexts.guild": {
+    "en": "Servers (0)",
+    "fr": "Serveurs (0)"
+  },
+  "ui.discord-slash-command-builder.contexts.botDm": {
+    "en": "Bot DMs (1)",
+    "fr": "MP du bot (1)"
+  },
+  "ui.discord-slash-command-builder.contexts.privateChannel": {
+    "en": "Private channels (2)",
+    "fr": "Salons privés (2)"
+  },
+  "ui.discord-slash-command-builder.nsfwLabel": {
+    "en": "Age-restricted (NSFW)",
+    "fr": "Contenu sensible (NSFW)"
+  },
+  "ui.discord-slash-command-builder.optionsHeading": {
+    "en": "Options & subcommands",
+    "fr": "Options et sous-commandes"
+  },
+  "ui.discord-slash-command-builder.optionsCount(used,limit)": {
+    "en": "{used} / {limit} items",
+    "fr": "{used} / {limit} éléments"
+  },
+  "ui.discord-slash-command-builder.totalChars(used,limit)": {
+    "en": "{used, number} / {limit, number} total characters",
+    "fr": "{used, number} / {limit, number} caractères au total"
+  },
+  "ui.discord-slash-command-builder.addOption": {
+    "en": "Add option",
+    "fr": "Ajouter une option"
+  },
+  "ui.discord-slash-command-builder.addSubcommand": {
+    "en": "Add subcommand",
+    "fr": "Ajouter une sous-commande"
+  },
+  "ui.discord-slash-command-builder.addGroup": {
+    "en": "Add group",
+    "fr": "Ajouter un groupe"
+  },
+  "ui.discord-slash-command-builder.removeNode(index)": {
+    "en": "Remove item {index}",
+    "fr": "Retirer l'élément {index}"
+  },
+  "ui.discord-slash-command-builder.optionNameLabel": {
+    "en": "Name",
+    "fr": "Nom"
+  },
+  "ui.discord-slash-command-builder.optionTypeLabel": {
+    "en": "Type",
+    "fr": "Type"
+  },
+  "ui.discord-slash-command-builder.optionTypes.subcommand": {
+    "en": "Subcommand (1)",
+    "fr": "Sous-commande (1)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.subcommand_group": {
+    "en": "Subcommand group (2)",
+    "fr": "Groupe de sous-commandes (2)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.string": {
+    "en": "Text / String (3)",
+    "fr": "Texte / String (3)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.integer": {
+    "en": "Integer (4)",
+    "fr": "Entier / Integer (4)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.boolean": {
+    "en": "Boolean (5)",
+    "fr": "Booléen (5)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.user": {
+    "en": "User (6)",
+    "fr": "Membre / User (6)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.channel": {
+    "en": "Channel (7)",
+    "fr": "Salon / Channel (7)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.role": {
+    "en": "Role (8)",
+    "fr": "Rôle (8)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.mentionable": {
+    "en": "Mentionable (9)",
+    "fr": "Mentionnable (9)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.number": {
+    "en": "Number / Decimal (10)",
+    "fr": "Décimal / Number (10)"
+  },
+  "ui.discord-slash-command-builder.optionTypes.attachment": {
+    "en": "Attachment (11)",
+    "fr": "Pièce jointe (11)"
+  },
+  "ui.discord-slash-command-builder.optionDescriptionLabel": {
+    "en": "Description",
+    "fr": "Description"
+  },
+  "ui.discord-slash-command-builder.requiredLabel": {
+    "en": "Required",
+    "fr": "Obligatoire"
+  },
+  "ui.discord-slash-command-builder.autocompleteLabel": {
+    "en": "Autocomplete",
+    "fr": "Autocomplétion"
+  },
+  "ui.discord-slash-command-builder.minValueLabel": {
+    "en": "Min value",
+    "fr": "Valeur min"
+  },
+  "ui.discord-slash-command-builder.maxValueLabel": {
+    "en": "Max value",
+    "fr": "Valeur max"
+  },
+  "ui.discord-slash-command-builder.minLengthLabel": {
+    "en": "Min length",
+    "fr": "Longueur min"
+  },
+  "ui.discord-slash-command-builder.maxLengthLabel": {
+    "en": "Max length",
+    "fr": "Longueur max"
+  },
+  "ui.discord-slash-command-builder.channelTypesLabel": {
+    "en": "Channel types",
+    "fr": "Types de salons"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.0": {
+    "en": "Text (0)",
+    "fr": "Texte (0)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.2": {
+    "en": "Voice (2)",
+    "fr": "Vocal (2)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.4": {
+    "en": "Category (4)",
+    "fr": "Catégorie (4)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.5": {
+    "en": "Announcement (5)",
+    "fr": "Annonces (5)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.10": {
+    "en": "Announcement Thread (10)",
+    "fr": "Fil d'annonces (10)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.11": {
+    "en": "Public Thread (11)",
+    "fr": "Fil public (11)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.12": {
+    "en": "Private Thread (12)",
+    "fr": "Fil privé (12)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.13": {
+    "en": "Stage (13)",
+    "fr": "Conférence (13)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.15": {
+    "en": "Forum (15)",
+    "fr": "Forum (15)"
+  },
+  "ui.discord-slash-command-builder.channelTypeNames.16": {
+    "en": "Media (16)",
+    "fr": "Média (16)"
+  },
+  "ui.discord-slash-command-builder.choicesLabel": {
+    "en": "Choices",
+    "fr": "Choix"
+  },
+  "ui.discord-slash-command-builder.addChoice": {
+    "en": "Add choice",
+    "fr": "Ajouter un choix"
+  },
+  "ui.discord-slash-command-builder.removeChoice(index)": {
+    "en": "Remove choice {index}",
+    "fr": "Retirer le choix {index}"
+  },
+  "ui.discord-slash-command-builder.choiceNameLabel": {
+    "en": "Choice name",
+    "fr": "Nom du choix"
+  },
+  "ui.discord-slash-command-builder.choiceValueLabel": {
+    "en": "Choice value",
+    "fr": "Valeur du choix"
+  },
+  "ui.discord-slash-command-builder.subcommandsLabel": {
+    "en": "Subcommands",
+    "fr": "Sous-commandes"
+  },
+  "ui.discord-slash-command-builder.validationHeading": {
+    "en": "Validation",
+    "fr": "Validation"
+  },
+  "ui.discord-slash-command-builder.validationOk": {
+    "en": "Valid: passes every Discord CHAT_INPUT rule.",
+    "fr": "Valide : respecte toutes les règles Discord CHAT_INPUT."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_command_type(type)": {
+    "en": "Command type must be 1 (CHAT_INPUT), got {type}.",
+    "fr": "Le type de commande doit être 1 (CHAT_INPUT), reçu {type}."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_name()": {
+    "en": "Name must be 1–32 lowercase letters, digits, '-' or '_'.",
+    "fr": "Le nom doit contenir 1–32 minuscules, chiffres, '-' ou '_'."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_description()": {
+    "en": "Description must be 1–100 non-empty characters.",
+    "fr": "La description doit contenir 1–100 caractères non vides."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_permissions()": {
+    "en": "default_member_permissions must be a numeric bitfield string.",
+    "fr": "default_member_permissions doit être une chaîne d'entier bitfield."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_contexts()": {
+    "en": "contexts must contain unique values from 0, 1, or 2.",
+    "fr": "contexts doit contenir des valeurs uniques parmi 0, 1 ou 2."
+  },
+  "ui.discord-slash-command-builder.errors.too_many_options(limit)": {
+    "en": "At most {limit} options or subcommands allowed here.",
+    "fr": "Au plus {limit} options ou sous-commandes ici."
+  },
+  "ui.discord-slash-command-builder.errors.mixed_subcommands()": {
+    "en": "Cannot mix subcommands/groups with value options at top level.",
+    "fr": "Impossible de mélanger sous-commandes/groupes et options directes."
+  },
+  "ui.discord-slash-command-builder.errors.duplicate_option(name)": {
+    "en": "Option or subcommand \"{name}\" is duplicated.",
+    "fr": "L'option ou sous-commande « {name} » est en double."
+  },
+  "ui.discord-slash-command-builder.errors.required_after_optional(name)": {
+    "en": "Required option \"{name}\" must come before optional ones.",
+    "fr": "L'option obligatoire « {name} » doit précéder les options facultatives."
+  },
+  "ui.discord-slash-command-builder.errors.nested_group()": {
+    "en": "Subcommand groups can only be nested 1 level deep.",
+    "fr": "Les groupes de sous-commandes ont au plus 1 niveau d'imbrication."
+  },
+  "ui.discord-slash-command-builder.errors.subcommand_in_subcommand()": {
+    "en": "A subcommand cannot contain another subcommand or group.",
+    "fr": "Une sous-commande ne peut pas contenir d'autre sous-commande ni de groupe."
+  },
+  "ui.discord-slash-command-builder.errors.option_in_group()": {
+    "en": "A subcommand group can only contain subcommands.",
+    "fr": "Un groupe de sous-commandes ne peut contenir que des sous-commandes."
+  },
+  "ui.discord-slash-command-builder.errors.empty_group()": {
+    "en": "A subcommand group needs at least 1 subcommand.",
+    "fr": "Un groupe de sous-commandes exige au moins 1 sous-commande."
+  },
+  "ui.discord-slash-command-builder.errors.unknown_option_type(type)": {
+    "en": "Unknown option type \"{type}\".",
+    "fr": "Type d'option inconnu « {type} »."
+  },
+  "ui.discord-slash-command-builder.errors.choices_unsupported()": {
+    "en": "Choices and autocomplete are only supported on string, integer, and number options.",
+    "fr": "Les choix et l'autocomplétion ne s'appliquent qu'aux options texte, entier et décimal."
+  },
+  "ui.discord-slash-command-builder.errors.choices_autocomplete_conflict()": {
+    "en": "An option cannot use both fixed choices and autocomplete.",
+    "fr": "Une option ne peut pas utiliser à la fois choix fixes et autocomplétion."
+  },
+  "ui.discord-slash-command-builder.errors.too_many_choices(limit)": {
+    "en": "At most {limit} choices allowed per option.",
+    "fr": "Au plus {limit} choix par option."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_choice_name(limit)": {
+    "en": "Choice name must be 1–{limit} non-empty characters.",
+    "fr": "Le nom du choix doit contenir 1–{limit} caractères non vides."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_choice_value(limit)": {
+    "en": "{limit, select, none {Choice value is empty or does not match the option type.} other {Choice value must be 1–{limit} characters.}}",
+    "fr": "{limit, select, none {La valeur du choix est vide ou ne correspond pas au type de l'option.} other {La valeur du choix doit faire 1–{limit} caractères.}}"
+  },
+  "ui.discord-slash-command-builder.errors.bounds_unsupported()": {
+    "en": "Min/max bounds do not apply to this option type.",
+    "fr": "Les bornes min/max ne s'appliquent pas à ce type d'option."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_bound()": {
+    "en": "Invalid min/max bound or out of Discord's allowed range.",
+    "fr": "Borne min/max invalide ou hors limites Discord."
+  },
+  "ui.discord-slash-command-builder.errors.min_exceeds_max()": {
+    "en": "Minimum cannot be greater than maximum.",
+    "fr": "Le minimum ne peut pas dépasser le maximum."
+  },
+  "ui.discord-slash-command-builder.errors.channel_types_unsupported()": {
+    "en": "channel_types only applies to channel options.",
+    "fr": "channel_types s'applique uniquement aux options de salon."
+  },
+  "ui.discord-slash-command-builder.errors.invalid_channel_type()": {
+    "en": "channel_types must contain valid channel type integers.",
+    "fr": "channel_types doit contenir des codes entiers valides."
+  },
+  "ui.discord-slash-command-builder.errors.command_too_long(limit)": {
+    "en": "Total characters across names, descriptions and choices exceed {limit}.",
+    "fr": "Le total de caractères (noms, descriptions et choix) dépasse {limit}."
+  },
+  "ui.discord-slash-command-builder.jsonHeading": {
+    "en": "PUT /applications/{id}/commands JSON",
+    "fr": "JSON PUT /applications/{id}/commands"
+  },
+  "ui.discord-slash-command-builder.jsonHint": {
+    "en": "Array payload for Discord's bulk overwrite commands endpoint.",
+    "fr": "Tableau JSON attendu par l'endpoint de mise à jour globale Discord."
+  },
+  "ui.discord-slash-command-builder.copyJson": {
+    "en": "Copy JSON",
+    "fr": "Copier le JSON"
+  },
+  "ui.discord-slash-command-builder.downloadJson": {
+    "en": "Download .json",
+    "fr": "Télécharger .json"
+  },
+  "ui.discord-slash-command-builder.curlHeading": {
+    "en": "cURL example",
+    "fr": "Exemple cURL"
+  },
+  "ui.discord-slash-command-builder.applicationIdLabel": {
+    "en": "Application ID (optional)",
+    "fr": "ID de l'application (facultatif)"
+  },
+  "ui.discord-slash-command-builder.copyCurl": {
+    "en": "Copy cURL",
+    "fr": "Copier cURL"
+  },
+  "ui.discord-slash-command-builder.importHeading": {
+    "en": "Validate or import JSON",
+    "fr": "Valider ou importer un JSON"
+  },
+  "ui.discord-slash-command-builder.importLabel": {
+    "en": "Paste a command JSON object or PUT array",
+    "fr": "Collez un objet commande ou un tableau PUT"
+  },
+  "ui.discord-slash-command-builder.importButton": {
+    "en": "Validate & load",
+    "fr": "Valider et charger"
+  },
+  "ui.discord-slash-command-builder.imported": {
+    "en": "Loaded JSON into the builder.",
+    "fr": "JSON chargé dans l'éditeur."
+  },
+  "ui.discord-slash-command-builder.importErrors.invalid_json": {
+    "en": "This is not valid JSON.",
+    "fr": "Ce texte n'est pas un JSON valide."
+  },
+  "ui.discord-slash-command-builder.importErrors.not_a_command": {
+    "en": "Expected a command object or non-empty command array.",
+    "fr": "Attendu : un objet commande ou un tableau non vide de commandes."
+  },
+  "ui.discord-slash-command-builder.openHeading": {
+    "en": "Use it in a bot",
+    "fr": "L'utiliser dans un bot"
+  },
+  "ui.discord-slash-command-builder.openText": {
+    "en": "Creates a slash command trigger (or one subcommand trigger per subcommand) in your bot's editor.",
+    "fr": "Crée un déclencheur de commande slash (ou un par sous-commande) dans l'éditeur de votre bot."
+  },
+  "ui.discord-slash-command-builder.openButton": {
+    "en": "Open in Disblock",
+    "fr": "Ouvrir dans Disblock"
+  },
+  "ui.discord-slash-command-builder.droppedFieldsHeading": {
+    "en": "Not stored in Disblock's block editor:",
+    "fr": "Champs non conservés dans l'éditeur de blocs Disblock :"
+  },
+  "ui.discord-slash-command-builder.droppedFields.contexts": {
+    "en": "contexts (interaction contexts)",
+    "fr": "contexts (contextes d'interaction)"
+  },
+  "ui.discord-slash-command-builder.droppedFields.nsfw": {
+    "en": "nsfw flag",
+    "fr": "indicateur nsfw"
+  },
+  "ui.discord-slash-command-builder.droppedFields.autocomplete": {
+    "en": "autocomplete: true (Disblock uses static suggestion lists)",
+    "fr": "autocomplete: true (Disblock utilise des listes statiques)"
+  },
+  "ui.discord-slash-command-builder.droppedFields.default_member_permissions": {
+    "en": "custom default_member_permissions (subcommands or multi-flag bitfields)",
+    "fr": "default_member_permissions personnalisé (sous-commandes ou multi-drapeaux)"
+  },
+  "ui.discord-slash-command-builder.droppedFields.channel_types": {
+    "en": "thread channel_types (10, 11, 12)",
+    "fr": "types de fils (10, 11, 12)"
+  },
+  "ui.discord-slash-command-builder.droppedFields.root_description": {
+    "en": "top-level and group descriptions (generated automatically)",
+    "fr": "descriptions racine et de groupe (générées automatiquement)"
+  },
+  "ui.discord-slash-command-builder.sample.name": {
+    "en": "warn",
+    "fr": "warn"
+  },
+  "ui.discord-slash-command-builder.sample.description": {
+    "en": "Warn a member and record the reason",
+    "fr": "Avertir un membre et enregistrer la raison"
+  },
+  "ui.discord-slash-command-builder.sample.options.0.name": {
+    "en": "member",
+    "fr": "member"
+  },
+  "ui.discord-slash-command-builder.sample.options.0.description": {
+    "en": "The member to warn",
+    "fr": "Le membre à avertir"
+  },
+  "ui.discord-slash-command-builder.sample.options.1.name": {
+    "en": "reason",
+    "fr": "reason"
+  },
+  "ui.discord-slash-command-builder.sample.options.1.description": {
+    "en": "Why the warning is issued",
+    "fr": "Raison de l'avertissement"
+  },
+  "ui.discord-slash-command-builder.sample.options.1.choices.0.name": {
+    "en": "Spam or flooding",
+    "fr": "Spam ou flood"
+  },
+  "ui.discord-slash-command-builder.sample.options.1.choices.1.name": {
+    "en": "Off-topic channel",
+    "fr": "Hors sujet"
+  }
+}

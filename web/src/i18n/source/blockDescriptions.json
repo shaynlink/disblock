@@ -1,0 +1,1310 @@
+{
+  "slash_command": {
+    "en": "A slash command members can type in your server. Restrict “who can run it” to hide it from non-staff by default.",
+    "fr": "Une commande slash que les membres tapent sur votre serveur. Limitez « qui peut l'utiliser » pour la cacher par défaut à ceux qui ne sont pas modérateurs."
+  },
+  "slash_subcommand": {
+    "en": "A slash subcommand (leave group blank for /command subcommand, or set group for /command group subcommand).",
+    "fr": "Une sous-commande slash : laissez le groupe vide pour /commande sous-commande, ou renseignez-le pour /commande groupe sous-commande."
+  },
+  "user_command": {
+    "en": "Appears when right-clicking a user → Apps. Use {target}, {target.id}, or {target.name}.",
+    "fr": "Apparaît au clic droit sur un utilisateur → Applications. Utilisez {target}, {target.id} ou {target.name}."
+  },
+  "message_command": {
+    "en": "Appears when right-clicking a message → Apps. Use {target.id}, {target.content}, {target.author}, or {target.author.id}.",
+    "fr": "Apparaît au clic droit sur un message → Applications. Utilisez {target.id}, {target.content}, {target.author} ou {target.author.id}."
+  },
+  "modal_submit": {
+    "en": "Runs when someone submits a modal opened with “open form”. Read inputs with {modal.ID}.",
+    "fr": "S'exécute quand quelqu'un envoie un formulaire ouvert avec « ouvrir le formulaire ». Lisez les champs avec {modal.ID}."
+  },
+  "member_join": {
+    "en": "Runs when someone joins a server. Needs the Server Members intent.",
+    "fr": "S'exécute quand quelqu'un rejoint un serveur. Nécessite l'intent Server Members."
+  },
+  "member_leave": {
+    "en": "Runs when someone leaves a server. Needs the Server Members intent.",
+    "fr": "S'exécute quand quelqu'un quitte un serveur. Nécessite l'intent Server Members."
+  },
+  "member_update": {
+    "en": "Runs when a member's roles or nickname change. Needs the Server Members intent.",
+    "fr": "S'exécute quand les rôles ou le pseudo d'un membre changent. Nécessite l'intent Server Members."
+  },
+  "member_ban": {
+    "en": "Runs when a user is banned from a server. Use {user} and {user.id}.",
+    "fr": "S'exécute quand un utilisateur est banni d'un serveur. Utilisez {user} et {user.id}."
+  },
+  "member_unban": {
+    "en": "Runs when a user is unbanned from a server. Use {user} and {user.id}.",
+    "fr": "S'exécute quand un utilisateur est débanni d'un serveur. Utilisez {user} et {user.id}."
+  },
+  "message_contains": {
+    "en": "Runs when a message contains this text. Needs the Message Content intent.",
+    "fr": "S'exécute quand un message contient ce texte. Nécessite l'intent Message Content."
+  },
+  "message_create": {
+    "en": "Runs for every non-bot message in a server channel. Needs the Message Content intent. Use {message.content}, {message.id}, {user}, and {channel}.",
+    "fr": "S'exécute pour chaque message non envoyé par un bot. Nécessite l'intent Message Content."
+  },
+  "message_edit": {
+    "en": "Runs when a message is edited. Needs the Message Content intent. Use {message.content} and {channel}.",
+    "fr": "S'exécute quand un message est modifié. Nécessite l'intent Message Content. Utilisez {message.content} et {channel}."
+  },
+  "message_delete": {
+    "en": "Runs when a message is deleted in a channel. Use {message.id} and {channel}.",
+    "fr": "S'exécute quand un message est supprimé dans un salon. Utilisez {message.id} et {channel}."
+  },
+  "reaction_add": {
+    "en": "Runs when someone reacts to a message. Leave emoji or message ID blank to match any. Use {emoji} and {message.id}.",
+    "fr": "S'exécute quand quelqu'un réagit à un message. Laissez l'emoji ou l'ID du message vide pour accepter n'importe lequel. Utilisez {emoji} et {message.id}."
+  },
+  "reaction_remove": {
+    "en": "Runs when someone removes a reaction. Leave emoji or message ID blank to match any. Use {emoji} and {message.id}.",
+    "fr": "S'exécute quand quelqu'un retire une réaction. Laissez l'emoji ou l'ID du message vide pour accepter n'importe lequel. Utilisez {emoji} et {message.id}."
+  },
+  "thread_create": {
+    "en": "Runs when a new thread or forum post is created. Use {thread.name} and {channel}.",
+    "fr": "S'exécute quand un fil ou un post de forum est créé. Utilisez {thread.name} et {channel}."
+  },
+  "channel_create": {
+    "en": "Runs when a server channel is created. Use {channel}, {channel.id}, and {channel.name}.",
+    "fr": "S'exécute quand un salon est créé sur le serveur. Utilisez {channel}, {channel.id} et {channel.name}."
+  },
+  "channel_update": {
+    "en": "Runs when a server channel changes. Use {channel}, {channel.id}, {channel.name}, {channel.topic}, and {channel.parent_id}.",
+    "fr": "S'exécute quand les informations ou permissions d'un salon changent. Utilisez {channel}, {channel.id} et {channel.name}."
+  },
+  "channel_delete": {
+    "en": "Runs when a server channel is deleted. Use {channel.name} and {channel.id}.",
+    "fr": "S'exécute quand un salon est supprimé du serveur. Utilisez {channel.name} et {channel.id}."
+  },
+  "role_create": {
+    "en": "Runs when a server role is created. Use {role}, {role.id}, and {role.name}.",
+    "fr": "S'exécute quand un rôle est créé sur le serveur. Utilisez {role}, {role.id} et {role.name}."
+  },
+  "role_update": {
+    "en": "Runs when a server role changes. Use {role}, {role.id}, and {role.name}.",
+    "fr": "S'exécute quand les informations ou permissions d'un rôle changent. Utilisez {role}, {role.id} et {role.name}."
+  },
+  "role_delete": {
+    "en": "Runs when a server role is deleted. Use {role.id}.",
+    "fr": "S'exécute quand un rôle est supprimé du serveur. Utilisez {role.id}."
+  },
+  "invite_create": {
+    "en": "Runs when an invite link is created. Use {invite.code}, {user}, and {channel}.",
+    "fr": "S'exécute quand un lien d'invitation est créé. Utilisez {invite.code}, {user} et {channel}."
+  },
+  "invite_delete": {
+    "en": "Runs when an invite link expires or is revoked. Use {invite.code} and {channel}.",
+    "fr": "S'exécute quand un lien d'invitation expire ou est révoqué. Utilisez {invite.code} et {channel}."
+  },
+  "guild_scheduled_event": {
+    "en": "Runs for Discord server scheduled-event changes. Use {event.id}, {event.name}, and {event.description}; subscriber events also provide {user}.",
+    "fr": "S'exécute quand un événement programmé du serveur change. Utilisez {event.id}, {event.name} et {event.description} ; les événements d'inscription fournissent aussi {user}."
+  },
+  "audit_log_entry_create": {
+    "en": "Runs when Discord writes a server audit log entry (requires View Audit Log permission). Use {audit.action}, {audit.target_id}, {audit.reason}, and {user}.",
+    "fr": "S'exécute quand Discord ajoute une entrée au journal d'audit du serveur (permission View Audit Log nécessaire). Utilisez {audit.action}, {audit.target_id}, {audit.reason} et {user}."
+  },
+  "stage_instance_event": {
+    "en": "Runs when a Stage live session starts, changes topic, or ends. Use {stage.topic}, {channel}, and {channel.id}.",
+    "fr": "S'exécute quand une conférence Stage démarre, change de sujet ou se termine. Utilisez {stage.topic}, {channel} et {channel.id}."
+  },
+  "webhooks_update": {
+    "en": "Runs when webhooks in a channel are created, edited, or deleted. Use {channel} and {channel.id}.",
+    "fr": "S'exécute quand des webhooks d'un salon sont créés, modifiés ou supprimés. Utilisez {channel} et {channel.id}."
+  },
+  "guild_expressions_update": {
+    "en": "Runs when custom emojis or stickers are modified. Use {expression.count}.",
+    "fr": "S'exécute quand les emojis ou stickers personnalisés changent. Utilisez {expression.count}."
+  },
+  "automod_execution": {
+    "en": "Runs when Discord AutoMod blocks or flags content. Leave rule ID blank for any rule. Use {automod.keyword}, {automod.rule_id}, {user}.",
+    "fr": "S'exécute quand l'AutoMod de Discord bloque ou signale un contenu. Laissez l'ID de règle vide pour toutes les règles. Utilisez {automod.keyword}, {automod.rule_id} et {user}."
+  },
+  "poll_vote_add": {
+    "en": "Runs when a member votes on a poll. Use {user}, {poll.answer_id}, {message.id}.",
+    "fr": "S'exécute quand un membre vote à un sondage. Utilisez {user}, {poll.answer_id} et {message.id}."
+  },
+  "poll_vote_remove": {
+    "en": "Runs when a member removes a poll vote. Use {user}, {poll.answer_id}, {message.id}.",
+    "fr": "S'exécute quand un membre retire son vote d'un sondage. Utilisez {user}, {poll.answer_id} et {message.id}."
+  },
+  "voice_state_update": {
+    "en": "Runs when a member joins, leaves, or switches a voice channel. Use {user} and {channel}.",
+    "fr": "S'exécute quand un membre rejoint, quitte ou change de salon vocal. Utilisez {user} et {channel}."
+  },
+  "button_click": {
+    "en": "Runs when someone clicks a button with this ID.",
+    "fr": "S'exécute quand quelqu'un clique sur un bouton avec cet ID."
+  },
+  "select_menu_trigger": {
+    "en": "Runs when someone picks an option or member/role/channel from a select menu with this ID. Use {selected} or the selected value block.",
+    "fr": "S'exécute quand quelqu'un choisit une option, un membre, un rôle ou un salon dans un menu déroulant avec cet ID. Utilisez {selected} ou le bloc « valeur choisie »."
+  },
+  "schedule": {
+    "en": "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days).",
+    "fr": "S'exécute automatiquement à intervalle fixe tant que le bot est en ligne (de 1 minute à 30 jours)."
+  },
+  "at_time": {
+    "en": "Runs once at this UTC Unix timestamp while the bot runtime is online. Past timestamps are not replayed.",
+    "fr": "S'exécute une fois à cette date Unix (UTC) tant que le bot est en ligne. Les dates passées ne sont pas rejouées."
+  },
+  "custom_event": {
+    "en": "Runs synchronously when another handler emits this custom event. Read the supplied value with “data received with the custom event”.",
+    "fr": "S'exécute dès qu'un autre déclencheur envoie cet événement personnalisé. Lisez la valeur reçue avec « données reçues avec l'événement personnalisé »."
+  },
+  "webhook_received": {
+    "en": "Runs when an HTTP POST arrives at the webhook URL shown in Bot Settings, where signing secrets are configured. Read payload and headers with {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, or the “HTTP & webhooks” blocks.",
+    "fr": "S'exécute quand une requête HTTP POST arrive à l'adresse affichée dans les réglages du bot, où se règlent aussi les secrets de signature. Lisez le contenu avec {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME} ou les blocs de la catégorie « HTTP et webhooks »."
+  },
+  "command_option": {
+    "en": "Use its value in messages with {option.NAME}. The block shows what its type can be limited with: choices and comma-separated suggestions for texts and numbers, bounds, channel types or file types.",
+    "fr": "Utilisez sa valeur dans les messages avec {option.NAME}. Ajoutez des choix fixes ou des suggestions d'autocomplétion séparées par des virgules. Les bornes s'appliquent aux options nombre et texte ; les filtres de salon et de pièce jointe se séparent par des virgules (par exemple text,forum ou image,.pdf)."
+  },
+  "command_option_choice": {
+    "en": "A fixed choice shown to users for text, number, or decimal options.",
+    "fr": "Un choix fixe proposé aux utilisateurs pour une option texte, nombre entier ou décimal."
+  },
+  "reply": {
+    "en": "Answer the command or the message.",
+    "fr": "Répond à la commande ou au message."
+  },
+  "reply_rich": {
+    "en": "Answer with optional text, embeds, buttons, select menus, poll, and files.",
+    "fr": "Répond avec, au choix, du texte, des embeds, des boutons, des menus déroulants, un sondage et des fichiers."
+  },
+  "defer_interaction": {
+    "en": "Acknowledge an interaction immediately before slow work. Put it before subsequent actions; a later reply updates the deferred response.",
+    "fr": "Accuse réception tout de suite avant un travail lent. Placez-le avant les autres actions ; une réponse ultérieure remplace l'attente."
+  },
+  "followup_interaction": {
+    "en": "Send an additional message for the current slash command, button, menu, or modal interaction. It never replaces the initial response.",
+    "fr": "Envoie un message de plus pour la commande, le bouton, le menu ou le formulaire en cours. Il ne remplace jamais la première réponse."
+  },
+  "send_message": {
+    "en": "Pick a channel from your server or enter an ID / {template}.",
+    "fr": "Choisissez un salon de votre serveur, ou saisissez un ID ou un {modèle}."
+  },
+  "send_rich_message": {
+    "en": "Send a rich message with optional text, embeds, buttons, menus, poll, files, or targeted reply ID.",
+    "fr": "Envoie un message riche avec, au choix, du texte, des embeds, des boutons, des menus, un sondage, des fichiers ou l'ID d'un message auquel répondre."
+  },
+  "send_temporary_message": {
+    "en": "Posts plain text then automatically deletes it after 1 to 3,600 seconds. The bot needs Manage Messages in the destination channel.",
+    "fr": "Publie un texte puis le supprime après 1 à 3 600 secondes. Le bot a besoin de Manage Messages dans le salon."
+  },
+  "transfer_message": {
+    "en": "Read another message and reproduce it safely. Quote preserves attribution and a link; copy reproduces text and attachment URLs; forward includes attribution, a link, and attachment URLs.",
+    "fr": "Lit un message et le reproduit ailleurs. « Citer » garde l'auteur et un lien ; « copier » reprend le texte et les URL des fichiers ; « transférer » réunit l'auteur, un lien et les URL des fichiers."
+  },
+  "update_message": {
+    "en": "Edit the message whose button or menu was clicked. Leave text and embeds empty to only update buttons and menus.",
+    "fr": "Modifie le message dont le bouton ou le menu a été utilisé. Laissez le texte et les embeds vides pour ne changer que les boutons et menus."
+  },
+  "edit_original_interaction_response": {
+    "en": "Replace the response created for this interaction, including embeds and components. The runtime automatically defers the interaction when needed.",
+    "fr": "Remplace la réponse déjà donnée, embeds et composants compris. L'attente est gérée automatiquement si besoin."
+  },
+  "delete_original_interaction_response": {
+    "en": "Delete the response created for this interaction. The runtime automatically defers the interaction when needed.",
+    "fr": "Supprime la réponse déjà donnée. L'attente est gérée automatiquement si besoin."
+  },
+  "message_poll": {
+    "en": "Attach a native Discord poll (1 to 10 answers, up to 32 days).",
+    "fr": "Joint un sondage Discord natif (de 1 à 10 réponses, jusqu'à 32 jours)."
+  },
+  "poll_answer": {
+    "en": "One option in a Discord poll (up to 55 characters).",
+    "fr": "Une réponse d'un sondage Discord (jusqu'à 55 caractères)."
+  },
+  "message_attachment": {
+    "en": "Attach a generated text/JSON/CSV file to the message.",
+    "fr": "Joint au message un fichier texte, JSON ou CSV généré."
+  },
+  "message_canvas": {
+    "en": "Draw an image made in the image editor and send it with the message. The block has a slot for each value the image takes; an empty one uses its default value.",
+    "fr": "Dessine une image créée dans l'éditeur d'images et l'envoie avec le message. Le bloc a un emplacement par valeur que l'image reçoit ; laissé vide, il prend la valeur par défaut."
+  },
+  "pin_message": {
+    "en": "Pins a message in a channel. Needs Manage Messages.",
+    "fr": "Épingle un message dans un salon. Nécessite Manage Messages."
+  },
+  "edit_message": {
+    "en": "Edits one of the bot's existing messages by ID.",
+    "fr": "Modifie l'un des messages existants du bot, par son ID."
+  },
+  "delete_message_by_id": {
+    "en": "Deletes any message by channel ID and message ID.",
+    "fr": "Supprimer un message par son ID, avec l'ID du salon et celui du message."
+  },
+  "clear_reactions": {
+    "en": "Clears all reactions from a message, or only one emoji if specified.",
+    "fr": "Retire toutes les réactions d'un message, ou seulement celles d'un emoji s'il est précisé."
+  },
+  "remove_user_reaction": {
+    "en": "Removes one user's reaction for an emoji. The bot needs Manage Messages in the channel.",
+    "fr": "Retire la réaction d'un utilisateur pour un emoji. Le bot a besoin de Manage Messages dans le salon."
+  },
+  "end_poll": {
+    "en": "Ends a native Discord poll immediately.",
+    "fr": "Termine immédiatement un sondage Discord natif."
+  },
+  "create_invite": {
+    "en": "Creates a channel invite (0 = unlimited). Use {created.invite.url} or {created.invite.code} in later blocks.",
+    "fr": "Crée une invitation vers un salon (0 = illimité). Utilisez {created.invite.url} ou {created.invite.code} dans les blocs suivants."
+  },
+  "delete_invite": {
+    "en": "Revokes a server invite by its code (supports {invite.code} and {created.invite.code}).",
+    "fr": "Révoque une invitation du serveur par son code (accepte {invite.code} et {created.invite.code})."
+  },
+  "create_scheduled_event": {
+    "en": "Creates an external scheduled event. Set an exact Unix start (within 30 days) or use the relative offset. Use {created.event.id} later.",
+    "fr": "Crée un événement programmé externe. Utilisez {created.event.id} dans les blocs suivants."
+  },
+  "update_scheduled_event": {
+    "en": "Updates a scheduled event's name and optional description. Supports {event.id} and {created.event.id}.",
+    "fr": "Modifie le nom d'un événement programmé et, au choix, sa description. Accepte {event.id} et {created.event.id}."
+  },
+  "delete_scheduled_event": {
+    "en": "Deletes a scheduled event (supports {event.id} and {created.event.id}).",
+    "fr": "Supprime un événement programmé (accepte {event.id} et {created.event.id})."
+  },
+  "create_webhook": {
+    "en": "Creates a channel webhook and exposes its ID as {created.webhook.id}.",
+    "fr": "Crée un webhook sur un salon et expose son ID dans {created.webhook.id}."
+  },
+  "execute_webhook": {
+    "en": "Posts a message through a webhook on this server (supports {created.webhook.id} and optional thread ID such as {created.channel.id}).",
+    "fr": "Publie un message via un webhook de ce serveur (accepte {created.webhook.id} et un ID de fil optionnel comme {created.channel.id})."
+  },
+  "update_webhook": {
+    "en": "Updates a webhook name and optionally moves it to another channel (supports {created.webhook.id}).",
+    "fr": "Modifie le nom d'un webhook et, au choix, le déplace vers un autre salon (accepte {created.webhook.id})."
+  },
+  "delete_webhook": {
+    "en": "Deletes a webhook belonging to this server (supports {created.webhook.id}).",
+    "fr": "Supprime un webhook de ce serveur (accepte {created.webhook.id})."
+  },
+  "create_stage_instance": {
+    "en": "Starts a live Stage instance in a Stage channel (topic up to 120 characters).",
+    "fr": "Démarre une conférence dans un salon Stage (sujet de 120 caractères au maximum)."
+  },
+  "update_stage_instance": {
+    "en": "Updates the topic of an active Stage instance.",
+    "fr": "Modifie le sujet d'une conférence Stage en cours."
+  },
+  "delete_stage_instance": {
+    "en": "Ends the active Stage instance in a Stage channel.",
+    "fr": "Termine la conférence en cours dans un salon Stage."
+  },
+  "update_channel": {
+    "en": "Updates a channel's name, topic, or slowmode delay (leave name/topic blank or slowmode as keep to preserve them).",
+    "fr": "Modifie le nom, le sujet ou le mode lent d'un salon (laissez le nom ou le sujet vides, ou le mode lent sur « inchangé », pour les garder)."
+  },
+  "trigger_typing": {
+    "en": "Shows the bot typing indicator in a channel for ~10 seconds.",
+    "fr": "Affiche l'indicateur « en train d'écrire » du bot dans un salon pendant environ 10 secondes."
+  },
+  "unpin_message": {
+    "en": "Unpins a message in a channel. Needs Manage Messages.",
+    "fr": "Désépingle un message dans un salon. Nécessite Manage Messages."
+  },
+  "publish_message": {
+    "en": "Crossposts an announcement channel message to following servers.",
+    "fr": "Publie un message d'un salon d'annonces vers les serveurs qui le suivent."
+  },
+  "bulk_delete_messages": {
+    "en": "Deletes 2 to 100 recent messages (under 14 days old). Needs Manage Messages.",
+    "fr": "Supprime de 2 à 100 messages récents (de moins de 14 jours). Nécessite Manage Messages."
+  },
+  "create_thread_from_message": {
+    "en": "Starts a public thread on the triggering or right-clicked message.",
+    "fr": "Démarre un fil public sur le message qui a déclenché l'exécution ou sur celui visé par le clic droit."
+  },
+  "create_thread": {
+    "en": "Creates a public or private thread inside a text or announcement channel.",
+    "fr": "Crée un fil public ou privé dans un salon textuel ou d'annonces."
+  },
+  "create_forum_post": {
+    "en": "Creates a new post in a forum or media channel.",
+    "fr": "Crée un post dans un salon forum ou média."
+  },
+  "join_thread": {
+    "en": "Makes the bot join the thread.",
+    "fr": "Fait rejoindre le fil au bot."
+  },
+  "create_channel": {
+    "en": "Creates a new channel in the server. Leave category or topic blank if optional. Use {created.channel.id} or {created.channel} in later blocks.",
+    "fr": "Crée un salon sur le serveur. Laissez la catégorie ou le sujet vides s'ils sont facultatifs. Utilisez {created.channel.id} ou {created.channel} dans les blocs suivants."
+  },
+  "delete_channel": {
+    "en": "Deletes a channel or thread (supports {created.channel.id}).",
+    "fr": "Supprime un salon ou un fil (accepte {created.channel.id})."
+  },
+  "set_channel_permission": {
+    "en": "Applies or resets a permission override for a role or member on a channel.",
+    "fr": "Applique ou réinitialise une permission spécifique d'un rôle ou d'un membre sur un salon."
+  },
+  "update_thread": {
+    "en": "Updates a thread's name, archived status, or lock state.",
+    "fr": "Modifie le nom d'un fil, son archivage ou son verrouillage."
+  },
+  "add_thread_member": {
+    "en": "Adds a member to a thread.",
+    "fr": "Ajoute un membre à un fil."
+  },
+  "remove_thread_member": {
+    "en": "Removes a member from a thread.",
+    "fr": "Retire un membre d'un fil."
+  },
+  "embed": {
+    "en": "A rich Discord embed card. Color is a hex code like #5865F2.",
+    "fr": "Une carte embed Discord. La couleur est un code hexadécimal comme #5865F2."
+  },
+  "embed_field": {
+    "en": "Add a field to the embed (up to 25).",
+    "fr": "Ajoute un champ à l'embed (25 au maximum)."
+  },
+  "embed_author": {
+    "en": "Set the author header of the embed.",
+    "fr": "Définit l'en-tête auteur de l'embed."
+  },
+  "embed_footer": {
+    "en": "Set the footer text of the embed.",
+    "fr": "Définit le texte de pied de l'embed."
+  },
+  "embed_image": {
+    "en": "Large image shown at the bottom of the embed (http:// or https://).",
+    "fr": "Grande image affichée en bas de l'embed (http:// ou https://)."
+  },
+  "embed_thumbnail": {
+    "en": "Small image shown at the top-right of the embed (http:// or https://).",
+    "fr": "Petite image affichée en haut à droite de l'embed (http:// ou https://)."
+  },
+  "embed_url": {
+    "en": "Makes the embed title a clickable link (http:// or https://).",
+    "fr": "Rend le titre de l'embed cliquable (http:// ou https://)."
+  },
+  "component_button": {
+    "en": "An interactive button. Handle clicks with “when button … is clicked”.",
+    "fr": "Un bouton interactif. Gérez les clics avec « quand le bouton … est cliqué »."
+  },
+  "component_link_button": {
+    "en": "Opens a web URL when clicked (does not trigger the bot).",
+    "fr": "Ouvre une adresse web au clic (ne déclenche pas le bot)."
+  },
+  "component_select_menu": {
+    "en": "A dropdown menu (up to 25 options). Handle choices with “when a choice is made in menu …”.",
+    "fr": "Un menu déroulant (25 options au maximum). Gérez les choix avec « quand un choix est fait dans le menu … »."
+  },
+  "component_entity_select_menu": {
+    "en": "Auto-populated Discord picker for members, roles, or channels. Handle choices with “when a choice is made in menu …” and use {selected}.",
+    "fr": "Un sélecteur Discord rempli automatiquement avec les membres, les rôles ou les salons. Gérez les choix avec « quand un choix est fait dans le menu … » et utilisez {selected}."
+  },
+  "select_option": {
+    "en": "One choice in a select menu. Its value becomes {selected} when chosen.",
+    "fr": "Un choix d'un menu déroulant. Sa valeur devient {selected} quand il est choisi."
+  },
+  "component_new_row": {
+    "en": "Starts a new line of buttons below the previous ones (up to 5 rows per message).",
+    "fr": "Commence une nouvelle ligne de boutons sous les précédents (5 lignes par message au maximum)."
+  },
+  "show_modal": {
+    "en": "Opens a popup form (must be the first response on a command, button, or select menu). Handle submissions with “when form … is submitted”.",
+    "fr": "Ouvre un formulaire (ce doit être la première réponse à une commande, un bouton ou un menu). Gérez l'envoi avec « quand le formulaire … est envoyé »."
+  },
+  "modal_text_input": {
+    "en": "A text field inside a modal (up to 5 per modal). Read it on submit with {modal.ID}.",
+    "fr": "Un champ de texte dans un formulaire (5 par formulaire au maximum). Lisez-le à l'envoi avec {modal.ID}."
+  },
+  "react": {
+    "en": "A unicode emoji, or a custom one written name:id.",
+    "fr": "Un emoji unicode, ou un emoji personnalisé écrit nom:id."
+  },
+  "add_role": {
+    "en": "Pick a role or enter {option.role} / {selected}. The bot's role must be above it.",
+    "fr": "Choisissez un rôle ou saisissez {option.role} / {selected}. Le rôle du bot doit être au-dessus."
+  },
+  "remove_role": {
+    "en": "Pick a role or enter {option.role} / {selected}. The bot's role must be above it.",
+    "fr": "Choisissez un rôle ou saisissez {option.role} / {selected}. Le rôle du bot doit être au-dessus."
+  },
+  "set_member_role": {
+    "en": "Adds or removes a role for any member ID ({user.id}, {option.member}, {target.id}). Supports {created.role.id}.",
+    "fr": "Ajoute ou retire un rôle à n'importe quel membre par son ID ({user.id}, {option.member}, {target.id}). Accepte {created.role.id}."
+  },
+  "create_role": {
+    "en": "Creates a server role (optional #RRGGBB color). Use {created.role.id} or {created.role} in later blocks.",
+    "fr": "Crée un rôle sur le serveur (couleur #RRGGBB facultative). Utilisez {created.role.id} ou {created.role} dans les blocs suivants."
+  },
+  "update_role": {
+    "en": "Updates a role's name, optional color, member-list display and mentionability. Supports {created.role.id}.",
+    "fr": "Modifie le nom d'un rôle, sa couleur facultative, son affichage séparé et s'il peut être mentionné. Accepte {created.role.id}."
+  },
+  "set_role_position": {
+    "en": "Moves a role in the server hierarchy. Position 1 is immediately above @everyone; Discord enforces the bot's role hierarchy. Supports {created.role.id}.",
+    "fr": "Déplace un rôle dans la hiérarchie du serveur. La position 1 est juste au-dessus de @everyone ; le rôle du bot doit rester au-dessus. Accepte {created.role.id}."
+  },
+  "delete_role": {
+    "en": "Deletes a server role (supports {created.role.id}).",
+    "fr": "Supprime un rôle du serveur (accepte {created.role.id})."
+  },
+  "create_guild_sticker": {
+    "en": "Creates a server sticker from a Base64 file up to 512 KiB. The bot needs Manage Expressions.",
+    "fr": "Crée un autocollant du serveur à partir d'un fichier en Base64 de 512 Kio au maximum. Le bot a besoin de Manage Expressions."
+  },
+  "update_guild_sticker": {
+    "en": "Updates a server sticker's name, description and tags. Supports {created.sticker.id}; the bot needs Manage Expressions.",
+    "fr": "Modifie le nom, la description et les tags d'un autocollant. Accepte {created.sticker.id} ; le bot a besoin de Manage Expressions."
+  },
+  "create_guild_emoji": {
+    "en": "Creates a custom server emoji from a PNG, JPEG, WebP, or GIF base64 data URI and exposes {created.emoji.id}. The bot needs Manage Expressions.",
+    "fr": "Crée un emoji du serveur à partir d'une image PNG, JPEG, WebP ou GIF en URI de données Base64, et donne {created.emoji.id}. Le bot a besoin de Manage Expressions."
+  },
+  "delete_guild_emoji": {
+    "en": "Deletes a custom server emoji by ID (supports {created.emoji.id}). The bot needs Manage Expressions.",
+    "fr": "Supprime un emoji du serveur par son ID (accepte {created.emoji.id}). Le bot a besoin de Manage Expressions."
+  },
+  "update_guild_emoji": {
+    "en": "Renames a custom server emoji (supports {created.emoji.id}). The bot needs Manage Expressions.",
+    "fr": "Renomme un emoji du serveur (accepte {created.emoji.id}). Le bot a besoin de Manage Expressions."
+  },
+  "delete_guild_sticker": {
+    "en": "Deletes a server sticker by ID (supports {created.sticker.id}). The bot needs Manage Expressions.",
+    "fr": "Supprime un autocollant du serveur par son ID (accepte {created.sticker.id}). Le bot a besoin de Manage Expressions."
+  },
+  "update_guild": {
+    "en": "Changes the current server name and/or icon. Icon must be a data:image/png|jpeg|webp|gif;base64,... URI. The bot needs Manage Server.",
+    "fr": "Change le nom du serveur, son icône ou les deux. L'icône est une URI data:image/png|jpeg|webp|gif;base64,… Le bot a besoin de Manage Server."
+  },
+  "update_guild_widget": {
+    "en": "Enables or disables the public server widget and optionally sets or clears its invitation channel. The bot needs Manage Server.",
+    "fr": "Active ou désactive le widget public du serveur et, au choix, règle ou retire son salon d'invitation. Le bot a besoin de Manage Server."
+  },
+  "update_guild_rules_channel": {
+    "en": "Sets or clears the Community server rules channel. Discord enforces the Community server requirement; the bot needs Manage Server.",
+    "fr": "Règle ou retire le salon du règlement d'un serveur communautaire. Discord exige un serveur communautaire ; le bot a besoin de Manage Server."
+  },
+  "update_guild_public_updates_channel": {
+    "en": "Sets or clears the Community server public updates channel. Discord enforces the Community server requirement; the bot needs Manage Server.",
+    "fr": "Règle ou retire le salon des annonces de la communauté. Discord exige un serveur communautaire ; le bot a besoin de Manage Server."
+  },
+  "update_guild_system_channel": {
+    "en": "Sets or clears the server system channel for Discord system messages. The bot needs Manage Server.",
+    "fr": "Règle ou retire le salon des messages système de Discord. Le bot a besoin de Manage Server."
+  },
+  "timeout_member": {
+    "en": "Prevents a member from communicating for up to 28 days. Use {user.id}, {target.id}, or {option.member}. The bot needs Moderate Members.",
+    "fr": "Empêche un membre de communiquer, jusqu'à 28 jours. Utilisez {user.id}, {target.id} ou {option.member}. Le bot a besoin de Moderate Members."
+  },
+  "kick_member": {
+    "en": "Removes a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Kick Members.",
+    "fr": "Expulse un membre du serveur. Utilisez {user.id}, {target.id} ou {option.member}. Le bot a besoin de Kick Members."
+  },
+  "ban_member": {
+    "en": "Bans a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Ban Members.",
+    "fr": "Bannit un membre du serveur. Utilisez {user.id}, {target.id} ou {option.member}. Le bot a besoin de Ban Members."
+  },
+  "unban_user": {
+    "en": "Removes a ban for a user ID on the server. The bot needs Ban Members.",
+    "fr": "Lève le bannissement d'un utilisateur par son ID. Le bot a besoin de Ban Members."
+  },
+  "remove_timeout": {
+    "en": "Clears a member's communication timeout.",
+    "fr": "Lève l'exclusion temporaire d'un membre."
+  },
+  "set_nickname": {
+    "en": "Changes a member's nickname (leave blank to reset it).",
+    "fr": "Change le pseudo d'un membre (laissez vide pour le réinitialiser)."
+  },
+  "moderate_voice": {
+    "en": "Server-mutes, deafens, disconnects, or moves a member in voice. Destination channel is required for move.",
+    "fr": "Rend muet, rend sourd, déconnecte ou déplace un membre en vocal. Le salon de destination est obligatoire pour un déplacement."
+  },
+  "create_automod_rule": {
+    "en": "Creates a keyword-blocking AutoMod rule (comma-separated keywords) with optional alert channel.",
+    "fr": "Crée une règle AutoMod qui bloque des mots-clés (séparés par des virgules), avec un salon d'alerte facultatif."
+  },
+  "update_automod_rule": {
+    "en": "Updates an AutoMod rule's name and enabled state without changing its keywords or actions.",
+    "fr": "Modifie le nom d'une règle AutoMod et son activation, sans toucher à ses mots-clés ni à ses actions."
+  },
+  "delete_automod_rule": {
+    "en": "Deletes an AutoMod rule by ID.",
+    "fr": "Supprime une règle AutoMod par son ID."
+  },
+  "delete_triggering_message": {
+    "en": "Deletes the message that matched a message trigger. The bot needs Manage Messages in that channel.",
+    "fr": "Supprime le message qui a déclenché un déclencheur de message. Le bot a besoin de Manage Messages dans ce salon."
+  },
+  "direct_message_member": {
+    "en": "Sends a private message. Use {user.id}, {target.id}, or {option.member}.",
+    "fr": "Envoie un message privé. Utilisez {user.id}, {target.id} ou {option.member}."
+  },
+  "logic_if": {
+    "en": "Runs the first branch when the condition holds, the second one otherwise.",
+    "fr": "Exécute la première branche si la condition est vraie, la seconde sinon."
+  },
+  "logic_if_only": {
+    "en": "Compact conditional block that runs actions only when the condition is true.",
+    "fr": "Condition compacte : exécute les actions seulement si la condition est vraie."
+  },
+  "logic_if_elseif": {
+    "en": "Checks two conditions in sequence with a fallback else branch.",
+    "fr": "Vérifie deux conditions l'une après l'autre, avec une branche « sinon » en dernier recours."
+  },
+  "logic_switch_three": {
+    "en": "Evaluates the value once, then runs the first matching case or the default branch.",
+    "fr": "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement »."
+  },
+  "logic_ternary": {
+    "en": "Inline condition returning one of two values depending on whether it is true.",
+    "fr": "Condition en ligne qui renvoie l'une de deux valeurs selon qu'elle est vraie ou non."
+  },
+  "logic_is_empty": {
+    "en": "Returns true when text has no visible characters.",
+    "fr": "Vrai quand le texte ne contient aucun caractère visible."
+  },
+  "logic_is_defined": {
+    "en": "Returns false only for null. Empty text, zero, and false remain defined.",
+    "fr": "Faux uniquement pour rien (null). Un texte vide, zéro et faux existent."
+  },
+  "logic_same_type": {
+    "en": "Returns true only when both values have the same type.",
+    "fr": "Vrai quand les deux valeurs ont le même type : texte, nombre entier, décimal, vrai / faux, liste ou objet."
+  },
+  "logic_var_exists": {
+    "en": "Checks whether a local, member, or server variable has been assigned a value.",
+    "fr": "Vérifie si une variable locale, de membre ou de serveur a reçu une valeur."
+  },
+  "logic_list_contains": {
+    "en": "Checks whether a trimmed delimited list contains the given item.",
+    "fr": "Vérifie si une liste délimitée contient l'élément donné, espaces autour des éléments ignorés."
+  },
+  "logic_list_contains_value": {
+    "en": "Checks exact value equality in a list.",
+    "fr": "Vérifie si une liste contient exactement cette valeur."
+  },
+  "logic_object_has_key": {
+    "en": "Checks whether a field exists, even when its value is null.",
+    "fr": "Vérifie si une clé existe, même quand sa valeur est null."
+  },
+  "logic_compare": {
+    "en": "Numbers compare as numbers, everything else as text. Contains ignores case.",
+    "fr": "Les nombres se comparent comme des nombres, tout le reste comme du texte. « Contient » ignore la casse."
+  },
+  "logic_regex_matches": {
+    "en": "Checks a Rust regular expression. Invalid patterns stop the current run with an explicit error.",
+    "fr": "Teste une expression régulière (syntaxe Rust). Un motif invalide arrête l'exécution avec une erreur claire."
+  },
+  "logic_regex_is_valid": {
+    "en": "Checks whether a pattern is valid for the Rust regex engine without stopping the run.",
+    "fr": "Vérifie qu'un motif est valide pour le moteur Rust, sans arrêter l'exécution."
+  },
+  "value_regex_find_first": {
+    "en": "Returns the first full match, or empty text when none is found.",
+    "fr": "Renvoie la première correspondance complète, ou un texte vide s'il n'y en a pas."
+  },
+  "value_regex_find_all": {
+    "en": "Returns a list containing every full match, or an empty list when none is found.",
+    "fr": "Renvoie la liste de toutes les correspondances complètes, vide s'il n'y en a pas."
+  },
+  "value_regex_replace": {
+    "en": "Replaces every Rust regular-expression match. Use $1, $2, or $name to reuse capture groups.",
+    "fr": "Remplace chaque correspondance. Utilisez $1, $2 ou $nom pour reprendre un groupe capturé."
+  },
+  "value_regex_named_group": {
+    "en": "Returns one named group from the first match. Define it with Rust regex syntax, for example (?P<id>\\d+).",
+    "fr": "Renvoie un groupe nommé de la première correspondance. Définissez-le en syntaxe Rust, par exemple (?P<id>\\d+)."
+  },
+  "logic_operation": {
+    "en": "And is true when both conditions are; or when at least one of them is.",
+    "fr": "« Et » est vrai quand les deux conditions le sont ; « ou » quand au moins une l'est."
+  },
+  "logic_not": {
+    "en": "True when the condition is false, and false when it is true.",
+    "fr": "Vrai quand la condition est fausse, et faux quand elle est vraie."
+  },
+  "logic_xor": {
+    "en": "True when exactly one input is true.",
+    "fr": "Vrai quand une seule des deux conditions est vraie."
+  },
+  "logic_boolean": {
+    "en": "A condition that is always true, or always false.",
+    "fr": "Une condition toujours vraie, ou toujours fausse."
+  },
+  "has_role": {
+    "en": "Whether the member who triggered this has the role.",
+    "fr": "Indique si le membre à l'origine de l'exécution a ce rôle."
+  },
+  "logic_has_any_role": {
+    "en": "Checks whether the member has at least one role ID from a list.",
+    "fr": "Vérifie si le membre a au moins un des rôles d'une liste d'ID."
+  },
+  "logic_has_all_roles": {
+    "en": "Checks whether the member has every role ID from a non-empty list.",
+    "fr": "Vérifie si le membre a tous les rôles d'une liste d'ID non vide."
+  },
+  "has_permission": {
+    "en": "True when the member running a command, button, menu, or modal holds this Discord permission (or Administrator).",
+    "fr": "Vrai quand le membre qui lance une commande, un bouton, un menu ou un formulaire a cette permission Discord (ou Administrateur)."
+  },
+  "logic_member_is_timed_out": {
+    "en": "True while Discord reports an active communication timeout for the current member. False when no member context is available.",
+    "fr": "Vrai tant que Discord signale une exclusion temporaire en cours pour le membre. Faux quand aucun membre n'est disponible."
+  },
+  "value_user_account_age": {
+    "en": "Returns the triggering Discord account age in seconds, derived from its snowflake ID. Returns 0 when no user is available.",
+    "fr": "L'âge en secondes du compte Discord à l'origine de l'exécution, tiré de son ID. Vaut 0 sans utilisateur."
+  },
+  "value_member_join_age": {
+    "en": "Returns seconds since the member joined this server. Returns 0 when Discord did not provide member data.",
+    "fr": "Le nombre de secondes depuis l'arrivée du membre sur ce serveur. Vaut 0 si Discord n'a pas fourni le membre."
+  },
+  "value_text": {
+    "en": "Some text.",
+    "fr": "Du texte."
+  },
+  "value_null": {
+    "en": "An explicit missing value.",
+    "fr": "Une valeur manquante, volontairement."
+  },
+  "value_empty_list": {
+    "en": "An empty list.",
+    "fr": "Une liste sans élément."
+  },
+  "value_list_of": {
+    "en": "A list of the values you put in it, in order. Use + and − to add or remove a place. A number typed in a place is a number, anything else is text.",
+    "fr": "La liste des valeurs que vous y mettez, dans l'ordre. + et − ajoutent ou retirent une place. Un nombre tapé dans une place est un nombre, tout le reste est un texte."
+  },
+  "value_object_of": {
+    "en": "An object: values that each have a name, its key. Use + and − to add or remove a key. When a key appears twice, the last value wins.",
+    "fr": "Un objet : des valeurs qui portent chacune un nom, leur clé. + et − ajoutent ou retirent une clé. Si une clé apparaît deux fois, la dernière valeur l'emporte."
+  },
+  "value_empty_object": {
+    "en": "An empty object.",
+    "fr": "Un objet sans clé."
+  },
+  "value_number": {
+    "en": "A number, whole or decimal.",
+    "fr": "Un nombre, entier ou décimal."
+  },
+  "value_decimal": {
+    "en": "An exact base-10 decimal. Use it for prices, percentages, and values that must not be rounded by binary floating point.",
+    "fr": "Un nombre décimal exact, pour les prix, les pourcentages et tout ce qui ne doit pas être arrondi."
+  },
+  "value_option": {
+    "en": "The value given to this slash command option, empty when it was left out.",
+    "fr": "La valeur donnée à cette option de commande slash, vide si elle n'a pas été remplie."
+  },
+  "value_selected": {
+    "en": "The option value(s) or ID(s) chosen in a select menu trigger.",
+    "fr": "La ou les valeurs, ou les ID, choisis dans le menu déroulant qui a déclenché l'exécution."
+  },
+  "value_modal_field": {
+    "en": "The text submitted in a modal input with this ID.",
+    "fr": "Le texte envoyé dans le champ de formulaire avec cet ID."
+  },
+  "value_member_roles": {
+    "en": "A list of role IDs held by the member who triggered this run.",
+    "fr": "La liste des ID des rôles du membre à l'origine de l'exécution."
+  },
+  "value_message_attachment_urls": {
+    "en": "A list of CDN URLs attached to the triggering message. It is empty when the event has no message or attachments.",
+    "fr": "La liste des URL des fichiers joints au message déclencheur. Vide sans message ou sans fichier."
+  },
+  "value_message_embeds": {
+    "en": "A list of embed objects from the triggering message. Use object fields such as title, description, url, author, footer, image_url, thumbnail_url, fields, color, and timestamp.",
+    "fr": "La liste des embeds du message déclencheur. Lisez leurs clés : title, description, url, author, footer, image_url, thumbnail_url, fields, color et timestamp."
+  },
+  "value_current_context": {
+    "en": "A typed shortcut for a value from the current Discord event context. Reaction emoji fields are available only for reaction events; custom emoji ID is blank for Unicode emoji.",
+    "fr": "Une information sur l'événement Discord en cours. Les champs de réaction n'existent que pour les réactions ; l'ID d'emoji est vide pour un emoji Unicode."
+  },
+  "logic_current_user_is_bot": {
+    "en": "True when the current Discord account is a bot. It is false when Discord did not provide a user object.",
+    "fr": "Vrai quand le compte Discord en cours est un bot. Faux si Discord n'a pas fourni d'utilisateur."
+  },
+  "logic_current_channel_is_nsfw": {
+    "en": "True when Discord supplied the current channel and marked it NSFW. It is false when that metadata is unavailable.",
+    "fr": "Vrai quand Discord indique que le salon en cours est réservé aux +18. Faux si l'information manque."
+  },
+  "value_target": {
+    "en": "Information about the right-clicked user or message in a context menu command.",
+    "fr": "Des informations sur l'utilisateur ou le message ciblé par le clic droit, dans une commande de menu contextuel."
+  },
+  "value_custom_event_payload": {
+    "en": "Reads a JSON path such as profile.rank or items[0] from the current custom event payload. Returns null when absent.",
+    "fr": "Lit un chemin comme profile.rank ou items[0] dans les données de l'événement personnalisé en cours. Renvoie null s'il est absent."
+  },
+  "value_created_task_id": {
+    "en": "The UUID of the latest dynamic task scheduled in this flow.",
+    "fr": "L'identifiant (UUID) de la dernière tâche programmée pendant cette exécution."
+  },
+  "value_webhook_payload": {
+    "en": "Reads a JSON path (e.g. order.id or items[0].sku) from the incoming webhook JSON body, or the full payload when empty. Returns null when absent.",
+    "fr": "Lit un chemin comme order.id ou items[0].sku dans le corps JSON du webhook reçu, ou tout le corps si le chemin est vide. Renvoie null s'il est absent."
+  },
+  "value_webhook_header": {
+    "en": "Reads an incoming webhook HTTP header (case-insensitive, e.g. x-github-event). Sensitive headers like Authorization and Cookie are redacted.",
+    "fr": "Lit un en-tête HTTP du webhook reçu, par exemple x-github-event, sans tenir compte de la casse. Les en-têtes sensibles comme Authorization et Cookie sont masqués."
+  },
+  "value_discord_mention": {
+    "en": "Formats a valid Discord ID as a user, channel, or role mention.",
+    "fr": "Transforme un ID Discord valide en mention d'utilisateur, de salon ou de rôle."
+  },
+  "value_message_link": {
+    "en": "Builds a Discord message URL from valid guild, channel, and message IDs.",
+    "fr": "Construit l'adresse d'un message Discord à partir des ID du serveur, du salon et du message."
+  },
+  "value_random": {
+    "en": "A whole number between the two, both included.",
+    "fr": "Un nombre entier entre les deux, bornes comprises."
+  },
+  "value_generate_uuid": {
+    "en": "Generates a random UUID v4 for correlation and record identifiers, not a stored secret.",
+    "fr": "Crée un UUID v4 au hasard pour identifier un enregistrement. Ce n'est pas un secret."
+  },
+  "value_math": {
+    "en": "Whole numbers give a whole result: 7 / 2 is 3. With a decimal, such as 1.5, the result is an exact decimal.",
+    "fr": "Des nombres entiers donnent un résultat entier : 7 / 2 vaut 3. Avec un décimal, comme 1.5, le résultat est un décimal exact."
+  },
+  "value_number_unary": {
+    "en": "An exact decimal numeric operation. Square root needs a non-negative value; log needs a positive value.",
+    "fr": "Un calcul décimal exact. La racine carrée demande un nombre positif ou nul, le logarithme un nombre positif."
+  },
+  "value_number_binary": {
+    "en": "Exact decimal operation. “A as % of B” returns A / B × 100; “A % of B” returns A × B / 100.",
+    "fr": "Un calcul décimal exact. « A en % de B » vaut A / B × 100 ; « A % de B » vaut A × B / 100."
+  },
+  "value_clamp": {
+    "en": "Keeps a number within the two bounds, regardless of their order.",
+    "fr": "Garde un nombre entre deux bornes, quel que soit leur ordre."
+  },
+  "value_map_range": {
+    "en": "Linearly converts a number from one range to another.",
+    "fr": "Convertit proportionnellement un nombre d'un intervalle à un autre."
+  },
+  "value_random_decimal": {
+    "en": "Picks an exact decimal with up to six fractional digits, including both bounds.",
+    "fr": "Choisit un décimal exact, avec jusqu'à six chiffres après la virgule, bornes comprises."
+  },
+  "logic_number_test": {
+    "en": "Tests a value without changing it. Even and odd require a whole number.",
+    "fr": "Teste une valeur sans la changer. Pair et impair demandent un nombre entier."
+  },
+  "logic_between": {
+    "en": "True when a numeric value lies inside the bounds.",
+    "fr": "Vrai quand le nombre est entre les deux bornes."
+  },
+  "logic_is_discord_id": {
+    "en": "True for a raw non-zero Discord snowflake ID (17 to 20 digits), not a mention.",
+    "fr": "Vrai pour un ID Discord seul, de 17 à 20 chiffres, et non pour une mention."
+  },
+  "logic_is_email": {
+    "en": "Checks a practical email-address shape without sending a verification email.",
+    "fr": "Vérifie la forme d'une adresse e-mail, sans y envoyer de message."
+  },
+  "logic_is_url": {
+    "en": "Checks an absolute HTTP or HTTPS URL without making a network request.",
+    "fr": "Vérifie la forme d'une adresse HTTP ou HTTPS complète, sans l'appeler."
+  },
+  "value_text_op": {
+    "en": "Measures text length, formats text, removes unsafe control characters, or clamps text to Discord's 2,000-character message limit.",
+    "fr": "Mesure la longueur d'un texte (en caractères), change sa casse ou retire les espaces autour."
+  },
+  "value_text_replace": {
+    "en": "Replaces every occurrence of a substring with another value.",
+    "fr": "Remplace chaque occurrence d'un morceau de texte par une autre valeur."
+  },
+  "value_text_replace_first": {
+    "en": "Replaces only the first occurrence of a substring.",
+    "fr": "Remplace seulement la première occurrence d'un morceau de texte."
+  },
+  "value_text_substring": {
+    "en": "Returns characters from a zero-based index, safely stopping at the end.",
+    "fr": "Renvoie des caractères à partir d'un indice qui commence à 0, en s'arrêtant à la fin du texte."
+  },
+  "value_text_char_at": {
+    "en": "Returns one character at a zero-based index, or empty text when it is outside the value.",
+    "fr": "Renvoie le caractère à un indice qui commence à 0, ou un texte vide en dehors du texte."
+  },
+  "value_text_index_of": {
+    "en": "Returns the zero-based character index, or -1 when the text is absent.",
+    "fr": "Renvoie l'indice du caractère, à partir de 0, ou -1 si le texte est absent."
+  },
+  "value_text_truncate": {
+    "en": "Shortens text to the requested character count, adding a suffix only when it was shortened.",
+    "fr": "Raccourcit un texte au nombre de caractères voulu, et n'ajoute la fin que s'il a été raccourci."
+  },
+  "value_text_pad": {
+    "en": "Pads text until it reaches the requested character length.",
+    "fr": "Complète un texte jusqu'à la longueur voulue."
+  },
+  "value_text_repeat": {
+    "en": "Repeats text safely, up to Discord’s message length.",
+    "fr": "Répète un texte, dans la limite de longueur d'un message Discord."
+  },
+  "value_parse_number": {
+    "en": "Parses text, a boolean, or a number into an exact decimal. Whole number drops the fractional part.",
+    "fr": "Transforme un texte, un vrai / faux ou un nombre en décimal exact. « Entier » retire les chiffres après la virgule."
+  },
+  "value_format_number": {
+    "en": "Formats with comma grouping and 0 to 6 decimal places.",
+    "fr": "Écrit un nombre avec des séparateurs de milliers et de 0 à 6 décimales."
+  },
+  "value_parse_boolean": {
+    "en": "Returns true for true, yes, 1, or on (ignoring case and surrounding spaces).",
+    "fr": "Vrai pour true, yes, 1 ou on, sans tenir compte de la casse ni des espaces autour."
+  },
+  "value_random_choice": {
+    "en": "Picks one random item from a comma-separated list (1 to 50 entries).",
+    "fr": "Choisit au hasard un élément d'une liste séparée par des virgules (de 1 à 50 éléments)."
+  },
+  "value_random_choice_weighted": {
+    "en": "Picks from matching list positions. Only positive whole-number weights are used; no valid pair returns null.",
+    "fr": "Choisit une position commune aux deux listes. Seuls les poids entiers positifs comptent ; sans paire valide, renvoie null."
+  },
+  "value_discord_timestamp": {
+    "en": "Builds a localized Discord <t:UNIX:style> tag offset in seconds from the event time.",
+    "fr": "Construit une balise Discord <t:UNIX:style>, affichée dans la langue de chacun, décalée en secondes depuis le moment de l'événement."
+  },
+  "value_date_now": {
+    "en": "Returns the event time as Unix seconds. The value stays stable for the whole run.",
+    "fr": "La date de l'événement en secondes Unix. Elle reste la même pendant toute l'exécution."
+  },
+  "value_date_parse_iso": {
+    "en": "Parses an ISO-8601 timestamp or a YYYY-MM-DD date in UTC into Unix seconds.",
+    "fr": "Transforme une date ISO-8601, ou AAAA-MM-JJ en UTC, en secondes Unix."
+  },
+  "value_date_from_parts": {
+    "en": "Creates a UTC Unix timestamp from validated year, month, day, hour, minute, and second components.",
+    "fr": "Construit une date Unix en UTC à partir de l'année, du mois, du jour, de l'heure, des minutes et des secondes."
+  },
+  "value_date_from_parts_timezone": {
+    "en": "Creates a timestamp from local components in an IANA timezone. Ambiguous autumn times use the earlier instant; nonexistent spring times are rejected.",
+    "fr": "Construit une date à partir d'une heure locale dans un fuseau IANA. Une heure ambiguë en automne donne la première ; une heure inexistante au printemps est refusée."
+  },
+  "value_date_add": {
+    "en": "Adds a fixed UTC duration to a Unix timestamp.",
+    "fr": "Ajoute une durée fixe à une date Unix."
+  },
+  "value_date_difference": {
+    "en": "Returns the signed whole-unit difference between Unix timestamps.",
+    "fr": "Renvoie l'écart entre deux dates Unix en unités entières, négatif si la seconde précède la première."
+  },
+  "value_date_part": {
+    "en": "Reads a UTC calendar component from a Unix timestamp.",
+    "fr": "Lit le jour, le mois, l'heure… d'une date Unix, en UTC."
+  },
+  "value_date_part_timezone": {
+    "en": "Reads a calendar component in an IANA timezone, including daylight-saving transitions.",
+    "fr": "Lit le jour, le mois, l'heure… d'une date dans un fuseau IANA, changements d'heure compris."
+  },
+  "value_date_format": {
+    "en": "Formats a Unix timestamp in UTC.",
+    "fr": "Écrit une date Unix en UTC."
+  },
+  "value_date_format_offset": {
+    "en": "Converts a timestamp to a fixed UTC offset (-840 to 840 minutes). It does not apply daylight-saving rules.",
+    "fr": "Écrit une date avec un décalage UTC fixe, de -840 à 840 minutes, sans changement d'heure."
+  },
+  "value_date_format_timezone": {
+    "en": "Formats a timestamp in an IANA timezone such as Europe/Paris, including daylight-saving transitions.",
+    "fr": "Écrit une date dans un fuseau IANA comme Europe/Paris, changements d'heure compris."
+  },
+  "value_date_boundary": {
+    "en": "Returns 00:00:00 or 23:59:59 UTC on the same calendar day.",
+    "fr": "Renvoie 00:00:00 ou 23:59:59 UTC du même jour."
+  },
+  "value_date_boundary_timezone": {
+    "en": "Returns the start or end of the local calendar day in an IANA timezone, including daylight-saving transitions.",
+    "fr": "Renvoie le début ou la fin du jour local dans un fuseau IANA, changements d'heure compris."
+  },
+  "value_discord_timestamp_at": {
+    "en": "Builds a localized Discord <t:UNIX:style> tag from a Unix timestamp.",
+    "fr": "Construit une balise Discord <t:UNIX:style>, affichée dans la langue de chacun, à partir d'une date Unix."
+  },
+  "value_concat": {
+    "en": "Joins two values together as text (up to 2000 characters).",
+    "fr": "Met deux valeurs bout à bout, comme du texte (jusqu'à 2 000 caractères)."
+  },
+  "value_coalesce": {
+    "en": "Returns the first value when non-empty, or the fallback otherwise.",
+    "fr": "Renvoie la première valeur si elle n'est pas vide, la valeur de repli sinon."
+  },
+  "value_type_of": {
+    "en": "Returns null, boolean, integer, decimal, text, list, or object.",
+    "fr": "Renvoie null, boolean, integer, decimal, text, list ou object."
+  },
+  "value_length_of": {
+    "en": "Counts text characters, list items, or object fields. Other values have length zero.",
+    "fr": "Compte les caractères d'un texte, les éléments d'une liste ou les clés d'un objet. Vaut 0 pour le reste."
+  },
+  "value_list_length": {
+    "en": "Counts non-empty items in a delimited list.",
+    "fr": "Compte les éléments non vides d'une liste délimitée."
+  },
+  "value_list_get": {
+    "en": "Gets the 1-based item from a delimited list (empty text if out of range).",
+    "fr": "Renvoie l'élément à la position donnée d'une liste délimitée, à partir de 1 (texte vide hors limites)."
+  },
+  "value_list_append": {
+    "en": "Appends an item to a delimited list (skipping duplicates when unique is checked).",
+    "fr": "Ajoute un élément à une liste délimitée (en ignorant les doublons quand « sans doublon » est coché)."
+  },
+  "value_list_remove": {
+    "en": "Removes matching items from a delimited list.",
+    "fr": "Retire les éléments correspondants d'une liste délimitée."
+  },
+  "value_list_split": {
+    "en": "Creates a list from text. Items keep their original types only after JSON parsing.",
+    "fr": "Crée une liste à partir d'un texte. Chaque élément est un texte."
+  },
+  "value_list_join": {
+    "en": "Converts a list into text.",
+    "fr": "Transforme une liste en texte."
+  },
+  "value_csv_parse": {
+    "en": "Parses comma-separated text, including quoted commas and escaped quotes.",
+    "fr": "Découpe un texte séparé par des virgules, guillemets compris."
+  },
+  "value_csv_stringify": {
+    "en": "Converts a list to CSV, quoting commas, quotes, and line breaks.",
+    "fr": "Transforme une liste en CSV, en protégeant les virgules, les guillemets et les retours à la ligne."
+  },
+  "value_list_first": {
+    "en": "Returns null if the list is empty.",
+    "fr": "Renvoie null si la liste est vide."
+  },
+  "value_list_last": {
+    "en": "Returns null if the list is empty.",
+    "fr": "Renvoie null si la liste est vide."
+  },
+  "value_list_slice": {
+    "en": "Returns a zero-based slice of a list.",
+    "fr": "Renvoie une partie de la liste, à partir d'un indice qui commence à 0."
+  },
+  "value_list_reverse": {
+    "en": "Returns a reversed copy of the list.",
+    "fr": "Renvoie une copie de la liste dans l'ordre inverse."
+  },
+  "value_list_sort": {
+    "en": "Sorts list values by their displayed text.",
+    "fr": "Trie les valeurs selon leur texte affiché."
+  },
+  "value_list_shuffle": {
+    "en": "Returns a random ordering of a list.",
+    "fr": "Renvoie la liste dans un ordre au hasard."
+  },
+  "value_list_unique": {
+    "en": "Keeps the first occurrence of every exactly equal value.",
+    "fr": "Garde la première apparition de chaque valeur identique."
+  },
+  "value_list_filter_empty": {
+    "en": "Removes null, empty and whitespace-only list values.",
+    "fr": "Retire les valeurs null, vides ou faites d'espaces."
+  },
+  "value_list_length_native": {
+    "en": "Counts every item in a list.",
+    "fr": "Compte tous les éléments d'une liste."
+  },
+  "value_list_index_of": {
+    "en": "Returns the zero-based index, or -1 when the value is absent.",
+    "fr": "Renvoie l'indice, à partir de 0, ou -1 si la valeur est absente."
+  },
+  "value_list_set": {
+    "en": "Returns a copy with an existing zero-based item replaced.",
+    "fr": "Renvoie une copie où l'élément existant à cet indice, à partir de 0, est remplacé."
+  },
+  "value_list_append_native": {
+    "en": "Returns a new list with the item appended.",
+    "fr": "Renvoie une nouvelle liste avec l'élément ajouté à la fin."
+  },
+  "value_list_concat": {
+    "en": "Returns a new list containing the first list followed by the second.",
+    "fr": "Renvoie une nouvelle liste avec la première, puis la seconde."
+  },
+  "value_list_count_value": {
+    "en": "Counts exact matching values in a list.",
+    "fr": "Compte les valeurs exactement égales dans la liste."
+  },
+  "value_list_remove_value": {
+    "en": "Returns a new list with every exact matching item removed.",
+    "fr": "Renvoie une nouvelle liste sans aucun élément exactement égal."
+  },
+  "value_list_remove_at": {
+    "en": "Returns a copy without the zero-based item, if present.",
+    "fr": "Renvoie une copie sans l'élément à cet indice, à partir de 0, s'il existe."
+  },
+  "value_json_parse": {
+    "en": "Creates a typed list or object from valid JSON.",
+    "fr": "Transforme un texte JSON valide en liste, en objet ou en valeur."
+  },
+  "value_json_stringify": {
+    "en": "Converts a value into JSON text.",
+    "fr": "Transforme une valeur en texte JSON."
+  },
+  "value_json_path": {
+    "en": "Reads an object or list with a simple path such as profile.name or items[0].",
+    "fr": "Lit un objet ou une liste avec un chemin simple comme profile.name ou items[0]."
+  },
+  "value_object_create": {
+    "en": "Creates a one-field object; add more with “object … with key”.",
+    "fr": "Crée un objet d'une clé. Ajoutez les suivantes avec « objet … avec la clé »."
+  },
+  "value_object_get": {
+    "en": "Returns null when the field does not exist.",
+    "fr": "Renvoie null si la clé n'existe pas."
+  },
+  "value_object_set": {
+    "en": "Returns a copy with the field added or replaced.",
+    "fr": "Renvoie une copie avec la clé ajoutée ou remplacée."
+  },
+  "value_object_remove": {
+    "en": "Returns a copy without the field.",
+    "fr": "Renvoie une copie sans cette clé."
+  },
+  "value_object_keys": {
+    "en": "Returns the object's keys as a list.",
+    "fr": "La liste des clés de l'objet."
+  },
+  "value_object_values": {
+    "en": "Returns the object's values as a list, ordered by key.",
+    "fr": "La liste des valeurs de l'objet, dans l'ordre des clés."
+  },
+  "value_object_entries": {
+    "en": "Returns {key, value} objects as a list, ordered by key.",
+    "fr": "La liste des objets {key, value}, dans l'ordre des clés."
+  },
+  "value_object_merge": {
+    "en": "Combines two objects. Fields in the second object replace matching fields in the first.",
+    "fr": "Réunit deux objets. Les clés du second remplacent celles du premier."
+  },
+  "variable_get": {
+    "en": "A variable's value. Member and server variables are saved between runs.",
+    "fr": "La valeur d'une variable. Les variables de membre et de serveur sont gardées d'une exécution à l'autre."
+  },
+  "variable_default": {
+    "en": "Uses the fallback only when this variable was never set. Stored null remains null.",
+    "fr": "Utilise la valeur de repli seulement si la variable n'a jamais été remplie. Un null enregistré reste null."
+  },
+  "variable_keys": {
+    "en": "Returns up to 100 stored key names in alphabetical order. Use an empty prefix to list every key in this scope.",
+    "fr": "Renvoie jusqu'à 100 noms de variables, par ordre alphabétique. Laissez le début vide pour toutes les lister."
+  },
+  "stored_variable": {
+    "en": "Reads a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _.",
+    "fr": "Lit une variable enregistrée dont le nom est calculé. Ce nom doit donner de 1 à 32 lettres minuscules, chiffres ou _."
+  },
+  "score_get": {
+    "en": "Returns a participant's stored score, or 0 when that participant is not ranked yet.",
+    "fr": "Le score enregistré d'un participant, ou 0 s'il n'est pas encore classé."
+  },
+  "scoreboard": {
+    "en": "Returns a list of {id, score, rank}, sorted by score descending then ID. Read fields with JSON path or for each.",
+    "fr": "La liste des {id, score, rank}, du meilleur score au moins bon, puis par ID. Parcourez-la avec « pour chaque »."
+  },
+  "variable_set": {
+    "en": "Member and server variables are saved between runs.",
+    "fr": "Les variables de membre et de serveur sont gardées d'une exécution à l'autre."
+  },
+  "stored_variable_set": {
+    "en": "Stores a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _.",
+    "fr": "Enregistre une variable dont le nom est calculé. Ce nom doit donner de 1 à 32 lettres minuscules, chiffres ou _."
+  },
+  "variable_set_ttl": {
+    "en": "Stores a persistent value that expires automatically. The duration must be between 1 second and 30 days.",
+    "fr": "Enregistre une valeur qui s'efface toute seule, après 1 seconde à 30 jours."
+  },
+  "variable_change": {
+    "en": "Adds a number to the variable, which starts at 0.",
+    "fr": "Ajoute un nombre à la variable, qui part de 0."
+  },
+  "variable_compare_and_set": {
+    "en": "Compare-and-set is serialized with every persistent write for this bot. It writes only when the current value exactly matches, then stores true or false in the local result.",
+    "fr": "N'écrit que si la valeur actuelle est exactement celle attendue, sans qu'une autre exécution puisse passer entre les deux. Note vrai ou faux dans la variable choisie."
+  },
+  "variable_delete": {
+    "en": "Removes a saved value atomically. A local value is removed during this run.",
+    "fr": "Supprime une valeur enregistrée. Une variable de cette exécution disparaît pour la suite de l'exécution."
+  },
+  "variable_list_append": {
+    "en": "Updates a stored list in the same transaction as the run.",
+    "fr": "Ajoute un élément à une liste enregistrée, en même temps que le reste de l'exécution."
+  },
+  "variable_list_remove": {
+    "en": "Removes every exactly matching item from a stored list.",
+    "fr": "Retire d'une liste enregistrée tous les éléments exactement égaux."
+  },
+  "variable_object_set": {
+    "en": "Creates or updates one object field in the same transaction as the run.",
+    "fr": "Crée ou modifie une clé d'un objet enregistré, en même temps que le reste de l'exécution."
+  },
+  "storage_transaction": {
+    "en": "Commits every enclosed storage mutation together. If one fails, its writes roll back. Discord and wait actions are intentionally not allowed inside.",
+    "fr": "Enregistre ensemble toutes les écritures qu'il contient. Si l'une échoue, aucune n'est gardée. Les actions Discord et les attentes n'y sont pas permises."
+  },
+  "mutex_acquire": {
+    "en": "Creates a short lease only if the mutex is free. The local token is null when busy; pass the returned token to release it. Leases expire after at most 5 minutes.",
+    "fr": "Pose un verrou seulement s'il est libre. La clé vaut null s'il est pris ; donnez-la au bloc de déverrouillage. Un verrou expire après 5 minutes au maximum."
+  },
+  "mutex_release": {
+    "en": "Releases the lease only when its token still matches; an expired or foreign lease is never removed.",
+    "fr": "Retire le verrou seulement si la clé est encore la bonne ; un verrou expiré ou posé par un autre n'est jamais retiré."
+  },
+  "score_set": {
+    "en": "Sets one persistent participant score. The scoreboard value is an object and is updated atomically with the run.",
+    "fr": "Règle le score enregistré d'un participant. Le tableau des scores est un objet, modifié en même temps que le reste de l'exécution."
+  },
+  "score_change": {
+    "en": "Adds to one persistent participant score. Missing scores start at zero.",
+    "fr": "Ajoute au score enregistré d'un participant. Un score absent part de zéro."
+  },
+  "flow_wait": {
+    "en": "Up to 300 seconds, and 10 minutes for a whole run.",
+    "fr": "Jusqu'à 300 secondes, et 10 minutes pour une exécution entière."
+  },
+  "flow_wait_until": {
+    "en": "Waits until an exact timestamp (up to 300 seconds ahead). Use a dynamic task for durable long waits.",
+    "fr": "Attend une date exacte, 300 secondes plus tard au maximum. Pour attendre plus longtemps, programmez une tâche."
+  },
+  "flow_debug_log": {
+    "en": "Writes a message to the bot runtime log without posting it to Discord. Server variables are redacted.",
+    "fr": "Écrit un message dans le journal du bot, sans rien poster sur Discord. Les variables de serveur sont masquées."
+  },
+  "flow_trace_branch": {
+    "en": "Marks the current path in the low-volume runtime trace log without posting it to Discord. Server variables are redacted.",
+    "fr": "Note le chemin suivi dans le journal du bot, sans rien poster sur Discord. Les variables de serveur sont masquées."
+  },
+  "flow_measure_duration": {
+    "en": "Measures the real elapsed time of the nested external actions and writes it to the runtime log.",
+    "fr": "Mesure le temps réel des actions qu'il contient et l'écrit dans le journal du bot."
+  },
+  "flow_increment_metric": {
+    "en": "Atomically increments a persistent counter for this bot. Metric names use lowercase letters, numbers, and _.",
+    "fr": "Augmente un compteur enregistré pour ce bot. Son nom utilise des lettres minuscules, des chiffres et _."
+  },
+  "flow_sample": {
+    "en": "Runs nested actions only for the chosen percentage of matching executions.",
+    "fr": "N'exécute les actions que pour le pourcentage d'exécutions choisi."
+  },
+  "flow_notify_owner": {
+    "en": "Sends the bot owner a DM. Place it in a try/catch recovery branch to notify on errors.",
+    "fr": "Envoie un message privé au propriétaire du bot. Placez-le dans la partie « en cas d'erreur » d'un bloc « essayer » pour être prévenu des erreurs."
+  },
+  "flow_repeat": {
+    "en": "Repeats actions up to 25 times, optionally saving the 1-based counter into a local variable.",
+    "fr": "Répète des actions jusqu'à 25 fois, en gardant au besoin le compteur (à partir de 1) dans une variable locale."
+  },
+  "flow_for_each": {
+    "en": "Iterates over up to 25 trimmed non-empty items in a separated text list.",
+    "fr": "Parcourt jusqu'à 25 éléments non vides d'une liste de texte délimitée, espaces autour retirés."
+  },
+  "flow_for_each_value": {
+    "en": "Iterates over up to 25 list values without converting them to text. The optional index starts at 0.",
+    "fr": "Parcourt jusqu'à 25 valeurs d'une liste native sans les convertir en texte ; l'index optionnel commence à 0."
+  },
+  "flow_break": {
+    "en": "Exits the current repeat or for-each loop early.",
+    "fr": "Sort de la boucle « répéter » ou « pour chaque » en cours."
+  },
+  "flow_continue": {
+    "en": "Skips the rest of the current loop pass and moves to the next iteration.",
+    "fr": "Saute la fin du tour de boucle en cours et passe au suivant."
+  },
+  "flow_cooldown": {
+    "en": "Rate-limits runs using {scope} cooldown state (persists for member/server). Use {cooldown.remaining} and {cooldown.until} inside the active branch.",
+    "fr": "Limite la fréquence des exécutions avec un délai d'attente par portée (gardé pour les membres et le serveur). Utilisez {cooldown.remaining} et {cooldown.until} dans la branche active."
+  },
+  "flow_throttle": {
+    "en": "Like a cooldown: stores the next allowed time in the selected persistent scope; the “too soon” branch runs until then.",
+    "fr": "Comme un délai de récupération : note dans la portée choisie la prochaine date autorisée, et exécute la partie « trop tôt » en attendant."
+  },
+  "flow_parallel": {
+    "en": "Runs 2 to 4 independent HTTP, metric, owner-notification, or log actions together. Branch results and created resources are intentionally unavailable afterwards.",
+    "fr": "Exécute de 2 à 4 actions indépendantes ensemble ; les réponses HTTP et ressources créées par les branches ne sont pas réutilisables ensuite."
+  },
+  "flow_retry": {
+    "en": "Retries exactly one HTTP GET request, Discord read, or typing indicator. Mutating requests and Discord actions are rejected to prevent duplicate side effects.",
+    "fr": "Réessaie une seule lecture Discord, indicateur de saisie ou requête HTTP GET avec un délai exponentiel borné ; les actions mutantes sont refusées."
+  },
+  "flow_action_timeout": {
+    "en": "Bounds exactly one HTTP GET request, Discord read, or typing indicator. A timeout cancels that attempt and can be caught with try/catch.",
+    "fr": "Annule une seule lecture Discord, indicateur de saisie ou requête HTTP GET qui dépasse sa limite de temps."
+  },
+  "flow_debounce": {
+    "en": "Cancels and replaces a durable delayed custom event for this scoped key. Define the named custom-event handler separately; include IDs in its payload when the handler needs Discord context.",
+    "fr": "Remplace l'événement personnalisé différé précédent pour cette clé et portée persistante ; le dernier payload est exécuté après le délai choisi."
+  },
+  "flow_http_request": {
+    "en": "Calls an external HTTPS API (max 3 actions per run). Retries only transient transport, 429, and 5xx failures. Enter a page parameter to collect numbered JSON pages as {http.json.0}, {http.json.1}, etc.; authorization and cookie headers are never exposed.",
+    "fr": "Appelle une API externe en HTTPS (3 par exécution au maximum, délai de 5 s). Lisez ensuite la réponse avec {http.status}, {http.ok}, {http.body} et {http.json.PATH}."
+  },
+  "flow_http_json_request": {
+    "en": "Sends a object, list, or value as JSON. Content-Type is application/json unless you explicitly provide a Content-Type header. Retry, timeout, and pagination use the same bounded settings as the HTTP block.",
+    "fr": "Envoie un objet, une liste ou une valeur en JSON. Content-Type vaut application/json, sauf si vous donnez cet en-tête. Les essais, le temps limite et les pages se règlent comme dans le bloc HTTP."
+  },
+  "flow_discord_read": {
+    "en": "Reads a Discord REST resource. For messages, attachments, and permission checks, auxiliary ID is the channel ID; for role hierarchy it is the second role. Attachment index starts at zero. Use the next action with {discord.read.json.PATH}, {discord.read.count}, or {discord.read.found}.",
+    "fr": "Lit une information sur Discord. Pour un message, un fichier ou des permissions, le second ID est celui du salon ; pour la hiérarchie, celui du second rôle. L'indice de fichier commence à 0. Lisez le résultat ensuite avec {discord.read.json.PATH}, {discord.read.count} ou {discord.read.found}."
+  },
+  "flow_webhook_response": {
+    "en": "Sends a custom HTTP status, headers, and text body back to the incoming webhook caller.",
+    "fr": "Renvoie à l'appelant du webhook un statut HTTP, des en-têtes et un texte."
+  },
+  "flow_webhook_json_response": {
+    "en": "Sends a custom HTTP status, headers, and serialized JSON value back to the incoming webhook caller.",
+    "fr": "Renvoie à l'appelant du webhook un statut HTTP, des en-têtes et une valeur en JSON."
+  },
+  "flow_assert": {
+    "en": "Stops the current run with this message when the condition is false.",
+    "fr": "Arrête l'exécution avec ce message quand la condition est fausse."
+  },
+  "flow_throw": {
+    "en": "Stops the current run immediately with this error message.",
+    "fr": "Arrête l'exécution tout de suite avec ce message d'erreur."
+  },
+  "flow_try_catch": {
+    "en": "Runs the catch actions when a protected action fails. The error text is stored locally.",
+    "fr": "Exécute la seconde partie quand une action de la première échoue. Le texte de l'erreur est noté dans la variable choisie."
+  },
+  "flow_stop": {
+    "en": "Ends this trigger's run here.",
+    "fr": "Termine ici l'exécution de ce déclencheur."
+  },
+  "flow_return": {
+    "en": "Ends the current subflow. Its optional value becomes the caller's local variable result.",
+    "fr": "Termine le sous-flux en cours. Sa valeur facultative devient la variable d'exécution « result » de l'appelant."
+  },
+  "subflow_def": {
+    "en": "Defines a reusable subflow. List up to three local parameter names separated by commas.",
+    "fr": "Définit une suite d'actions réutilisable, que n'importe quel déclencheur appelle avec « lancer le sous-flux »."
+  },
+  "subflow_call": {
+    "en": "Runs a subflow with up to three arguments. Arguments are isolated local values.",
+    "fr": "Exécute un sous-flux nommé défini ailleurs dans l'espace de travail."
+  },
+  "emit_custom_event": {
+    "en": "Runs every matching custom-event handler synchronously. The payload can be an object, list, or primitive.",
+    "fr": "Exécute tout de suite tous les déclencheurs de cet événement personnalisé. Les données peuvent être un objet, une liste ou une simple valeur."
+  },
+  "flow_schedule_task": {
+    "en": "Stores a durable one-shot task and saves its UUID in the selected persistent variable. The named custom-event handler receives the payload after restarts too.",
+    "fr": "Enregistre une tâche à exécuter une fois et note son identifiant dans la variable choisie. Le déclencheur de l'événement reçoit les données même après un redémarrage."
+  },
+  "flow_cancel_task": {
+    "en": "Cancels a pending dynamic task by UUID. Use the ID of the task just created to cancel one scheduled earlier in the same flow.",
+    "fr": "Annule une tâche programmée par son identifiant, par exemple celui de la tâche tout juste créée."
+  },
+  "editor_comment": {
+    "en": "A saved editor note. Comments are never sent to the bot runtime.",
+    "fr": "Une note enregistrée dans l'éditeur. Elle n'est jamais envoyée au bot."
+  },
+  "editor_region": {
+    "en": "Groups related editor blocks. Collapse the region from its context menu; it is flattened before your bot runs.",
+    "fr": "Regroupe des blocs. Repliez la section depuis son menu contextuel ; elle ne change rien à l'exécution."
+  }
+}

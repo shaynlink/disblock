@@ -3,11 +3,12 @@ import { ChevronDown, FileText, Vote } from "lucide-react";
 import { type PreviewAttachment, type PreviewMessage, previewText } from "../blocks/preview.ts";
 import { WATERMARK_ICON_PATH } from "../blocks/watermark.ts";
 import type { DrawnCanvas } from "../canvas/resolve.ts";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { DISCORD_MESSAGE_COPY, type DiscordMessageCopy } from "../discord/discordMessageCopy.ts";
 import { cn } from "../lib/styles.ts";
 import type { ButtonSpec, ComponentRow, Embed, ModalInputSpec, PollSpec } from "../types.ts";
 import { DiscordText } from "./DiscordText.tsx";
+import { translated } from "../i18n/catalog.ts";
 
 const CanvasSvg = lazy(() =>
   import("./canvas/CanvasSvg.tsx").then((mod) => ({ default: mod.CanvasSvg })),
@@ -420,7 +421,7 @@ function ModalPreview({
           onClick={() => onModalSubmit(modal.id ?? "", values)}
           className="mt-3 w-full cursor-pointer rounded bg-[#5865f2] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4]"
         >
-          {copy.submitModal(modal.id ?? "")}
+          {modal.id ? copy.submitModal(modal.id) : copy.submitUnnamedModal}
         </button>
       )}
     </div>
@@ -448,7 +449,7 @@ export function DiscordMessage({
   interactiveActions?: InteractivePreviewActions;
   header?: ReactNode;
 }) {
-  const copy = DISCORD_MESSAGE_COPY[locale];
+  const copy = translated(DISCORD_MESSAGE_COPY, "discordMessage", locale);
   const embedded = message.embeds?.length
     ? message.attachments?.find((file) => file.image?.inEmbed)
     : undefined;

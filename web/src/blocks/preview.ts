@@ -10,6 +10,12 @@ import type {
 } from "../types.ts";
 import { type DrawnCanvas, drawCanvas } from "../canvas/resolve.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
+import type { Locale } from "../i18n/locales.ts";
+import { statementBranches } from "./nestedStatements.ts";
+import { triggerName } from "./triggerNames.ts";
+import { sayIn } from "../lib/say.ts";
+import { wordTable } from "../i18n/catalog.ts";
+import { blockLocale, messageKindWord, say } from "./wording.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
 
 /** A file of a message, and the image it is when a canvas draws it. */
@@ -46,10 +52,15 @@ export interface PreviewMessage {
     | "otherwise"
     | "in each repeat iteration"
     | "for each list item"
-    | "while on cooldown";
+    | "while on cooldown"
+    | "if an error occurs";
 }
 
-export function triggerLabel(trigger: Trigger): string {
+/** What fires a message, in the blocks' language or the one asked for. */
+export function triggerLabel(trigger: Trigger, locale: Locale = blockLocale()): string {
+  if (locale !== "en") {
+    return triggerName(trigger, locale, sayIn(locale));
+  }
   switch (trigger.type) {
     case "slash_command":
       return `/${trigger.name || "command"}`;
@@ -134,6 +145,34 @@ export function triggerLabel(trigger: Trigger): string {
     case "webhook_received":
       return `webhook “${trigger.name || "…"}”`;
   }
+}
+
+const CONDITIONS_FR: Record<NonNullable<PreviewMessage["condition"]>, string> = {
+  "when the condition is met": "quand la condition est vraie",
+  otherwise: "sinon",
+  "in each repeat iteration": "à chaque tour de la boucle",
+  "for each list item": "pour chaque élément de la liste",
+  "while on cooldown": "pendant le délai de récupération",
+  "if an error occurs": "en cas d'erreur",
+};
+
+const CONDITIONS = wordTable(
+  "conditions",
+  "When a message of a preview is sent, lowercase.",
+  CONDITIONS_FR,
+);
+
+/** When a message is sent, in the reader's language. */
+export function messageConditionLabel(
+  condition: NonNullable<PreviewMessage["condition"]>,
+  locale: Locale,
+): string {
+  return CONDITIONS(condition, locale);
+}
+
+/** What sort of message it is, in the reader's language. */
+export function messageKindLabel(kind: PreviewMessage["kind"], locale: Locale): string {
+  return messageKindWord(kind, locale);
 }
 
 /** A message as its statement writes it, before its images are drawn. */
@@ -245,6 +284,31 @@ function asPreviewMessage(
   }
 }
 
+/** When the messages of a branch are sent. A block that always runs its actions adds nothing. */
+function branchCondition(
+  statement: Statement,
+  branch: number,
+  outer: PreviewMessage["condition"],
+): PreviewMessage["condition"] {
+  switch (statement.type) {
+    case "if":
+      return branch === 0 ? "when the condition is met" : "otherwise";
+    case "switch":
+      return branch < statement.cases.length ? "when the condition is met" : "otherwise";
+    case "try_catch":
+      return branch === 0 ? outer : "if an error occurs";
+    case "repeat":
+      return "in each repeat iteration";
+    case "for_each":
+    case "for_each_value":
+      return "for each list item";
+    case "cooldown":
+      return "while on cooldown";
+    default:
+      return outer;
+  }
+}
+
 function collectMessages(
   statements: Statement[],
   handlerIndex: number,
@@ -259,60 +323,19 @@ function collectMessages(
   for (let index = 0; index < statements.length; index++) {
     const statement = statements[index]!;
     const node = nodes?.[index];
-    if (statement.type === "if") {
+    for (const [index, branch] of statementBranches(statement, node).entries()) {
       messages.push(
         ...collectMessages(
-          statement.then,
+          branch.actions,
           handlerIndex,
           trigger,
-          "when the condition is met",
+          branchCondition(statement, index, condition),
           subflowsByName,
           visitedSubflows,
-          node?.then,
-          subflowNodesByName,
-        ),
-        ...collectMessages(
-          statement.else,
-          handlerIndex,
-          trigger,
-          "otherwise",
-          subflowsByName,
-          visitedSubflows,
-          node?.else,
+          branch.nodes,
           subflowNodesByName,
         ),
       );
-      continue;
-    }
-    if (statement.type === "repeat" || statement.type === "for_each") {
-      messages.push(
-        ...collectMessages(
-          statement.do,
-          handlerIndex,
-          trigger,
-          statement.type === "repeat" ? "in each repeat iteration" : "for each list item",
-          subflowsByName,
-          visitedSubflows,
-          node?.then,
-          subflowNodesByName,
-        ),
-      );
-      continue;
-    }
-    if (statement.type === "cooldown") {
-      messages.push(
-        ...collectMessages(
-          statement.on_cooldown,
-          handlerIndex,
-          trigger,
-          "while on cooldown",
-          subflowsByName,
-          visitedSubflows,
-          node?.then,
-          subflowNodesByName,
-        ),
-      );
-      continue;
     }
     if (statement.type === "call_subflow") {
       if (visitedSubflows.has(statement.name)) {
@@ -444,26 +467,26 @@ export function previewText(value: string): string {
     .replaceAll("{user.id}", "123456789012345678")
     .replaceAll("{user}", "@SampleUser")
     .replaceAll("{channel.id}", "123456789012345679")
-    .replaceAll("{channel.name}", "general")
-    .replaceAll("{channel}", "#general")
+    .replaceAll("{channel.name}", say("general", "général"))
+    .replaceAll("{channel}", say("#general", "#général"))
     .replaceAll("{created.channel.id}", "123456789012345680")
     .replaceAll("{created.channel}", "#ticket-sample")
     .replaceAll("{role.id}", "123456789012345681")
-    .replaceAll("{role.name}", "Moderators")
-    .replaceAll("{role}", "@Moderators")
+    .replaceAll("{role.name}", say("Moderators", "Modérateurs"))
+    .replaceAll("{role}", say("@Moderators", "@Modérateurs"))
     .replaceAll("{created.role.id}", "123456789012345682")
-    .replaceAll("{created.role}", "@New Role")
+    .replaceAll("{created.role}", say("@New Role", "@Nouveau rôle"))
     .replaceAll("{message.id}", "123456789012345678")
-    .replaceAll("{message.content}", "Sample message text")
+    .replaceAll("{message.content}", say("Sample message text", "Exemple de texte de message"))
     .replaceAll("{emoji}", "🎉")
-    .replaceAll("{selected}", "First option")
+    .replaceAll("{selected}", say("First option", "Première option"))
     .replaceAll("{target.name}", "TargetUser")
     .replaceAll("{target.id}", "987654321098765432")
-    .replaceAll("{target.content}", "Right-clicked message")
+    .replaceAll("{target.content}", say("Right-clicked message", "Message ciblé"))
     .replaceAll("{target.author.id}", "987654321098765432")
     .replaceAll("{target.author}", "@TargetUser")
     .replaceAll("{target}", "@TargetUser")
-    .replaceAll("{thread.name}", "Discussion")
+    .replaceAll("{thread.name}", say("Discussion", "Discussion"))
     .replaceAll("{invite.code}", "abc123")
     .replaceAll("{created.invite.code}", "xyz789")
     .replaceAll("{created.invite.url}", "https://discord.gg/xyz789")
@@ -472,15 +495,15 @@ export function previewText(value: string): string {
     .replaceAll("{created.task.id}", "8cb4f0e2-90fb-4b54-a802-cc8fb95ebf86")
     .replaceAll("{audit.action}", "MemberBanAdd")
     .replaceAll("{audit.target_id}", "987654321012345678")
-    .replaceAll("{audit.reason}", "Violation of server rules")
-    .replaceAll("{stage.topic}", "Community Town Hall")
+    .replaceAll("{audit.reason}", say("Violation of server rules", "Non-respect du règlement"))
+    .replaceAll("{stage.topic}", say("Community Town Hall", "Assemblée de la communauté"))
     .replaceAll("{expression.count}", "42")
     .replaceAll("{now.unix}", "1700000000")
     .replaceAll("{automod.rule_id}", "111222333444555666")
-    .replaceAll("{automod.keyword}", "blocked")
-    .replaceAll("{automod.content}", "flagged message")
+    .replaceAll("{automod.keyword}", say("blocked", "interdit"))
+    .replaceAll("{automod.content}", say("flagged message", "message signalé"))
     .replaceAll("{poll.answer_id}", "1")
-    .replace(/\{option\.[^}]+\}/g, "example")
-    .replace(/\{modal\.[^}]+\}/g, "Submitted text")
+    .replace(/\{option\.[^}]+\}/g, say("example", "exemple"))
+    .replace(/\{modal\.[^}]+\}/g, say("Submitted text", "Texte envoyé"))
     .replace(/\{(?:var|member|server):[^}]+\}/g, "42");
 }

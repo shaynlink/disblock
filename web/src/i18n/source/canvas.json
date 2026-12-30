@@ -1,0 +1,766 @@
+{
+  "title": {
+    "en": "Image editor",
+    "fr": "Éditeur d'images"
+  },
+  "open": {
+    "en": "Images your bot draws",
+    "fr": "Images dessinées par votre bot"
+  },
+  "back": {
+    "en": "Back to the blocks",
+    "fr": "Retour aux blocs"
+  },
+  "nameLabel": {
+    "en": "Name of the image",
+    "fr": "Nom de l'image"
+  },
+  "switchLabel": {
+    "en": "Image being edited",
+    "fr": "Image en cours"
+  },
+  "newCanvas": {
+    "en": "New image",
+    "fr": "Nouvelle image"
+  },
+  "duplicateCanvas": {
+    "en": "Duplicate the image",
+    "fr": "Dupliquer l'image"
+  },
+  "deleteCanvas": {
+    "en": "Delete the image",
+    "fr": "Supprimer l'image"
+  },
+  "cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "confirmDelete(name,uses)": {
+    "en": "Delete “{name}”?{uses, plural, =0 {} one { # block sends it.} other { # blocks send it.}}",
+    "fr": "Supprimer « {name} » ?{uses, plural, =0 {} =1 { # bloc l'envoie.} other { # blocs l'envoient.}}"
+  },
+  "addToProgram": {
+    "en": "Add to my blocks",
+    "fr": "Ajouter à mes blocs"
+  },
+  "addToProgramHint": {
+    "en": "Adds a command that sends this image",
+    "fr": "Ajoute une commande qui envoie cette image"
+  },
+  "commandDescription": {
+    "en": "Shows an image",
+    "fr": "Affiche une image"
+  },
+  "undo": {
+    "en": "Undo",
+    "fr": "Annuler"
+  },
+  "redo": {
+    "en": "Redo",
+    "fr": "Rétablir"
+  },
+  "zoomIn": {
+    "en": "Zoom in",
+    "fr": "Zoomer"
+  },
+  "zoomOut": {
+    "en": "Zoom out",
+    "fr": "Dézoomer"
+  },
+  "zoomFit": {
+    "en": "Fit to the window",
+    "fr": "Ajuster à la fenêtre"
+  },
+  "stage": {
+    "en": "Image",
+    "fr": "Image"
+  },
+  "gallery.title": {
+    "en": "New image",
+    "fr": "Nouvelle image"
+  },
+  "gallery.description": {
+    "en": "Start from scratch at the size you want, or from an example you can change.",
+    "fr": "Partez de zéro à la taille de votre choix, ou d'un exemple que vous pourrez modifier."
+  },
+  "gallery.blank": {
+    "en": "Blank image",
+    "fr": "Image vide"
+  },
+  "gallery.or": {
+    "en": "Examples",
+    "fr": "Exemples"
+  },
+  "gallery.full": {
+    "en": "This bot has all the images it can have. Delete one to make another.",
+    "fr": "Ce bot a toutes les images qu'il peut avoir. Supprimez-en une pour en créer une autre."
+  },
+  "templates.blank": {
+    "en": "Blank image",
+    "fr": "Image vide"
+  },
+  "templates.welcome": {
+    "en": "Welcome",
+    "fr": "Bienvenue"
+  },
+  "templates.rank": {
+    "en": "Rank with a progress bar",
+    "fr": "Niveau avec barre de progression"
+  },
+  "templates.level": {
+    "en": "Level up",
+    "fr": "Niveau gagné"
+  },
+  "templates.goodbye": {
+    "en": "Goodbye",
+    "fr": "Au revoir"
+  },
+  "sizes.banner": {
+    "en": "Banner",
+    "fr": "Bannière"
+  },
+  "sizes.rank": {
+    "en": "Rank card",
+    "fr": "Carte de niveau"
+  },
+  "sizes.wide": {
+    "en": "Widescreen",
+    "fr": "Écran large"
+  },
+  "sizes.square": {
+    "en": "Square",
+    "fr": "Carré"
+  },
+  "sizes.portrait": {
+    "en": "Portrait",
+    "fr": "Portrait"
+  },
+  "sizes.icon": {
+    "en": "Icon",
+    "fr": "Icône"
+  },
+  "customSize": {
+    "en": "Custom size",
+    "fr": "Taille libre"
+  },
+  "toolsLabel": {
+    "en": "Tools",
+    "fr": "Outils"
+  },
+  "select": {
+    "en": "Select",
+    "fr": "Sélectionner"
+  },
+  "tools.text": {
+    "en": "Text",
+    "fr": "Texte"
+  },
+  "tools.image": {
+    "en": "Picture",
+    "fr": "Photo"
+  },
+  "tools.rectangle": {
+    "en": "Rectangle",
+    "fr": "Rectangle"
+  },
+  "tools.ellipse": {
+    "en": "Ellipse",
+    "fr": "Ellipse"
+  },
+  "tools.ring": {
+    "en": "Ring",
+    "fr": "Anneau"
+  },
+  "tools.line": {
+    "en": "Line",
+    "fr": "Ligne"
+  },
+  "tools.triangle": {
+    "en": "Triangle",
+    "fr": "Triangle"
+  },
+  "tools.star": {
+    "en": "Star",
+    "fr": "Étoile"
+  },
+  "tools.pencil": {
+    "en": "Pencil",
+    "fr": "Crayon"
+  },
+  "parts.bar": {
+    "en": "Progress bar",
+    "fr": "Barre de progression"
+  },
+  "parts.gauge": {
+    "en": "Progress ring",
+    "fr": "Anneau de progression"
+  },
+  "parts.avatar": {
+    "en": "Round avatar",
+    "fr": "Avatar rond"
+  },
+  "partsLabel": {
+    "en": "Ready-made",
+    "fr": "Prêt à l'emploi"
+  },
+  "newText": {
+    "en": "Text",
+    "fr": "Texte"
+  },
+  "argsTitle": {
+    "en": "Arguments",
+    "fr": "Arguments"
+  },
+  "argsHint": {
+    "en": "Values the block gives the image. Use them in texts as {name}, and in formulas.",
+    "fr": "Les valeurs que le bloc donne à l'image. Utilisez-les dans les textes avec {nom}, et dans les formules."
+  },
+  "addArg": {
+    "en": "Add an argument",
+    "fr": "Ajouter un argument"
+  },
+  "argName": {
+    "en": "Name",
+    "fr": "Nom"
+  },
+  "argKind": {
+    "en": "Type",
+    "fr": "Type"
+  },
+  "argSample": {
+    "en": "Test value",
+    "fr": "Valeur de test"
+  },
+  "argDefault": {
+    "en": "Default value",
+    "fr": "Valeur par défaut"
+  },
+  "argDefaultHint": {
+    "en": "Used when the block leaves the slot empty. Can be a variable like {user.name}.",
+    "fr": "Utilisée quand le bloc laisse l'emplacement vide. Peut être une variable comme {user.name}."
+  },
+  "removeArg(name)": {
+    "en": "Remove the argument {name}",
+    "fr": "Retirer l'argument {name}"
+  },
+  "argKinds.text": {
+    "en": "Text",
+    "fr": "Texte"
+  },
+  "argKinds.number": {
+    "en": "Number",
+    "fr": "Nombre"
+  },
+  "argKinds.image": {
+    "en": "Picture",
+    "fr": "Photo"
+  },
+  "argKinds.color": {
+    "en": "Colour",
+    "fr": "Couleur"
+  },
+  "layersTitle": {
+    "en": "Layers",
+    "fr": "Calques"
+  },
+  "layersEmpty": {
+    "en": "Pick a tool, then draw on the image.",
+    "fr": "Choisissez un outil, puis dessinez sur l'image."
+  },
+  "show": {
+    "en": "Show",
+    "fr": "Afficher"
+  },
+  "hide": {
+    "en": "Hide from the image",
+    "fr": "Masquer de l'image"
+  },
+  "lock": {
+    "en": "Lock",
+    "fr": "Verrouiller"
+  },
+  "unlock": {
+    "en": "Unlock",
+    "fr": "Déverrouiller"
+  },
+  "renameLayer": {
+    "en": "Name of the layer",
+    "fr": "Nom du calque"
+  },
+  "shapes.text": {
+    "en": "Text",
+    "fr": "Texte"
+  },
+  "shapes.image": {
+    "en": "Picture",
+    "fr": "Photo"
+  },
+  "shapes.rectangle": {
+    "en": "Rectangle",
+    "fr": "Rectangle"
+  },
+  "shapes.ellipse": {
+    "en": "Ellipse",
+    "fr": "Ellipse"
+  },
+  "shapes.arc": {
+    "en": "Ring",
+    "fr": "Anneau"
+  },
+  "shapes.path": {
+    "en": "Drawing",
+    "fr": "Dessin"
+  },
+  "layering.front": {
+    "en": "Bring to front",
+    "fr": "Mettre au premier plan"
+  },
+  "layering.forward": {
+    "en": "Bring forward",
+    "fr": "Avancer"
+  },
+  "layering.backward": {
+    "en": "Send backward",
+    "fr": "Reculer"
+  },
+  "layering.back": {
+    "en": "Send to back",
+    "fr": "Mettre à l'arrière-plan"
+  },
+  "imageTitle": {
+    "en": "Image",
+    "fr": "Image"
+  },
+  "width": {
+    "en": "Width",
+    "fr": "Largeur"
+  },
+  "height": {
+    "en": "Height",
+    "fr": "Hauteur"
+  },
+  "scaleContent": {
+    "en": "Resize the content too",
+    "fr": "Redimensionner aussi le contenu"
+  },
+  "background": {
+    "en": "Background",
+    "fr": "Fond"
+  },
+  "selected(count)": {
+    "en": "{count} elements selected",
+    "fr": "{count} éléments sélectionnés"
+  },
+  "alignLabel": {
+    "en": "Align",
+    "fr": "Aligner"
+  },
+  "edges.left": {
+    "en": "Align left",
+    "fr": "Aligner à gauche"
+  },
+  "edges.center": {
+    "en": "Centre horizontally",
+    "fr": "Centrer horizontalement"
+  },
+  "edges.right": {
+    "en": "Align right",
+    "fr": "Aligner à droite"
+  },
+  "edges.top": {
+    "en": "Align top",
+    "fr": "Aligner en haut"
+  },
+  "edges.middle": {
+    "en": "Centre vertically",
+    "fr": "Centrer verticalement"
+  },
+  "edges.bottom": {
+    "en": "Align bottom",
+    "fr": "Aligner en bas"
+  },
+  "duplicate": {
+    "en": "Duplicate",
+    "fr": "Dupliquer"
+  },
+  "remove": {
+    "en": "Delete",
+    "fr": "Supprimer"
+  },
+  "position": {
+    "en": "Position and size",
+    "fr": "Position et taille"
+  },
+  "x": {
+    "en": "X",
+    "fr": "X"
+  },
+  "y": {
+    "en": "Y",
+    "fr": "Y"
+  },
+  "rotation": {
+    "en": "Rotation",
+    "fr": "Rotation"
+  },
+  "opacity": {
+    "en": "Opacity",
+    "fr": "Opacité"
+  },
+  "radius": {
+    "en": "Rounded corners",
+    "fr": "Coins arrondis"
+  },
+  "useFormula": {
+    "en": "Calculate with a formula",
+    "fr": "Calculer avec une formule"
+  },
+  "useNumber": {
+    "en": "Back to a fixed number",
+    "fr": "Revenir à un nombre fixe"
+  },
+  "formulaFor(label)": {
+    "en": "{label}: formula",
+    "fr": "{label} : formule"
+  },
+  "result(value)": {
+    "en": "= {value}",
+    "fr": "= {value}"
+  },
+  "insertArg": {
+    "en": "Insert an argument",
+    "fr": "Insérer un argument"
+  },
+  "formulaHelp": {
+    "en": "Formulas",
+    "fr": "Formules"
+  },
+  "formulaExamples.0.formula": {
+    "en": "400 * progress(xp, goal)",
+    "fr": "400 * progress(xp, goal)"
+  },
+  "formulaExamples.0.meaning": {
+    "en": "a bar 400 px wide when full",
+    "fr": "une barre de 400 px quand elle est pleine"
+  },
+  "formulaExamples.1.formula": {
+    "en": "360 * progress(xp, goal)",
+    "fr": "360 * progress(xp, goal)"
+  },
+  "formulaExamples.1.meaning": {
+    "en": "a full ring at 100%",
+    "fr": "un anneau complet à 100 %"
+  },
+  "formulaExamples.2.formula": {
+    "en": "round(100 * xp / goal)",
+    "fr": "round(100 * xp / goal)"
+  },
+  "formulaExamples.2.meaning": {
+    "en": "a percentage",
+    "fr": "un pourcentage"
+  },
+  "formulaExamples.3.formula": {
+    "en": "level >= 10 ? 1 : 0",
+    "fr": "level >= 10 ? 1 : 0"
+  },
+  "formulaExamples.3.meaning": {
+    "en": "1 from level 10, otherwise 0",
+    "fr": "1 à partir du niveau 10, sinon 0"
+  },
+  "formulaExamples.4.formula": {
+    "en": "min  max  clamp  round  floor  ceil  abs",
+    "fr": "min  max  clamp  round  floor  ceil  abs"
+  },
+  "formulaExamples.4.meaning": {
+    "en": "functions on numbers",
+    "fr": "fonctions sur les nombres"
+  },
+  "formulaExamples.5.formula": {
+    "en": "upper(name)  lower(name)  length(name)",
+    "fr": "upper(name)  lower(name)  length(name)"
+  },
+  "formulaExamples.5.meaning": {
+    "en": "functions on texts",
+    "fr": "fonctions sur les textes"
+  },
+  "text": {
+    "en": "Text",
+    "fr": "Texte"
+  },
+  "textHint": {
+    "en": "{name} shows an argument, {round(100 * xp / goal)} the result of a calculation.",
+    "fr": "{name} affiche un argument, {round(100 * xp / goal)} le résultat d'un calcul."
+  },
+  "font": {
+    "en": "Font",
+    "fr": "Police"
+  },
+  "fonts.inter": {
+    "en": "Inter",
+    "fr": "Inter"
+  },
+  "fonts.bricolage_grotesque": {
+    "en": "Bricolage Grotesque",
+    "fr": "Bricolage Grotesque"
+  },
+  "fonts.instrument_sans": {
+    "en": "Instrument Sans",
+    "fr": "Instrument Sans"
+  },
+  "fonts.jetbrains_mono": {
+    "en": "JetBrains Mono",
+    "fr": "JetBrains Mono"
+  },
+  "bold": {
+    "en": "Bold",
+    "fr": "Gras"
+  },
+  "size": {
+    "en": "Size",
+    "fr": "Taille"
+  },
+  "aligns.start": {
+    "en": "Left",
+    "fr": "Gauche"
+  },
+  "aligns.center": {
+    "en": "Centre",
+    "fr": "Centre"
+  },
+  "aligns.end": {
+    "en": "Right",
+    "fr": "Droite"
+  },
+  "verticalAligns.start": {
+    "en": "Top",
+    "fr": "Haut"
+  },
+  "verticalAligns.center": {
+    "en": "Middle",
+    "fr": "Milieu"
+  },
+  "verticalAligns.end": {
+    "en": "Bottom",
+    "fr": "Bas"
+  },
+  "url": {
+    "en": "Address of the picture",
+    "fr": "Adresse de la photo"
+  },
+  "urlHint": {
+    "en": "An https:// link to a PNG, JPEG, GIF or WebP file, or a picture argument.",
+    "fr": "Un lien https:// vers un fichier PNG, JPEG, GIF ou WebP, ou un argument photo."
+  },
+  "fit": {
+    "en": "Fit",
+    "fr": "Cadrage"
+  },
+  "fits.cover": {
+    "en": "Fill",
+    "fr": "Remplir"
+  },
+  "fits.contain": {
+    "en": "Show whole",
+    "fr": "Montrer en entier"
+  },
+  "mask": {
+    "en": "Cut-out",
+    "fr": "Découpe"
+  },
+  "masks.rectangle": {
+    "en": "Rectangle",
+    "fr": "Rectangle"
+  },
+  "masks.ellipse": {
+    "en": "Circle",
+    "fr": "Cercle"
+  },
+  "arc.start": {
+    "en": "Start",
+    "fr": "Début"
+  },
+  "arc.sweep": {
+    "en": "Length",
+    "fr": "Longueur"
+  },
+  "arc.thickness": {
+    "en": "Thickness",
+    "fr": "Épaisseur"
+  },
+  "arc.rounded": {
+    "en": "Rounded ends",
+    "fr": "Bouts arrondis"
+  },
+  "closed": {
+    "en": "Closed shape",
+    "fr": "Forme fermée"
+  },
+  "smooth": {
+    "en": "Curves",
+    "fr": "Courbes"
+  },
+  "fill": {
+    "en": "Fill",
+    "fr": "Remplissage"
+  },
+  "paints.none": {
+    "en": "None",
+    "fr": "Aucun"
+  },
+  "paints.solid": {
+    "en": "Colour",
+    "fr": "Couleur"
+  },
+  "paints.linear": {
+    "en": "Gradient",
+    "fr": "Dégradé"
+  },
+  "paints.radial": {
+    "en": "Radial",
+    "fr": "Radial"
+  },
+  "color": {
+    "en": "Colour",
+    "fr": "Couleur"
+  },
+  "colorFrom": {
+    "en": "From",
+    "fr": "De"
+  },
+  "colorTo": {
+    "en": "To",
+    "fr": "À"
+  },
+  "angle": {
+    "en": "Angle",
+    "fr": "Angle"
+  },
+  "transparency": {
+    "en": "Opacity of the colour",
+    "fr": "Opacité de la couleur"
+  },
+  "stroke": {
+    "en": "Border",
+    "fr": "Contour"
+  },
+  "strokeWidth": {
+    "en": "Thickness",
+    "fr": "Épaisseur"
+  },
+  "shadow": {
+    "en": "Shadow",
+    "fr": "Ombre"
+  },
+  "shadowX": {
+    "en": "Right",
+    "fr": "À droite"
+  },
+  "shadowY": {
+    "en": "Down",
+    "fr": "En bas"
+  },
+  "blur": {
+    "en": "Blur",
+    "fr": "Flou"
+  },
+  "visibility": {
+    "en": "Only show if…",
+    "fr": "Afficher seulement si…"
+  },
+  "visibilityHint": {
+    "en": "For example level >= 10, or role == 'vip'.",
+    "fr": "Par exemple level >= 10, ou role == 'vip'."
+  },
+  "visibilityLabel": {
+    "en": "Condition to show it",
+    "fr": "Condition d'affichage"
+  },
+  "problems(count)": {
+    "en": "{count, plural, one {# problem} other {# problems}}",
+    "fr": "{count, plural, =1 {# problème} other {# problèmes}}"
+  },
+  "issueTag": {
+    "en": "Image",
+    "fr": "Image"
+  },
+  "issue(canvas,problem)": {
+    "en": "Image “{canvas}”: {problem}",
+    "fr": "Image « {canvas} » : {problem}"
+  },
+  "backgroundName": {
+    "en": "Background",
+    "fr": "Fond"
+  },
+  "canvasProblems.name": {
+    "en": "Give the image a name of {maxCanvasNameLength} characters at most.",
+    "fr": "Donnez à l'image un nom de {maxCanvasNameLength} caractères au plus.",
+    "note": "Filled with maxCanvasNameLength."
+  },
+  "canvasProblems.size": {
+    "en": "Each side must be between {minCanvasSide} and {maxCanvasSide} pixels.",
+    "fr": "Chaque côté doit faire entre {minCanvasSide} et {maxCanvasSide} pixels.",
+    "note": "Filled with minCanvasSide, maxCanvasSide."
+  },
+  "canvasProblems.tooManyArgs": {
+    "en": "An image can take at most {maxCanvasArgs} arguments.",
+    "fr": "Une image reçoit au plus {maxCanvasArgs} arguments.",
+    "note": "Filled with maxCanvasArgs."
+  },
+  "canvasProblems.tooManyElements": {
+    "en": "An image can have at most {maxCanvasElements} elements.",
+    "fr": "Une image contient au plus {maxCanvasElements} éléments.",
+    "note": "Filled with maxCanvasElements."
+  },
+  "canvasProblems.tooManyImages": {
+    "en": "An image can show at most {maxCanvasImages} pictures.",
+    "fr": "Une image montre au plus {maxCanvasImages} photos.",
+    "note": "Filled with maxCanvasImages."
+  },
+  "canvasProblems.tooManyShadows": {
+    "en": "At most {maxCanvasShadows} elements can have a shadow.",
+    "fr": "Au plus {maxCanvasShadows} éléments peuvent avoir une ombre.",
+    "note": "Filled with maxCanvasShadows."
+  },
+  "canvasProblems.argName(name)": {
+    "en": "“{name}” cannot name an argument: use letters, digits and _.",
+    "fr": "« {name} » ne peut pas nommer un argument : utilisez des lettres sans accent, des chiffres et _."
+  },
+  "canvasProblems.argNameMissing": {
+    "en": "An argument has no name.",
+    "fr": "Un argument n'a pas de nom."
+  },
+  "canvasProblems.duplicateArg(name)": {
+    "en": "Two arguments are named “{name}”.",
+    "fr": "Deux arguments s'appellent « {name} »."
+  },
+  "canvasProblems.defaultTooLong(name)": {
+    "en": "The default value of “{name}” is too long.",
+    "fr": "La valeur par défaut de « {name} » est trop longue."
+  },
+  "elementProblems.formula(source,problem)": {
+    "en": "in “{source}”, {problem}",
+    "fr": "dans « {source} », {problem}"
+  },
+  "elementProblems.color(value)": {
+    "en": "“{value}” is not a colour such as #5865F2.",
+    "fr": "« {value} » n'est pas une couleur comme #5865F2."
+  },
+  "elementProblems.image(value)": {
+    "en": "“{value}” is not a picture address starting with https://.",
+    "fr": "« {value} » n'est pas une adresse de photo qui commence par https://."
+  },
+  "elementProblems.textTooLong": {
+    "en": "its text is longer than {maxCanvasTextLength} characters.",
+    "fr": "son texte dépasse {maxCanvasTextLength} caractères.",
+    "note": "Filled with maxCanvasTextLength."
+  },
+  "elementProblems.path": {
+    "en": "a drawing has between 2 and {maxCanvasPathPoints} points.",
+    "fr": "un dessin a entre 2 et {maxCanvasPathPoints} points.",
+    "note": "Filled with maxCanvasPathPoints."
+  },
+  "formulaProblem(kind,what,count,max)": {
+    "en": "{kind, select, empty {the formula is empty.} tooLong {the formula is longer than {max} characters.} tooDeep {there are too many nested parentheses.} unexpected {“{what}” is not expected here.} unexpectedEnd {the formula stops too early.} unknownName {“{what}” is not an argument of this image.} unknownFunction {“{what}” is not a function.} other {“{what}” does not take {count, plural, one {# value} other {# values}}.}}",
+    "fr": "{kind, select, empty {la formule est vide.} tooLong {la formule dépasse {max} caractères.} tooDeep {trop de parenthèses sont imbriquées.} unexpected {« {what} » n'est pas attendu ici.} unexpectedEnd {la formule s'arrête trop tôt.} unknownName {« {what} » n'est pas un argument de cette image.} unknownFunction {« {what} » n'est pas une fonction.} other {« {what} » ne prend pas {count, plural, =1 {# valeur} other {# valeurs}}.}}"
+  }
+}

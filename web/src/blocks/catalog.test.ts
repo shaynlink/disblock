@@ -50,7 +50,7 @@ describe("block catalog", () => {
 
 describe("workspace insertion and shortcuts", () => {
   it("inserts and auto-connects compatible blocks onto the selected block", () => {
-    const workspace = workspaceFrom(starterWorkspace);
+    const workspace = workspaceFrom(starterWorkspace("en"));
     const trigger = workspace.getTopBlocks(true)[0];
     expect(trigger).toBeDefined();
 
@@ -127,7 +127,7 @@ describe("workspace insertion and shortcuts", () => {
   });
 
   it("toggles enabled state on the selected block", () => {
-    const workspace = workspaceFrom(starterWorkspace);
+    const workspace = workspaceFrom(starterWorkspace("en"));
     const reply = workspace.getBlocksByType("reply", false)[0];
 
     expect(reply.isEnabled()).toBe(true);
@@ -141,7 +141,7 @@ describe("workspace insertion and shortcuts", () => {
   });
 
   it("lists workspace blocks with triggers prioritized first", () => {
-    const workspace = workspaceFrom(starterWorkspace);
+    const workspace = workspaceFrom(starterWorkspace("en"));
     const items = listWorkspaceBlocks(workspace);
     expect(items[0]).toMatchObject({
       type: "slash_command",

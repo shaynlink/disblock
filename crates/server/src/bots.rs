@@ -4,8 +4,8 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Json, Router, routing};
 use disblock_program::{
-    CAPABILITY_REGISTRY_JSON, ErrorLocation, GatewayNeeds, PROGRAM_VERSION, Program, Trigger,
-    WebhookSignatureAlgorithm,
+    Bilingual, CAPABILITY_REGISTRY_JSON, ErrorLocation, French, GatewayNeeds, PROGRAM_VERSION,
+    Program, Trigger, WebhookSignatureAlgorithm,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json as DbJson;
@@ -110,6 +110,7 @@ struct BotSummary {
     enabled: bool,
     status: String,
     status_detail: Option<String>,
+    status_detail_fr: Option<String>,
     /// Discord refuses the production token: the owner has to replace it.
     token_rejected: bool,
     presence: BotPresence,
@@ -130,6 +131,7 @@ struct BotSummaryRow {
     enabled: bool,
     status: String,
     status_detail: Option<String>,
+    status_detail_fr: Option<String>,
     token_rejected: bool,
     presence_status: String,
     presence_activity_type: String,
@@ -151,6 +153,7 @@ impl From<BotSummaryRow> for BotSummary {
             enabled: row.enabled,
             status: row.status,
             status_detail: row.status_detail,
+            status_detail_fr: row.status_detail_fr,
             token_rejected: row.token_rejected,
             presence: BotPresence {
                 status: row.presence_status,
@@ -186,6 +189,7 @@ async fn list(
     let bots = sqlx::query_as!(
         BotSummaryRow,
         r#"SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                  e.status_detail_fr,
                 e.token_rejected_at IS NOT NULL AS "token_rejected!",
                 b.presence_status, b.presence_activity_type, b.presence_activity_text,
                 b.created_at, b.interactions_verified_at, b.suspended_at,
@@ -210,6 +214,7 @@ async fn bot_summary(
     sqlx::query_as!(
         BotSummaryRow,
         r#"SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                  e.status_detail_fr,
                 e.token_rejected_at IS NOT NULL AS "token_rejected!",
                 b.presence_status, b.presence_activity_type, b.presence_activity_text,
                 b.created_at, b.interactions_verified_at, b.suspended_at,
@@ -231,6 +236,7 @@ async fn get(
 ) -> Result<Json<BotDetail>, ApiError> {
     let row = sqlx::query!(
         r#"SELECT b.id, b.application_id, b.name, b.avatar, b.enabled, e.status, e.status_detail,
+                  e.status_detail_fr,
                   e.token_rejected_at IS NOT NULL AS "token_rejected!",
                   b.presence_status, b.presence_activity_type, b.presence_activity_text,
                   b.created_at, b.interactions_verified_at, b.suspended_at,
@@ -256,6 +262,7 @@ async fn get(
             enabled: row.enabled,
             status: row.status,
             status_detail: row.status_detail,
+            status_detail_fr: row.status_detail_fr,
             token_rejected: row.token_rejected,
             presence: BotPresence {
                 status: row.presence_status,
@@ -297,9 +304,10 @@ fn sanitize_token(raw: &str) -> Result<String, ApiError> {
         .trim()
         .to_owned();
     if token.is_empty() || token.contains(char::is_whitespace) {
-        return Err(ApiError::BadRequest(
-            "paste the bot token from the Discord developer portal".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "paste the bot token from the Discord developer portal",
+            "collez le token du bot depuis le portail développeur Discord",
+        )));
     }
     Ok(token)
 }
@@ -311,10 +319,10 @@ async fn verify_bot_token(raw: &str) -> Result<VerifiedBotToken, ApiError> {
         tokio::join!(http.current_user(), http.current_user_application());
     let invalid_token = |error: twilight_http::Error| {
         if is_unauthorized(&error) {
-            ApiError::BadRequest(
-                "Discord rejected this token. Reset it in the developer portal (Bot page) and paste the new one."
-                    .to_owned(),
-            )
+            ApiError::BadRequest(Bilingual::new(
+                "Discord rejected this token. Reset it in the developer portal (Bot page) and paste the new one.",
+                "Discord a refusé ce token. Réinitialisez-le dans le portail développeur (page Bot) et collez le nouveau.",
+            ))
         } else {
             ApiError::Discord(error.to_string())
         }
@@ -347,8 +355,13 @@ async fn create(
     // New bots start on Free; paid bots do not count against the Free bots.
     if plans::free_bot_count(&state.db, user.id).await? >= FREE_BOTS_PER_ACCOUNT {
         return Err(ApiError::PlanRequired {
-            message: format!(
-                "an account hosts up to {FREE_BOTS_PER_ACCOUNT} Free bots: upgrade one of them to add another"
+            message: Bilingual::new(
+                format!(
+                    "an account hosts up to {FREE_BOTS_PER_ACCOUNT} Free bots: upgrade one of them to add another"
+                ),
+                format!(
+                    "un compte héberge jusqu'à {FREE_BOTS_PER_ACCOUNT} bots Free : passez l'un d'eux à une offre payante pour en ajouter un autre"
+                ),
             ),
             plan: Plan::Pro,
             location: None,
@@ -400,7 +413,10 @@ async fn insert_bot(
     .await
     .map_err(|error| match &error {
         sqlx::Error::Database(db) if db.is_unique_violation() => {
-            ApiError::Conflict("this bot is already hosted on Disblock".to_owned())
+            ApiError::Conflict(Bilingual::new(
+                "this bot is already hosted on Disblock",
+                "ce bot est déjà hébergé sur Disblock",
+            ))
         }
         _ => ApiError::Database(error),
     })?;
@@ -454,10 +470,10 @@ async fn replace_token(
 
     let verified = verify_bot_token(&body.token).await?;
     if verified.application_id != existing.application_id {
-        return Err(ApiError::BadRequest(
-            "This token belongs to a different Discord application. Paste a reset token for this bot, or add the other bot from the dashboard."
-                .to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "This token belongs to a different Discord application. Paste a reset token for this bot, or add the other bot from the dashboard.",
+            "Ce token appartient à une autre application Discord. Collez un token réinitialisé pour ce bot, ou ajoutez l'autre bot depuis le tableau de bord.",
+        )));
     }
 
     // The production environment shares the bot's id, so the token is sealed
@@ -553,9 +569,10 @@ async fn update(
     .await?
     .ok_or(ApiError::NotFound)?;
     if body.enabled && suspended {
-        return Err(ApiError::Conflict(
-            "this bot is suspended: resume it before turning it on".to_owned(),
-        ));
+        return Err(ApiError::Conflict(Bilingual::new(
+            "this bot is suspended: resume it before turning it on",
+            "ce bot est suspendu : réactivez-le avant de l'allumer",
+        )));
     }
     sqlx::query!(
         "UPDATE bots SET enabled = $3, updated_at = now() WHERE id = $1 AND owner_id = $2",
@@ -609,11 +626,15 @@ async fn resume(
 /// admin's.
 fn owner_may_resume(reason: Option<&str>) -> Result<(), ApiError> {
     match reason {
-        None => Err(ApiError::Conflict("this bot is not suspended".to_owned())),
+        None => Err(ApiError::Conflict(Bilingual::new(
+            "this bot is not suspended",
+            "ce bot n'est pas suspendu",
+        ))),
         Some("rate_limit") => Ok(()),
-        Some(_) => Err(ApiError::Conflict(
-            "Disblock suspended this bot: contact support to resume it".to_owned(),
-        )),
+        Some(_) => Err(ApiError::Conflict(Bilingual::new(
+            "Disblock suspended this bot: contact support to resume it",
+            "Disblock a suspendu ce bot : contactez le support pour le réactiver",
+        ))),
     }
 }
 
@@ -795,6 +816,7 @@ struct EnvironmentSummary {
     deployed_version: Option<i32>,
     status: String,
     status_detail: Option<String>,
+    status_detail_fr: Option<String>,
     /// Discord refuses the environment's token: the owner has to replace it.
     token_rejected: bool,
     #[serde(with = "time::serde::rfc3339")]
@@ -817,10 +839,10 @@ async fn configure_test_environment(
     .ok_or(ApiError::NotFound)?;
     let verified = verify_bot_token(&body.token).await?;
     if verified.application_id == production_application_id {
-        return Err(ApiError::BadRequest(
-            "Use a dedicated Discord application for test. The production application cannot also be the isolated test environment."
-                .to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "Use a dedicated Discord application for test. The production application cannot also be the isolated test environment.",
+            "Utilisez une application Discord dédiée aux tests. L'application de production ne peut pas servir aussi d'environnement de test isolé.",
+        )));
     }
 
     let environment_id = sqlx::query_scalar!(
@@ -843,14 +865,16 @@ async fn configure_test_environment(
                  token_nonce = EXCLUDED.token_nonce,
                  token_ciphertext = EXCLUDED.token_ciphertext,
                  interaction_public_key = EXCLUDED.interaction_public_key,
-                 status = 'stopped', status_detail = NULL, token_rejected_at = NULL,
+                 status = 'stopped', status_detail = NULL, status_detail_fr = NULL,
+                 token_rejected_at = NULL,
                  updated_at = now()
              RETURNING id, slug, application_id, deployed_version_id, status, status_detail,
+                       status_detail_fr,
                        token_rejected_at, updated_at
            )
            SELECT u.id AS "id!", u.slug AS "slug!", u.application_id AS "application_id!",
                   u.deployed_version_id, v.version AS "deployed_version?",
-                  u.status AS "status!", u.status_detail,
+                  u.status AS "status!", u.status_detail, u.status_detail_fr,
                   u.token_rejected_at IS NOT NULL AS "token_rejected!",
                   u.updated_at AS "updated_at!"
            FROM upserted u LEFT JOIN bot_versions v ON v.id = u.deployed_version_id"#,
@@ -891,6 +915,7 @@ struct DeploymentSummary {
     deployed_by: Option<Uuid>,
     outcome: String,
     detail: Option<String>,
+    detail_fr: Option<String>,
     discord_payload: serde_json::Value,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
@@ -917,6 +942,7 @@ async fn list_environments(
         EnvironmentSummary,
         r#"SELECT e.id, e.slug, e.application_id, e.deployed_version_id,
                   v.version AS "deployed_version?", e.status, e.status_detail,
+                  e.status_detail_fr,
                   e.token_rejected_at IS NOT NULL AS "token_rejected!", e.updated_at
            FROM bot_environments e
            JOIN bots b ON b.id = e.bot_id
@@ -970,7 +996,7 @@ async fn list_deployments(
     let deployments = sqlx::query_as!(
         DeploymentSummary,
         r#"SELECT d.id, d.version_id, v.version AS "version?", d.deployed_by, d.outcome,
-                  d.detail, d.discord_payload, d.created_at
+                  d.detail, d.detail_fr, d.discord_payload, d.created_at
            FROM bot_deployments d LEFT JOIN bot_versions v ON v.id = d.version_id
            WHERE d.environment_id = $1 ORDER BY d.created_at DESC"#,
         environment_id,
@@ -1038,7 +1064,12 @@ async fn promote_test(
     )
     .fetch_one(&state.db)
     .await?
-    .ok_or_else(|| ApiError::Conflict("test has no deployed version to promote".to_owned()))?;
+    .ok_or_else(|| {
+        ApiError::Conflict(Bilingual::new(
+            "test has no deployed version to promote",
+            "l'environnement de test n'a pas de version déployée à promouvoir",
+        ))
+    })?;
     deploy_version_id(&state, user.id, bot_id, "production", version_id).await
 }
 
@@ -1086,7 +1117,7 @@ async fn deploy_version_id(
                 environment_id,
                 version_id,
                 owner_id,
-                Err(&error.to_string()),
+                Err(&error.bilingual()),
                 &serde_json::json!({}),
             )
             .await?;
@@ -1108,7 +1139,7 @@ async fn deploy_version_id(
             environment_id,
             version_id,
             owner_id,
-            Err(&error.to_string()),
+            Err(&error.bilingual()),
             &payload,
         )
         .await?;
@@ -1229,7 +1260,10 @@ fn parse_targets(
     let mut targets = GuildTargets::new();
     for input in inputs {
         let kind = commands::parse_kind(&input.kind).ok_or_else(|| {
-            ApiError::BadRequest(format!("`{}` is not a command type", input.kind))
+            ApiError::BadRequest(Bilingual::new(
+                format!("`{}` is not a command type", input.kind),
+                format!("`{}` n'est pas un type de commande", input.kind),
+            ))
         })?;
         let key = CommandKey {
             kind,
@@ -1239,9 +1273,12 @@ fn parse_targets(
             .iter()
             .any(|command| CommandKey::from_command(command) == key)
         {
-            return Err(ApiError::BadRequest(format!(
-                "`{}` is not a command of the deployed version",
-                input.name
+            return Err(ApiError::BadRequest(Bilingual::new(
+                format!("`{}` is not a command of the deployed version", input.name),
+                format!(
+                    "`{}` n'est pas une commande de la version déployée",
+                    input.name
+                ),
             )));
         }
         let mut guilds = input
@@ -1249,22 +1286,25 @@ fn parse_targets(
             .iter()
             .map(|raw| {
                 parse_snowflake(raw).ok_or_else(|| {
-                    ApiError::BadRequest(format!("`{raw}` is not a Discord server id"))
+                    ApiError::BadRequest(Bilingual::new(
+                        format!("`{raw}` is not a Discord server id"),
+                        format!("`{raw}` n'est pas un ID de serveur Discord"),
+                    ))
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
         guilds.sort_unstable();
         guilds.dedup();
         if targets.insert(key, guilds).is_some() {
-            return Err(ApiError::BadRequest(format!(
-                "`{}` is listed more than once",
-                input.name
+            return Err(ApiError::BadRequest(Bilingual::new(
+                format!("`{}` is listed more than once", input.name),
+                format!("`{}` apparaît plusieurs fois", input.name),
             )));
         }
     }
     targets.retain(|_, guilds| !guilds.is_empty());
     commands::partition(registered.to_vec(), &targets)
-        .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+        .map_err(|error| ApiError::BadRequest(error.bilingual()))?;
     Ok(targets)
 }
 
@@ -1300,9 +1340,10 @@ async fn set_command_targets(
     let program = deployed_program(&mut *tx, environment_id)
         .await?
         .ok_or_else(|| {
-            ApiError::Conflict(
-                "deploy a version to this environment before targeting servers".to_owned(),
-            )
+            ApiError::Conflict(Bilingual::new(
+                "deploy a version to this environment before targeting servers",
+                "déployez une version dans cet environnement avant de choisir des serveurs",
+            ))
         })?;
     let registered = program_commands(&program).map_err(runtime_error)?;
     let targets = parse_targets(&body.targets, &registered)?;
@@ -1390,23 +1431,22 @@ async fn required_installation(
 /// commands from registering.
 fn check_wanted_installation(wanted: Installation, required: Installation) -> Result<(), ApiError> {
     if !wanted.guild_install && !wanted.user_install {
-        return Err(ApiError::BadRequest(
-            "a Discord application must allow at least one installation context".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "a Discord application must allow at least one installation context",
+            "une application Discord doit autoriser au moins un contexte d'installation",
+        )));
     }
     if required.user_install && !wanted.user_install {
-        return Err(ApiError::Conflict(
-            "the live version has commands installed by users: deploy a version without them \
-             before turning user installation off"
-                .to_owned(),
-        ));
+        return Err(ApiError::Conflict(Bilingual::new(
+            "the live version has commands installed by users: deploy a version without them before turning user installation off",
+            "la version en ligne a des commandes installées par des utilisateurs : déployez une version sans elles avant de désactiver l'installation par utilisateur",
+        )));
     }
     if required.guild_install && !wanted.guild_install {
-        return Err(ApiError::Conflict(
-            "the live version has commands installed in servers: deploy a version without them \
-             before turning server installation off"
-                .to_owned(),
-        ));
+        return Err(ApiError::Conflict(Bilingual::new(
+            "the live version has commands installed in servers: deploy a version without them before turning server installation off",
+            "la version en ligne a des commandes installées dans des serveurs : déployez une version sans elles avant de désactiver l'installation par serveur",
+        )));
     }
     Ok(())
 }
@@ -1475,7 +1515,7 @@ async fn record_deployment(
     environment_id: Uuid,
     version_id: i64,
     deployed_by: Uuid,
-    outcome: Result<(), &str>,
+    outcome: Result<(), &Bilingual>,
     payload: &serde_json::Value,
 ) -> Result<(), sqlx::Error> {
     let (outcome, detail) = match outcome {
@@ -1484,13 +1524,14 @@ async fn record_deployment(
     };
     sqlx::query!(
         "INSERT INTO bot_deployments
-            (environment_id, version_id, deployed_by, outcome, detail, discord_payload)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+            (environment_id, version_id, deployed_by, outcome, detail, detail_fr, discord_payload)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
         environment_id,
         version_id,
         deployed_by,
         outcome,
-        detail,
+        detail.map(|detail| &detail.en),
+        detail.map(|detail| &detail.fr),
         payload,
     )
     .execute(&mut **tx)
@@ -1563,7 +1604,7 @@ async fn validate_program_for_bot(
     let compiled = program
         .compile_diagnosed()
         .map_err(|failure| ApiError::ProgramError {
-            message: failure.error.to_string(),
+            message: failure.error.bilingual(),
             location: failure.location,
         })?;
 
@@ -1671,8 +1712,13 @@ async fn save_program(
     Json(body): Json<SaveProgram>,
 ) -> Result<Json<SavedProgram>, ApiError> {
     if body.version != PROGRAM_VERSION {
-        return Err(ApiError::BadRequest(format!(
-            "this editor requires program version {PROGRAM_VERSION}; reset the workspace before saving"
+        return Err(ApiError::BadRequest(Bilingual::new(
+            format!(
+                "this editor requires program version {PROGRAM_VERSION}; reset the workspace before saving"
+            ),
+            format!(
+                "cet éditeur demande la version {PROGRAM_VERSION} du programme ; réinitialisez l'espace de travail avant d'enregistrer"
+            ),
         )));
     }
     let bot_plan = validate_program_for_bot(&state, id, user.id, &body.program).await?;
@@ -1842,8 +1888,10 @@ fn check_intents(
             })
             .unwrap_or(0);
         return Err(ApiError::ProgramError {
-            message: "Server Members Intent is disabled in the Discord developer portal. Enable it under Bot before saving."
-                .to_owned(),
+            message: Bilingual::new(
+                "Server Members Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+                "« Server Members Intent » est désactivé dans le portail développeur Discord. Activez-le dans la page Bot avant d'enregistrer.",
+            ),
             location: Box::new(ErrorLocation::handler(handler)),
         });
     }
@@ -1861,8 +1909,10 @@ fn check_intents(
             })
             .unwrap_or(0);
         return Err(ApiError::ProgramError {
-            message: "Message Content Intent is disabled in the Discord developer portal. Enable it under Bot before saving."
-                .to_owned(),
+            message: Bilingual::new(
+                "Message Content Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+                "« Message Content Intent » est désactivé dans le portail développeur Discord. Activez-le dans la page Bot avant d'enregistrer.",
+            ),
             location: Box::new(ErrorLocation::handler(handler)),
         });
     }
@@ -1875,6 +1925,7 @@ struct ExecutionEntry {
     trigger: String,
     success: bool,
     error: Option<String>,
+    error_fr: Option<String>,
     duration_ms: i32,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
@@ -1889,7 +1940,7 @@ async fn executions(
     let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
     let entries = sqlx::query_as!(
         ExecutionEntry,
-        "SELECT id, trigger, success, error, duration_ms, created_at
+        "SELECT id, trigger, success, error, error_fr, duration_ms, created_at
          FROM executions
          WHERE environment_id = $1
          ORDER BY created_at DESC
@@ -2034,15 +2085,16 @@ async fn set_secret(
     Json(body): Json<SetSecretRequest>,
 ) -> Result<Json<BotSecretSummary>, ApiError> {
     if !is_valid_secret_name(&name) {
-        return Err(ApiError::BadRequest(
-            "secret name must start with a lowercase letter and use up to 64 lowercase letters, digits, or _"
-                .to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "secret name must start with a lowercase letter and use up to 64 lowercase letters, digits, or _",
+            "le nom d'un secret doit commencer par une minuscule et compter au plus 64 minuscules, chiffres ou _",
+        )));
     }
     if body.secret.is_empty() || body.secret.chars().count() > 4_096 {
-        return Err(ApiError::BadRequest(
-            "secret must be between 1 and 4096 characters".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "secret must be between 1 and 4096 characters",
+            "un secret doit faire 1 à 4096 caractères",
+        )));
     }
     let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
 
@@ -2176,9 +2228,10 @@ async fn set_webhook_secret(
     Json(body): Json<SetWebhookSecretRequest>,
 ) -> Result<Json<SetWebhookSecretResponse>, ApiError> {
     if !is_valid_webhook_name(&name) {
-        return Err(ApiError::BadRequest(
-            "webhook name must use 1-32 lowercase letters, digits, `-`, or `_`".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "webhook name must use 1-32 lowercase letters, digits, `-`, or `_`",
+            "le nom d'un webhook doit compter 1 à 32 minuscules, chiffres, `-` ou `_`",
+        )));
     }
     let environment_id = environment_id(&state.db, id, user.id, query.slug()).await?;
 
@@ -2189,9 +2242,10 @@ async fn set_webhook_secret(
     } else {
         let raw = body.secret.as_deref().unwrap_or_default().trim();
         if raw.is_empty() || raw.chars().count() > 512 {
-            return Err(ApiError::BadRequest(
-                "webhook signing secret must be between 1 and 512 characters".to_owned(),
-            ));
+            return Err(ApiError::BadRequest(Bilingual::new(
+                "webhook signing secret must be between 1 and 512 characters",
+                "le secret de signature du webhook doit faire 1 à 512 caractères",
+            )));
         }
         (raw.to_owned(), None)
     };
@@ -2359,8 +2413,8 @@ fn runtime_error(error: RuntimeError) -> ApiError {
         RuntimeError::NotFound => ApiError::NotFound,
         RuntimeError::Database(error) => ApiError::Database(error),
         RuntimeError::Crypto(error) => ApiError::Crypto(error),
-        RuntimeError::Program(error) => ApiError::BadRequest(error.to_string()),
-        error @ RuntimeError::TokenRejected => ApiError::BadRequest(error.to_string()),
+        RuntimeError::Program(error) => ApiError::BadRequest(error.bilingual()),
+        error @ RuntimeError::TokenRejected => ApiError::BadRequest(error.bilingual()),
         RuntimeError::Discord(message) => ApiError::BadRequest(message),
     }
 }
@@ -2414,7 +2468,7 @@ mod tests {
 
     fn refusal(inputs: &[CommandTargetsInput]) -> String {
         match parse_targets(inputs, &deployed_commands()) {
-            Err(ApiError::BadRequest(message)) => message,
+            Err(ApiError::BadRequest(message)) => message.en,
             other => panic!("expected a refusal, got {other:?}"),
         }
     }
@@ -2431,11 +2485,11 @@ mod tests {
         ));
         assert!(matches!(
             check_wanted_installation(installation(true, false), installation(true, true)),
-            Err(ApiError::Conflict(message)) if message.contains("installed by users")
+            Err(ApiError::Conflict(message)) if message.en.contains("installed by users")
         ));
         assert!(matches!(
             check_wanted_installation(installation(false, true), installation(true, false)),
-            Err(ApiError::Conflict(message)) if message.contains("installed in servers")
+            Err(ApiError::Conflict(message)) if message.en.contains("installed in servers")
         ));
         assert!(
             check_wanted_installation(installation(true, true), installation(true, false)).is_ok()

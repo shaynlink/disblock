@@ -18,17 +18,18 @@ import {
 import { Link, NavLink, Outlet, useMatch } from "react-router";
 import { avatarUrl } from "../api.ts";
 import { publicRoutePath } from "../data/publicRoutes.ts";
-import { APP_LOCALES, type AppLocale } from "../lib/i18nCopy.ts";
+import { SUPPORT_DISCORD_URL } from "../data/supportLinks.ts";
 import { UserContext } from "../lib/session.ts";
 import { type ShellSlots, ShellSlotsContext } from "../lib/shellSlots.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
 import { type AppTheme, useTheme } from "../lib/useTheme.ts";
 import type { User } from "../types.ts";
+import { CommunityLink } from "./CommunityLink.tsx";
 import { I18nProvider } from "./I18nProvider.tsx";
 import { LogoMark } from "./Logo.tsx";
 import { ThemeProvider } from "./ThemeProvider.tsx";
-import { Avatar, Segmented } from "./ui.tsx";
+import { Avatar, LocalePicker, Segmented } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
 
 interface NavItem {
@@ -57,10 +58,10 @@ function NavSection({
   children: ReactNode;
 }) {
   return (
-    <div className="contents md:block">
+    <div className={cn("contents md:block", !collapsed && "md:not-first:mt-5")}>
       <h2
         className={cn(
-          "mt-4 mb-1 hidden px-2 text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-ink-muted uppercase first:mt-1",
+          "my-1 hidden px-2 text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-ink-muted uppercase",
           collapsed ? "md:sr-only" : "md:block",
         )}
       >
@@ -123,7 +124,6 @@ function Sidebar({
         { to: `/bots/${botId}/billing`, label: copy.nav.billing, icon: <CreditCard /> },
       ]
     : [];
-  const localeOptions = APP_LOCALES.map((code) => ({ value: code, label: code.toUpperCase() }));
   const themeOptions: Array<{ value: AppTheme; label: ReactNode; title: string }> = [
     {
       value: "night",
@@ -204,16 +204,25 @@ function Sidebar({
               <span className={cn(collapsed && "md:sr-only")}>{copy.nav.docsAndHelp}</span>
             </Link>
           </li>
+          {SUPPORT_DISCORD_URL && (
+            <li>
+              <CommunityLink
+                locale={locale}
+                source="app_sidebar"
+                label={collapsed ? "icon" : "name"}
+                className={cn(NAV_ITEM, collapsed && NAV_ITEM_RAIL)}
+              />
+            </li>
+          )}
         </NavSection>
       </nav>
       {collapsed && (
         <div className="hidden shrink-0 flex-col items-center gap-2 border-t border-line py-3 md:flex">
-          <Segmented<AppLocale>
+          <LocalePicker
             label={copy.nav.languageGroup}
             value={locale}
             onChange={setLocale}
-            orientation="vertical"
-            options={localeOptions}
+            compact
           />
           <Segmented<AppTheme>
             label={copy.nav.themeGroup}
@@ -258,12 +267,7 @@ function Sidebar({
           </button>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <Segmented<AppLocale>
-            label={copy.nav.languageGroup}
-            value={locale}
-            onChange={setLocale}
-            options={localeOptions}
-          />
+          <LocalePicker label={copy.nav.languageGroup} value={locale} onChange={setLocale} />
           <Segmented<AppTheme>
             label={copy.nav.themeGroup}
             value={theme}

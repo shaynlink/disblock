@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use disblock_program::{Canvas, CanvasCall, MAX_MESSAGE_CANVASES, Shape};
+use disblock_program::{Canvas, CanvasCall, French, MAX_MESSAGE_CANVASES, Shape};
 use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg::{ImageHrefResolver, ImageKind, Options, Resolvers, Tree};
 use thiserror::Error;
@@ -42,6 +42,17 @@ pub enum CanvasError {
     Encode(String),
     #[error("drawing the image was interrupted")]
     Interrupted,
+}
+
+impl French for CanvasError {
+    fn french(&self) -> String {
+        match self {
+            Self::Layout(error) => format!("l'image n'a pas pu être composée : {error}"),
+            Self::NoSize => "l'image n'a pas de taille".to_owned(),
+            Self::Encode(error) => format!("l'image n'a pas pu être enregistrée : {error}"),
+            Self::Interrupted => "le dessin de l'image a été interrompu".to_owned(),
+        }
+    }
 }
 
 /// Why a picture is left out of a canvas, still drawn without it.

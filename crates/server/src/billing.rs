@@ -5,6 +5,7 @@
 //! paid access: handlers and the runtime read the subscription state persisted
 //! from signed Stripe webhooks.
 
+use disblock_program::Bilingual;
 use std::collections::HashMap;
 
 use axum::body::Bytes;
@@ -243,17 +244,24 @@ async fn checkout(
         plan_prices(stripe, body.plan),
         body.plan.subscription_value(),
     ) else {
-        return Err(ApiError::BadRequest(
-            "choose Pro, Ultra or Max: Free needs no checkout".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "choose Pro, Ultra or Max: Free needs no checkout",
+            "choisissez Pro, Ultra ou Max : Free ne demande aucun paiement",
+        )));
     };
     let bot_plan = BotPlan::load(&state.db, body.bot_id, Some(user.id))
         .await?
         .ok_or(ApiError::NotFound)?;
     if bot_plan.plan != Plan::Free {
-        return Err(ApiError::Conflict(format!(
-            "this bot already has {}; change or cancel it from the billing portal",
-            bot_plan.plan.name()
+        return Err(ApiError::Conflict(Bilingual::new(
+            format!(
+                "this bot already has {}; change or cancel it from the billing portal",
+                bot_plan.plan.name()
+            ),
+            format!(
+                "ce bot a déjà {} ; changez ou résiliez l'offre depuis le portail de facturation",
+                bot_plan.plan.name()
+            ),
         )));
     }
 
@@ -348,7 +356,10 @@ async fn buy_credits(
 ) -> Result<Json<RedirectUrl>, ApiError> {
     let stripe = stripe_config(&state)?;
     let price = credit_price(stripe, body.amount_cents).ok_or_else(|| {
-        ApiError::BadRequest("credits are sold in top-ups of €5, €10 or €20".to_owned())
+        ApiError::BadRequest(Bilingual::new(
+            "credits are sold in top-ups of €5, €10 or €20",
+            "les crédits se vendent par recharges de 5 €, 10 € ou 20 €",
+        ))
     })?;
     let session: StripeCheckoutSession = post_for_customer(
         &state,
@@ -475,9 +486,12 @@ async fn portal(
     user: CurrentUser,
 ) -> Result<Json<RedirectUrl>, ApiError> {
     let stripe = stripe_config(&state)?;
-    let customer = stored_customer(&state.db, user.id)
-        .await?
-        .ok_or_else(|| ApiError::BadRequest("there is no subscription to manage yet".to_owned()))?;
+    let customer = stored_customer(&state.db, user.id).await?.ok_or_else(|| {
+        ApiError::BadRequest(Bilingual::new(
+            "there is no subscription to manage yet",
+            "il n'y a pas encore d'abonnement à gérer",
+        ))
+    })?;
     let session: StripePortalSession = stripe_post(
         &state,
         stripe,
@@ -501,11 +515,24 @@ async fn webhook(
     let signature = headers
         .get("stripe-signature")
         .and_then(|value| value.to_str().ok())
-        .ok_or_else(|| ApiError::BadRequest("invalid Stripe webhook signature".to_owned()))?;
-    verify_webhook_signature(&stripe.webhook_secret, signature, &body)
-        .map_err(|()| ApiError::BadRequest("invalid Stripe webhook signature".to_owned()))?;
-    let event: StripeEvent = serde_json::from_slice(&body)
-        .map_err(|_| ApiError::BadRequest("invalid Stripe webhook body".to_owned()))?;
+        .ok_or_else(|| {
+            ApiError::BadRequest(Bilingual::new(
+                "invalid Stripe webhook signature",
+                "signature du webhook Stripe non valide",
+            ))
+        })?;
+    verify_webhook_signature(&stripe.webhook_secret, signature, &body).map_err(|()| {
+        ApiError::BadRequest(Bilingual::new(
+            "invalid Stripe webhook signature",
+            "signature du webhook Stripe non valide",
+        ))
+    })?;
+    let event: StripeEvent = serde_json::from_slice(&body).map_err(|_| {
+        ApiError::BadRequest(Bilingual::new(
+            "invalid Stripe webhook body",
+            "corps du webhook Stripe non valide",
+        ))
+    })?;
 
     let mut transaction = state.db.begin().await?;
     let inserted = sqlx::query!(
@@ -947,7 +974,12 @@ async fn upsert_subscription(
     event: &StripeEvent,
 ) -> Result<Option<UpsertedSubscription>, ApiError> {
     let subscription: StripeSubscription = serde_json::from_value(event.data.object.clone())
-        .map_err(|_| ApiError::BadRequest("invalid Stripe subscription webhook".to_owned()))?;
+        .map_err(|_| {
+            ApiError::BadRequest(Bilingual::new(
+                "invalid Stripe subscription webhook",
+                "webhook d'abonnement Stripe non valide",
+            ))
+        })?;
     let Some(bot_id) = subscription
         .metadata
         .get("bot_id")
@@ -961,8 +993,12 @@ async fn upsert_subscription(
     let Some(owner_id) = owner_id else {
         return Ok(None);
     };
-    let created_at = OffsetDateTime::from_unix_timestamp(event.created)
-        .map_err(|_| ApiError::BadRequest("invalid Stripe event timestamp".to_owned()))?;
+    let created_at = OffsetDateTime::from_unix_timestamp(event.created).map_err(|_| {
+        ApiError::BadRequest(Bilingual::new(
+            "invalid Stripe event timestamp",
+            "horodatage de l'événement Stripe non valide",
+        ))
+    })?;
     let period_end = subscription
         .items
         .data
@@ -1029,7 +1065,12 @@ async fn complete_checkout(
     event: &StripeEvent,
 ) -> Result<CheckoutOutcome, ApiError> {
     let checkout: StripeCheckoutCompleted = serde_json::from_value(event.data.object.clone())
-        .map_err(|_| ApiError::BadRequest("invalid Stripe checkout webhook".to_owned()))?;
+        .map_err(|_| {
+            ApiError::BadRequest(Bilingual::new(
+                "invalid Stripe checkout webhook",
+                "webhook de paiement Stripe non valide",
+            ))
+        })?;
     if checkout.metadata.get("kind").map(String::as_str) == Some(CREDITS_KIND) {
         let paid_user = credit_top_up(transaction, &checkout).await?;
         return Ok(CheckoutOutcome {

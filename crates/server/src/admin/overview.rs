@@ -1,6 +1,7 @@
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Json, Router, routing};
+use disblock_program::Bilingual;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::PgPool;
@@ -262,6 +263,10 @@ async fn update_settings(
     Settings::update(&state.db, admin.id, settings).await?;
     state.runtime.refresh_settings().await?;
     tracing::info!(admin = %admin.id, ?settings, "cost guards changed");
+    // The settings are saved: a failed admission is retried by the hourly pass.
+    if let Err(error) = state.runtime.admit_waiting().await {
+        tracing::error!(%error, "waiting list admission failed");
+    }
     Ok(Json(settings))
 }
 
@@ -283,9 +288,10 @@ async fn admit(
     Json(request): Json<AdmitRequest>,
 ) -> Result<Json<Admitted>, ApiError> {
     if !(1..=100).contains(&request.count) {
-        return Err(ApiError::BadRequest(
-            "let in between 1 and 100 accounts at a time".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "let in between 1 and 100 accounts at a time",
+            "faites entrer 1 à 100 comptes à la fois",
+        )));
     }
     let admitted = guards::admit_waiting(&state.db, Admission::Next(request.count)).await?;
     let mut conn = state.db.acquire().await?;
@@ -328,8 +334,9 @@ async fn suspend(
         .map(str::trim)
         .filter(|note| !note.is_empty());
     if note.is_some_and(|note| note.chars().count() > MAX_NOTE_CHARS) {
-        return Err(ApiError::BadRequest(format!(
-            "keep the note under {MAX_NOTE_CHARS} characters"
+        return Err(ApiError::BadRequest(Bilingual::new(
+            format!("keep the note under {MAX_NOTE_CHARS} characters"),
+            format!("gardez la note sous {MAX_NOTE_CHARS} caractères"),
         )));
     }
     let exists = sqlx::query_scalar!(
@@ -364,7 +371,10 @@ async fn resume(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     if !guards::resume(&state.db, id).await? {
-        return Err(ApiError::Conflict("this bot is not suspended".to_owned()));
+        return Err(ApiError::Conflict(Bilingual::new(
+            "this bot is not suspended",
+            "ce bot n'est pas suspendu",
+        )));
     }
     let mut conn = state.db.acquire().await?;
     guards::audit(&mut conn, admin.id, "resume", Some(id), &json!({})).await?;

@@ -403,8 +403,7 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
     },
     admin: {
       title: "Admin",
-      description:
-        "Cost guards for the Free plan. Changes apply within a minute, without a deploy.",
+      description: "Cost guards for the Free plan. Changes apply at once, without a deploy.",
       kpiUsers: "Accounts",
       kpiBannedSuffix: (banned) => `${banned} banned`,
       kpiRuns1h: "Runs (last hour)",
@@ -759,7 +758,7 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
     admin: {
       title: "Administration",
       description:
-        "Garde-fous de coût de l'offre Free. Les changements s'appliquent en moins d'une minute, sans déploiement.",
+        "Garde-fous de coût de l'offre Free. Les changements s'appliquent immédiatement, sans déploiement.",
       kpiUsers: "Comptes",
       kpiBannedSuffix: (banned) => `${banned} bannis`,
       kpiRuns1h: "Exécutions (1 h)",
@@ -1073,4 +1072,21 @@ export const I18nContext = createContext<I18nContextValue>({
 
 export function useI18n(): I18nContextValue {
   return useContext(I18nContext);
+}
+
+export type Say = (en: string, fr: string) => string;
+
+const PICKERS: Readonly<Record<AdminLocale, Say>> = {
+  en: (en) => en,
+  fr: (_en, fr) => fr,
+};
+
+/** Picks a text in `locale` among the two written side by side; always the same function. */
+export function sayIn(locale: AdminLocale): Say {
+  return PICKERS[locale];
+}
+
+/** `sayIn` in the reader's language. */
+export function useSay(): Say {
+  return sayIn(useI18n().locale);
 }

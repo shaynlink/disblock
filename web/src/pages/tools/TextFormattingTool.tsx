@@ -3,7 +3,7 @@ import { Plus, RotateCcw } from "lucide-react";
 import { DiscordMessage } from "../../components/DiscordMessageView.tsx";
 import { DiscordText } from "../../components/DiscordText.tsx";
 import { TOOL_INPUT, TOOL_LABEL, TOOL_PANEL, ToolLayout } from "../../components/ToolLayout.tsx";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { loadToolsCopy } from "../../data/toolsData.ts";
 import { DISCORD_LIMITS } from "../../discord/discordLimits.ts";
 import { appButtonClass, cn } from "../../lib/styles.ts";

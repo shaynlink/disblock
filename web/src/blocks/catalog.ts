@@ -2,19 +2,17 @@ import * as Blockly from "blockly";
 import type { BlockCategorySlug } from "../data/blockCategories.ts";
 import { BLOCK_DESCRIPTIONS_FR } from "../data/blockReference.fr.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
-import type { Locale } from "../data/publicRoutes.ts";
-import {
-  type BlockStructure,
-  blockArgs,
-  blockLocale,
-  blockStructures,
-  starterWorkspace,
-} from "./blocks.ts";
+import { type Locale, SUPPORTED_LOCALES } from "../i18n/locales.ts";
+import { type BlockStructure, blockArgs, blockStructures, starterWorkspace } from "./blocks.ts";
 import { valueFits } from "./connections.ts";
 import { appendBlock } from "./slotFields.ts";
+import { lineText } from "./labelText.ts";
 import { blockLines, optionLabel } from "./language/index.ts";
 import { BLOCK_PLACES } from "./palette.ts";
 import { paletteState } from "./toolbox.ts";
+import { blockLocale } from "./wording.ts";
+import { catalogText, inEachLocale, translated } from "../i18n/catalog.ts";
+import { sayIn } from "../lib/say.ts";
 
 export interface BlockCatalogEntry {
   type: string;
@@ -57,22 +55,28 @@ export function describeWorkspaceBlock(block: Blockly.Block): WorkspaceBlockSumm
 
 const MANUALLY_DISABLED_REASON = "MANUALLY_DISABLED";
 
+/**
+ * What a block's name shows for its menus, their first choice in English, and for its switches,
+ * nothing. Its other fields are typed in and show as "…".
+ */
+export function blockNameChoices(type: string): Record<string, string> {
+  const [args] = blockArgs(structureOf(type));
+  return Object.fromEntries(
+    args.flatMap(({ name, type: kind, options }) => {
+      const shown = kind === "field_checkbox" ? "" : options?.[0]?.[0];
+      return name === undefined || shown === undefined ? [] : [[name, shown]];
+    }),
+  );
+}
+
 /** A block's text with "…" for what is typed in, and each menu's first choice. */
 export function blockLabel(type: string, locale: Locale): string {
   const [line] = blockLines(type, locale);
-  const [args] = blockArgs(structureOf(type));
-  return line
-    .replace(/\{(\w+)\}/g, (_match, name: string) => {
-      const arg = args.find((item) => item.name === name);
-      if (arg?.type === "field_checkbox") {
-        return "";
-      }
-      const first = arg?.options?.[0];
-      return first ? optionLabel(type, name, first[0], locale) : "…";
-    })
-    .replace(/\(\s*\)/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const choices = blockNameChoices(type);
+  return lineText(line, (field) => {
+    const choice = choices[field];
+    return choice ? optionLabel(type, field, choice, locale) : (choice ?? "…");
+  });
 }
 
 const structures = new Map(blockStructures.map((structure) => [structure.type, structure]));
@@ -86,7 +90,7 @@ function structureOf(type: string): BlockStructure {
 }
 
 function buildCatalog(locale: Locale): BlockCatalogEntry[] {
-  const names = BLOCK_REFERENCE_COPY[locale].categories;
+  const names = translated(BLOCK_REFERENCE_COPY, "blockReference", locale).categories;
   return [...BLOCK_PLACES].map(([type, { category, colour }]) => {
     const label = blockLabel(type, locale);
     const description = blockDescription(type, locale);
@@ -97,7 +101,7 @@ function buildCatalog(locale: Locale): BlockCatalogEntry[] {
       label,
       description,
       isTrigger: isTriggerBlock(type),
-      toolboxState: paletteState(type),
+      toolboxState: paletteState(type, locale),
       searchText: [label, names[category].name, type.replace(/_/g, " "), type, description]
         // A block stays findable by its English name, which guides and videos use.
         .concat(locale === "en" ? [] : [blockLabel(type, "en"), structureOf(type).tooltip])
@@ -110,26 +114,27 @@ function buildCatalog(locale: Locale): BlockCatalogEntry[] {
 /** What a block does, in one language. */
 export function blockDescription(type: string, locale: Locale): string {
   const { tooltip } = structureOf(type);
-  return locale === "fr" ? (BLOCK_DESCRIPTIONS_FR[type] ?? tooltip) : tooltip;
+  if (locale === "en") {
+    return tooltip;
+  }
+  return locale === "fr"
+    ? (BLOCK_DESCRIPTIONS_FR[type] ?? tooltip)
+    : (catalogText(locale, "blockDescriptions", type) ?? tooltip);
 }
 
-const catalogs = new Map<Locale, BlockCatalogEntry[]>();
+const catalogs = inEachLocale(buildCatalog);
 
 /** Every block of the palette, in the language blocks are defined in. */
 export function getBlockCatalog(locale: Locale = blockLocale()): readonly BlockCatalogEntry[] {
-  let catalog = catalogs.get(locale);
-  if (!catalog) {
-    catalog = buildCatalog(locale);
-    catalogs.set(locale, catalog);
-  }
-  return catalog;
+  return catalogs(locale);
 }
 
 function scoreCatalogEntry(entry: BlockCatalogEntry, query: string, tokens: string[]): number {
   const label = entry.label.toLowerCase();
   const typeWords = entry.type.replace(/_/g, " ").toLowerCase();
-  const category =
-    BLOCK_REFERENCE_COPY[blockLocale()].categories[entry.category].name.toLowerCase();
+  const category = translated(BLOCK_REFERENCE_COPY, "blockReference", blockLocale()).categories[
+    entry.category
+  ].name.toLowerCase();
 
   if (typeWords === query || label === query) {
     return 0;
@@ -178,39 +183,37 @@ export function searchBlockCatalog(
 }
 
 /** The blocks named after what they handle, which says more than their first line. */
-const BLOCK_SUMMARIES: Record<
-  Locale,
-  Readonly<Record<string, (field: (name: string) => string) => string>>
-> = {
-  en: {
-    user_command: (field) => `Member menu: ${field("NAME") || "…"}`,
-    message_command: (field) => `Message menu: ${field("NAME") || "…"}`,
-    button_click: (field) => `Button: ${field("ID") || "…"}`,
-    select_menu_trigger: (field) => `Menu: ${field("ID") || "…"}`,
-    modal_submit: (field) => `Form: ${field("ID") || "…"}`,
-    message_contains: (field) => `Message contains "${field("PATTERN")}"`,
-    schedule: (field) => `Every ${field("INTERVAL") || "1"} ${field("UNIT")}`,
-    at_time: (field) => `On date ${field("TIMESTAMP") || "…"}`,
-    custom_event: (field) => `Custom event: ${field("NAME") || "…"}`,
-    webhook_received: (field) => `Webhook: ${field("NAME") || "…"}`,
-    subflow_def: (field) => `Subflow: ${field("NAME") || "…"}`,
-    subflow_call: (field) => `Run subflow: ${field("NAME") || "…"}`,
-  },
-  fr: {
-    user_command: (field) => `Menu de membre : ${field("NAME") || "…"}`,
-    message_command: (field) => `Menu de message : ${field("NAME") || "…"}`,
-    button_click: (field) => `Bouton : ${field("ID") || "…"}`,
-    select_menu_trigger: (field) => `Menu : ${field("ID") || "…"}`,
-    modal_submit: (field) => `Formulaire : ${field("ID") || "…"}`,
-    message_contains: (field) => `Message contenant « ${field("PATTERN")} »`,
-    schedule: (field) => `Intervalle : ${field("INTERVAL") || "1"} ${field("UNIT")}`,
-    at_time: (field) => `À la date ${field("TIMESTAMP") || "…"}`,
-    custom_event: (field) => `Événement personnalisé : ${field("NAME") || "…"}`,
-    webhook_received: (field) => `Webhook : ${field("NAME") || "…"}`,
-    subflow_def: (field) => `Sous-flux : ${field("NAME") || "…"}`,
-    subflow_call: (field) => `Lancer le sous-flux : ${field("NAME") || "…"}`,
-  },
-};
+function blockSummaries(
+  locale: Locale,
+): Readonly<Record<string, (field: (name: string) => string) => string>> {
+  const say = sayIn(locale);
+  const named = (field: (name: string) => string, name: string) => ({ name: field(name) || "…" });
+  return {
+    user_command: (field) =>
+      say("Member menu: {name}", "Menu de membre : {name}", named(field, "NAME")),
+    message_command: (field) =>
+      say("Message menu: {name}", "Menu de message : {name}", named(field, "NAME")),
+    button_click: (field) => say("Button: {name}", "Bouton : {name}", named(field, "ID")),
+    select_menu_trigger: (field) => say("Menu: {name}", "Menu : {name}", named(field, "ID")),
+    modal_submit: (field) => say("Form: {name}", "Formulaire : {name}", named(field, "ID")),
+    message_contains: (field) =>
+      say('Message contains "{pattern}"', "Message contenant « {pattern} »", {
+        pattern: field("PATTERN"),
+      }),
+    schedule: (field) =>
+      say("Every {interval} {unit}", "Intervalle : {interval} {unit}", {
+        interval: field("INTERVAL") || "1",
+        unit: field("UNIT"),
+      }),
+    at_time: (field) => say("On date {name}", "À la date {name}", named(field, "TIMESTAMP")),
+    custom_event: (field) =>
+      say("Custom event: {name}", "Événement personnalisé : {name}", named(field, "NAME")),
+    webhook_received: (field) => say("Webhook: {name}", "Webhook : {name}", named(field, "NAME")),
+    subflow_def: (field) => say("Subflow: {name}", "Sous-flux : {name}", named(field, "NAME")),
+    subflow_call: (field) =>
+      say("Run subflow: {name}", "Lancer le sous-flux : {name}", named(field, "NAME")),
+  };
+}
 
 const MESSAGE_BLOCKS = new Set(["reply", "send_message", "reply_rich", "send_rich_message"]);
 
@@ -229,7 +232,7 @@ function summarizeWorkspaceBlock(block: Blockly.Block): string {
   if (type === "slash_subcommand") {
     return `/${[field("COMMAND"), field("GROUP"), field("SUBCOMMAND")].filter(Boolean).join(" ")}`;
   }
-  const summary = BLOCK_SUMMARIES[locale][type];
+  const summary = blockSummaries(locale)[type];
   if (summary) {
     return summary(field);
   }
@@ -264,7 +267,7 @@ export function listWorkspaceBlocks(
   const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const items: WorkspaceBlockSummary[] = [];
 
-  const categories = BLOCK_REFERENCE_COPY[blockLocale()].categories;
+  const categories = translated(BLOCK_REFERENCE_COPY, "blockReference", blockLocale()).categories;
   for (const block of workspace.getAllBlocks(true)) {
     if (block.isShadow()) {
       continue;
@@ -563,7 +566,11 @@ export function hasCustomWorkspaceBlocks(workspace: Blockly.Workspace): boolean 
   const current = Blockly.serialization.workspaces.save(workspace) as {
     blocks?: { blocks?: Array<{ id?: string } & Record<string, unknown>> };
   };
-  const starter = JSON.stringify(starterWorkspace.blocks.blocks.map(stripBlockPositionAndId));
   const actual = JSON.stringify((current.blocks?.blocks ?? []).map(stripBlockPositionAndId));
-  return starter !== actual;
+  // The editor may have opened in the other language.
+  return SUPPORTED_LOCALES.every(
+    (locale) =>
+      JSON.stringify(starterWorkspace(locale).blocks.blocks.map(stripBlockPositionAndId)) !==
+      actual,
+  );
 }

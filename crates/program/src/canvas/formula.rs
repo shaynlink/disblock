@@ -11,6 +11,8 @@ use std::str::Chars;
 
 use thiserror::Error;
 
+use crate::french::French;
+
 pub(crate) const MAX_FORMULA_LEN: usize = 300;
 const MAX_DEPTH: usize = 32;
 
@@ -39,6 +41,23 @@ pub enum FormulaError {
     UnknownFunction(String),
     #[error("`{0}` does not take {1} values")]
     WrongArity(&'static str, usize),
+}
+
+impl French for FormulaError {
+    fn french(&self) -> String {
+        match self {
+            Self::Empty => "la formule est vide".to_owned(),
+            Self::TooLong => {
+                format!("une formule peut faire au plus {MAX_FORMULA_LEN} caractères")
+            }
+            Self::TooDeep => "la formule a trop de parenthèses imbriquées".to_owned(),
+            Self::Unexpected(text) => format!("`{text}` n'est pas attendu ici"),
+            Self::UnexpectedEnd => "la formule s'arrête trop tôt".to_owned(),
+            Self::UnknownName(name) => format!("`{name}` n'est pas un argument de cette image"),
+            Self::UnknownFunction(name) => format!("`{name}` n'est pas une fonction"),
+            Self::WrongArity(name, count) => format!("`{name}` ne prend pas {count} valeurs"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

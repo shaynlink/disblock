@@ -1,5 +1,6 @@
 /** The legal notice, privacy policy and terms, in each language. */
-import type { Locale, LegalPageKind } from "./publicRoutes.ts";
+import type { LegalPageKind } from "./publicRoutes.ts";
+import { type SourceCopy } from "../i18n/catalog.ts";
 
 export interface LegalDocumentCopy {
   seoTitle: string;
@@ -29,7 +30,7 @@ export const LEGAL_UPDATED: Record<LegalPageKind, string> = {
   terms: "2026-12-03",
 };
 
-export const LEGAL_COPY: Record<Locale, LegalCopy> = {
+export const LEGAL_COPY: SourceCopy<LegalCopy> = {
   en: {
     documentsNav: "Legal documents",
     legal: {

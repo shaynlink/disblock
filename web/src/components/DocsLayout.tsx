@@ -6,16 +6,18 @@ import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { type DocArticles, HELP_COPY } from "../data/docsData.ts";
 import { DOC_SECTION_ARTICLES, DOC_SECTION_COLOURS, DOC_SECTION_IDS } from "../data/docsMeta.ts";
 import {
-  type Locale,
   type PublicPageKind,
   blockCategoryPageKind,
   docPageKind,
   publicRoutePath,
 } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { useActiveSection } from "../lib/useDocsScroll.ts";
 import { appButtonClass, cn } from "../lib/styles.ts";
 import { DEFAULT_THEME } from "../lib/useTheme.ts";
+import { CommunityLink } from "./CommunityLink.tsx";
 import { PublicSiteFooter, PublicSiteHeader } from "./PublicChrome.tsx";
+import { translated } from "../i18n/catalog.ts";
 
 const NAV_LINK = "-ml-px block border-l-2 py-1.5 pr-2 pl-4 text-[13px] leading-5 transition-colors";
 const NAV_LINK_ACTIVE = "border-spark-ink font-medium text-ink";
@@ -58,8 +60,8 @@ export function DocsNav({
   docs: DocArticles;
   current: PublicPageKind;
 }) {
-  const help = HELP_COPY[locale];
-  const blocks = BLOCK_REFERENCE_COPY[locale];
+  const help = translated(HELP_COPY, "help", locale);
+  const blocks = translated(BLOCK_REFERENCE_COPY, "blockReference", locale);
   return (
     <div className="space-y-7">
       {DOC_SECTION_IDS.map((section) => (
@@ -126,7 +128,7 @@ export function DocsShell({
   toc: readonly TocItem[];
   children: ReactNode;
 }) {
-  const help = HELP_COPY[locale];
+  const help = translated(HELP_COPY, "help", locale);
   const tocIds = useMemo(() => toc.map((item) => item.id), [toc]);
   const activeSection = useActiveSection(tocIds);
 
@@ -249,7 +251,7 @@ export function DocsPager({
 
 /** "Didn't find your answer?": the way back to the help center, closing every docs page. */
 export function DocsStillStuck({ locale }: { locale: Locale }) {
-  const help = HELP_COPY[locale];
+  const help = translated(HELP_COPY, "help", locale);
   return (
     <aside className="mt-8 flex flex-col gap-4 rounded-xl border border-line bg-surface-1 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
@@ -261,9 +263,17 @@ export function DocsStillStuck({ locale }: { locale: Locale }) {
           <p className="mt-0.5 text-sm text-ink-muted">{help.article.stillStuckText}</p>
         </div>
       </div>
-      <Link to={publicRoutePath(locale, "help")} className={appButtonClass("outline")}>
-        {help.article.stillStuckCta}
-      </Link>
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <CommunityLink
+          locale={locale}
+          source="docs_article"
+          label="join"
+          className={appButtonClass("default")}
+        />
+        <Link to={publicRoutePath(locale, "help")} className={appButtonClass("outline")}>
+          {help.article.stillStuckCta}
+        </Link>
+      </div>
     </aside>
   );
 }

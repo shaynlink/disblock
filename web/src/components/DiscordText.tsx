@@ -5,14 +5,23 @@ import {
   parseDiscordBlocks,
   tokenizeDiscordInline,
 } from "../blocks/discordFormat.ts";
-import type { Locale } from "../data/publicRoutes.ts";
-import { DISCORD_MESSAGE_COPY, type DiscordMessageCopy } from "../discord/discordMessageCopy.ts";
+import { LOCALE_META, type Locale } from "../i18n/locales.ts";
+import { DISCORD_MESSAGE_COPY } from "../discord/discordMessageCopy.ts";
 import { cn } from "../lib/styles.ts";
 import { useHydrated } from "../lib/useHydrated.ts";
+import { inEachLocale, translated } from "../i18n/catalog.ts";
+
+/** A language's texts, with the locale Discord formats `<t:…>` timestamps in. */
+const inlineCopy = inEachLocale((locale) => ({
+  ...translated(DISCORD_MESSAGE_COPY, "discordMessage", locale),
+  dateLocale: locale === "en" ? "en-US" : LOCALE_META[locale].intl,
+}));
+
+type InlineCopy = ReturnType<typeof inlineCopy>;
 
 const MENTION_CLASS = "rounded bg-[#5865f2]/30 px-1 py-0.5 font-medium text-[#c9d0ff]";
 
-function SpoilerSpan({ children, copy }: { children: ReactNode; copy: DiscordMessageCopy }) {
+function SpoilerSpan({ children, copy }: { children: ReactNode; copy: InlineCopy }) {
   const [revealed, setRevealed] = useState(false);
   return (
     <button
@@ -36,15 +45,7 @@ function SpoilerSpan({ children, copy }: { children: ReactNode; copy: DiscordMes
  * pages first show the moment in UTC, which reads the same on the server and in the browser,
  * then the reader's own once hydrated.
  */
-function TimestampToken({
-  unix,
-  style,
-  copy,
-}: {
-  unix: number;
-  style: string;
-  copy: DiscordMessageCopy;
-}) {
+function TimestampToken({ unix, style, copy }: { unix: number; style: string; copy: InlineCopy }) {
   const hydrated = useHydrated();
   // "in 5 minutes" counts from when the message was drawn, as Discord's own client does.
   const [now] = useState(() => Date.now());
@@ -69,7 +70,7 @@ function TimestampToken({
 
 function renderInline(
   tokens: DiscordInlineToken[],
-  copy: DiscordMessageCopy,
+  copy: InlineCopy,
   keyPrefix = "t",
 ): ReactNode[] {
   return tokens.map((token, idx) => {
@@ -178,7 +179,7 @@ export function DiscordText({
   inline?: boolean;
   locale?: Locale;
 }) {
-  const copy = DISCORD_MESSAGE_COPY[locale];
+  const copy = inlineCopy(locale);
   if (inline) {
     return <>{renderInline(tokenizeDiscordInline(text), copy)}</>;
   }

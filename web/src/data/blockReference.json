@@ -93,6 +93,7 @@
         "en": "when /… is used",
         "fr": "quand /… est utilisée"
       },
+      "choices": {},
       "description": "A slash command members can type in your server. Restrict “who can run it” to hide it from non-staff by default.",
       "trigger": true
     },
@@ -103,6 +104,7 @@
         "en": "when /… group … subcommand … is used",
         "fr": "quand /… groupe … sous-commande … est utilisée"
       },
+      "choices": {},
       "description": "A slash subcommand (leave group blank for /command subcommand, or set group for /command group subcommand).",
       "trigger": true
     },
@@ -113,6 +115,7 @@
         "en": "when … is picked in a member's menu",
         "fr": "quand … est choisi dans le menu d'un membre"
       },
+      "choices": {},
       "description": "Appears when right-clicking a user → Apps. Use {target}, {target.id}, or {target.name}.",
       "trigger": true
     },
@@ -123,6 +126,7 @@
         "en": "when … is picked in a message's menu",
         "fr": "quand … est choisi dans le menu d'un message"
       },
+      "choices": {},
       "description": "Appears when right-clicking a message → Apps. Use {target.id}, {target.content}, {target.author}, or {target.author.id}.",
       "trigger": true
     },
@@ -132,6 +136,10 @@
       "label": {
         "en": "option … text required",
         "fr": "option … texte obligatoire"
+      },
+      "choices": {
+        "KIND": "text",
+        "REQUIRED": ""
       },
       "description": "Use its value in messages with {option.NAME}. The block shows what its type can be limited with: choices and comma-separated suggestions for texts and numbers, bounds, channel types or file types.",
       "trigger": false
@@ -143,6 +151,7 @@
         "en": "choice … with value …",
         "fr": "choix … de valeur …"
       },
+      "choices": {},
       "description": "A fixed choice shown to users for text, number, or decimal options.",
       "trigger": false
     },
@@ -153,6 +162,7 @@
         "en": "when button … is clicked",
         "fr": "quand le bouton … est cliqué"
       },
+      "choices": {},
       "description": "Runs when someone clicks a button with this ID.",
       "trigger": true
     },
@@ -163,6 +173,7 @@
         "en": "when a choice is made in menu …",
         "fr": "quand un choix est fait dans le menu …"
       },
+      "choices": {},
       "description": "Runs when someone picks an option or member/role/channel from a select menu with this ID. Use {selected} or the selected value block.",
       "trigger": true
     },
@@ -173,6 +184,7 @@
         "en": "when form … is submitted",
         "fr": "quand le formulaire … est envoyé"
       },
+      "choices": {},
       "description": "Runs when someone submits a modal opened with “open form”. Read inputs with {modal.ID}.",
       "trigger": true
     },
@@ -183,6 +195,7 @@
         "en": "when a message is posted",
         "fr": "quand un message est posté"
       },
+      "choices": {},
       "description": "Runs for every non-bot message in a server channel. Needs the Message Content intent. Use {message.content}, {message.id}, {user}, and {channel}.",
       "trigger": true
     },
@@ -193,6 +206,7 @@
         "en": "when a message contains …",
         "fr": "quand un message contient …"
       },
+      "choices": {},
       "description": "Runs when a message contains this text. Needs the Message Content intent.",
       "trigger": true
     },
@@ -203,6 +217,7 @@
         "en": "when a message is edited",
         "fr": "quand un message est modifié"
       },
+      "choices": {},
       "description": "Runs when a message is edited. Needs the Message Content intent. Use {message.content} and {channel}.",
       "trigger": true
     },
@@ -213,6 +228,7 @@
         "en": "when a message is deleted",
         "fr": "quand un message est supprimé"
       },
+      "choices": {},
       "description": "Runs when a message is deleted in a channel. Use {message.id} and {channel}.",
       "trigger": true
     },
@@ -223,6 +239,7 @@
         "en": "when reaction … is added",
         "fr": "quand la réaction … est ajoutée"
       },
+      "choices": {},
       "description": "Runs when someone reacts to a message. Leave emoji or message ID blank to match any. Use {emoji} and {message.id}.",
       "trigger": true
     },
@@ -233,6 +250,7 @@
         "en": "when reaction … is removed",
         "fr": "quand la réaction … est retirée"
       },
+      "choices": {},
       "description": "Runs when someone removes a reaction. Leave emoji or message ID blank to match any. Use {emoji} and {message.id}.",
       "trigger": true
     },
@@ -243,6 +261,7 @@
         "en": "when someone votes in a poll",
         "fr": "quand quelqu'un vote à un sondage"
       },
+      "choices": {},
       "description": "Runs when a member votes on a poll. Use {user}, {poll.answer_id}, {message.id}.",
       "trigger": true
     },
@@ -253,6 +272,7 @@
         "en": "when someone removes their poll vote",
         "fr": "quand quelqu'un retire son vote d'un sondage"
       },
+      "choices": {},
       "description": "Runs when a member removes a poll vote. Use {user}, {poll.answer_id}, {message.id}.",
       "trigger": true
     },
@@ -263,6 +283,7 @@
         "en": "when a member joins",
         "fr": "quand un membre arrive"
       },
+      "choices": {},
       "description": "Runs when someone joins a server. Needs the Server Members intent.",
       "trigger": true
     },
@@ -273,6 +294,7 @@
         "en": "when a member leaves",
         "fr": "quand un membre part"
       },
+      "choices": {},
       "description": "Runs when someone leaves a server. Needs the Server Members intent.",
       "trigger": true
     },
@@ -283,6 +305,7 @@
         "en": "when a member's roles or profile change",
         "fr": "quand les rôles ou le profil d'un membre changent"
       },
+      "choices": {},
       "description": "Runs when a member's roles or nickname change. Needs the Server Members intent.",
       "trigger": true
     },
@@ -293,6 +316,7 @@
         "en": "when a member is banned",
         "fr": "quand un membre est banni"
       },
+      "choices": {},
       "description": "Runs when a user is banned from a server. Use {user} and {user.id}.",
       "trigger": true
     },
@@ -303,6 +327,7 @@
         "en": "when a user is unbanned",
         "fr": "quand un utilisateur est débanni"
       },
+      "choices": {},
       "description": "Runs when a user is unbanned from a server. Use {user} and {user.id}.",
       "trigger": true
     },
@@ -313,6 +338,7 @@
         "en": "when a member's voice state changes",
         "fr": "quand l'état vocal d'un membre change"
       },
+      "choices": {},
       "description": "Runs when a member joins, leaves, or switches a voice channel. Use {user} and {channel}.",
       "trigger": true
     },
@@ -322,6 +348,9 @@
       "label": {
         "en": "every … minutes",
         "fr": "à intervalle de … minutes"
+      },
+      "choices": {
+        "UNIT": "minutes"
       },
       "description": "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days).",
       "trigger": true
@@ -333,6 +362,7 @@
         "en": "when the date … (Unix) is reached",
         "fr": "quand la date … (Unix) est atteinte"
       },
+      "choices": {},
       "description": "Runs once at this UTC Unix timestamp while the bot runtime is online. Past timestamps are not replayed.",
       "trigger": true
     },
@@ -343,6 +373,7 @@
         "en": "when custom event … is sent",
         "fr": "quand l'événement personnalisé … est envoyé"
       },
+      "choices": {},
       "description": "Runs synchronously when another handler emits this custom event. Read the supplied value with “data received with the custom event”.",
       "trigger": true
     },
@@ -353,6 +384,7 @@
         "en": "when webhook … is received",
         "fr": "quand le webhook … est reçu"
       },
+      "choices": {},
       "description": "Runs when an HTTP POST arrives at the webhook URL shown in Bot Settings, where signing secrets are configured. Read payload and headers with {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, or the “HTTP & webhooks” blocks.",
       "trigger": true
     },
@@ -363,6 +395,7 @@
         "en": "when a thread is created",
         "fr": "quand un fil est créé"
       },
+      "choices": {},
       "description": "Runs when a new thread or forum post is created. Use {thread.name} and {channel}.",
       "trigger": true
     },
@@ -373,6 +406,7 @@
         "en": "when a channel is created",
         "fr": "quand un salon est créé"
       },
+      "choices": {},
       "description": "Runs when a server channel is created. Use {channel}, {channel.id}, and {channel.name}.",
       "trigger": true
     },
@@ -383,6 +417,7 @@
         "en": "when a channel is changed",
         "fr": "quand un salon est modifié"
       },
+      "choices": {},
       "description": "Runs when a server channel changes. Use {channel}, {channel.id}, {channel.name}, {channel.topic}, and {channel.parent_id}.",
       "trigger": true
     },
@@ -393,6 +428,7 @@
         "en": "when a channel is deleted",
         "fr": "quand un salon est supprimé"
       },
+      "choices": {},
       "description": "Runs when a server channel is deleted. Use {channel.name} and {channel.id}.",
       "trigger": true
     },
@@ -403,6 +439,7 @@
         "en": "when a channel's webhooks change",
         "fr": "quand les webhooks d'un salon changent"
       },
+      "choices": {},
       "description": "Runs when webhooks in a channel are created, edited, or deleted. Use {channel} and {channel.id}.",
       "trigger": true
     },
@@ -412,6 +449,9 @@
       "label": {
         "en": "when a Stage is started",
         "fr": "quand une conférence est démarrée"
+      },
+      "choices": {
+        "KIND": "started"
       },
       "description": "Runs when a Stage live session starts, changes topic, or ends. Use {stage.topic}, {channel}, and {channel.id}.",
       "trigger": true
@@ -423,6 +463,7 @@
         "en": "when a role is created",
         "fr": "quand un rôle est créé"
       },
+      "choices": {},
       "description": "Runs when a server role is created. Use {role}, {role.id}, and {role.name}.",
       "trigger": true
     },
@@ -433,6 +474,7 @@
         "en": "when a role is changed",
         "fr": "quand un rôle est modifié"
       },
+      "choices": {},
       "description": "Runs when a server role changes. Use {role}, {role.id}, and {role.name}.",
       "trigger": true
     },
@@ -443,6 +485,7 @@
         "en": "when a role is deleted",
         "fr": "quand un rôle est supprimé"
       },
+      "choices": {},
       "description": "Runs when a server role is deleted. Use {role.id}.",
       "trigger": true
     },
@@ -453,6 +496,7 @@
         "en": "when an invite is created",
         "fr": "quand une invitation est créée"
       },
+      "choices": {},
       "description": "Runs when an invite link is created. Use {invite.code}, {user}, and {channel}.",
       "trigger": true
     },
@@ -463,6 +507,7 @@
         "en": "when an invite is deleted",
         "fr": "quand une invitation est supprimée"
       },
+      "choices": {},
       "description": "Runs when an invite link expires or is revoked. Use {invite.code} and {channel}.",
       "trigger": true
     },
@@ -472,6 +517,9 @@
       "label": {
         "en": "when a scheduled event is created",
         "fr": "quand un événement programmé est créé"
+      },
+      "choices": {
+        "KIND": "created"
       },
       "description": "Runs for Discord server scheduled-event changes. Use {event.id}, {event.name}, and {event.description}; subscriber events also provide {user}.",
       "trigger": true
@@ -483,6 +531,9 @@
         "en": "when the server's custom emojis change",
         "fr": "quand les emojis du serveur changent"
       },
+      "choices": {
+        "KIND": "custom emojis"
+      },
       "description": "Runs when custom emojis or stickers are modified. Use {expression.count}.",
       "trigger": true
     },
@@ -493,6 +544,7 @@
         "en": "when the audit log gets an entry",
         "fr": "quand le journal d'audit reçoit une entrée"
       },
+      "choices": {},
       "description": "Runs when Discord writes a server audit log entry (requires View Audit Log permission). Use {audit.action}, {audit.target_id}, {audit.reason}, and {user}.",
       "trigger": true
     },
@@ -503,6 +555,7 @@
         "en": "when AutoMod acts (rule ID …)",
         "fr": "quand AutoMod agit (ID de règle …)"
       },
+      "choices": {},
       "description": "Runs when Discord AutoMod blocks or flags content. Leave rule ID blank for any rule. Use {automod.keyword}, {automod.rule_id}, {user}.",
       "trigger": true
     },
@@ -513,6 +566,7 @@
         "en": "if …",
         "fr": "si …"
       },
+      "choices": {},
       "description": "Compact conditional block that runs actions only when the condition is true.",
       "trigger": false
     },
@@ -523,6 +577,7 @@
         "en": "if …",
         "fr": "si …"
       },
+      "choices": {},
       "description": "Runs the first branch when the condition holds, the second one otherwise.",
       "trigger": false
     },
@@ -533,6 +588,7 @@
         "en": "if …",
         "fr": "si …"
       },
+      "choices": {},
       "description": "Checks two conditions in sequence with a fallback else branch.",
       "trigger": false
     },
@@ -543,6 +599,7 @@
         "en": "depending on …",
         "fr": "selon …"
       },
+      "choices": {},
       "description": "Evaluates the value once, then runs the first matching case or the default branch.",
       "trigger": false
     },
@@ -553,6 +610,7 @@
         "en": "if … then … else …",
         "fr": "si … alors … sinon …"
       },
+      "choices": {},
       "description": "Inline condition returning one of two values depending on whether it is true.",
       "trigger": false
     },
@@ -562,6 +620,9 @@
       "label": {
         "en": "… = …",
         "fr": "… = …"
+      },
+      "choices": {
+        "OP": "="
       },
       "description": "Numbers compare as numbers, everything else as text. Contains ignores case.",
       "trigger": false
@@ -573,6 +634,9 @@
         "en": "… is between … and … (included )",
         "fr": "… est entre … et … (inclus )"
       },
+      "choices": {
+        "INCLUSIVE": ""
+      },
       "description": "True when a numeric value lies inside the bounds.",
       "trigger": false
     },
@@ -582,6 +646,9 @@
       "label": {
         "en": "… and …",
         "fr": "… et …"
+      },
+      "choices": {
+        "OP": "and"
       },
       "description": "And is true when both conditions are; or when at least one of them is.",
       "trigger": false
@@ -593,6 +660,7 @@
         "en": "not …",
         "fr": "non …"
       },
+      "choices": {},
       "description": "True when the condition is false, and false when it is true.",
       "trigger": false
     },
@@ -603,6 +671,7 @@
         "en": "either … or …, not both",
         "fr": "soit … soit …, pas les deux"
       },
+      "choices": {},
       "description": "True when exactly one input is true.",
       "trigger": false
     },
@@ -612,6 +681,9 @@
       "label": {
         "en": "true",
         "fr": "vrai"
+      },
+      "choices": {
+        "VALUE": "true"
       },
       "description": "A condition that is always true, or always false.",
       "trigger": false
@@ -623,6 +695,7 @@
         "en": "… is empty",
         "fr": "… est vide"
       },
+      "choices": {},
       "description": "Returns true when text has no visible characters.",
       "trigger": false
     },
@@ -633,6 +706,7 @@
         "en": "… exists",
         "fr": "… existe"
       },
+      "choices": {},
       "description": "Returns false only for null. Empty text, zero, and false remain defined.",
       "trigger": false
     },
@@ -642,6 +716,9 @@
       "label": {
         "en": "… is even",
         "fr": "… est pair"
+      },
+      "choices": {
+        "TEST": "is even"
       },
       "description": "Tests a value without changing it. Even and odd require a whole number.",
       "trigger": false
@@ -653,6 +730,7 @@
         "en": "… and … have the same type",
         "fr": "… et … ont le même type"
       },
+      "choices": {},
       "description": "Returns true only when both values have the same type.",
       "trigger": false
     },
@@ -663,6 +741,7 @@
         "en": "… is a Discord ID",
         "fr": "… est un ID Discord"
       },
+      "choices": {},
       "description": "True for a raw non-zero Discord snowflake ID (17 to 20 digits), not a mention.",
       "trigger": false
     },
@@ -673,6 +752,7 @@
         "en": "… is an email address",
         "fr": "… est une adresse e-mail"
       },
+      "choices": {},
       "description": "Checks a practical email-address shape without sending a verification email.",
       "trigger": false
     },
@@ -683,6 +763,7 @@
         "en": "… is a web address (URL)",
         "fr": "… est une adresse web (URL)"
       },
+      "choices": {},
       "description": "Checks an absolute HTTP or HTTPS URL without making a network request.",
       "trigger": false
     },
@@ -693,6 +774,7 @@
         "en": "convert … to true / false",
         "fr": "convertir … en vrai / faux"
       },
+      "choices": {},
       "description": "Returns true for true, yes, 1, or on (ignoring case and surrounding spaces).",
       "trigger": false
     },
@@ -703,6 +785,7 @@
         "en": "wait … seconds",
         "fr": "attendre … secondes"
       },
+      "choices": {},
       "description": "Up to 300 seconds, and 10 minutes for a whole run.",
       "trigger": false
     },
@@ -713,6 +796,7 @@
         "en": "wait until the date … (Unix)",
         "fr": "attendre jusqu'à la date … (Unix)"
       },
+      "choices": {},
       "description": "Waits until an exact timestamp (up to 300 seconds ahead). Use a dynamic task for durable long waits.",
       "trigger": false
     },
@@ -723,6 +807,7 @@
         "en": "stop here",
         "fr": "arrêter ici"
       },
+      "choices": {},
       "description": "Ends this trigger's run here.",
       "trigger": false
     },
@@ -733,6 +818,7 @@
         "en": "do at the same time …",
         "fr": "faire en même temps …"
       },
+      "choices": {},
       "description": "Runs 2 to 4 independent HTTP, metric, owner-notification, or log actions together. Branch results and created resources are intentionally unavailable afterwards.",
       "trigger": false
     },
@@ -743,6 +829,7 @@
         "en": "repeat … times (turn number in …)",
         "fr": "répéter … fois (numéro du tour dans …)"
       },
+      "choices": {},
       "description": "Repeats actions up to 25 times, optionally saving the 1-based counter into a local variable.",
       "trigger": false
     },
@@ -753,6 +840,7 @@
         "en": "for each … of list … (turn number in …)",
         "fr": "pour chaque … de la liste … (numéro du tour dans …)"
       },
+      "choices": {},
       "description": "Iterates over up to 25 list values without converting them to text. The optional index starts at 0.",
       "trigger": false
     },
@@ -763,6 +851,7 @@
         "en": "for each … of text … separated by …",
         "fr": "pour chaque … du texte … séparé par …"
       },
+      "choices": {},
       "description": "Iterates over up to 25 trimmed non-empty items in a separated text list.",
       "trigger": false
     },
@@ -773,6 +862,7 @@
         "en": "leave the loop",
         "fr": "sortir de la boucle"
       },
+      "choices": {},
       "description": "Exits the current repeat or for-each loop early.",
       "trigger": false
     },
@@ -783,6 +873,7 @@
         "en": "go to the next turn of the loop",
         "fr": "passer au tour de boucle suivant"
       },
+      "choices": {},
       "description": "Skips the rest of the current loop pass and moves to the next iteration.",
       "trigger": false
     },
@@ -792,6 +883,9 @@
       "label": {
         "en": "cooldown … of this run for … seconds",
         "fr": "délai de récupération … de cette exécution pendant … secondes"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Rate-limits runs using {scope} cooldown state (persists for member/server). Use {cooldown.remaining} and {cooldown.until} inside the active branch.",
       "trigger": false
@@ -803,6 +897,9 @@
         "en": "at most one run of … of this run every … seconds",
         "fr": "au plus une exécution de … de cette exécution toutes les … secondes"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Like a cooldown: stores the next allowed time in the selected persistent scope; the “too soon” branch runs until then.",
       "trigger": false
     },
@@ -812,6 +909,9 @@
       "label": {
         "en": "once … of the whole bot is quiet for … seconds send custom event … with …",
         "fr": "quand … de tout le bot est calme depuis … secondes envoyer l'événement personnalisé … avec …"
+      },
+      "choices": {
+        "SCOPE": "the whole bot"
       },
       "description": "Cancels and replaces a durable delayed custom event for this scoped key. Define the named custom-event handler separately; include IDs in its payload when the handler needs Discord context.",
       "trigger": false
@@ -823,6 +923,7 @@
         "en": "try …",
         "fr": "essayer …"
       },
+      "choices": {},
       "description": "Runs the catch actions when a protected action fails. The error text is stored locally.",
       "trigger": false
     },
@@ -833,6 +934,7 @@
         "en": "try up to … times waiting … seconds, then longer each time",
         "fr": "essayer jusqu'à … fois en attendant … secondes, puis de plus en plus"
       },
+      "choices": {},
       "description": "Retries exactly one HTTP GET request, Discord read, or typing indicator. Mutating requests and Discord actions are rejected to prevent duplicate side effects.",
       "trigger": false
     },
@@ -843,6 +945,7 @@
         "en": "give up after … seconds",
         "fr": "abandonner après … secondes"
       },
+      "choices": {},
       "description": "Bounds exactly one HTTP GET request, Discord read, or typing indicator. A timeout cancels that attempt and can be caught with try/catch.",
       "trigger": false
     },
@@ -853,6 +956,7 @@
         "en": "check that … or fail with …",
         "fr": "vérifier que … ou échouer avec …"
       },
+      "choices": {},
       "description": "Stops the current run with this message when the condition is false.",
       "trigger": false
     },
@@ -863,6 +967,7 @@
         "en": "fail with the error …",
         "fr": "échouer avec l'erreur …"
       },
+      "choices": {},
       "description": "Stops the current run immediately with this error message.",
       "trigger": false
     },
@@ -873,6 +978,7 @@
         "en": "define subflow … parameters …",
         "fr": "définir le sous-flux … paramètres …"
       },
+      "choices": {},
       "description": "Defines a reusable subflow. List up to three local parameter names separated by commas.",
       "trigger": false
     },
@@ -883,6 +989,7 @@
         "en": "run subflow …",
         "fr": "lancer le sous-flux …"
       },
+      "choices": {},
       "description": "Runs a subflow with up to three arguments. Arguments are isolated local values.",
       "trigger": false
     },
@@ -893,6 +1000,7 @@
         "en": "return the value …",
         "fr": "renvoyer la valeur …"
       },
+      "choices": {},
       "description": "Ends the current subflow. Its optional value becomes the caller's local variable result.",
       "trigger": false
     },
@@ -903,6 +1011,7 @@
         "en": "send custom event … with …",
         "fr": "envoyer l'événement personnalisé … avec …"
       },
+      "choices": {},
       "description": "Runs every matching custom-event handler synchronously. The payload can be an object, list, or primitive.",
       "trigger": false
     },
@@ -913,6 +1022,7 @@
         "en": "data received with the custom event, at …",
         "fr": "données reçues avec l'événement personnalisé, à …"
       },
+      "choices": {},
       "description": "Reads a JSON path such as profile.rank or items[0] from the current custom event payload. Returns null when absent.",
       "trigger": false
     },
@@ -923,6 +1033,7 @@
         "en": "schedule custom event … for the date … (Unix) with …",
         "fr": "programmer l'événement personnalisé … pour la date … (Unix) avec …"
       },
+      "choices": {},
       "description": "Stores a durable one-shot task and saves its UUID in the selected persistent variable. The named custom-event handler receives the payload after restarts too.",
       "trigger": false
     },
@@ -933,6 +1044,7 @@
         "en": "ID of the scheduled task just created",
         "fr": "ID de la tâche programmée tout juste créée"
       },
+      "choices": {},
       "description": "The UUID of the latest dynamic task scheduled in this flow.",
       "trigger": false
     },
@@ -943,6 +1055,7 @@
         "en": "cancel scheduled task …",
         "fr": "annuler la tâche programmée …"
       },
+      "choices": {},
       "description": "Cancels a pending dynamic task by UUID. Use the ID of the task just created to cancel one scheduled earlier in the same flow.",
       "trigger": false
     },
@@ -952,6 +1065,9 @@
       "label": {
         "en": "set … of this run to …",
         "fr": "mettre … de cette exécution à …"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Member and server variables are saved between runs.",
       "trigger": false
@@ -963,6 +1079,9 @@
         "en": "add … to … of this run",
         "fr": "ajouter … à … de cette exécution"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Adds a number to the variable, which starts at 0.",
       "trigger": false
     },
@@ -972,6 +1091,9 @@
       "label": {
         "en": "… of this run",
         "fr": "… de cette exécution"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "A variable's value. Member and server variables are saved between runs.",
       "trigger": false
@@ -983,6 +1105,9 @@
         "en": "… of this run or, if missing, …",
         "fr": "… de cette exécution ou, si absente, …"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Uses the fallback only when this variable was never set. Stored null remains null.",
       "trigger": false
     },
@@ -992,6 +1117,9 @@
       "label": {
         "en": "… of this run exists",
         "fr": "… de cette exécution existe"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Checks whether a local, member, or server variable has been assigned a value.",
       "trigger": false
@@ -1003,6 +1131,9 @@
         "en": "delete … of this run",
         "fr": "supprimer … de cette exécution"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Removes a saved value atomically. A local value is removed during this run.",
       "trigger": false
     },
@@ -1012,6 +1143,9 @@
       "label": {
         "en": "set … of this run to … for … seconds",
         "fr": "mettre … de cette exécution à … pendant … secondes"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Stores a persistent value that expires automatically. The duration must be between 1 second and 30 days.",
       "trigger": false
@@ -1023,6 +1157,10 @@
         "en": "add … to the list … of this run (no duplicates )",
         "fr": "ajouter … à la liste … de cette exécution (sans doublon )"
       },
+      "choices": {
+        "SCOPE": "this run",
+        "UNIQUE": ""
+      },
       "description": "Updates a stored list in the same transaction as the run.",
       "trigger": false
     },
@@ -1032,6 +1170,9 @@
       "label": {
         "en": "remove … from the list … of this run",
         "fr": "retirer … de la liste … de cette exécution"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Removes every exactly matching item from a stored list.",
       "trigger": false
@@ -1043,6 +1184,9 @@
         "en": "in the object … of this run set key … to …",
         "fr": "dans l'objet … de cette exécution mettre la clé … à …"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Creates or updates one object field in the same transaction as the run.",
       "trigger": false
     },
@@ -1052,6 +1196,9 @@
       "label": {
         "en": "add … to the score of … in … of this run",
         "fr": "ajouter … au score de … dans … de cette exécution"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Adds to one persistent participant score. Missing scores start at zero.",
       "trigger": false
@@ -1063,6 +1210,9 @@
         "en": "set the score of … to … in … of this run",
         "fr": "mettre le score de … à … dans … de cette exécution"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Sets one persistent participant score. The scoreboard value is an object and is updated atomically with the run.",
       "trigger": false
     },
@@ -1072,6 +1222,9 @@
       "label": {
         "en": "score of … in … of this run",
         "fr": "score de … dans … de cette exécution"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Returns a participant's stored score, or 0 when that participant is not ranked yet.",
       "trigger": false
@@ -1083,6 +1236,9 @@
         "en": "list of the … best scores in … of this run",
         "fr": "liste des … meilleurs scores dans … de cette exécution"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Returns a list of {id, score, rank}, sorted by score descending then ID. Read fields with JSON path or for each.",
       "trigger": false
     },
@@ -1092,6 +1248,9 @@
       "label": {
         "en": "set the variable named … of this run to …",
         "fr": "mettre la variable nommée … de cette exécution à …"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Stores a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _.",
       "trigger": false
@@ -1103,6 +1262,9 @@
         "en": "variable named … of this run",
         "fr": "variable nommée … de cette exécution"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Reads a persistent value with a computed key name. The name must resolve to 1–32 lowercase letters, digits, or _.",
       "trigger": false
     },
@@ -1112,6 +1274,9 @@
       "label": {
         "en": "list of the variables of this run starting with …",
         "fr": "liste des variables de cette exécution commençant par …"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Returns up to 100 stored key names in alphabetical order. Use an empty prefix to list every key in this scope.",
       "trigger": false
@@ -1123,6 +1288,7 @@
         "en": "save all at once or not at all …",
         "fr": "tout enregistrer d'un coup ou rien …"
       },
+      "choices": {},
       "description": "Commits every enclosed storage mutation together. If one fails, its writes roll back. Discord and wait actions are intentionally not allowed inside.",
       "trigger": false
     },
@@ -1132,6 +1298,9 @@
       "label": {
         "en": "if … of this run is still … set it to … and put the result in …",
         "fr": "si … de cette exécution vaut toujours … la mettre à … et noter le résultat dans …"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Compare-and-set is serialized with every persistent write for this bot. It writes only when the current value exactly matches, then stores true or false in the local result.",
       "trigger": false
@@ -1143,6 +1312,9 @@
         "en": "lock … of this run for … seconds and put the key in …",
         "fr": "verrouiller … de cette exécution pendant … secondes et noter la clé dans …"
       },
+      "choices": {
+        "SCOPE": "this run"
+      },
       "description": "Creates a short lease only if the mutex is free. The local token is null when busy; pass the returned token to release it. Leases expire after at most 5 minutes.",
       "trigger": false
     },
@@ -1152,6 +1324,9 @@
       "label": {
         "en": "unlock … of this run with key …",
         "fr": "déverrouiller … de cette exécution avec la clé …"
+      },
+      "choices": {
+        "SCOPE": "this run"
       },
       "description": "Releases the lease only when its token still matches; an expired or foreign lease is never removed.",
       "trigger": false
@@ -1163,6 +1338,7 @@
         "en": "option …",
         "fr": "option …"
       },
+      "choices": {},
       "description": "The value given to this slash command option, empty when it was left out.",
       "trigger": false
     },
@@ -1173,6 +1349,7 @@
         "en": "chosen value",
         "fr": "valeur choisie"
       },
+      "choices": {},
       "description": "The option value(s) or ID(s) chosen in a select menu trigger.",
       "trigger": false
     },
@@ -1183,6 +1360,7 @@
         "en": "form field …",
         "fr": "champ de formulaire …"
       },
+      "choices": {},
       "description": "The text submitted in a modal input with this ID.",
       "trigger": false
     },
@@ -1192,6 +1370,9 @@
       "label": {
         "en": "target ID",
         "fr": "cible : ID"
+      },
+      "choices": {
+        "FIELD": "ID"
       },
       "description": "Information about the right-clicked user or message in a context menu command.",
       "trigger": false
@@ -1203,6 +1384,9 @@
         "en": "current user ID",
         "fr": "ID de l'utilisateur en cours"
       },
+      "choices": {
+        "FIELD": "user ID"
+      },
       "description": "A typed shortcut for a value from the current Discord event context. Reaction emoji fields are available only for reaction events; custom emoji ID is blank for Unicode emoji.",
       "trigger": false
     },
@@ -1213,6 +1397,7 @@
         "en": "list of the message's file URLs",
         "fr": "liste des URL des fichiers du message"
       },
+      "choices": {},
       "description": "A list of CDN URLs attached to the triggering message. It is empty when the event has no message or attachments.",
       "trigger": false
     },
@@ -1223,6 +1408,7 @@
         "en": "list of the message's embeds",
         "fr": "liste des embeds du message"
       },
+      "choices": {},
       "description": "A list of embed objects from the triggering message. Use object fields such as title, description, url, author, footer, image_url, thumbnail_url, fields, color, and timestamp.",
       "trigger": false
     },
@@ -1233,6 +1419,7 @@
         "en": "the channel is 18+",
         "fr": "le salon est réservé aux +18"
       },
+      "choices": {},
       "description": "True when Discord supplied the current channel and marked it NSFW. It is false when that metadata is unavailable.",
       "trigger": false
     },
@@ -1243,6 +1430,7 @@
         "en": "the member has role …",
         "fr": "le membre a le rôle …"
       },
+      "choices": {},
       "description": "Whether the member who triggered this has the role.",
       "trigger": false
     },
@@ -1253,6 +1441,7 @@
         "en": "the member has one of the roles …",
         "fr": "le membre a un des rôles …"
       },
+      "choices": {},
       "description": "Checks whether the member has at least one role ID from a list.",
       "trigger": false
     },
@@ -1263,6 +1452,7 @@
         "en": "the member has all the roles …",
         "fr": "le membre a tous les rôles …"
       },
+      "choices": {},
       "description": "Checks whether the member has every role ID from a non-empty list.",
       "trigger": false
     },
@@ -1273,6 +1463,7 @@
         "en": "list of the member's role IDs",
         "fr": "liste des ID de rôles du membre"
       },
+      "choices": {},
       "description": "A list of role IDs held by the member who triggered this run.",
       "trigger": false
     },
@@ -1282,6 +1473,9 @@
       "label": {
         "en": "the member can Manage Messages",
         "fr": "le membre peut Gérer les messages"
+      },
+      "choices": {
+        "PERMISSION": "Manage Messages"
       },
       "description": "True when the member running a command, button, menu, or modal holds this Discord permission (or Administrator).",
       "trigger": false
@@ -1293,6 +1487,7 @@
         "en": "the member is timed out",
         "fr": "le membre est exclu temporairement"
       },
+      "choices": {},
       "description": "True while Discord reports an active communication timeout for the current member. False when no member context is available.",
       "trigger": false
     },
@@ -1303,6 +1498,7 @@
         "en": "the user is a bot",
         "fr": "l'utilisateur est un bot"
       },
+      "choices": {},
       "description": "True when the current Discord account is a bot. It is false when Discord did not provide a user object.",
       "trigger": false
     },
@@ -1313,6 +1509,7 @@
         "en": "age of the user's account (seconds)",
         "fr": "âge du compte de l'utilisateur (secondes)"
       },
+      "choices": {},
       "description": "Returns the triggering Discord account age in seconds, derived from its snowflake ID. Returns 0 when no user is available.",
       "trigger": false
     },
@@ -1323,6 +1520,7 @@
         "en": "time since the member joined (seconds)",
         "fr": "ancienneté du membre (secondes)"
       },
+      "choices": {},
       "description": "Returns seconds since the member joined this server. Returns 0 when Discord did not provide member data.",
       "trigger": false
     },
@@ -1332,6 +1530,9 @@
       "label": {
         "en": "read from Discord current server ID or name … channel or role ID … file index … limit …",
         "fr": "lire sur Discord le serveur actuel ID ou nom … ID du salon ou du rôle … indice du fichier … limite …"
+      },
+      "choices": {
+        "KIND": "current server"
       },
       "description": "Reads a Discord REST resource. For messages, attachments, and permission checks, auxiliary ID is the channel ID; for role hierarchy it is the second role. Attachment index starts at zero. Use the next action with {discord.read.json.PATH}, {discord.read.count}, or {discord.read.found}.",
       "trigger": false
@@ -1343,6 +1544,9 @@
         "en": "mention user with ID …",
         "fr": "mentionner l'utilisateur d'ID …"
       },
+      "choices": {
+        "KIND": "user"
+      },
       "description": "Formats a valid Discord ID as a user, channel, or role mention.",
       "trigger": false
     },
@@ -1353,6 +1557,7 @@
         "en": "link to message … channel … server …",
         "fr": "lien du message … salon … serveur …"
       },
+      "choices": {},
       "description": "Builds a Discord message URL from valid guild, channel, and message IDs.",
       "trigger": false
     },
@@ -1363,6 +1568,7 @@
         "en": "…",
         "fr": "…"
       },
+      "choices": {},
       "description": "Some text.",
       "trigger": false
     },
@@ -1373,6 +1579,7 @@
         "en": "join … …",
         "fr": "regrouper … …"
       },
+      "choices": {},
       "description": "Joins two values together as text (up to 2000 characters).",
       "trigger": false
     },
@@ -1383,6 +1590,7 @@
         "en": "… or, if empty, …",
         "fr": "… ou, si vide, …"
       },
+      "choices": {},
       "description": "Returns the first value when non-empty, or the fallback otherwise.",
       "trigger": false
     },
@@ -1392,6 +1600,9 @@
       "label": {
         "en": "length of …",
         "fr": "longueur de …"
+      },
+      "choices": {
+        "OP": "length"
       },
       "description": "Measures text length, formats text, removes unsafe control characters, or clamps text to Discord's 2,000-character message limit.",
       "trigger": false
@@ -1403,6 +1614,7 @@
         "en": "length of …",
         "fr": "longueur de …"
       },
+      "choices": {},
       "description": "Counts text characters, list items, or object fields. Other values have length zero.",
       "trigger": false
     },
@@ -1413,6 +1625,7 @@
         "en": "in … replace … with …",
         "fr": "dans … remplacer … par …"
       },
+      "choices": {},
       "description": "Replaces every occurrence of a substring with another value.",
       "trigger": false
     },
@@ -1423,6 +1636,7 @@
         "en": "in … replace the first … with …",
         "fr": "dans … remplacer le premier … par …"
       },
+      "choices": {},
       "description": "Replaces only the first occurrence of a substring.",
       "trigger": false
     },
@@ -1433,6 +1647,7 @@
         "en": "shorten … to … characters ending with …",
         "fr": "raccourcir … à … caractères en finissant par …"
       },
+      "choices": {},
       "description": "Shortens text to the requested character count, adding a suffix only when it was shortened.",
       "trigger": false
     },
@@ -1442,6 +1657,9 @@
       "label": {
         "en": "fill … up to … characters with … at the start",
         "fr": "compléter … jusqu'à … caractères avec … côté début"
+      },
+      "choices": {
+        "SIDE": "start"
       },
       "description": "Pads text until it reaches the requested character length.",
       "trigger": false
@@ -1453,6 +1671,7 @@
         "en": "repeat … … times",
         "fr": "répéter … … fois"
       },
+      "choices": {},
       "description": "Repeats text safely, up to Discord’s message length.",
       "trigger": false
     },
@@ -1463,6 +1682,7 @@
         "en": "part of … from index … length …",
         "fr": "extrait de … à partir de l'indice … longueur …"
       },
+      "choices": {},
       "description": "Returns characters from a zero-based index, safely stopping at the end.",
       "trigger": false
     },
@@ -1473,6 +1693,7 @@
         "en": "letter of … at index …",
         "fr": "lettre de … à l'indice …"
       },
+      "choices": {},
       "description": "Returns one character at a zero-based index, or empty text when it is outside the value.",
       "trigger": false
     },
@@ -1483,6 +1704,7 @@
         "en": "index of … in …",
         "fr": "indice de … dans …"
       },
+      "choices": {},
       "description": "Returns the zero-based character index, or -1 when the text is absent.",
       "trigger": false
     },
@@ -1493,6 +1715,7 @@
         "en": "… matches regex …",
         "fr": "… correspond à la regex …"
       },
+      "choices": {},
       "description": "Checks a Rust regular expression. Invalid patterns stop the current run with an explicit error.",
       "trigger": false
     },
@@ -1503,6 +1726,7 @@
         "en": "first match of regex … in …",
         "fr": "première correspondance de la regex … dans …"
       },
+      "choices": {},
       "description": "Returns the first full match, or empty text when none is found.",
       "trigger": false
     },
@@ -1513,6 +1737,7 @@
         "en": "list of matches of regex … in …",
         "fr": "liste des correspondances de la regex … dans …"
       },
+      "choices": {},
       "description": "Returns a list containing every full match, or an empty list when none is found.",
       "trigger": false
     },
@@ -1523,6 +1748,7 @@
         "en": "in … replace regex … with …",
         "fr": "dans … remplacer la regex … par …"
       },
+      "choices": {},
       "description": "Replaces every Rust regular-expression match. Use $1, $2, or $name to reuse capture groups.",
       "trigger": false
     },
@@ -1533,6 +1759,7 @@
         "en": "group … of regex … in …",
         "fr": "groupe … de la regex … dans …"
       },
+      "choices": {},
       "description": "Returns one named group from the first match. Define it with Rust regex syntax, for example (?P<id>\\d+).",
       "trigger": false
     },
@@ -1543,6 +1770,7 @@
         "en": "… is a valid regex",
         "fr": "… est une regex valide"
       },
+      "choices": {},
       "description": "Checks whether a pattern is valid for the Rust regex engine without stopping the run.",
       "trigger": false
     },
@@ -1553,6 +1781,7 @@
         "en": "random unique ID (UUID)",
         "fr": "identifiant unique au hasard (UUID)"
       },
+      "choices": {},
       "description": "Generates a random UUID v4 for correlation and record identifiers, not a stored secret.",
       "trigger": false
     },
@@ -1563,6 +1792,7 @@
         "en": "…",
         "fr": "…"
       },
+      "choices": {},
       "description": "A number, whole or decimal.",
       "trigger": false
     },
@@ -1572,6 +1802,9 @@
       "label": {
         "en": "… + …",
         "fr": "… + …"
+      },
+      "choices": {
+        "OP": "+"
       },
       "description": "Whole numbers give a whole result: 7 / 2 is 3. With a decimal, such as 1.5, the result is an exact decimal.",
       "trigger": false
@@ -1583,6 +1816,7 @@
         "en": "random whole number from … to …",
         "fr": "nombre entier au hasard entre … et …"
       },
+      "choices": {},
       "description": "A whole number between the two, both included.",
       "trigger": false
     },
@@ -1592,6 +1826,9 @@
       "label": {
         "en": "absolute value of …",
         "fr": "valeur absolue de …"
+      },
+      "choices": {
+        "OP": "absolute value"
       },
       "description": "An exact decimal numeric operation. Square root needs a non-negative value; log needs a positive value.",
       "trigger": false
@@ -1603,6 +1840,9 @@
         "en": "… to the power of …",
         "fr": "… puissance …"
       },
+      "choices": {
+        "OP": "to the power of"
+      },
       "description": "Exact decimal operation. “A as % of B” returns A / B × 100; “A % of B” returns A × B / 100.",
       "trigger": false
     },
@@ -1613,6 +1853,7 @@
         "en": "… kept between … and …",
         "fr": "… gardé entre … et …"
       },
+      "choices": {},
       "description": "Keeps a number within the two bounds, regardless of their order.",
       "trigger": false
     },
@@ -1623,6 +1864,7 @@
         "en": "convert … from … – … to … – …",
         "fr": "convertir … de … – … vers … – …"
       },
+      "choices": {},
       "description": "Linearly converts a number from one range to another.",
       "trigger": false
     },
@@ -1633,6 +1875,7 @@
         "en": "exact decimal …",
         "fr": "décimal exact …"
       },
+      "choices": {},
       "description": "An exact base-10 decimal. Use it for prices, percentages, and values that must not be rounded by binary floating point.",
       "trigger": false
     },
@@ -1643,6 +1886,7 @@
         "en": "random decimal from … to …",
         "fr": "nombre décimal au hasard entre … et …"
       },
+      "choices": {},
       "description": "Picks an exact decimal with up to six fractional digits, including both bounds.",
       "trigger": false
     },
@@ -1652,6 +1896,9 @@
       "label": {
         "en": "convert … to a number (whole )",
         "fr": "convertir … en nombre (entier )"
+      },
+      "choices": {
+        "INTEGER": ""
       },
       "description": "Parses text, a boolean, or a number into an exact decimal. Whole number drops the fractional part.",
       "trigger": false
@@ -1663,6 +1910,7 @@
         "en": "write number … with … decimals",
         "fr": "écrire le nombre … avec … décimales"
       },
+      "choices": {},
       "description": "Formats with comma grouping and 0 to 6 decimal places.",
       "trigger": false
     },
@@ -1673,6 +1921,7 @@
         "en": "list",
         "fr": "liste"
       },
+      "choices": {},
       "description": "A list of the values you put in it, in order. Use + and − to add or remove a place. A number typed in a place is a number, anything else is text.",
       "trigger": false
     },
@@ -1683,6 +1932,7 @@
         "en": "empty list",
         "fr": "liste vide"
       },
+      "choices": {},
       "description": "An empty list.",
       "trigger": false
     },
@@ -1693,6 +1943,7 @@
         "en": "list … plus …",
         "fr": "liste … plus …"
       },
+      "choices": {},
       "description": "Returns a new list with the item appended.",
       "trigger": false
     },
@@ -1703,6 +1954,7 @@
         "en": "list … followed by list …",
         "fr": "liste … suivie de la liste …"
       },
+      "choices": {},
       "description": "Returns a new list containing the first list followed by the second.",
       "trigger": false
     },
@@ -1713,6 +1965,7 @@
         "en": "first item of …",
         "fr": "premier élément de …"
       },
+      "choices": {},
       "description": "Returns null if the list is empty.",
       "trigger": false
     },
@@ -1723,6 +1976,7 @@
         "en": "last item of …",
         "fr": "dernier élément de …"
       },
+      "choices": {},
       "description": "Returns null if the list is empty.",
       "trigger": false
     },
@@ -1733,6 +1987,7 @@
         "en": "number of items in list …",
         "fr": "nombre d'éléments de la liste …"
       },
+      "choices": {},
       "description": "Counts every item in a list.",
       "trigger": false
     },
@@ -1743,6 +1998,7 @@
         "en": "list … contains …",
         "fr": "la liste … contient …"
       },
+      "choices": {},
       "description": "Checks exact value equality in a list.",
       "trigger": false
     },
@@ -1753,6 +2009,7 @@
         "en": "index of … in list …",
         "fr": "indice de … dans la liste …"
       },
+      "choices": {},
       "description": "Returns the zero-based index, or -1 when the value is absent.",
       "trigger": false
     },
@@ -1763,6 +2020,7 @@
         "en": "how many times … is in list …",
         "fr": "nombre de fois que … est dans la liste …"
       },
+      "choices": {},
       "description": "Counts exact matching values in a list.",
       "trigger": false
     },
@@ -1773,6 +2031,7 @@
         "en": "random item of list … with weights …",
         "fr": "élément au hasard de la liste … avec les poids …"
       },
+      "choices": {},
       "description": "Picks from matching list positions. Only positive whole-number weights are used; no valid pair returns null.",
       "trigger": false
     },
@@ -1783,6 +2042,7 @@
         "en": "list … with index … replaced by …",
         "fr": "liste … avec l'indice … remplacé par …"
       },
+      "choices": {},
       "description": "Returns a copy with an existing zero-based item replaced.",
       "trigger": false
     },
@@ -1793,6 +2053,7 @@
         "en": "list … without …",
         "fr": "liste … sans …"
       },
+      "choices": {},
       "description": "Returns a new list with every exact matching item removed.",
       "trigger": false
     },
@@ -1803,6 +2064,7 @@
         "en": "list … without index …",
         "fr": "liste … sans l'indice …"
       },
+      "choices": {},
       "description": "Returns a copy without the zero-based item, if present.",
       "trigger": false
     },
@@ -1813,6 +2075,7 @@
         "en": "part of list … from index … for … items",
         "fr": "extrait de la liste … à partir de l'indice … sur … éléments"
       },
+      "choices": {},
       "description": "Returns a zero-based slice of a list.",
       "trigger": false
     },
@@ -1823,6 +2086,7 @@
         "en": "list … sorted",
         "fr": "liste … triée"
       },
+      "choices": {},
       "description": "Sorts list values by their displayed text.",
       "trigger": false
     },
@@ -1833,6 +2097,7 @@
         "en": "list … reversed",
         "fr": "liste … inversée"
       },
+      "choices": {},
       "description": "Returns a reversed copy of the list.",
       "trigger": false
     },
@@ -1843,6 +2108,7 @@
         "en": "list … shuffled",
         "fr": "liste … mélangée"
       },
+      "choices": {},
       "description": "Returns a random ordering of a list.",
       "trigger": false
     },
@@ -1853,6 +2119,7 @@
         "en": "list … without duplicates",
         "fr": "liste … sans doublons"
       },
+      "choices": {},
       "description": "Keeps the first occurrence of every exactly equal value.",
       "trigger": false
     },
@@ -1863,6 +2130,7 @@
         "en": "list … without empty items",
         "fr": "liste … sans éléments vides"
       },
+      "choices": {},
       "description": "Removes null, empty and whitespace-only list values.",
       "trigger": false
     },
@@ -1873,6 +2141,7 @@
         "en": "split … at each … into a list",
         "fr": "découper … à chaque … en liste"
       },
+      "choices": {},
       "description": "Creates a list from text. Items keep their original types only after JSON parsing.",
       "trigger": false
     },
@@ -1883,6 +2152,7 @@
         "en": "join list … with … between items",
         "fr": "réunir la liste … avec … entre les éléments"
       },
+      "choices": {},
       "description": "Converts a list into text.",
       "trigger": false
     },
@@ -1893,6 +2163,7 @@
         "en": "convert CSV … to a list",
         "fr": "convertir le CSV … en liste"
       },
+      "choices": {},
       "description": "Parses comma-separated text, including quoted commas and escaped quotes.",
       "trigger": false
     },
@@ -1903,6 +2174,7 @@
         "en": "convert list … to CSV",
         "fr": "convertir la liste … en CSV"
       },
+      "choices": {},
       "description": "Converts a list to CSV, quoting commas, quotes, and line breaks.",
       "trigger": false
     },
@@ -1913,6 +2185,7 @@
         "en": "random choice among …",
         "fr": "choix au hasard parmi …"
       },
+      "choices": {},
       "description": "Picks one random item from a comma-separated list (1 to 50 entries).",
       "trigger": false
     },
@@ -1923,6 +2196,7 @@
         "en": "item … of text … separated by …",
         "fr": "élément … du texte … séparé par …"
       },
+      "choices": {},
       "description": "Gets the 1-based item from a delimited list (empty text if out of range).",
       "trigger": false
     },
@@ -1933,6 +2207,7 @@
         "en": "number of items in text … separated by …",
         "fr": "nombre d'éléments du texte … séparé par …"
       },
+      "choices": {},
       "description": "Counts non-empty items in a delimited list.",
       "trigger": false
     },
@@ -1942,6 +2217,9 @@
       "label": {
         "en": "text … separated by … contains … (match case )",
         "fr": "le texte … séparé par … contient … (respecter la casse )"
+      },
+      "choices": {
+        "CASE_SENSITIVE": ""
       },
       "description": "Checks whether a trimmed delimited list contains the given item.",
       "trigger": false
@@ -1953,6 +2231,9 @@
         "en": "text … separated by … plus … (no duplicates )",
         "fr": "texte … séparé par … plus … (sans doublon )"
       },
+      "choices": {
+        "UNIQUE": ""
+      },
       "description": "Appends an item to a delimited list (skipping duplicates when unique is checked).",
       "trigger": false
     },
@@ -1962,6 +2243,9 @@
       "label": {
         "en": "text … separated by … without … (match case )",
         "fr": "texte … séparé par … sans … (respecter la casse )"
+      },
+      "choices": {
+        "CASE_SENSITIVE": ""
       },
       "description": "Removes matching items from a delimited list.",
       "trigger": false
@@ -1973,6 +2257,7 @@
         "en": "object",
         "fr": "objet"
       },
+      "choices": {},
       "description": "An object: values that each have a name, its key. Use + and − to add or remove a key. When a key appears twice, the last value wins.",
       "trigger": false
     },
@@ -1983,6 +2268,7 @@
         "en": "empty object",
         "fr": "objet vide"
       },
+      "choices": {},
       "description": "An empty object.",
       "trigger": false
     },
@@ -1993,6 +2279,7 @@
         "en": "object with key … equal to …",
         "fr": "objet avec la clé … égale à …"
       },
+      "choices": {},
       "description": "Creates a one-field object; add more with “object … with key”.",
       "trigger": false
     },
@@ -2003,6 +2290,7 @@
         "en": "key … of object …",
         "fr": "clé … de l'objet …"
       },
+      "choices": {},
       "description": "Returns null when the field does not exist.",
       "trigger": false
     },
@@ -2013,6 +2301,7 @@
         "en": "object … with key … equal to …",
         "fr": "objet … avec la clé … égale à …"
       },
+      "choices": {},
       "description": "Returns a copy with the field added or replaced.",
       "trigger": false
     },
@@ -2023,6 +2312,7 @@
         "en": "object … without key …",
         "fr": "objet … sans la clé …"
       },
+      "choices": {},
       "description": "Returns a copy without the field.",
       "trigger": false
     },
@@ -2033,6 +2323,7 @@
         "en": "object … completed by …",
         "fr": "objet … complété par …"
       },
+      "choices": {},
       "description": "Combines two objects. Fields in the second object replace matching fields in the first.",
       "trigger": false
     },
@@ -2043,6 +2334,7 @@
         "en": "object … has key …",
         "fr": "l'objet … a la clé …"
       },
+      "choices": {},
       "description": "Checks whether a field exists, even when its value is null.",
       "trigger": false
     },
@@ -2053,6 +2345,7 @@
         "en": "list of the keys of …",
         "fr": "liste des clés de …"
       },
+      "choices": {},
       "description": "Returns the object's keys as a list.",
       "trigger": false
     },
@@ -2063,6 +2356,7 @@
         "en": "list of the values of …",
         "fr": "liste des valeurs de …"
       },
+      "choices": {},
       "description": "Returns the object's values as a list, ordered by key.",
       "trigger": false
     },
@@ -2073,6 +2367,7 @@
         "en": "list of the key-value pairs of …",
         "fr": "liste des paires clé-valeur de …"
       },
+      "choices": {},
       "description": "Returns {key, value} objects as a list, ordered by key.",
       "trigger": false
     },
@@ -2083,6 +2378,7 @@
         "en": "convert JSON … to a value",
         "fr": "convertir le JSON … en valeur"
       },
+      "choices": {},
       "description": "Creates a typed list or object from valid JSON.",
       "trigger": false
     },
@@ -2093,7 +2389,8 @@
         "en": "value at path … in …",
         "fr": "valeur au chemin … dans …"
       },
-      "description": "Reads a object or list with a simple path such as profile.name or items[0].",
+      "choices": {},
+      "description": "Reads an object or list with a simple path such as profile.name or items[0].",
       "trigger": false
     },
     {
@@ -2103,6 +2400,7 @@
         "en": "convert … to JSON text",
         "fr": "convertir … en texte JSON"
       },
+      "choices": {},
       "description": "Converts a value into JSON text.",
       "trigger": false
     },
@@ -2113,6 +2411,7 @@
         "en": "nothing (null)",
         "fr": "rien (null)"
       },
+      "choices": {},
       "description": "An explicit missing value.",
       "trigger": false
     },
@@ -2123,6 +2422,7 @@
         "en": "type of …",
         "fr": "type de …"
       },
+      "choices": {},
       "description": "Returns null, boolean, integer, decimal, text, list, or object.",
       "trigger": false
     },
@@ -2133,6 +2433,7 @@
         "en": "current date (Unix)",
         "fr": "date actuelle (Unix)"
       },
+      "choices": {},
       "description": "Returns the event time as Unix seconds. The value stays stable for the whole run.",
       "trigger": false
     },
@@ -2142,6 +2443,9 @@
       "label": {
         "en": "date … plus … seconds",
         "fr": "date … plus … secondes"
+      },
+      "choices": {
+        "UNIT": "seconds"
       },
       "description": "Adds a fixed UTC duration to a Unix timestamp.",
       "trigger": false
@@ -2153,6 +2457,9 @@
         "en": "time from … to … in seconds",
         "fr": "durée de … à … en secondes"
       },
+      "choices": {
+        "UNIT": "seconds"
+      },
       "description": "Returns the signed whole-unit difference between Unix timestamps.",
       "trigger": false
     },
@@ -2162,6 +2469,9 @@
       "label": {
         "en": "Discord date in … seconds shown as relative (in 5m)",
         "fr": "date Discord dans … secondes affichée en relatif (dans 5 min)"
+      },
+      "choices": {
+        "STYLE": "relative (in 5m)"
       },
       "description": "Builds a localized Discord <t:UNIX:style> tag offset in seconds from the event time.",
       "trigger": false
@@ -2173,6 +2483,9 @@
         "en": "Discord date … shown as relative (in 5m)",
         "fr": "date Discord … affichée en relatif (dans 5 min)"
       },
+      "choices": {
+        "STYLE": "relative (in 5m)"
+      },
       "description": "Builds a localized Discord <t:UNIX:style> tag from a Unix timestamp.",
       "trigger": false
     },
@@ -2183,6 +2496,7 @@
         "en": "date year … month … day … at … : … : … in time zone …",
         "fr": "date année … mois … jour … à … : … : … dans le fuseau …"
       },
+      "choices": {},
       "description": "Creates a timestamp from local components in an IANA timezone. Ambiguous autumn times use the earlier instant; nonexistent spring times are rejected.",
       "trigger": false
     },
@@ -2193,6 +2507,7 @@
         "en": "UTC date year … month … day … at … : … : …",
         "fr": "date UTC année … mois … jour … à … : … : …"
       },
+      "choices": {},
       "description": "Creates a UTC Unix timestamp from validated year, month, day, hour, minute, and second components.",
       "trigger": false
     },
@@ -2203,6 +2518,7 @@
         "en": "convert ISO text … to a date",
         "fr": "convertir le texte ISO … en date"
       },
+      "choices": {},
       "description": "Parses an ISO-8601 timestamp or a YYYY-MM-DD date in UTC into Unix seconds.",
       "trigger": false
     },
@@ -2212,6 +2528,9 @@
       "label": {
         "en": "start of the day of … in time zone …",
         "fr": "début du jour de … dans le fuseau …"
+      },
+      "choices": {
+        "BOUNDARY": "start"
       },
       "description": "Returns the start or end of the local calendar day in an IANA timezone, including daylight-saving transitions.",
       "trigger": false
@@ -2223,6 +2542,9 @@
         "en": "start of the UTC day of …",
         "fr": "début du jour UTC de …"
       },
+      "choices": {
+        "BOUNDARY": "start"
+      },
       "description": "Returns 00:00:00 or 23:59:59 UTC on the same calendar day.",
       "trigger": false
     },
@@ -2232,6 +2554,9 @@
       "label": {
         "en": "day of date … in time zone …",
         "fr": "jour de la date … dans le fuseau …"
+      },
+      "choices": {
+        "PART": "day"
       },
       "description": "Reads a calendar component in an IANA timezone, including daylight-saving transitions.",
       "trigger": false
@@ -2243,6 +2568,9 @@
         "en": "day of date …",
         "fr": "jour de la date …"
       },
+      "choices": {
+        "PART": "day"
+      },
       "description": "Reads a UTC calendar component from a Unix timestamp.",
       "trigger": false
     },
@@ -2252,6 +2580,9 @@
       "label": {
         "en": "write date … as ISO-8601 in time zone …",
         "fr": "écrire la date … en ISO-8601 dans le fuseau …"
+      },
+      "choices": {
+        "FORMAT": "ISO-8601"
       },
       "description": "Formats a timestamp in an IANA timezone such as Europe/Paris, including daylight-saving transitions.",
       "trigger": false
@@ -2263,6 +2594,9 @@
         "en": "write date … as ISO-8601 at UTC offset … minutes",
         "fr": "écrire la date … en ISO-8601 avec un décalage UTC de … minutes"
       },
+      "choices": {
+        "FORMAT": "ISO-8601"
+      },
       "description": "Converts a timestamp to a fixed UTC offset (-840 to 840 minutes). It does not apply daylight-saving rules.",
       "trigger": false
     },
@@ -2272,6 +2606,9 @@
       "label": {
         "en": "write date … as ISO-8601",
         "fr": "écrire la date … en ISO-8601"
+      },
+      "choices": {
+        "FORMAT": "ISO-8601"
       },
       "description": "Formats a Unix timestamp in UTC.",
       "trigger": false
@@ -2283,6 +2620,7 @@
         "en": "reply …",
         "fr": "répondre …"
       },
+      "choices": {},
       "description": "Answer the command or the message.",
       "trigger": false
     },
@@ -2293,6 +2631,7 @@
         "en": "reply with a rich message …",
         "fr": "répondre avec un message enrichi …"
       },
+      "choices": {},
       "description": "Answer with optional text, embeds, buttons, select menus, poll, and files.",
       "trigger": false
     },
@@ -2302,6 +2641,9 @@
       "label": {
         "en": "show “thinking…” (only visible to them )",
         "fr": "afficher « réfléchit… » (visible uniquement par la personne )"
+      },
+      "choices": {
+        "EPHEMERAL": ""
       },
       "description": "Acknowledge an interaction immediately before slow work. Put it before subsequent actions; a later reply updates the deferred response.",
       "trigger": false
@@ -2313,6 +2655,7 @@
         "en": "send another reply …",
         "fr": "envoyer une réponse de plus …"
       },
+      "choices": {},
       "description": "Send an additional message for the current slash command, button, menu, or modal interaction. It never replaces the initial response.",
       "trigger": false
     },
@@ -2323,6 +2666,7 @@
         "en": "change the clicked message to …",
         "fr": "changer le message cliqué en …"
       },
+      "choices": {},
       "description": "Edit the message whose button or menu was clicked. Leave text and embeds empty to only update buttons and menus.",
       "trigger": false
     },
@@ -2333,6 +2677,7 @@
         "en": "change the first reply to …",
         "fr": "changer la première réponse en …"
       },
+      "choices": {},
       "description": "Replace the response created for this interaction, including embeds and components. The runtime automatically defers the interaction when needed.",
       "trigger": false
     },
@@ -2343,6 +2688,7 @@
         "en": "delete the first reply",
         "fr": "supprimer la première réponse"
       },
+      "choices": {},
       "description": "Delete the response created for this interaction. The runtime automatically defers the interaction when needed.",
       "trigger": false
     },
@@ -2353,6 +2699,7 @@
         "en": "send …",
         "fr": "envoyer …"
       },
+      "choices": {},
       "description": "Pick a channel from your server or enter an ID / {template}.",
       "trigger": false
     },
@@ -2363,6 +2710,7 @@
         "en": "send a rich message …",
         "fr": "envoyer un message enrichi …"
       },
+      "choices": {},
       "description": "Send a rich message with optional text, embeds, buttons, menus, poll, files, or targeted reply ID.",
       "trigger": false
     },
@@ -2373,6 +2721,7 @@
         "en": "send a temporary message …",
         "fr": "envoyer un message temporaire …"
       },
+      "choices": {},
       "description": "Posts plain text then automatically deletes it after 1 to 3,600 seconds. The bot needs Manage Messages in the destination channel.",
       "trigger": false
     },
@@ -2383,6 +2732,7 @@
         "en": "send a private message to …",
         "fr": "envoyer un message privé à …"
       },
+      "choices": {},
       "description": "Sends a private message. Use {user.id}, {target.id}, or {option.member}.",
       "trigger": false
     },
@@ -2392,6 +2742,9 @@
       "label": {
         "en": "quote message … from channel … to channel …",
         "fr": "citer le message … du salon … vers le salon …"
+      },
+      "choices": {
+        "KIND": "quote"
       },
       "description": "Read another message and reproduce it safely. Quote preserves attribution and a link; copy reproduces text and attachment URLs; forward includes attribution, a link, and attachment URLs.",
       "trigger": false
@@ -2403,6 +2756,7 @@
         "en": "show “typing…” in channel …",
         "fr": "afficher « écrit… » dans le salon …"
       },
+      "choices": {},
       "description": "Shows the bot typing indicator in a channel for ~10 seconds.",
       "trigger": false
     },
@@ -2412,6 +2766,9 @@
       "label": {
         "en": "poll … open for … hours several answers",
         "fr": "sondage … ouvert pendant … heures plusieurs réponses"
+      },
+      "choices": {
+        "MULTISELECT": ""
       },
       "description": "Attach a native Discord poll (1 to 10 answers, up to 32 days).",
       "trigger": false
@@ -2423,6 +2780,7 @@
         "en": "answer … emoji …",
         "fr": "réponse … emoji …"
       },
+      "choices": {},
       "description": "One option in a Discord poll (up to 55 characters).",
       "trigger": false
     },
@@ -2433,6 +2791,7 @@
         "en": "end the poll of message … in channel …",
         "fr": "terminer le sondage du message … du salon …"
       },
+      "choices": {},
       "description": "Ends a native Discord poll immediately.",
       "trigger": false
     },
@@ -2443,6 +2802,7 @@
         "en": "file … containing …",
         "fr": "fichier … contenant …"
       },
+      "choices": {},
       "description": "Attach a generated text/JSON/CSV file to the message.",
       "trigger": false
     },
@@ -2452,6 +2812,9 @@
       "label": {
         "en": "image … shown in the embed",
         "fr": "image … affichée dans l'embed"
+      },
+      "choices": {
+        "IN_EMBED": ""
       },
       "description": "Draw an image made in the image editor and send it with the message. The block has a slot for each value the image takes; an empty one uses its default value.",
       "trigger": false
@@ -2463,6 +2826,7 @@
         "en": "react with …",
         "fr": "réagir avec …"
       },
+      "choices": {},
       "description": "A unicode emoji, or a custom one written name:id.",
       "trigger": false
     },
@@ -2473,6 +2837,7 @@
         "en": "clear reactions on message … in channel … emoji …",
         "fr": "effacer les réactions du message … du salon … emoji …"
       },
+      "choices": {},
       "description": "Clears all reactions from a message, or only one emoji if specified.",
       "trigger": false
     },
@@ -2483,6 +2848,7 @@
         "en": "remove the reaction of … with … from message … in channel …",
         "fr": "retirer la réaction de … avec … du message … du salon …"
       },
+      "choices": {},
       "description": "Removes one user's reaction for an emoji. The bot needs Manage Messages in the channel.",
       "trigger": false
     },
@@ -2493,6 +2859,7 @@
         "en": "edit message … in channel … to …",
         "fr": "modifier le message … du salon … en …"
       },
+      "choices": {},
       "description": "Edits one of the bot's existing messages by ID.",
       "trigger": false
     },
@@ -2503,6 +2870,7 @@
         "en": "delete message … in channel … reason …",
         "fr": "supprimer le message … du salon … raison …"
       },
+      "choices": {},
       "description": "Deletes any message by channel ID and message ID.",
       "trigger": false
     },
@@ -2513,6 +2881,7 @@
         "en": "delete the message that started this",
         "fr": "supprimer le message déclencheur"
       },
+      "choices": {},
       "description": "Deletes the message that matched a message trigger. The bot needs Manage Messages in that channel.",
       "trigger": false
     },
@@ -2523,6 +2892,7 @@
         "en": "pin message … in channel …",
         "fr": "épingler le message … du salon …"
       },
+      "choices": {},
       "description": "Pins a message in a channel. Needs Manage Messages.",
       "trigger": false
     },
@@ -2533,6 +2903,7 @@
         "en": "unpin message … in channel …",
         "fr": "désépingler le message … du salon …"
       },
+      "choices": {},
       "description": "Unpins a message in a channel. Needs Manage Messages.",
       "trigger": false
     },
@@ -2543,6 +2914,7 @@
         "en": "publish announcement … from channel …",
         "fr": "publier l'annonce … du salon …"
       },
+      "choices": {},
       "description": "Crossposts an announcement channel message to following servers.",
       "trigger": false
     },
@@ -2553,6 +2925,7 @@
         "en": "embed titled …",
         "fr": "embed intitulé …"
       },
+      "choices": {},
       "description": "A rich Discord embed card. Color is a hex code like #5865F2.",
       "trigger": false
     },
@@ -2562,6 +2935,9 @@
       "label": {
         "en": "field … value … inline",
         "fr": "champ … valeur … sur la même ligne"
+      },
+      "choices": {
+        "INLINE": ""
       },
       "description": "Add a field to the embed (up to 25).",
       "trigger": false
@@ -2573,6 +2949,7 @@
         "en": "large image URL …",
         "fr": "grande image URL …"
       },
+      "choices": {},
       "description": "Large image shown at the bottom of the embed (http:// or https://).",
       "trigger": false
     },
@@ -2583,6 +2960,7 @@
         "en": "small image URL …",
         "fr": "petite image URL …"
       },
+      "choices": {},
       "description": "Small image shown at the top-right of the embed (http:// or https://).",
       "trigger": false
     },
@@ -2593,6 +2971,7 @@
         "en": "author … icon URL …",
         "fr": "auteur … URL de l'icône …"
       },
+      "choices": {},
       "description": "Set the author header of the embed.",
       "trigger": false
     },
@@ -2603,6 +2982,7 @@
         "en": "footer … icon URL …",
         "fr": "pied de page … URL de l'icône …"
       },
+      "choices": {},
       "description": "Set the footer text of the embed.",
       "trigger": false
     },
@@ -2613,6 +2993,7 @@
         "en": "title link URL …",
         "fr": "lien du titre URL …"
       },
+      "choices": {},
       "description": "Makes the embed title a clickable link (http:// or https://).",
       "trigger": false
     },
@@ -2622,6 +3003,9 @@
       "label": {
         "en": "button … style blue ID …",
         "fr": "bouton … style bleu ID …"
+      },
+      "choices": {
+        "STYLE": "blue"
       },
       "description": "An interactive button. Handle clicks with “when button … is clicked”.",
       "trigger": false
@@ -2633,6 +3017,7 @@
         "en": "link button … URL …",
         "fr": "bouton lien … URL …"
       },
+      "choices": {},
       "description": "Opens a web URL when clicked (does not trigger the bot).",
       "trigger": false
     },
@@ -2643,6 +3028,7 @@
         "en": "new row",
         "fr": "nouvelle ligne"
       },
+      "choices": {},
       "description": "Starts a new line of buttons below the previous ones (up to 5 rows per message).",
       "trigger": false
     },
@@ -2653,6 +3039,7 @@
         "en": "choice menu ID … hint …",
         "fr": "menu de choix ID … indication …"
       },
+      "choices": {},
       "description": "A dropdown menu (up to 25 options). Handle choices with “when a choice is made in menu …”.",
       "trigger": false
     },
@@ -2663,6 +3050,7 @@
         "en": "menu option … value …",
         "fr": "option de menu … valeur …"
       },
+      "choices": {},
       "description": "One choice in a select menu. Its value becomes {selected} when chosen.",
       "trigger": false
     },
@@ -2672,6 +3060,9 @@
       "label": {
         "en": "menu of Discord members ID … hint …",
         "fr": "menu de membres Discord ID … indication …"
+      },
+      "choices": {
+        "KIND": "members"
       },
       "description": "Auto-populated Discord picker for members, roles, or channels. Handle choices with “when a choice is made in menu …” and use {selected}.",
       "trigger": false
@@ -2683,6 +3074,7 @@
         "en": "open form … titled …",
         "fr": "ouvrir le formulaire … intitulé …"
       },
+      "choices": {},
       "description": "Opens a popup form (must be the first response on a command, button, or select menu). Handle submissions with “when form … is submitted”.",
       "trigger": false
     },
@@ -2692,6 +3084,9 @@
       "label": {
         "en": "form field … label … style short line",
         "fr": "champ de formulaire … libellé … style une ligne"
+      },
+      "choices": {
+        "STYLE": "short line"
       },
       "description": "A text field inside a modal (up to 5 per modal). Read it on submit with {modal.ID}.",
       "trigger": false
@@ -2703,6 +3098,9 @@
         "en": "create text channel … in category … topic … slowmode … seconds",
         "fr": "créer un salon textuel … dans la catégorie … sujet … mode lent … secondes"
       },
+      "choices": {
+        "KIND": "text"
+      },
       "description": "Creates a new channel in the server. Leave category or topic blank if optional. Use {created.channel.id} or {created.channel} in later blocks.",
       "trigger": false
     },
@@ -2713,6 +3111,7 @@
         "en": "change channel … name … topic …",
         "fr": "modifier le salon … nom … sujet …"
       },
+      "choices": {},
       "description": "Updates a channel's name, topic, or slowmode delay (leave name/topic blank or slowmode as keep to preserve them).",
       "trigger": false
     },
@@ -2723,6 +3122,7 @@
         "en": "delete channel … reason …",
         "fr": "supprimer le salon … raison …"
       },
+      "choices": {},
       "description": "Deletes a channel or thread (supports {created.channel.id}).",
       "trigger": false
     },
@@ -2732,6 +3132,10 @@
       "label": {
         "en": "in channel … for role … allow view & send",
         "fr": "dans le salon … pour le rôle … autoriser à voir et écrire"
+      },
+      "choices": {
+        "TARGET_KIND": "role",
+        "PRESET": "allow view & send"
       },
       "description": "Applies or resets a permission override for a role or member on a channel.",
       "trigger": false
@@ -2743,6 +3147,9 @@
         "en": "start thread … on the message archive after 1 hour",
         "fr": "ouvrir le fil … sur le message archiver après 1 heure"
       },
+      "choices": {
+        "ARCHIVE": "1 hour"
+      },
       "description": "Starts a public thread on the triggering or right-clicked message.",
       "trigger": false
     },
@@ -2753,6 +3160,7 @@
         "en": "create thread … in channel …",
         "fr": "créer le fil … dans le salon …"
       },
+      "choices": {},
       "description": "Creates a public or private thread inside a text or announcement channel.",
       "trigger": false
     },
@@ -2763,6 +3171,7 @@
         "en": "create forum post … in channel …",
         "fr": "créer le post de forum … dans le salon …"
       },
+      "choices": {},
       "description": "Creates a new post in a forum or media channel.",
       "trigger": false
     },
@@ -2772,6 +3181,10 @@
       "label": {
         "en": "change thread … name … archive keep lock keep",
         "fr": "modifier le fil … nom … archivage inchangé verrou inchangé"
+      },
+      "choices": {
+        "ARCHIVED": "keep",
+        "LOCKED": "keep"
       },
       "description": "Updates a thread's name, archived status, or lock state.",
       "trigger": false
@@ -2783,6 +3196,7 @@
         "en": "join thread …",
         "fr": "rejoindre le fil …"
       },
+      "choices": {},
       "description": "Makes the bot join the thread.",
       "trigger": false
     },
@@ -2793,6 +3207,7 @@
         "en": "add member … to thread …",
         "fr": "ajouter le membre … au fil …"
       },
+      "choices": {},
       "description": "Adds a member to a thread.",
       "trigger": false
     },
@@ -2803,6 +3218,7 @@
         "en": "remove member … from thread …",
         "fr": "retirer le membre … du fil …"
       },
+      "choices": {},
       "description": "Removes a member from a thread.",
       "trigger": false
     },
@@ -2813,6 +3229,7 @@
         "en": "give role …",
         "fr": "donner le rôle …"
       },
+      "choices": {},
       "description": "Pick a role or enter {option.role} / {selected}. The bot's role must be above it.",
       "trigger": false
     },
@@ -2823,6 +3240,7 @@
         "en": "remove role …",
         "fr": "retirer le rôle …"
       },
+      "choices": {},
       "description": "Pick a role or enter {option.role} / {selected}. The bot's role must be above it.",
       "trigger": false
     },
@@ -2832,6 +3250,9 @@
       "label": {
         "en": "give role … for member …",
         "fr": "donner le rôle … pour le membre …"
+      },
+      "choices": {
+        "ACTION": "give"
       },
       "description": "Adds or removes a role for any member ID ({user.id}, {option.member}, {target.id}). Supports {created.role.id}.",
       "trigger": false
@@ -2843,6 +3264,10 @@
         "en": "create role … color … display separately mentionable",
         "fr": "créer le rôle … couleur … afficher séparément mentionnable"
       },
+      "choices": {
+        "HOIST": "",
+        "MENTIONABLE": ""
+      },
       "description": "Creates a server role (optional #RRGGBB color). Use {created.role.id} or {created.role} in later blocks.",
       "trigger": false
     },
@@ -2852,6 +3277,10 @@
       "label": {
         "en": "change role … name … color … display separately mentionable",
         "fr": "modifier le rôle … nom … couleur … afficher séparément mentionnable"
+      },
+      "choices": {
+        "HOIST": "",
+        "MENTIONABLE": ""
       },
       "description": "Updates a role's name, optional color, member-list display and mentionability. Supports {created.role.id}.",
       "trigger": false
@@ -2863,6 +3292,7 @@
         "en": "move role … to position …",
         "fr": "déplacer le rôle … à la position …"
       },
+      "choices": {},
       "description": "Moves a role in the server hierarchy. Position 1 is immediately above @everyone; Discord enforces the bot's role hierarchy. Supports {created.role.id}.",
       "trigger": false
     },
@@ -2873,6 +3303,7 @@
         "en": "delete role …",
         "fr": "supprimer le rôle …"
       },
+      "choices": {},
       "description": "Deletes a server role (supports {created.role.id}).",
       "trigger": false
     },
@@ -2883,6 +3314,7 @@
         "en": "create emoji …",
         "fr": "créer l'emoji …"
       },
+      "choices": {},
       "description": "Creates a custom server emoji from a PNG, JPEG, WebP, or GIF base64 data URI and exposes {created.emoji.id}. The bot needs Manage Expressions.",
       "trigger": false
     },
@@ -2893,6 +3325,7 @@
         "en": "rename emoji … to …",
         "fr": "renommer l'emoji … en …"
       },
+      "choices": {},
       "description": "Renames a custom server emoji (supports {created.emoji.id}). The bot needs Manage Expressions.",
       "trigger": false
     },
@@ -2903,6 +3336,7 @@
         "en": "delete emoji …",
         "fr": "supprimer l'emoji …"
       },
+      "choices": {},
       "description": "Deletes a custom server emoji by ID (supports {created.emoji.id}). The bot needs Manage Expressions.",
       "trigger": false
     },
@@ -2913,6 +3347,7 @@
         "en": "create sticker …",
         "fr": "créer l'autocollant …"
       },
+      "choices": {},
       "description": "Creates a server sticker from a Base64 file up to 512 KiB. The bot needs Manage Expressions.",
       "trigger": false
     },
@@ -2923,6 +3358,7 @@
         "en": "change sticker … name …",
         "fr": "modifier l'autocollant … nom …"
       },
+      "choices": {},
       "description": "Updates a server sticker's name, description and tags. Supports {created.sticker.id}; the bot needs Manage Expressions.",
       "trigger": false
     },
@@ -2933,6 +3369,7 @@
         "en": "delete sticker …",
         "fr": "supprimer l'autocollant …"
       },
+      "choices": {},
       "description": "Deletes a server sticker by ID (supports {created.sticker.id}). The bot needs Manage Expressions.",
       "trigger": false
     },
@@ -2943,6 +3380,7 @@
         "en": "change the server's name …",
         "fr": "modifier le serveur nom …"
       },
+      "choices": {},
       "description": "Changes the current server name and/or icon. Icon must be a data:image/png|jpeg|webp|gif;base64,... URI. The bot needs Manage Server.",
       "trigger": false
     },
@@ -2952,6 +3390,9 @@
       "label": {
         "en": "set the system messages channel to …",
         "fr": "régler le salon des messages système sur …"
+      },
+      "choices": {
+        "CHANNEL_MODE": "to"
       },
       "description": "Sets or clears the server system channel for Discord system messages. The bot needs Manage Server.",
       "trigger": false
@@ -2963,6 +3404,9 @@
         "en": "set the rules channel to …",
         "fr": "régler le salon du règlement sur …"
       },
+      "choices": {
+        "CHANNEL_MODE": "to"
+      },
       "description": "Sets or clears the Community server rules channel. Discord enforces the Community server requirement; the bot needs Manage Server.",
       "trigger": false
     },
@@ -2972,6 +3416,9 @@
       "label": {
         "en": "set the community updates channel to …",
         "fr": "régler le salon des annonces de la communauté sur …"
+      },
+      "choices": {
+        "CHANNEL_MODE": "to"
       },
       "description": "Sets or clears the Community server public updates channel. Discord enforces the Community server requirement; the bot needs Manage Server.",
       "trigger": false
@@ -2983,6 +3430,9 @@
         "en": "turn on the server widget",
         "fr": "activer le widget du serveur"
       },
+      "choices": {
+        "ENABLED": ""
+      },
       "description": "Enables or disables the public server widget and optionally sets or clears its invitation channel. The bot needs Manage Server.",
       "trigger": false
     },
@@ -2993,6 +3443,7 @@
         "en": "time out member … for … minutes",
         "fr": "exclure temporairement … pendant … minutes"
       },
+      "choices": {},
       "description": "Prevents a member from communicating for up to 28 days. Use {user.id}, {target.id}, or {option.member}. The bot needs Moderate Members.",
       "trigger": false
     },
@@ -3003,6 +3454,7 @@
         "en": "end the timeout of …",
         "fr": "lever l'exclusion temporaire de …"
       },
+      "choices": {},
       "description": "Clears a member's communication timeout.",
       "trigger": false
     },
@@ -3013,6 +3465,7 @@
         "en": "kick member …",
         "fr": "expulser le membre …"
       },
+      "choices": {},
       "description": "Removes a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Kick Members.",
       "trigger": false
     },
@@ -3023,6 +3476,7 @@
         "en": "ban member …",
         "fr": "bannir le membre …"
       },
+      "choices": {},
       "description": "Bans a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Ban Members.",
       "trigger": false
     },
@@ -3033,6 +3487,7 @@
         "en": "unban user …",
         "fr": "débannir l'utilisateur …"
       },
+      "choices": {},
       "description": "Removes a ban for a user ID on the server. The bot needs Ban Members.",
       "trigger": false
     },
@@ -3043,6 +3498,7 @@
         "en": "set the nickname of … to …",
         "fr": "changer le pseudo de … en …"
       },
+      "choices": {},
       "description": "Changes a member's nickname (leave blank to reset it).",
       "trigger": false
     },
@@ -3052,6 +3508,9 @@
       "label": {
         "en": "in voice, mute member … move to channel …",
         "fr": "en vocal, couper le micro pour le membre … déplacer vers le salon …"
+      },
+      "choices": {
+        "ACTION": "mute"
       },
       "description": "Server-mutes, deafens, disconnects, or moves a member in voice. Destination channel is required for move.",
       "trigger": false
@@ -3063,6 +3522,7 @@
         "en": "delete the last … messages in channel …",
         "fr": "supprimer les … derniers messages du salon …"
       },
+      "choices": {},
       "description": "Deletes 2 to 100 recent messages (under 14 days old). Needs Manage Messages.",
       "trigger": false
     },
@@ -3073,6 +3533,7 @@
         "en": "create AutoMod rule … blocking words …",
         "fr": "créer la règle AutoMod … bloquant les mots …"
       },
+      "choices": {},
       "description": "Creates a keyword-blocking AutoMod rule (comma-separated keywords) with optional alert channel.",
       "trigger": false
     },
@@ -3082,6 +3543,9 @@
       "label": {
         "en": "change AutoMod rule … name … on",
         "fr": "modifier la règle AutoMod … nom … activée"
+      },
+      "choices": {
+        "ENABLED": ""
       },
       "description": "Updates an AutoMod rule's name and enabled state without changing its keywords or actions.",
       "trigger": false
@@ -3093,6 +3557,7 @@
         "en": "delete AutoMod rule …",
         "fr": "supprimer la règle AutoMod …"
       },
+      "choices": {},
       "description": "Deletes an AutoMod rule by ID.",
       "trigger": false
     },
@@ -3102,6 +3567,9 @@
       "label": {
         "en": "create an invite to … valid for … seconds max uses … temporary reason …",
         "fr": "créer une invitation vers … valable … secondes utilisations max … temporaire raison …"
+      },
+      "choices": {
+        "TEMPORARY": ""
       },
       "description": "Creates a channel invite (0 = unlimited). Use {created.invite.url} or {created.invite.code} in later blocks.",
       "trigger": false
@@ -3113,6 +3581,7 @@
         "en": "delete invite … reason …",
         "fr": "supprimer l'invitation … raison …"
       },
+      "choices": {},
       "description": "Revokes a server invite by its code (supports {invite.code} and {created.invite.code}).",
       "trigger": false
     },
@@ -3123,6 +3592,7 @@
         "en": "create event … at … in … min for … min",
         "fr": "créer l'événement … à … dans … min pendant … min"
       },
+      "choices": {},
       "description": "Creates an external scheduled event. Set an exact Unix start (within 30 days) or use the relative offset. Use {created.event.id} later.",
       "trigger": false
     },
@@ -3133,6 +3603,7 @@
         "en": "change event … name …",
         "fr": "modifier l'événement … nom …"
       },
+      "choices": {},
       "description": "Updates a scheduled event's name and optional description. Supports {event.id} and {created.event.id}.",
       "trigger": false
     },
@@ -3143,6 +3614,7 @@
         "en": "delete event … reason …",
         "fr": "supprimer l'événement … raison …"
       },
+      "choices": {},
       "description": "Deletes a scheduled event (supports {event.id} and {created.event.id}).",
       "trigger": false
     },
@@ -3153,6 +3625,7 @@
         "en": "start the Stage in channel … topic … reason …",
         "fr": "démarrer la conférence du salon … sujet … raison …"
       },
+      "choices": {},
       "description": "Starts a live Stage instance in a Stage channel (topic up to 120 characters).",
       "trigger": false
     },
@@ -3163,6 +3636,7 @@
         "en": "change the Stage in channel … topic … reason …",
         "fr": "modifier la conférence du salon … sujet … raison …"
       },
+      "choices": {},
       "description": "Updates the topic of an active Stage instance.",
       "trigger": false
     },
@@ -3173,6 +3647,7 @@
         "en": "end the Stage in channel … reason …",
         "fr": "terminer la conférence du salon … raison …"
       },
+      "choices": {},
       "description": "Ends the active Stage instance in a Stage channel.",
       "trigger": false
     },
@@ -3183,6 +3658,7 @@
         "en": "send with webhook … the message …",
         "fr": "envoyer avec le webhook … le message …"
       },
+      "choices": {},
       "description": "Posts a message through a webhook on this server (supports {created.webhook.id} and optional thread ID such as {created.channel.id}).",
       "trigger": false
     },
@@ -3193,6 +3669,7 @@
         "en": "create webhook … in channel … reason …",
         "fr": "créer le webhook … dans le salon … raison …"
       },
+      "choices": {},
       "description": "Creates a channel webhook and exposes its ID as {created.webhook.id}.",
       "trigger": false
     },
@@ -3203,6 +3680,7 @@
         "en": "change webhook … name … move to channel … reason …",
         "fr": "modifier le webhook … nom … déplacer vers le salon … raison …"
       },
+      "choices": {},
       "description": "Updates a webhook name and optionally moves it to another channel (supports {created.webhook.id}).",
       "trigger": false
     },
@@ -3213,6 +3691,7 @@
         "en": "delete webhook … reason …",
         "fr": "supprimer le webhook … raison …"
       },
+      "choices": {},
       "description": "Deletes a webhook belonging to this server (supports {created.webhook.id}).",
       "trigger": false
     },
@@ -3222,6 +3701,9 @@
       "label": {
         "en": "HTTP request GET …",
         "fr": "requête HTTP GET …"
+      },
+      "choices": {
+        "METHOD": "GET"
       },
       "description": "Calls an external HTTPS API (max 3 actions per run). Retries only transient transport, 429, and 5xx failures. Enter a page parameter to collect numbered JSON pages as {http.json.0}, {http.json.1}, etc.; authorization and cookie headers are never exposed.",
       "trigger": false
@@ -3233,6 +3715,9 @@
         "en": "HTTP request with JSON GET …",
         "fr": "requête HTTP avec JSON GET …"
       },
+      "choices": {
+        "METHOD": "GET"
+      },
       "description": "Sends a object, list, or value as JSON. Content-Type is application/json unless you explicitly provide a Content-Type header. Retry, timeout, and pagination use the same bounded settings as the HTTP block.",
       "trigger": false
     },
@@ -3243,6 +3728,7 @@
         "en": "data received by the webhook, at …",
         "fr": "données reçues par le webhook, à …"
       },
+      "choices": {},
       "description": "Reads a JSON path (e.g. order.id or items[0].sku) from the incoming webhook JSON body, or the full payload when empty. Returns null when absent.",
       "trigger": false
     },
@@ -3253,6 +3739,7 @@
         "en": "webhook header …",
         "fr": "en-tête de webhook …"
       },
+      "choices": {},
       "description": "Reads an incoming webhook HTTP header (case-insensitive, e.g. x-github-event). Sensitive headers like Authorization and Cookie are redacted.",
       "trigger": false
     },
@@ -3263,6 +3750,7 @@
         "en": "answer the webhook with status …",
         "fr": "répondre au webhook avec le statut …"
       },
+      "choices": {},
       "description": "Sends a custom HTTP status, headers, and text body back to the incoming webhook caller.",
       "trigger": false
     },
@@ -3273,6 +3761,7 @@
         "en": "answer the webhook in JSON with status … body …",
         "fr": "répondre au webhook en JSON avec le statut … corps …"
       },
+      "choices": {},
       "description": "Sends a custom HTTP status, headers, and serialized JSON value back to the incoming webhook caller.",
       "trigger": false
     },
@@ -3283,6 +3772,7 @@
         "en": "note …",
         "fr": "note …"
       },
+      "choices": {},
       "description": "A saved editor note. Comments are never sent to the bot runtime.",
       "trigger": false
     },
@@ -3293,6 +3783,7 @@
         "en": "section …",
         "fr": "section …"
       },
+      "choices": {},
       "description": "Groups related editor blocks. Collapse the region from its context menu; it is flattened before your bot runs.",
       "trigger": false
     },
@@ -3303,6 +3794,7 @@
         "en": "write in the log …",
         "fr": "écrire dans le journal …"
       },
+      "choices": {},
       "description": "Writes a message to the bot runtime log without posting it to Discord. Server variables are redacted.",
       "trigger": false
     },
@@ -3313,6 +3805,7 @@
         "en": "notify the bot's owner …",
         "fr": "prévenir le propriétaire du bot …"
       },
+      "choices": {},
       "description": "Sends the bot owner a DM. Place it in a try/catch recovery branch to notify on errors.",
       "trigger": false
     },
@@ -3323,6 +3816,7 @@
         "en": "add … to the counter …",
         "fr": "ajouter … au compteur …"
       },
+      "choices": {},
       "description": "Atomically increments a persistent counter for this bot. Metric names use lowercase letters, numbers, and _.",
       "trigger": false
     },
@@ -3333,6 +3827,7 @@
         "en": "measure the time of …",
         "fr": "mesurer la durée de …"
       },
+      "choices": {},
       "description": "Measures the real elapsed time of the nested external actions and writes it to the runtime log.",
       "trigger": false
     },
@@ -3343,6 +3838,7 @@
         "en": "mark this path as …",
         "fr": "marquer ce chemin …"
       },
+      "choices": {},
       "description": "Marks the current path in the low-volume runtime trace log without posting it to Discord. Server variables are redacted.",
       "trigger": false
     },
@@ -3353,6 +3849,7 @@
         "en": "in … % of runs",
         "fr": "dans … % des exécutions"
       },
+      "choices": {},
       "description": "Runs nested actions only for the chosen percentage of matching executions.",
       "trigger": false
     }

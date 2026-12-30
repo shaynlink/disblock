@@ -1,7 +1,7 @@
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { AlertTriangle, Check, Layers, Lock, Plus, Replace, Sparkles } from "lucide-react";
 import type { TemplateId } from "../blocks/templateCatalog.ts";
-import { BOT_TEMPLATES, type BotTemplate } from "../blocks/templates.ts";
+import { botTemplates, type BotTemplate } from "../blocks/templates.ts";
 import type { BotIntents, BotResources } from "../types.ts";
 import { SELECT_CLASS } from "../lib/styles.ts";
 import { useI18n } from "../lib/useI18n.ts";
@@ -13,10 +13,6 @@ const INTENT_LABELS: Record<"members" | "message_content", string> = {
   members: "Server Members Intent",
   message_content: "Message Content Intent",
 };
-
-function templateById(id: TemplateId): BotTemplate {
-  return BOT_TEMPLATES.find((template) => template.id === id) ?? BOT_TEMPLATES[0]!;
-}
 
 function initialValues(template: BotTemplate): Record<string, string> {
   const next: Record<string, string> = {};
@@ -53,18 +49,21 @@ export function TemplateDialog({
   /** The template to show first; otherwise the first one the bot can save. */
   initialTemplate?: TemplateId;
 }) {
-  const { copy } = useI18n();
+  const { copy, locale } = useI18n();
+  const templates = useMemo(() => botTemplates(locale), [locale]);
+  const templateById = (id: TemplateId): BotTemplate =>
+    templates.find((template) => template.id === id) ?? templates[0]!;
   const text = copy.templates;
   const locked = (template: BotTemplate) => template.plan === "paid" && !paidTemplatesAllowed;
   const [selectedId, setSelectedId] = useState<TemplateId>(
-    () => initialTemplate ?? BOT_TEMPLATES.find((template) => !locked(template))?.id ?? "welcome",
+    () => initialTemplate ?? templates.find((template) => !locked(template))?.id ?? "welcome",
   );
   const [valuesByTemplate, setValuesByTemplate] = useState<
     Record<TemplateId, Record<string, string>>
   >(
     () =>
       Object.fromEntries(
-        BOT_TEMPLATES.map((template) => [template.id, initialValues(template)]),
+        templates.map((template) => [template.id, initialValues(template)]),
       ) as Record<TemplateId, Record<string, string>>,
   );
   const [confirmingReplace, setConfirmingReplace] = useState(false);
@@ -114,7 +113,7 @@ export function TemplateDialog({
     <Dialog open={open} onClose={close} size="xl" title={text.title} description={text.description}>
       <div className="grid gap-6 md:grid-cols-[240px_1fr]">
         <ul className="space-y-1.5" aria-label={text.listLabel}>
-          {BOT_TEMPLATES.map((template) => {
+          {templates.map((template) => {
             const active = template.id === selected.id;
             return (
               <li key={template.id}>

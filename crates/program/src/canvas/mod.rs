@@ -6,6 +6,7 @@
 //! [`CanvasCall::resolve`] works them out; the caller draws the result.
 
 mod formula;
+mod french;
 #[cfg(test)]
 mod tests;
 

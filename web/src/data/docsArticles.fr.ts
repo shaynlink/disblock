@@ -206,7 +206,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "**Modèles** charge un bot complet et fonctionnel à adapter : Welcome & Goodbye, Levels & XP, Reaction Roles, Moderation, Support Tickets, Dynamic Tickets, AutoMod & Voice Shield, Events & Invite Hub, et d'autres. Modifiez textes, salons et rôles, puis enregistrez.",
+            text: "**Modèles** charge un bot complet et fonctionnel à adapter : Bienvenue et au revoir, Niveaux et XP, Rôles par réaction, Modération, Tickets de support, Tickets dynamiques, AutoMod et protection vocale, Événements et invitations, et d'autres. Modifiez textes, salons et rôles, puis enregistrez.",
           },
           {
             type: "p",
@@ -217,14 +217,20 @@ export const DOCS_FR: DocArticles = {
             head: ["Modèle Pro", "Version Free"],
             rows: [
               [
-                "Welcome & Goodbye",
-                "Verification Gate : les règles avec un bouton « J'accepte » qui donne le rôle membre",
+                "Bienvenue et au revoir",
+                "Vérification à l'entrée : les règles avec un bouton « J'accepte » qui donne le rôle membre",
               ],
-              ["Levels & XP", "Levels with commands : `/claim-xp` une fois par heure et `/rank`"],
-              ["Reaction Roles", "Role Menu : un menu de sélection qui donne ou retire un rôle"],
               [
-                "Moderation",
-                "Moderation Commands : `/warn`, `/mute` et `/kick`, sans le filtre de mots",
+                "Niveaux et XP",
+                "Niveaux par commandes : `/claim-xp` une fois par heure et `/rank`",
+              ],
+              [
+                "Rôles par réaction",
+                "Menu de rôles : un menu de sélection qui donne ou retire un rôle",
+              ],
+              [
+                "Modération",
+                "Commandes de modération : `/warn`, `/mute` et `/kick`, sans le filtre de mots",
               ],
             ],
           },

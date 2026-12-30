@@ -36,7 +36,7 @@ import {
   newId,
   uniqueName,
 } from "../../canvas/canvas.ts";
-import { CANVAS_COPY, canvasProblemText } from "../../canvas/copy.ts";
+import { CANVAS_COPY, type CanvasCopy, canvasProblemText } from "../../canvas/copy.ts";
 import {
   alignTo,
   boundsOf,
@@ -50,7 +50,7 @@ import {
 } from "../../canvas/edit.ts";
 import { CANVAS_PARTS, makePart, type PartId } from "../../canvas/presets.ts";
 import { canvasProblems, resolveElement, sampleValues } from "../../canvas/resolve.ts";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { cn } from "../../lib/styles.ts";
 import { Button, Dialog } from "../ui.tsx";
 import { CompactInput, FIELD, type FieldContext } from "./CanvasFields.tsx";
@@ -65,6 +65,7 @@ import {
 import { ArgsPanel, LayersPanel } from "./CanvasPanels.tsx";
 import { CanvasStage, type Tool } from "./CanvasStage.tsx";
 import { startStudio, studioReducer, TEXT_FIELD_ID } from "./studioState.ts";
+import { translated } from "../../i18n/catalog.ts";
 
 const TOOLS: readonly { tool: Tool; icon: LucideIcon; key: string }[] = [
   { tool: "select", icon: MousePointer2, key: "v" },
@@ -130,7 +131,7 @@ export function CanvasStudio({
   onClose,
   onAddToProgram,
 }: CanvasStudioProps) {
-  const copy = CANVAS_COPY[locale];
+  const copy = translated(CANVAS_COPY, "canvas", locale);
   const dialog = useRef<HTMLDialogElement>(null);
   // Everything done here is one step to undo among the blocks.
   const [group] = useState(() => Blockly.utils.idGenerator.genUid());
@@ -261,7 +262,7 @@ function CanvasSwitch({
 }: {
   canvases: readonly BotCanvas[];
   openId: string | null;
-  copy: (typeof CANVAS_COPY)[Locale];
+  copy: CanvasCopy;
   onOpen: (id: string | null) => void;
 }) {
   return (
@@ -306,7 +307,7 @@ function Workbench({
   onAddToProgram: (canvas: BotCanvas) => void;
   onClose: () => void;
 }) {
-  const copy = CANVAS_COPY[locale];
+  const copy = translated(CANVAS_COPY, "canvas", locale);
   const [state, dispatch] = useReducer(studioReducer, initial, startStudio);
   const { canvas, selection } = state;
   const [tool, setTool] = useState<Tool>("select");
@@ -393,7 +394,8 @@ function Workbench({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (isRemoving) {
+    // Browser autofill and password managers send "keydown" events without a key.
+    if (isRemoving || !event.key) {
       return;
     }
     const key = event.key.toLowerCase();

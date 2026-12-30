@@ -4,7 +4,7 @@
  */
 import * as Blockly from "blockly";
 import { type BotCanvas, canvasFilename, uniqueName } from "../canvas/canvas.ts";
-import type { Locale } from "../data/publicRoutes.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { botCanvases, type CanvasBlock } from "./botCanvases.ts";
 import {
   CANVAS_ARGS_MUTATOR,
@@ -14,25 +14,27 @@ import {
   canvasSlotsOf,
 } from "./collectionSlots.ts";
 import { text } from "./slotDefaults.ts";
+import { sayIn } from "../lib/say.ts";
 
 const NEW_CANVAS = "new canvas";
 /** Not a value any canvas has: their IDs are never empty. */
 const NO_CANVAS = "";
 
-const WORDS: Record<Locale, { create: string; none: string; deleted: string; edit: string }> = {
-  en: {
-    create: "New image…",
-    none: "choose…",
-    deleted: "deleted image",
-    edit: "Edit the image",
-  },
-  fr: {
-    create: "Nouvelle image…",
-    none: "choisir…",
-    deleted: "image supprimée",
-    edit: "Modifier l'image",
-  },
-};
+/** The words of the image field, in a language. */
+function canvasWords(locale: Locale): {
+  create: string;
+  none: string;
+  deleted: string;
+  edit: string;
+} {
+  const say = sayIn(locale);
+  return {
+    create: say("New image…", "Nouvelle image…"),
+    none: say("choose…", "choisir…"),
+    deleted: say("deleted image", "image supprimée"),
+    edit: say("Edit the image", "Modifier l'image"),
+  };
+}
 
 export interface StudioRequest {
   /** The canvas to open, or null to make a new one. */
@@ -80,7 +82,7 @@ export class FieldCanvas extends Blockly.FieldDropdown {
   }
 
   private options(): Blockly.MenuOption[] {
-    const words = WORDS[this.locale];
+    const words = canvasWords(this.locale);
     const workspace = this.getSourceBlock()?.workspace;
     const canvases = workspace ? botCanvases(programWorkspace(workspace)) : [];
     const options: Blockly.MenuOption[] = canvases.map(({ id, name }) => [name || "…", id]);

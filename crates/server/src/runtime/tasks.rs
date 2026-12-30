@@ -1,9 +1,42 @@
 //! Durable dynamic tasks emitted by program flows.
 
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
 use disblock_program::{Scope, Value};
 use sqlx::types::Json;
 use sqlx::{PgPool, Postgres, Transaction};
+use tokio::sync::Notify;
 use uuid::Uuid;
+
+/// The shortest pause between two claims, so a backlog runs batch by batch.
+const MIN_DELAY: Duration = Duration::from_secs(1);
+/// The longest wait on this machine's clock before reading the database's again.
+const MAX_DELAY: Duration = Duration::from_hours(24);
+/// Pause after a failed claim: every bot retries, so an unreachable database
+/// must not get a query, and an error report, from each of them every second.
+pub(crate) const RETRY_DELAY: Duration = Duration::from_mins(1);
+
+/// Wakes an environment's scheduler when one of its runs stores a task, so the
+/// scheduler sleeps until the next due task instead of polling the database.
+/// A run may outlive the worker it started on: it finds the current one here.
+#[derive(Debug, Default)]
+pub(crate) struct Wakeups(Mutex<HashMap<Uuid, Arc<Notify>>>);
+
+impl Wakeups {
+    /// The signal of one environment. It keeps one wake-up sent while nobody
+    /// waits.
+    pub(crate) fn of(&self, environment_id: Uuid) -> Arc<Notify> {
+        Arc::clone(
+            self.0
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .entry(environment_id)
+                .or_default(),
+        )
+    }
+}
 
 #[derive(Debug)]
 pub(crate) struct DueTask {
@@ -215,6 +248,24 @@ pub(crate) async fn claim_due(
     Ok(due)
 }
 
+/// How long until the environment's next pending task is due, on the database's
+/// clock; `None` when none is pending.
+pub(crate) async fn next_delay(
+    db: &PgPool,
+    environment_id: Uuid,
+) -> Result<Option<Duration>, sqlx::Error> {
+    let seconds = sqlx::query_scalar!(
+        "SELECT EXTRACT(EPOCH FROM min(run_at) - now())::float8 FROM bot_scheduled_tasks \
+         WHERE environment_id = $1 AND cancelled_at IS NULL AND executed_at IS NULL",
+        environment_id,
+    )
+    .fetch_one(db)
+    .await?;
+    Ok(seconds.map(|seconds| {
+        Duration::from_secs_f64(seconds.clamp(MIN_DELAY.as_secs_f64(), MAX_DELAY.as_secs_f64()))
+    }))
+}
+
 async fn claim_one(
     db: &PgPool,
     environment_id: Uuid,
@@ -329,6 +380,59 @@ mod tests {
             vec![task],
             "production's cancel must not reach a test task"
         );
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn waits_for_the_next_pending_task(db: PgPool) {
+        let fixture = bot_with_environments(&db).await;
+        let now = time::OffsetDateTime::now_utc().unix_timestamp();
+        let next = async |environment_id| next_delay(&db, environment_id).await.expect("next");
+        assert_eq!(next(fixture.test).await, None, "nothing is pending");
+
+        let distant = schedule(&db, fixture.test, now + 90 * 86_400, "a", Value::Null(()))
+            .await
+            .expect("distant task");
+        assert_eq!(next(fixture.test).await, Some(MAX_DELAY));
+        assert_eq!(
+            next(fixture.production).await,
+            None,
+            "a test task must not wake production"
+        );
+
+        let soon = schedule(&db, fixture.test, now + 600, "b", Value::Null(()))
+            .await
+            .expect("soon task");
+        let delay = next(fixture.test).await.expect("a pending task");
+        assert!(
+            (Duration::from_secs(540)..=Duration::from_secs(600)).contains(&delay),
+            "{delay:?}"
+        );
+
+        let overdue = schedule(&db, fixture.test, now - 60, "c", Value::Null(()))
+            .await
+            .expect("overdue task");
+        assert_eq!(next(fixture.test).await, Some(MIN_DELAY));
+
+        for task in [distant, soon, overdue] {
+            cancel(&db, fixture.test, task).await.expect("cancel");
+        }
+        assert_eq!(next(fixture.test).await, None, "cancelled tasks are over");
+    }
+
+    #[tokio::test]
+    async fn keeps_a_wakeup_for_a_scheduler_that_is_not_waiting_yet() {
+        let wakeups = Wakeups::default();
+        let environment = Uuid::new_v4();
+        wakeups.of(environment).notify_one();
+        tokio::time::timeout(Duration::from_secs(1), wakeups.of(environment).notified())
+            .await
+            .expect("the stored wake-up");
+        tokio::time::timeout(
+            Duration::from_millis(20),
+            wakeups.of(Uuid::new_v4()).notified(),
+        )
+        .await
+        .expect_err("another environment must not wake");
     }
 
     #[sqlx::test(migrations = "../../migrations")]

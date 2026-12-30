@@ -1,7 +1,7 @@
 //! Where a run's messages go: an interaction's first response and follow-ups,
 //! or a plain channel message.
 
-use disblock_program::{Effect, MessagePayload, RenderedModalInput};
+use disblock_program::{Bilingual, Effect, MessagePayload, RenderedModalInput};
 use twilight_model::channel::message::MessageFlags;
 use twilight_model::http::interaction::InteractionResponse;
 use twilight_model::id::Id;
@@ -14,6 +14,7 @@ use crate::runtime::BotContext;
 use crate::runtime::interaction_ack::{DeferKind, FirstResponse, InteractionAck};
 
 use super::describe;
+use super::notices::Notice;
 use super::payloads::{
     MessageFiles, allowed_mentions, build_modal_components, build_poll, build_rich,
 };
@@ -31,6 +32,8 @@ pub(super) enum Reply<'a> {
 pub(super) struct InteractionReply<'a> {
     pub(super) id: Id<InteractionMarker>,
     pub(super) token: &'a str,
+    /// The language of whoever started the interaction.
+    pub(super) locale: Option<&'a str>,
     pub(super) is_component: bool,
     pub(super) source_message: Option<(Id<ChannelMarker>, Id<MessageMarker>)>,
     /// Whether `@original` points to the clicked message rather than a reply.
@@ -228,13 +231,19 @@ impl Reply<'_> {
         id: &str,
         title: &str,
         inputs: &[RenderedModalInput],
-    ) -> Result<(), String> {
+    ) -> Result<(), Bilingual> {
         let Self::Interaction(interaction) = self else {
-            return Err("opening a modal needs an interaction trigger".to_owned());
+            return Err(Bilingual::new(
+                "opening a modal needs an interaction trigger",
+                "ouvrir un formulaire demande un déclencheur d'interaction",
+            ));
         };
         let first = interaction.settle();
         if interaction.state != ReplyState::Pending {
-            return Err("opening a modal must be the first response".to_owned());
+            return Err(Bilingual::new(
+                "opening a modal must be the first response",
+                "un formulaire doit être la première réponse",
+            ));
         }
         let components = build_modal_components(inputs);
         let response = ModalBuilder::new(id, title, components).build();
@@ -242,7 +251,7 @@ impl Reply<'_> {
         interaction
             .create_initial(bot, first, response)
             .await
-            .map_err(|error| describe(&error, "open the modal"))
+            .map_err(|error| describe(&error, ("open the modal", "ouvrir le formulaire")))
     }
 
     pub(super) async fn send(
@@ -250,7 +259,7 @@ impl Reply<'_> {
         bot: &BotContext,
         payload: &MessagePayload,
         ephemeral: bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), Bilingual> {
         let (mut embeds, components) = build_rich(payload)?;
         let poll = payload.poll.as_ref().map(build_poll);
         let files = MessageFiles::build(&bot.outbound, &payload.attachments).await?;
@@ -321,7 +330,7 @@ impl Reply<'_> {
                     }
                 };
                 interaction.state = ReplyState::Sent;
-                result.map_err(|error| describe(&error, "reply"))
+                result.map_err(|error| describe(&error, ("reply", "répondre")))
             }
             Self::Message {
                 channel_id,
@@ -349,9 +358,12 @@ impl Reply<'_> {
                 }
                 req.await
                     .map(drop)
-                    .map_err(|error| describe(&error, "reply"))
+                    .map_err(|error| describe(&error, ("reply", "répondre")))
             }
-            Self::Unavailable => Err("there is no message to reply to".to_owned()),
+            Self::Unavailable => Err(Bilingual::new(
+                "there is no message to reply to",
+                "il n'y a pas de message auquel répondre",
+            )),
         }
     }
 
@@ -359,16 +371,18 @@ impl Reply<'_> {
         &mut self,
         bot: &BotContext,
         payload: &MessagePayload,
-    ) -> Result<(), String> {
+    ) -> Result<(), Bilingual> {
         let Self::Interaction(interaction) = self else {
-            return Err(
-                "only button and select menu triggers can update the clicked message".to_owned(),
-            );
+            return Err(Bilingual::new(
+                "only button and select menu triggers can update the clicked message",
+                "seuls les déclencheurs de bouton et de menu peuvent modifier le message cliqué",
+            ));
         };
         if !interaction.is_component {
-            return Err(
-                "only button and select menu triggers can update the clicked message".to_owned(),
-            );
+            return Err(Bilingual::new(
+                "only button and select menu triggers can update the clicked message",
+                "seuls les déclencheurs de bouton et de menu peuvent modifier le message cliqué",
+            ));
         }
         let (embeds, components) = build_rich(payload)?;
         let keep_body = payload.content.is_none() && embeds.is_empty();
@@ -404,7 +418,10 @@ impl Reply<'_> {
             }
             (ReplyState::DeferredMessage, _) | (ReplyState::Sent, false) => {
                 let Some((channel_id, message_id)) = interaction.source_message else {
-                    return Err("there is no message to update".to_owned());
+                    return Err(Bilingual::new(
+                        "there is no message to update",
+                        "il n'y a pas de message à modifier",
+                    ));
                 };
                 let mut req = bot
                     .http
@@ -418,7 +435,7 @@ impl Reply<'_> {
                 req.await.map(drop)
             }
         };
-        result.map_err(|error| describe(&error, "update the message"))
+        result.map_err(|error| describe(&error, ("update the message", "modifier le message")))
     }
 
     pub(super) async fn followup(
@@ -426,14 +443,18 @@ impl Reply<'_> {
         bot: &BotContext,
         payload: &MessagePayload,
         ephemeral: bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), Bilingual> {
         let Self::Interaction(interaction) = self else {
-            return Err("sending a follow-up needs an interaction trigger".to_owned());
+            return Err(Bilingual::new(
+                "sending a follow-up needs an interaction trigger",
+                "une réponse de plus demande un déclencheur d'interaction",
+            ));
         };
         if interaction.state == ReplyState::Pending {
-            return Err(
-                "send or defer the initial interaction response before a follow-up".to_owned(),
-            );
+            return Err(Bilingual::new(
+                "send or defer the initial interaction response before a follow-up",
+                "envoyez ou différez la première réponse avant une réponse de plus",
+            ));
         }
         let (mut embeds, components) = build_rich(payload)?;
         let poll = payload.poll.as_ref().map(build_poll);
@@ -458,9 +479,15 @@ impl Reply<'_> {
         if !files.attachments.is_empty() {
             req = req.attachments(&files.attachments);
         }
-        req.await
-            .map(drop)
-            .map_err(|error| describe(&error, "send the interaction follow-up"))?;
+        req.await.map(drop).map_err(|error| {
+            describe(
+                &error,
+                (
+                    "send the interaction follow-up",
+                    "envoyer la réponse de plus",
+                ),
+            )
+        })?;
         interaction.state = ReplyState::Sent;
         Ok(())
     }
@@ -469,12 +496,18 @@ impl Reply<'_> {
         &mut self,
         bot: &BotContext,
         payload: &MessagePayload,
-    ) -> Result<(), String> {
+    ) -> Result<(), Bilingual> {
         let Self::Interaction(interaction) = self else {
-            return Err("editing the original response needs an interaction trigger".to_owned());
+            return Err(Bilingual::new(
+                "editing the original response needs an interaction trigger",
+                "modifier la réponse d'origine demande un déclencheur d'interaction",
+            ));
         };
         if interaction.state == ReplyState::Pending {
-            return Err("the original interaction response has not been created yet".to_owned());
+            return Err(Bilingual::new(
+                "the original interaction response has not been created yet",
+                "la réponse d'origine n'a pas encore été envoyée",
+            ));
         }
         let (embeds, components) = build_rich(payload)?;
         let keep_body = payload.content.is_none() && embeds.is_empty();
@@ -487,33 +520,52 @@ impl Reply<'_> {
                 .content(payload.content.as_deref())
                 .embeds(Some(&embeds));
         }
-        request
-            .await
-            .map(drop)
-            .map_err(|error| describe(&error, "edit the original interaction response"))?;
+        request.await.map(drop).map_err(|error| {
+            describe(
+                &error,
+                (
+                    "edit the original interaction response",
+                    "modifier la réponse d'origine",
+                ),
+            )
+        })?;
         interaction.state = ReplyState::Sent;
         Ok(())
     }
 
-    pub(super) async fn delete_original(&mut self, bot: &BotContext) -> Result<(), String> {
+    pub(super) async fn delete_original(&mut self, bot: &BotContext) -> Result<(), Bilingual> {
         let Self::Interaction(interaction) = self else {
-            return Err("deleting the original response needs an interaction trigger".to_owned());
+            return Err(Bilingual::new(
+                "deleting the original response needs an interaction trigger",
+                "supprimer la réponse d'origine demande un déclencheur d'interaction",
+            ));
         };
         if interaction.state == ReplyState::Pending {
-            return Err("the original interaction response has not been created yet".to_owned());
+            return Err(Bilingual::new(
+                "the original interaction response has not been created yet",
+                "la réponse d'origine n'a pas encore été envoyée",
+            ));
         }
         bot.http
             .interaction(bot.application_id)
             .delete_response(interaction.token)
             .await
             .map(drop)
-            .map_err(|error| describe(&error, "delete the original interaction response"))?;
+            .map_err(|error| {
+                describe(
+                    &error,
+                    (
+                        "delete the original interaction response",
+                        "supprimer la réponse d'origine",
+                    ),
+                )
+            })?;
         interaction.state = ReplyState::Sent;
         Ok(())
     }
 
     /// Make sure every interaction is answered, and report errors ephemerally.
-    pub(super) async fn finish(&mut self, bot: &BotContext, notice: Option<&str>) {
+    pub(super) async fn finish(&mut self, bot: &BotContext, notice: Option<Notice>) {
         let Self::Interaction(interaction) = self else {
             return;
         };
@@ -524,8 +576,9 @@ impl Reply<'_> {
             None if interaction.is_component && interaction.state == ReplyState::DeferredUpdate => {
                 return;
             }
-            None => "✅ Done.",
-        };
+            None => Notice::Done,
+        }
+        .text(interaction.locale);
         let client = bot.http.interaction(bot.application_id);
         let result = match interaction.state {
             ReplyState::Pending => {

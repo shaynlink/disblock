@@ -43,13 +43,21 @@ if (dsn) {
     tracePropagationTargets: [/^\/api\//],
     replaysSessionSampleRate: sampleRate,
     replaysOnErrorSampleRate: 1.0,
+    // Blockly fetches its click and drop sounds without handling a refusal (offline, or a
+    // network that blocks its host): the editor then only stays silent.
+    ignoreErrors: [/\(static\.blockly\.com\)$/],
   });
 
   const loadReplay = () => {
-    void import("./sentryReplay.ts").then(({ replayIntegration }) => {
-      // Text and media stay masked: bot tokens and member data never leave the page.
-      Sentry.addIntegration(replayIntegration({ maskAllText: true, blockAllMedia: true }));
-    });
+    import("./sentryReplay.ts").then(
+      ({ replayIntegration }) => {
+        // Text and media stay masked: bot tokens and member data never leave the page.
+        Sentry.addIntegration(replayIntegration({ maskAllText: true, blockAllMedia: true }));
+      },
+      // The visitor went offline or left, or a deploy replaced the file: errors are then
+      // reported without a replay, which is not an error of its own.
+      () => undefined,
+    );
   };
   // Safari has no requestIdleCallback.
   if (typeof window.requestIdleCallback === "function") {

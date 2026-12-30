@@ -63,7 +63,7 @@ test.describe("Public site", () => {
     await expect(page.getByRole("button", { name: "Use this template" })).toBeVisible();
 
     await page.goto("/fr/templates/role-menu");
-    await expect(page.getByRole("heading", { level: 1, name: "Role Menu" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Menu de rôles" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Utiliser ce modèle" })).toBeVisible();
 
     errors.assertClean();

@@ -1,4 +1,5 @@
 /** The free Discord tools in French: a chunk of its own, loaded by the French tool pages only. */
+import { message } from "../i18n/catalog.ts";
 import type { ToolsCopy } from "./toolsData.ts";
 
 export const TOOLS_FR: ToolsCopy = {
@@ -14,13 +15,13 @@ export const TOOLS_FR: ToolsCopy = {
       subtitle:
         "Créez un embed, calculez les permissions d'un bot, écrivez une date que chacun lit dans son propre fuseau horaire, vérifiez le rendu d'un message. Sans connexion, rien n'est envoyé nulle part.",
     },
-    open: (name) => `Ouvrir l'outil ${name}`,
+    open: message.fr("Ouvrir l'outil {name}", "name"),
   },
   common: {
     breadcrumb: "Outils",
     browserOnly:
       "Fonctionne entièrement dans votre navigateur : rien de ce que vous saisissez n'est envoyé à Disblock ni à Discord.",
-    toolLabel: (name) => name,
+    toolLabel: message.fr("{name}", "name"),
     faqHeading: "Questions",
     relatedHeading: "Aller plus loin",
     relatedDocs: "Documentation",
@@ -669,7 +670,7 @@ export const TOOLS_FR: ToolsCopy = {
       titleUrl: "Lien du titre",
       description: "Description",
       color: "Couleur",
-      colorSwatch: (hex) => `Utiliser la couleur ${hex}`,
+      colorSwatch: message.fr("Utiliser la couleur {hex}", "hex"),
       timestamp: "Afficher l'heure d'envoi dans le pied de page",
       images: "Images",
       thumbnailUrl: "URL de la miniature",
@@ -682,22 +683,25 @@ export const TOOLS_FR: ToolsCopy = {
       fieldName: "Nom",
       fieldValue: "Valeur",
       fieldInline: "En ligne",
-      removeField: (index) => `Retirer le champ ${index}`,
+      removeField: message.fr("Retirer le champ {index}", "index"),
       buttons: "Boutons",
       addButton: "Ajouter un bouton",
       buttonLabel: "Texte",
       buttonStyle: "Style",
       buttonId: "ID personnalisé",
-      removeButton: (index) => `Retirer le bouton ${index}`,
+      removeButton: message.fr("Retirer le bouton {index}", "index"),
       buttonStyles: {
         primary: "Blurple",
         secondary: "Gris",
         success: "Vert",
         danger: "Rouge",
       },
-      characters: (used, limit) => `${used.toLocaleString("fr")} / ${limit.toLocaleString("fr")}`,
-      totalCharacters: (used, limit) =>
-        `${used.toLocaleString("fr")} sur ${limit.toLocaleString("fr")} caractères dans l'embed`,
+      characters: message.fr("{used, number} / {limit, number}", "used", "limit"),
+      totalCharacters: message.fr(
+        "{used, number} sur {limit, number} caractères dans l'embed",
+        "used",
+        "limit",
+      ),
       overLimit: "Au-delà de la limite de Discord : Discord refuserait ce message.",
       jsonHeading: "JSON",
       jsonHint: "Le corps d'un appel Create Message, pour un bot ou un webhook.",
@@ -733,10 +737,14 @@ export const TOOLS_FR: ToolsCopy = {
       bitfieldLabel: "Nombre de permissions",
       bitfieldHint: "Saisissez ou collez un nombre pour voir ce qu'il accorde.",
       invalidBitfield: "Un nombre de permissions est un entier, uniquement des chiffres.",
-      unknownBits: (bits) =>
-        `Bits inconnus ${bits} : ils ne correspondent à aucune permission Discord.`,
-      selected: (count) =>
-        `${count} permission${count > 1 ? "s" : ""} sélectionnée${count > 1 ? "s" : ""}`,
+      unknownBits: message.fr(
+        "Bits inconnus {bits} : ils ne correspondent à aucune permission Discord.",
+        "bits",
+      ),
+      selected: message.fr(
+        "{count, plural, one {# permission sélectionnée} other {# permissions sélectionnées}}",
+        "count",
+      ),
       selectAll: "Tout cocher",
       clear: "Tout décocher",
       presetsLabel: "Partir de",
@@ -775,7 +783,7 @@ export const TOOLS_FR: ToolsCopy = {
       dateLabel: "Date",
       timeLabel: "Heure",
       now: "Maintenant",
-      timeZone: (zone) => `Dans votre fuseau horaire : ${zone}`,
+      timeZone: message.fr("Dans votre fuseau horaire : {zone}", "zone"),
       unixLabel: "Temps Unix (secondes)",
       invalidUnix: "Un temps Unix est un nombre entier de secondes.",
       tableCaption: "Codes de timestamp Discord pour le moment choisi",
@@ -791,7 +799,7 @@ export const TOOLS_FR: ToolsCopy = {
         F: "Date et heure longues",
         R: "Relatif",
       },
-      copyCode: (style) => `Copier le code « ${style} »`,
+      copyCode: message.fr("Copier le code « {style} »", "style"),
     },
     "discord-text-formatting": {
       inputLabel: "Message",
@@ -804,7 +812,7 @@ export const TOOLS_FR: ToolsCopy = {
       cheatSheetHeading: "Aide-mémoire",
       syntaxColumn: "Saisie",
       resultColumn: "Résultat",
-      insert: (name) => `Insérer : ${name}`,
+      insert: message.fr("Insérer : {name}", "name"),
       cheatSheet: [
         { name: "gras", syntax: "**gras**" },
         { name: "italique", syntax: "*italique*" },
@@ -819,8 +827,7 @@ export const TOOLS_FR: ToolsCopy = {
         { name: "lien masqué", syntax: "[Disblock](https://disblock.org)" },
         { name: "timestamp", syntax: "<t:1767225600:R>" },
       ],
-      length: (used, limit) =>
-        `${used.toLocaleString("fr")} / ${limit.toLocaleString("fr")} caractères`,
+      length: message.fr("{used, number} / {limit, number} caractères", "used", "limit"),
     },
     "discord-components-builder": {
       editorHeading: "Rangées de composants",
@@ -829,17 +836,17 @@ export const TOOLS_FR: ToolsCopy = {
       reset: "Recommencer",
       contentLabel: "Texte du message (facultatif en JSON, utilisé à l'ouverture dans Disblock)",
       contentHint: "Un message Discord a besoin d'un texte ou d'un embed avec ses composants.",
-      rowsCount: (used, limit) => `${used} / ${limit} rangées`,
+      rowsCount: message.fr("{used} / {limit} rangées", "used", "limit"),
       addButtonRow: "Ajouter une rangée de boutons",
       addSelectRow: "Ajouter un menu texte",
       addEntitySelectRow: "Ajouter un menu membre / rôle / salon",
-      rowTitle: (index) => `Rangée ${index}`,
+      rowTitle: message.fr("Rangée {index}", "index"),
       buttonsRowLabel: "Boutons",
       selectRowLabel: "Menu de sélection texte",
       entitySelectRowLabel: "Menu de sélection d'entités",
-      removeRow: (index) => `Retirer la rangée ${index}`,
+      removeRow: message.fr("Retirer la rangée {index}", "index"),
       addButton: "Ajouter un bouton",
-      removeButton: (index) => `Retirer le bouton ${index}`,
+      removeButton: message.fr("Retirer le bouton {index}", "index"),
       buttonKindLabel: "Type",
       buttonKinds: { action: "Interactif", link: "Lien (URL)" },
       buttonLabel: "Libellé",
@@ -860,7 +867,7 @@ export const TOOLS_FR: ToolsCopy = {
       maxValuesLabel: "Max valeurs",
       optionsLabel: "Options",
       addOption: "Ajouter une option",
-      removeOption: (index) => `Retirer l'option ${index}`,
+      removeOption: message.fr("Retirer l'option {index}", "index"),
       optionLabel: "Libellé",
       optionValue: "Valeur",
       optionDescription: "Description",
@@ -887,39 +894,76 @@ export const TOOLS_FR: ToolsCopy = {
       validationOk:
         "Valide : toutes les limites Discord et l'unicité des custom_id sont respectées.",
       errors: {
-        too_many_rows: (limit) => `Au plus ${limit} rangées par message.`,
-        empty_row: () => "Une rangée ne peut pas être vide.",
-        too_many_buttons: (limit) => `Une rangée peut contenir au plus ${limit} boutons.`,
-        empty_button: () => "Un bouton a besoin d'un libellé ou d'un émoji.",
-        button_label_too_long: (limit) => `Le libellé du bouton dépasse ${limit} caractères.`,
-        missing_custom_id: () => "Les composants interactifs exigent un custom_id.",
-        custom_id_too_long: (limit) => `Le custom_id dépasse ${limit} caractères.`,
-        duplicate_custom_id: (id) => `Le custom_id « ${id} » est déjà utilisé dans ce message.`,
-        action_button_has_url: () => "Un bouton interactif ne peut pas avoir d'URL.",
-        link_button_has_custom_id: () => "Un bouton lien ne peut pas avoir de custom_id.",
-        invalid_button_url: () => "L'URL d'un bouton lien doit commencer par http:// ou https://.",
-        button_url_too_long: (limit) => `L'URL du bouton lien dépasse ${limit} caractères.`,
-        select_placeholder_too_long: (limit) => `Le placeholder dépasse ${limit} caractères.`,
-        missing_select_options: () => "Un menu texte doit contenir au moins 1 option.",
-        too_many_select_options: (limit) => `Un menu peut contenir au plus ${limit} options.`,
-        select_min_invalid: (limit) => `min_values doit être compris entre 0 et ${limit}.`,
-        select_max_invalid: (limit) => `max_values doit être compris entre 1 et ${limit}.`,
-        select_min_exceeds_max: () => "min_values ne peut pas dépasser max_values.",
-        select_max_exceeds_options: (count) =>
-          `max_values ne peut pas dépasser le nombre d'options (${count}).`,
-        option_label_missing: () => "Le libellé de l'option est obligatoire.",
-        option_label_too_long: (limit) => `Le libellé de l'option dépasse ${limit} caractères.`,
-        option_value_missing: () => "La valeur de l'option est obligatoire.",
-        option_value_too_long: (limit) => `La valeur de l'option dépasse ${limit} caractères.`,
-        duplicate_option_value: (val) =>
-          `La valeur d'option « ${val} » est en double dans ce menu.`,
-        option_description_too_long: (limit) => `La description dépasse ${limit} caractères.`,
-        too_many_default_options: (max) =>
-          `Au plus ${max} option(s) peuvent être sélectionnées par défaut (max_values).`,
-        channel_types_not_allowed: () =>
+        too_many_rows: message.fr("Au plus {limit} rangées par message.", "limit"),
+        empty_row: message.fr("Une rangée ne peut pas être vide."),
+        too_many_buttons: message.fr("Une rangée peut contenir au plus {limit} boutons.", "limit"),
+        empty_button: message.fr("Un bouton a besoin d'un libellé ou d'un émoji."),
+        button_label_too_long: message.fr(
+          "Le libellé du bouton dépasse {limit} caractères.",
+          "limit",
+        ),
+        missing_custom_id: message.fr("Les composants interactifs exigent un custom_id."),
+        custom_id_too_long: message.fr("Le custom_id dépasse {limit} caractères.", "limit"),
+        duplicate_custom_id: message.fr(
+          "Le custom_id « {id} » est déjà utilisé dans ce message.",
+          "id",
+        ),
+        action_button_has_url: message.fr("Un bouton interactif ne peut pas avoir d'URL."),
+        link_button_has_custom_id: message.fr("Un bouton lien ne peut pas avoir de custom_id."),
+        invalid_button_url: message.fr(
+          "L'URL d'un bouton lien doit commencer par http:// ou https://.",
+        ),
+        button_url_too_long: message.fr(
+          "L'URL du bouton lien dépasse {limit} caractères.",
+          "limit",
+        ),
+        select_placeholder_too_long: message.fr(
+          "Le placeholder dépasse {limit} caractères.",
+          "limit",
+        ),
+        missing_select_options: message.fr("Un menu texte doit contenir au moins 1 option."),
+        too_many_select_options: message.fr(
+          "Un menu peut contenir au plus {limit} options.",
+          "limit",
+        ),
+        select_min_invalid: message.fr("min_values doit être compris entre 0 et {limit}.", "limit"),
+        select_max_invalid: message.fr("max_values doit être compris entre 1 et {limit}.", "limit"),
+        select_min_exceeds_max: message.fr("min_values ne peut pas dépasser max_values."),
+        select_max_exceeds_options: message.fr(
+          "max_values ne peut pas dépasser le nombre d'options ({count}).",
+          "count",
+        ),
+        option_label_missing: message.fr("Le libellé de l'option est obligatoire."),
+        option_label_too_long: message.fr(
+          "Le libellé de l'option dépasse {limit} caractères.",
+          "limit",
+        ),
+        option_value_missing: message.fr("La valeur de l'option est obligatoire."),
+        option_value_too_long: message.fr(
+          "La valeur de l'option dépasse {limit} caractères.",
+          "limit",
+        ),
+        duplicate_option_value: message.fr(
+          "La valeur d'option « {val} » est en double dans ce menu.",
+          "val",
+        ),
+        option_description_too_long: message.fr(
+          "La description dépasse {limit} caractères.",
+          "limit",
+        ),
+        too_many_default_options: message.fr(
+          "Au plus {max} option(s) peuvent être sélectionnées par défaut (max_values).",
+          "max",
+        ),
+        channel_types_not_allowed: message.fr(
           "channel_types s'applique uniquement aux menus de sélection de salons.",
-        mixed_row_components: () => "Un menu de sélection doit occuper sa propre rangée seul.",
-        unsupported_component: () => "Type ou style de composant manquant ou non pris en charge.",
+        ),
+        mixed_row_components: message.fr(
+          "Un menu de sélection doit occuper sa propre rangée seul.",
+        ),
+        unsupported_component: message.fr(
+          "Type ou style de composant manquant ou non pris en charge.",
+        ),
       },
       jsonHeading: "JSON Discord",
       jsonHint: "Le tableau `components` pour Create Message ou une réponse d'interaction Discord.",
@@ -1014,7 +1058,7 @@ export const TOOLS_FR: ToolsCopy = {
       workerLabel: "Worker ID",
       processLabel: "Process ID",
       incrementLabel: "Incrément",
-      timeZone: (zone) => `Fuseau horaire : ${zone}`,
+      timeZone: message.fr("Fuseau horaire : {zone}", "zone"),
       reverseHeading: "Date vers ID snowflake",
       reverseHint:
         "Calcule le plus petit snowflake créé à cet instant ou après, utile pour paginer l'API Discord avec `before` et `after`.",
@@ -1040,7 +1084,7 @@ export const TOOLS_FR: ToolsCopy = {
         "Dans l'API Discord, 0 signifie noir pour les embeds et « aucune couleur » (par défaut) pour les rôles.",
       brandHeading: "Couleurs de marque Discord",
       roleHeading: "Les 20 couleurs de rôle Discord",
-      swatchLabel: (name, hex, int) => `${name} (${hex}, ${int})`,
+      swatchLabel: message.fr("{name} ({hex}, {int})", "name", "hex", "int"),
       swatchNames: {
         blurple: "Blurple",
         green: "Vert",
@@ -1075,7 +1119,7 @@ export const TOOLS_FR: ToolsCopy = {
       embedSampleAuthor: "Votre bot",
       embedSampleTitle: "Annonce du serveur",
       embedSampleBody: "Aperçu de la barre d'embed et du contraste du nom de rôle.",
-      contrastLabel: (ratio) => `Contraste : ${ratio}:1`,
+      contrastLabel: message.fr("Contraste : {ratio}:1", "ratio"),
       contrastPass: "AA valide (≥ 4,5:1)",
       contrastLargeOnly: "Grand texte seul (≥ 3:1)",
       contrastFail: "Contraste faible (< 3:1)",
@@ -1107,13 +1151,16 @@ export const TOOLS_FR: ToolsCopy = {
       },
       nsfwLabel: "Contenu sensible (NSFW)",
       optionsHeading: "Options et sous-commandes",
-      optionsCount: (used, limit) => `${used} / ${limit} éléments`,
-      totalChars: (used, limit) =>
-        `${used.toLocaleString("fr")} / ${limit.toLocaleString("fr")} caractères au total`,
+      optionsCount: message.fr("{used} / {limit} éléments", "used", "limit"),
+      totalChars: message.fr(
+        "{used, number} / {limit, number} caractères au total",
+        "used",
+        "limit",
+      ),
       addOption: "Ajouter une option",
       addSubcommand: "Ajouter une sous-commande",
       addGroup: "Ajouter un groupe",
-      removeNode: (index) => `Retirer l'élément ${index}`,
+      removeNode: message.fr("Retirer l'élément {index}", "index"),
       optionNameLabel: "Nom",
       optionTypeLabel: "Type",
       optionTypes: {
@@ -1151,52 +1198,71 @@ export const TOOLS_FR: ToolsCopy = {
       },
       choicesLabel: "Choix",
       addChoice: "Ajouter un choix",
-      removeChoice: (index) => `Retirer le choix ${index}`,
+      removeChoice: message.fr("Retirer le choix {index}", "index"),
       choiceNameLabel: "Nom du choix",
       choiceValueLabel: "Valeur du choix",
       subcommandsLabel: "Sous-commandes",
       validationHeading: "Validation",
       validationOk: "Valide : respecte toutes les règles Discord CHAT_INPUT.",
       errors: {
-        invalid_command_type: (type) =>
-          `Le type de commande doit être 1 (CHAT_INPUT), reçu ${type}.`,
-        invalid_name: () => "Le nom doit contenir 1–32 minuscules, chiffres, '-' ou '_'.",
-        invalid_description: () => "La description doit contenir 1–100 caractères non vides.",
-        invalid_permissions: () =>
+        invalid_command_type: message.fr(
+          "Le type de commande doit être 1 (CHAT_INPUT), reçu {type}.",
+          "type",
+        ),
+        invalid_name: message.fr("Le nom doit contenir 1–32 minuscules, chiffres, '-' ou '_'."),
+        invalid_description: message.fr("La description doit contenir 1–100 caractères non vides."),
+        invalid_permissions: message.fr(
           "default_member_permissions doit être une chaîne d'entier bitfield.",
-        invalid_contexts: () => "contexts doit contenir des valeurs uniques parmi 0, 1 ou 2.",
-        too_many_options: (limit) => `Au plus ${limit} options ou sous-commandes ici.`,
-        mixed_subcommands: () =>
+        ),
+        invalid_contexts: message.fr("contexts doit contenir des valeurs uniques parmi 0, 1 ou 2."),
+        too_many_options: message.fr("Au plus {limit} options ou sous-commandes ici.", "limit"),
+        mixed_subcommands: message.fr(
           "Impossible de mélanger sous-commandes/groupes et options directes.",
-        duplicate_option: (name) => `L'option ou sous-commande « ${name} » est en double.`,
-        required_after_optional: (name) =>
-          `L'option obligatoire « ${name} » doit précéder les options facultatives.`,
-        nested_group: () => "Les groupes de sous-commandes ont au plus 1 niveau d'imbrication.",
-        subcommand_in_subcommand: () =>
+        ),
+        duplicate_option: message.fr("L'option ou sous-commande « {name} » est en double.", "name"),
+        required_after_optional: message.fr(
+          "L'option obligatoire « {name} » doit précéder les options facultatives.",
+          "name",
+        ),
+        nested_group: message.fr(
+          "Les groupes de sous-commandes ont au plus 1 niveau d'imbrication.",
+        ),
+        subcommand_in_subcommand: message.fr(
           "Une sous-commande ne peut pas contenir d'autre sous-commande ni de groupe.",
-        option_in_group: () =>
+        ),
+        option_in_group: message.fr(
           "Un groupe de sous-commandes ne peut contenir que des sous-commandes.",
-        empty_group: () => "Un groupe de sous-commandes exige au moins 1 sous-commande.",
-        unknown_option_type: (type) => `Type d'option inconnu « ${type} ».`,
-        choices_unsupported: () =>
+        ),
+        empty_group: message.fr("Un groupe de sous-commandes exige au moins 1 sous-commande."),
+        unknown_option_type: message.fr("Type d'option inconnu « {type} ».", "type"),
+        choices_unsupported: message.fr(
           "Les choix et l'autocomplétion ne s'appliquent qu'aux options texte, entier et décimal.",
-        choices_autocomplete_conflict: () =>
+        ),
+        choices_autocomplete_conflict: message.fr(
           "Une option ne peut pas utiliser à la fois choix fixes et autocomplétion.",
-        too_many_choices: (limit) => `Au plus ${limit} choix par option.`,
-        invalid_choice_name: (limit) =>
-          `Le nom du choix doit contenir 1–${limit} caractères non vides.`,
-        invalid_choice_value: (limit) =>
-          limit
-            ? `La valeur du choix doit faire 1–${limit} caractères.`
-            : "La valeur du choix est vide ou ne correspond pas au type de l'option.",
-        bounds_unsupported: () => "Les bornes min/max ne s'appliquent pas à ce type d'option.",
-        invalid_bound: () => "Borne min/max invalide ou hors limites Discord.",
-        min_exceeds_max: () => "Le minimum ne peut pas dépasser le maximum.",
-        channel_types_unsupported: () =>
+        ),
+        too_many_choices: message.fr("Au plus {limit} choix par option.", "limit"),
+        invalid_choice_name: message.fr(
+          "Le nom du choix doit contenir 1–{limit} caractères non vides.",
+          "limit",
+        ),
+        invalid_choice_value: message.fr(
+          "{limit, select, none {La valeur du choix est vide ou ne correspond pas au type de l'option.} other {La valeur du choix doit faire 1–{limit} caractères.}}",
+          "limit",
+        ),
+        bounds_unsupported: message.fr(
+          "Les bornes min/max ne s'appliquent pas à ce type d'option.",
+        ),
+        invalid_bound: message.fr("Borne min/max invalide ou hors limites Discord."),
+        min_exceeds_max: message.fr("Le minimum ne peut pas dépasser le maximum."),
+        channel_types_unsupported: message.fr(
           "channel_types s'applique uniquement aux options de salon.",
-        invalid_channel_type: () => "channel_types doit contenir des codes entiers valides.",
-        command_too_long: (limit) =>
-          `Le total de caractères (noms, descriptions et choix) dépasse ${limit}.`,
+        ),
+        invalid_channel_type: message.fr("channel_types doit contenir des codes entiers valides."),
+        command_too_long: message.fr(
+          "Le total de caractères (noms, descriptions et choix) dépasse {limit}.",
+          "limit",
+        ),
       },
       jsonHeading: "JSON PUT /applications/{id}/commands",
       jsonHint: "Tableau JSON attendu par l'endpoint de mise à jour globale Discord.",

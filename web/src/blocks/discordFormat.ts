@@ -110,7 +110,10 @@ export function formatDiscordTimestamp(
   const safeMs = Math.max(-8.64e15, Math.min(8.64e15, unixSeconds * 1000));
   const date = new Date(safeMs);
   if (Number.isNaN(date.getTime())) {
-    return { text: `<t:${unixSeconds}:${style}>`, full: "Invalid timestamp" };
+    return {
+      text: `<t:${unixSeconds}:${style}>`,
+      full: locale.startsWith("fr") ? "Date invalide" : "Invalid timestamp",
+    };
   }
   const full = formats.full.format(date);
   switch (style) {

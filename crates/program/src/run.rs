@@ -48,6 +48,7 @@ use self::values::{
 };
 
 mod dates;
+mod french;
 mod render;
 mod text;
 mod values;
@@ -55,6 +56,10 @@ mod values;
 pub(crate) use self::text::truncate_chars;
 
 /// Effects one run may perform, so a handler cannot flood a server.
+/// What a check without its own message fails with.
+const ASSERTION_FAILED: &str = "Assertion failed";
+/// What an "error" block without its own message throws.
+const THROWN: &str = "Error thrown by flow";
 const MAX_EFFECTS: usize = 50;
 /// Total waiting in one run. Discord accepts answers to a slash command for
 /// 15 minutes.
@@ -2130,7 +2135,7 @@ impl<R: Random> Runner<'_, R> {
                 if !self.eval(condition)?.is_truthy() {
                     let message = truncate_chars(&self.eval(message)?.to_string(), 256);
                     return Err(RunError::AssertionFailed(if message.trim().is_empty() {
-                        "Assertion failed".to_owned()
+                        ASSERTION_FAILED.to_owned()
                     } else {
                         message
                     }));
@@ -2139,7 +2144,7 @@ impl<R: Random> Runner<'_, R> {
             Step::Throw { message } => {
                 let message = truncate_chars(&self.eval(message)?.to_string(), 256);
                 return Err(RunError::Thrown(if message.trim().is_empty() {
-                    "Error thrown by flow".to_owned()
+                    THROWN.to_owned()
                 } else {
                     message
                 }));

@@ -1,10 +1,10 @@
 /** The editor's palette: which blocks each category holds, in which groups, and its colour. */
 import type { BlockCategorySlug } from "../data/blockCategories.ts";
-import type { Locale } from "../data/publicRoutes.ts";
+import { type Pair } from "../i18n/catalog.ts";
 
 interface PaletteGroup {
   /** A heading inside the category. The first group of a category may go without. */
-  name?: Readonly<Record<Locale, string>>;
+  name?: Pair;
   blocks: readonly string[];
 }
 

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { adminApi, formatCount } from "../api.ts";
 import { formatDateTime, formatEuros, formatShortDate } from "../format.ts";
-import { useI18n } from "../i18n.ts";
+import { useI18n, useSay } from "../i18n.ts";
 import type {
   AdminReferralRow,
   AttributionRow,
@@ -39,6 +39,7 @@ import {
   Tag,
   Textarea,
 } from "../ui.tsx";
+import { serverWord } from "../serverTexts.ts";
 
 type AttrSortKey = "source" | "users" | "paying_users" | "estimated_mrr_cents";
 type TplSortKey = "template" | "bots" | "online_or_verified" | "paid_bots";
@@ -76,6 +77,7 @@ function sortList<T>(
 
 export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void }) {
   const { locale, copy } = useI18n();
+  const say = useSay();
   const text = copy.marketing;
 
   const [days, setDays] = useState<"7" | "30" | "90">("30");
@@ -116,12 +118,15 @@ export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not load marketing overview",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not load marketing overview", "Impossible de charger le marketing"),
       });
     } finally {
       setBusy(null);
     }
-  }, [days]);
+  }, [days, say]);
 
   useEffect(() => {
     let active = true;
@@ -140,7 +145,9 @@ export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void
           setNotice({
             tone: "danger",
             message:
-              failure instanceof Error ? failure.message : "Could not load marketing overview",
+              failure instanceof Error
+                ? failure.message
+                : say("Could not load marketing overview", "Impossible de charger le marketing"),
           });
         }
       },
@@ -148,7 +155,7 @@ export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void
     return () => {
       active = false;
     };
-  }, [days]);
+  }, [days, say]);
 
   const sortedAttribution = useMemo(() => {
     if (!data) return [];
@@ -215,7 +222,10 @@ export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not create campaign",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not create campaign", "Impossible de créer la campagne"),
       });
     } finally {
       setBusy(null);
@@ -230,7 +240,10 @@ export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not update campaign",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not update campaign", "Impossible de modifier la campagne"),
       });
     } finally {
       setBusy(null);
@@ -249,7 +262,10 @@ export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not save unit economics",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not save unit economics", "Impossible d'enregistrer les coûts unitaires"),
       });
     } finally {
       setBusy(null);
@@ -271,7 +287,10 @@ export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void
     } catch (failure) {
       setNotice({
         tone: "danger",
-        message: failure instanceof Error ? failure.message : "Could not update referral",
+        message:
+          failure instanceof Error
+            ? failure.message
+            : say("Could not update referral", "Impossible de modifier le parrainage"),
       });
     } finally {
       setBusy(null);
@@ -792,7 +811,7 @@ export function MarketingPage({ onOpenUser }: { onOpenUser: (id: string) => void
                                       : "warning"
                                 }
                               >
-                                {refRow.status}
+                                {serverWord(refRow.status, locale)}
                               </Tag>
                               {refRow.rewarded_at && (
                                 <span className="ml-1.5 text-[11px] text-ink-faint">

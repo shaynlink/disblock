@@ -5,6 +5,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router, routing};
+use disblock_program::Bilingual;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::{PgPool, Postgres, QueryBuilder};
@@ -413,6 +414,7 @@ struct UserBotDetail {
     enabled: bool,
     status: String,
     status_detail: Option<String>,
+    status_detail_fr: Option<String>,
     plan: Plan,
     subscription_status: Option<String>,
     cancel_at_period_end: bool,
@@ -439,6 +441,7 @@ struct UserExecutionEntry {
     trigger: String,
     success: bool,
     error: Option<String>,
+    error_fr: Option<String>,
     duration_ms: i32,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
@@ -548,6 +551,7 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
 
     let bot_rows = sqlx::query!(
         r#"SELECT b.id, b.application_id, b.name, b.enabled, pe.status, pe.status_detail,
+                  pe.status_detail_fr,
                   b.approximate_guild_count, b.interactions_verified_at, b.source_template,
                   b.suspended_at, b.suspension_reason, b.suspension_note, b.created_at,
                   s.plan AS "sub_plan?", s.status AS "sub_status?",
@@ -587,6 +591,7 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
                 enabled: row.enabled,
                 status: row.status,
                 status_detail: row.status_detail,
+                status_detail_fr: row.status_detail_fr,
                 plan,
                 subscription_status: row.sub_status,
                 cancel_at_period_end: row.cancel_at_period_end,
@@ -612,7 +617,7 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
 
     let recent_executions = sqlx::query_as!(
         UserExecutionEntry,
-        "SELECT b.name AS bot_name, e.trigger, e.success, e.error, e.duration_ms, e.created_at
+        "SELECT b.name AS bot_name, e.trigger, e.success, e.error, e.error_fr, e.duration_ms, e.created_at
          FROM executions e
          JOIN bots b ON b.id = e.bot_id
          WHERE b.owner_id = $1
@@ -796,9 +801,10 @@ async fn admit_specific_user(
         return Err(ApiError::NotFound);
     }
     if !guards::admit_user(&state.db, id).await? {
-        return Err(ApiError::Conflict(
-            "this user is already admitted".to_owned(),
-        ));
+        return Err(ApiError::Conflict(Bilingual::new(
+            "this user is already admitted",
+            "cet utilisateur est déjà admis",
+        )));
     }
     let mut conn = state.db.acquire().await?;
     guards::audit(&mut conn, admin.id, "admit_user", Some(id), &json!({})).await?;
@@ -823,8 +829,9 @@ async fn update_note(
 ) -> Result<StatusCode, ApiError> {
     let trimmed = body.note.trim();
     if trimmed.chars().count() > MAX_NOTE_CHARS {
-        return Err(ApiError::BadRequest(format!(
-            "keep the admin note under {MAX_NOTE_CHARS} characters"
+        return Err(ApiError::BadRequest(Bilingual::new(
+            format!("keep the admin note under {MAX_NOTE_CHARS} characters"),
+            format!("gardez la note admin sous {MAX_NOTE_CHARS} caractères"),
         )));
     }
     let note_opt = (!trimmed.is_empty()).then_some(trimmed);
@@ -863,14 +870,16 @@ async fn ban_user(
     Json(body): Json<BanRequest>,
 ) -> Result<StatusCode, ApiError> {
     if id == admin.id {
-        return Err(ApiError::BadRequest(
-            "cannot ban your own admin account".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "cannot ban your own admin account",
+            "vous ne pouvez pas bannir votre propre compte admin",
+        )));
     }
     let reason = body.reason.trim();
     if reason.is_empty() || reason.chars().count() > MAX_BAN_REASON_CHARS {
-        return Err(ApiError::BadRequest(format!(
-            "provide a ban reason between 1 and {MAX_BAN_REASON_CHARS} characters"
+        return Err(ApiError::BadRequest(Bilingual::new(
+            format!("provide a ban reason between 1 and {MAX_BAN_REASON_CHARS} characters"),
+            format!("donnez une raison de bannissement de 1 à {MAX_BAN_REASON_CHARS} caractères"),
         )));
     }
 
@@ -894,7 +903,10 @@ async fn ban_user(
         .fetch_one(&mut *tx)
         .await?;
         return Err(if exists {
-            ApiError::Conflict("this user is already banned".to_owned())
+            ApiError::Conflict(Bilingual::new(
+                "this user is already banned",
+                "cet utilisateur est déjà banni",
+            ))
         } else {
             ApiError::NotFound
         });
@@ -954,7 +966,10 @@ async fn unban_user(
         .fetch_one(&mut *tx)
         .await?;
         return Err(if exists {
-            ApiError::Conflict("this user is not banned".to_owned())
+            ApiError::Conflict(Bilingual::new(
+                "this user is not banned",
+                "cet utilisateur n'est pas banni",
+            ))
         } else {
             ApiError::NotFound
         });
@@ -982,15 +997,21 @@ async fn adjust_credits(
     Json(body): Json<CreditAdjustmentRequest>,
 ) -> Result<Json<CreditAdjustmentResponse>, ApiError> {
     if body.delta_cents == 0 || body.delta_cents.abs() > MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS {
-        return Err(ApiError::BadRequest(format!(
-            "adjustment must be non-zero and within ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} cents"
+        return Err(ApiError::BadRequest(Bilingual::new(
+            format!(
+                "adjustment must be non-zero and within ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} cents"
+            ),
+            format!(
+                "l'ajustement doit être différent de zéro et rester entre ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} centimes"
+            ),
         )));
     }
     let note = body.note.trim();
     if note.is_empty() || note.chars().count() > 240 {
-        return Err(ApiError::BadRequest(
-            "provide an audit note between 1 and 240 characters".to_owned(),
-        ));
+        return Err(ApiError::BadRequest(Bilingual::new(
+            "provide an audit note between 1 and 240 characters",
+            "donnez une note d'audit de 1 à 240 caractères",
+        )));
     }
 
     let exists = sqlx::query_scalar!(
@@ -1015,9 +1036,10 @@ async fn adjust_credits(
     )
     .await
     .map_err(|err| match err {
-        sqlx::Error::RowNotFound => {
-            ApiError::Conflict("user wallet balance cannot drop below zero".to_owned())
-        }
+        sqlx::Error::RowNotFound => ApiError::Conflict(Bilingual::new(
+            "user wallet balance cannot drop below zero",
+            "le solde de crédits de l'utilisateur ne peut pas passer sous zéro",
+        )),
         other => ApiError::Database(other),
     })?;
 

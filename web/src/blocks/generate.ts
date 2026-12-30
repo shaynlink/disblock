@@ -62,6 +62,7 @@ import type {
   VoiceModAction,
   WebhookSignatureAlgorithm,
 } from "../types.ts";
+import { say } from "./wording.ts";
 
 /** A block the program cannot be built from, to point the user at. */
 export class GenerateError extends Error {
@@ -102,6 +103,8 @@ export interface StatementNode {
   exprs?: ExprNode[];
   then?: StatementNode[];
   else?: StatementNode[];
+  /** The actions of each case of a switch, whose values are in `exprs`. */
+  cases?: StatementNode[][];
   embeds?: EmbedNode[];
   components?: ComponentRowNode[];
   pollBlockId?: string;
@@ -338,7 +341,11 @@ function oneOf<T extends string>(block: Blockly.Block, field: string, allowed: r
   const match = allowed.find((candidate) => candidate === value);
   if (!match) {
     throw new GenerateError(
-      `Pick a value in this block's "${field.toLowerCase()}" list.`,
+      say(
+        'Pick a value in this block\'s "{field}" list.',
+        "Choisissez une valeur dans la liste « {field} » de ce bloc.",
+        { field: field.toLowerCase() },
+      ),
       block.id,
     );
   }
@@ -381,7 +388,13 @@ function readStatements(
 
 function readOptionChoice(block: Blockly.Block): CommandOptionChoice {
   if (block.type !== "command_option_choice") {
-    throw new GenerateError("Only choice blocks can go in the choices slot.", block.id);
+    throw new GenerateError(
+      say(
+        "Only choice blocks can go in the choices slot.",
+        "Seuls des blocs de choix peuvent aller dans l'emplacement des choix.",
+      ),
+      block.id,
+    );
   }
   return {
     name: text(block, "NAME"),
@@ -410,7 +423,11 @@ function readOption(block: Blockly.Block): CommandOption | null {
   );
   if (invalidChannelType) {
     throw new GenerateError(
-      `Unknown channel type "${invalidChannelType}". Use text, voice, announcement, forum, stage, category, or media.`,
+      say(
+        'Unknown channel type "{invalidChannelType}". Use text, voice, announcement, forum, stage, category, or media.',
+        "Type de salon « {invalidChannelType} » inconnu. Utilisez text, voice, announcement, forum, stage, category ou media.",
+        { invalidChannelType },
+      ),
       block.id,
     );
   }
@@ -726,7 +743,13 @@ function readTriggerWithMap(
 function value(block: Blockly.Block, input: string): ReadExpr {
   const target = block.getInputTargetBlock(input);
   if (!target || !target.isEnabled()) {
-    throw new GenerateError("This block has an empty slot: drop a value in it.", block.id);
+    throw new GenerateError(
+      say(
+        "This block has an empty slot: drop a value in it.",
+        "Ce bloc a un emplacement vide : déposez-y une valeur.",
+      ),
+      block.id,
+    );
   }
   const typed = typedSlotNumber(target);
   return typed === null
@@ -1890,21 +1913,33 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
       };
     }
     default:
-      throw new GenerateError("This block cannot be used as a value.", block.id);
+      throw new GenerateError(
+        say("This block cannot be used as a value.", "Ce bloc ne peut pas servir de valeur."),
+        block.id,
+      );
   }
 }
 
 function requiredUrl(block: Blockly.Block, field: string, label: string): string {
   const url = text(block, field).trim();
   if (!url) {
-    throw new GenerateError(`Enter a ${label} URL.`, block.id);
+    throw new GenerateError(
+      say("Enter a {label} URL.", "Saisissez l'URL : {label}.", { label }),
+      block.id,
+    );
   }
   return url;
 }
 
 function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
   if (block.type !== "embed") {
-    throw new GenerateError("Only embed blocks can go in the embeds slot.", block.id);
+    throw new GenerateError(
+      say(
+        "Only embed blocks can go in the embeds slot.",
+        "Seuls des blocs d'embed peuvent aller dans l'emplacement des embeds.",
+      ),
+      block.id,
+    );
   }
   const title = text(block, "TITLE");
   const description = text(block, "DESCRIPTION");
@@ -1934,7 +1969,10 @@ function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
         break;
       case "embed_author": {
         if (author) {
-          throw new GenerateError("An embed can only have one author.", part.id);
+          throw new GenerateError(
+            say("An embed can only have one author.", "Un embed ne peut avoir qu'un auteur."),
+            part.id,
+          );
         }
         const iconUrl = text(part, "ICON_URL").trim();
         const linkUrl = text(part, "URL").trim();
@@ -1948,7 +1986,10 @@ function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
       }
       case "embed_footer": {
         if (footer) {
-          throw new GenerateError("An embed can only have one footer.", part.id);
+          throw new GenerateError(
+            say("An embed can only have one footer.", "Un embed ne peut avoir qu'un pied de page."),
+            part.id,
+          );
         }
         const iconUrl = text(part, "ICON_URL").trim();
         footer = {
@@ -1960,27 +2001,48 @@ function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
       }
       case "embed_image":
         if (imageUrl !== undefined) {
-          throw new GenerateError("An embed can only have one image.", part.id);
+          throw new GenerateError(
+            say("An embed can only have one image.", "Un embed ne peut avoir qu'une grande image."),
+            part.id,
+          );
         }
-        imageUrl = requiredUrl(part, "URL", "image");
+        imageUrl = requiredUrl(part, "URL", say("large image", "grande image"));
         imageBlockId = part.id;
         break;
       case "embed_thumbnail":
         if (thumbnailUrl !== undefined) {
-          throw new GenerateError("An embed can only have one thumbnail.", part.id);
+          throw new GenerateError(
+            say(
+              "An embed can only have one thumbnail.",
+              "Un embed ne peut avoir qu'une petite image.",
+            ),
+            part.id,
+          );
         }
-        thumbnailUrl = requiredUrl(part, "URL", "thumbnail");
+        thumbnailUrl = requiredUrl(part, "URL", say("thumbnail", "petite image"));
         thumbnailBlockId = part.id;
         break;
       case "embed_url":
         if (url !== undefined) {
-          throw new GenerateError("An embed can only have one title URL.", part.id);
+          throw new GenerateError(
+            say(
+              "An embed can only have one title URL.",
+              "Un embed ne peut avoir qu'un lien de titre.",
+            ),
+            part.id,
+          );
         }
-        url = requiredUrl(part, "URL", "title");
+        url = requiredUrl(part, "URL", say("title", "lien du titre"));
         titleUrlBlockId = part.id;
         break;
       default:
-        throw new GenerateError("This block cannot be placed inside an embed.", part.id);
+        throw new GenerateError(
+          say(
+            "This block cannot be placed inside an embed.",
+            "Ce bloc ne peut pas être placé dans un embed.",
+          ),
+          part.id,
+        );
     }
   }
 
@@ -2011,7 +2073,13 @@ function readEmbed(block: Blockly.Block): { embed: Embed; node: EmbedNode } {
 
 function readSelectOption(block: Blockly.Block): { option: SelectOption; blockId: string } {
   if (block.type !== "select_option") {
-    throw new GenerateError("Only option blocks can go inside a select menu.", block.id);
+    throw new GenerateError(
+      say(
+        "Only option blocks can go inside a select menu.",
+        "Seuls des blocs d'option peuvent aller dans un menu de choix.",
+      ),
+      block.id,
+    );
   }
   const description = text(block, "DESCRIPTION");
   const emoji = text(block, "EMOJI").trim();
@@ -2132,7 +2200,13 @@ function readComponents(block: Blockly.Block): {
         break;
       }
       default:
-        throw new GenerateError("This block cannot be used as a message component.", item.id);
+        throw new GenerateError(
+          say(
+            "This block cannot be used as a message component.",
+            "Ce bloc ne peut pas servir de bouton ou de menu de message.",
+          ),
+          item.id,
+        );
     }
   }
 
@@ -2150,16 +2224,31 @@ function readPoll(block: Blockly.Block): {
     return {};
   }
   if (pollBlocks.length > 1) {
-    throw new GenerateError("A message can only have one poll.", pollBlocks[1].id);
+    throw new GenerateError(
+      say("A message can only have one poll.", "Un message ne peut avoir qu'un sondage."),
+      pollBlocks[1].id,
+    );
   }
   const pollBlock = pollBlocks[0];
   if (pollBlock.type !== "message_poll") {
-    throw new GenerateError("Only a poll block can go in the poll slot.", pollBlock.id);
+    throw new GenerateError(
+      say(
+        "Only a poll block can go in the poll slot.",
+        "Seul un bloc de sondage peut aller dans l'emplacement du sondage.",
+      ),
+      pollBlock.id,
+    );
   }
   const answerBlocks = stack(pollBlock, "ANSWERS");
   const answers: PollAnswerSpec[] = answerBlocks.map((ans) => {
     if (ans.type !== "poll_answer") {
-      throw new GenerateError("Only poll answer blocks can go inside a poll.", ans.id);
+      throw new GenerateError(
+        say(
+          "Only poll answer blocks can go inside a poll.",
+          "Seuls des blocs de réponse peuvent aller dans un sondage.",
+        ),
+        ans.id,
+      );
     }
     const emoji = optionalText(ans, "EMOJI");
     return {
@@ -2197,7 +2286,13 @@ function readAttachments(block: Blockly.Block): {
       attachments.push({ ...spec, filename: uniqueFilename(spec.filename, others) });
       attachmentArgs.push(nodes);
     } else {
-      throw new GenerateError("Only file blocks can go in the files slot.", att.id);
+      throw new GenerateError(
+        say(
+          "Only file blocks can go in the files slot.",
+          "Seuls des blocs de fichier peuvent aller dans l'emplacement des fichiers.",
+        ),
+        att.id,
+      );
     }
   }
   return {
@@ -2225,7 +2320,12 @@ function readCanvasUse(block: Blockly.Block): {
   const canvas = botCanvases(block.workspace).find((entry) => entry.id === id);
   if (!canvas) {
     throw new GenerateError(
-      id ? "The image this block sends was deleted." : "Choose the image to send.",
+      id
+        ? say(
+            "The image this block sends was deleted.",
+            "L'image que ce bloc envoie a été supprimée.",
+          )
+        : say("Choose the image to send.", "Choisissez l'image à envoyer."),
       block.id,
     );
   }
@@ -2324,7 +2424,13 @@ function readRichBody(
 
 function readModalInput(block: Blockly.Block): ModalInputSpec {
   if (block.type !== "modal_text_input") {
-    throw new GenerateError("Only modal input blocks can go inside a modal.", block.id);
+    throw new GenerateError(
+      say(
+        "Only modal input blocks can go inside a modal.",
+        "Seuls des champs de formulaire peuvent aller dans un formulaire.",
+      ),
+      block.id,
+    );
   }
   const placeholder = optionalText(block, "PLACEHOLDER");
   const valueText = optionalText(block, "VALUE");
@@ -3328,7 +3434,8 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         node: {
           blockId: block.id,
           expr: valueExpr.node,
-          then: cases.flatMap((entry) => entry.thenBranch.map((statement) => statement.node)),
+          exprs: cases.map((entry) => entry.value.node),
+          cases: cases.map((entry) => entry.thenBranch.map((statement) => statement.node)),
           else: defaultBranch.map((entry) => entry.node),
         },
       };
@@ -3570,7 +3677,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
         statement: {
           type: "assert",
           condition: condition.expr,
-          message: message?.expr ?? { type: "text", value: "Assertion failed" },
+          message: message?.expr ?? { type: "text", value: "" },
         },
         node: { blockId: block.id, expr: condition.node },
       };
@@ -3578,7 +3685,7 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
     case "flow_throw": {
       const message = optionalValue(block, "MESSAGE");
       return {
-        statement: { type: "throw", message: message?.expr ?? { type: "text", value: "Error" } },
+        statement: { type: "throw", message: message?.expr ?? { type: "text", value: "" } },
         node: { blockId: block.id, expr: message?.node },
       };
     }
@@ -3896,7 +4003,10 @@ function readStatement(block: Blockly.Block): { statement: Statement; node: Stat
       };
     }
     default:
-      throw new GenerateError("This block cannot be used as an action.", block.id);
+      throw new GenerateError(
+        say("This block cannot be used as an action.", "Ce bloc ne peut pas servir d'action."),
+        block.id,
+      );
   }
 }
 
@@ -4002,6 +4112,7 @@ export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): s
   }
 
   let currentStmt: StatementNode | undefined;
+  let currentExpr: ExprNode | undefined;
   for (const stepRef of location.steps ?? []) {
     const stmt = list[stepRef.index];
     if (!stmt) {
@@ -4009,8 +4120,9 @@ export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): s
     }
     best = stmt.blockId;
     currentStmt = stmt;
+    currentExpr = stepRef.case === undefined ? stmt.expr : stmt.exprs?.[stepRef.case];
     if (stepRef.branch === "then") {
-      list = stmt.then ?? [];
+      list = (stepRef.case === undefined ? stmt.then : stmt.cases?.[stepRef.case]) ?? [];
     } else if (stepRef.branch === "else") {
       list = stmt.else ?? [];
     }
@@ -4020,8 +4132,8 @@ export function resolveErrorBlockId(map: ProgramMap, location: ErrorLocation): s
     return best;
   }
 
-  if (location.expr && location.expr.length > 0 && currentStmt.expr) {
-    let exprNode: ExprNode | undefined = location.expr[0] === 0 ? currentStmt.expr : undefined;
+  if (location.expr && location.expr.length > 0 && currentExpr) {
+    let exprNode: ExprNode | undefined = location.expr[0] === 0 ? currentExpr : undefined;
     for (let i = 1; exprNode && i < location.expr.length; i += 1) {
       best = exprNode.blockId;
       exprNode = exprNode.children[location.expr[i]];
@@ -4092,8 +4204,10 @@ export function findMissingIntents(
         intent: "members",
         label: "Server Members Intent",
         blockId: block.id,
-        message:
+        message: say(
           "Server Members Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+          "Server Members Intent est désactivé dans le portail développeur de Discord. Activez-le dans Bot avant d'enregistrer.",
+        ),
       });
     } else if (
       (block.type === "message_contains" ||
@@ -4105,8 +4219,10 @@ export function findMissingIntents(
         intent: "message_content",
         label: "Message Content Intent",
         blockId: block.id,
-        message:
+        message: say(
           "Message Content Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
+          "Message Content Intent est désactivé dans le portail développeur de Discord. Activez-le dans Bot avant d'enregistrer.",
+        ),
       });
     }
   }

@@ -9,6 +9,7 @@ import {
 } from "./embedBuilder.ts";
 import { generateProgram } from "./generate.ts";
 import { validateWorkspace } from "./validate.ts";
+import { sayIn } from "../lib/say.ts";
 
 beforeAll(() => {
   registerBlocks();
@@ -19,29 +20,32 @@ describe("embedBuilder", () => {
     expect(discordTimestampToken(1700000000.9, "R")).toBe("<t:1700000000:R>");
 
     const workspace = new Blockly.Workspace();
-    const richState = buildRichMessageBlockState({
-      actionKind: "send_rich_message",
-      channelId: "{channel.id}",
-      ephemeral: false,
-      content: "Announcement for {user}",
-      title: "Server Update",
-      titleUrl: "https://example.com/update",
-      description: "Starts <t:1700000000:R>",
-      color: "#5865f2",
-      timestamp: true,
-      authorName: "Admin Team",
-      authorUrl: "",
-      authorIconUrl: "https://example.com/team.png",
-      footerText: "Version 2.0",
-      footerIconUrl: "",
-      thumbnailUrl: "https://example.com/thumb.png",
-      imageUrl: "https://example.com/banner.png",
-      fields: [
-        { name: "Status", value: "Live", inline: true },
-        { name: "Channel", value: "{channel}", inline: true },
-      ],
-      buttons: [{ label: "Acknowledge", style: "success", id: "ack_update" }],
-    });
+    const richState = buildRichMessageBlockState(
+      {
+        actionKind: "send_rich_message",
+        channelId: "{channel.id}",
+        ephemeral: false,
+        content: "Announcement for {user}",
+        title: "Server Update",
+        titleUrl: "https://example.com/update",
+        description: "Starts <t:1700000000:R>",
+        color: "#5865f2",
+        timestamp: true,
+        authorName: "Admin Team",
+        authorUrl: "",
+        authorIconUrl: "https://example.com/team.png",
+        footerText: "Version 2.0",
+        footerIconUrl: "",
+        thumbnailUrl: "https://example.com/thumb.png",
+        imageUrl: "https://example.com/banner.png",
+        fields: [
+          { name: "Status", value: "Live", inline: true },
+          { name: "Channel", value: "{channel}", inline: true },
+        ],
+        buttons: [{ label: "Acknowledge", style: "success", id: "ack_update" }],
+      },
+      sayIn("en"),
+    );
 
     Blockly.serialization.workspaces.load(
       {
@@ -82,50 +86,56 @@ describe("embedBuilder", () => {
 
   it("builds valid component message blocks and slash command blocks", () => {
     const workspace = new Blockly.Workspace();
-    const messageState = buildComponentsMessageBlockState({
-      content: "Pick one:",
-      rows: [
-        {
-          type: "buttons",
-          buttons: [
-            { type: "action", id: "ok", label: "OK", style: "primary", disabled: false },
-            { type: "link", url: "https://disblock.org", label: "Site", disabled: false },
-          ],
-        },
-        {
-          type: "buttons",
-          buttons: [
-            { type: "action", id: "second", label: "Second", style: "danger", disabled: false },
-          ],
-        },
-        {
-          type: "select_menu",
-          id: "menu",
-          placeholder: "Choose",
-          min_values: 1,
-          max_values: 1,
-          disabled: false,
-          options: [{ label: "A", value: "a", default: false }],
-        },
-      ],
-    });
-    const commandStates = buildSlashCommandBlockStates({
-      kind: "slash_command",
-      name: "warn",
-      description: "Warn a member",
-      default_permission: "kick_members",
-      options: [
-        {
-          name: "reason",
-          description: "Why",
-          kind: "string",
-          required: false,
-          choices: [{ name: "Spam", value: "spam" }],
-          min_length: "2",
-          max_length: "80",
-        },
-      ],
-    });
+    const messageState = buildComponentsMessageBlockState(
+      {
+        content: "Pick one:",
+        rows: [
+          {
+            type: "buttons",
+            buttons: [
+              { type: "action", id: "ok", label: "OK", style: "primary", disabled: false },
+              { type: "link", url: "https://disblock.org", label: "Site", disabled: false },
+            ],
+          },
+          {
+            type: "buttons",
+            buttons: [
+              { type: "action", id: "second", label: "Second", style: "danger", disabled: false },
+            ],
+          },
+          {
+            type: "select_menu",
+            id: "menu",
+            placeholder: "Choose",
+            min_values: 1,
+            max_values: 1,
+            disabled: false,
+            options: [{ label: "A", value: "a", default: false }],
+          },
+        ],
+      },
+      sayIn("en"),
+    );
+    const commandStates = buildSlashCommandBlockStates(
+      {
+        kind: "slash_command",
+        name: "warn",
+        description: "Warn a member",
+        default_permission: "kick_members",
+        options: [
+          {
+            name: "reason",
+            description: "Why",
+            kind: "string",
+            required: false,
+            choices: [{ name: "Spam", value: "spam" }],
+            min_length: "2",
+            max_length: "80",
+          },
+        ],
+      },
+      sayIn("en"),
+    );
     commandStates[0]!.inputs!.ACTIONS = { block: messageState };
     Blockly.serialization.workspaces.load(
       {

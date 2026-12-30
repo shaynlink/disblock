@@ -7,7 +7,10 @@ import type {
   Trigger,
   TriggerUsageStat,
 } from "../types.ts";
+import type { Locale } from "../i18n/locales.ts";
 import { triggerLabel } from "./preview.ts";
+import { loggedTriggerName } from "./triggerNames.ts";
+import { sayIn } from "../lib/say.ts";
 
 export type ExecutionStatusFilter = "all" | "success" | "failed";
 
@@ -75,6 +78,7 @@ export function computeExecutionStats(entries: readonly ExecutionEntry[]): Execu
 export function filterExecutions(
   entries: readonly ExecutionEntry[],
   filter: ExecutionFilterState,
+  locale: Locale = "en",
 ): ExecutionEntry[] {
   const query = filter.query.trim().toLowerCase();
   return entries.filter((entry) => {
@@ -90,7 +94,8 @@ export function filterExecutions(
     if (!query) {
       return true;
     }
-    const hay = `${entry.trigger} ${entry.error ?? ""} #${entry.id}`.toLowerCase();
+    const hay =
+      `${entry.trigger} ${loggedTriggerLabel(entry.trigger, locale)} ${entry.error ?? ""} ${entry.error_fr ?? ""} #${entry.id}`.toLowerCase();
     return hay.includes(query);
   });
 }
@@ -128,7 +133,7 @@ function serverTriggerLabel(trigger: Trigger): string {
     case "member_unban":
       return "member unban";
     case "message_contains":
-      return `message containing "${trigger.pattern}"`;
+      return `message contains "${trigger.pattern}"`;
     case "message_create":
       return "message created";
     case "message_edit":
@@ -182,7 +187,7 @@ function serverTriggerLabel(trigger: Trigger): string {
     case "schedule":
       return `every ${trigger.interval} ${trigger.unit}`;
     case "at_time":
-      return `at timestamp ${trigger.timestamp}`;
+      return `at ${trigger.timestamp}`;
     case "custom_event":
       return `custom event ${trigger.name}`;
     case "webhook_received":
@@ -207,7 +212,7 @@ export function findHandlerIndexByTriggerLabel(
     const trigger = program.handlers[i]!.trigger;
     if (
       normalizeLabel(serverTriggerLabel(trigger)) === target ||
-      normalizeLabel(triggerLabel(trigger)) === target
+      normalizeLabel(triggerLabel(trigger, "en")) === target
     ) {
       return i;
     }
@@ -223,21 +228,27 @@ export function findHandlerIndexByTriggerLabel(
   return null;
 }
 
+/** An execution's trigger as the logs name it, in the reader's language. */
+export function loggedTriggerLabel(label: string, locale: Locale): string {
+  return locale === "en" ? label : loggedTriggerName(label, locale, sayIn(locale));
+}
+
 /** Human-readable label for a configured Discord presence activity. */
-export function formatPresenceActivity(presence: BotPresence): string | null {
+export function formatPresenceActivity(presence: BotPresence, locale: Locale): string | null {
+  const say = sayIn(locale);
   const text = presence.activity_text.trim();
   if (presence.activity_type === "none" || !text) {
     return null;
   }
   switch (presence.activity_type) {
     case "playing":
-      return `Playing ${text}`;
+      return say("Playing {text}", "Joue à {text}", { text });
     case "listening":
-      return `Listening to ${text}`;
+      return say("Listening to {text}", "Écoute {text}", { text });
     case "watching":
-      return `Watching ${text}`;
+      return say("Watching {text}", "Regarde {text}", { text });
     case "competing":
-      return `Competing in ${text}`;
+      return say("Competing in {text}", "Participe à {text}", { text });
     case "custom":
       return text;
   }

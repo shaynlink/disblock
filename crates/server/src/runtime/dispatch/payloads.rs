@@ -2,9 +2,9 @@
 //! polls, attachments and modal fields.
 
 use disblock_program::{
-    AttachmentContent, ButtonStyle, CANVAS_EXTENSION, CanvasCall, ChannelFilter, EmojiRef,
-    EntitySelectKind, MessagePayload, RenderedAttachment, RenderedButton, RenderedComponentRow,
-    RenderedEmbed, RenderedModalInput, RenderedPoll, TextInputStyle,
+    AttachmentContent, Bilingual, ButtonStyle, CANVAS_EXTENSION, CanvasCall, ChannelFilter,
+    EmojiRef, EntitySelectKind, French, MessagePayload, RenderedAttachment, RenderedButton,
+    RenderedComponentRow, RenderedEmbed, RenderedModalInput, RenderedPoll, TextInputStyle,
 };
 use time::OffsetDateTime;
 use twilight_model::channel::ChannelType;
@@ -49,7 +49,7 @@ impl MessageFiles {
     pub async fn build(
         client: &reqwest::Client,
         attachments: &[RenderedAttachment],
-    ) -> Result<Self, String> {
+    ) -> Result<Self, Bilingual> {
         let canvases: Vec<&CanvasCall> = attachments
             .iter()
             .filter_map(|item| match &item.content {
@@ -62,7 +62,7 @@ impl MessageFiles {
             canvases => Some(
                 canvas::Reservation::new(canvases)
                     .await
-                    .map_err(|error| error.to_string())?,
+                    .map_err(|error| error.bilingual())?,
             ),
         };
         let mut files = Self {
@@ -77,7 +77,7 @@ impl MessageFiles {
                 AttachmentContent::Canvas(call) => {
                     let drawn = canvas::draw(client, call)
                         .await
-                        .map_err(|error| error.to_string())?;
+                        .map_err(|error| error.bilingual())?;
                     if drawn.format == ImageFormat::Jpeg {
                         filename = jpeg_name(&filename);
                         files
@@ -197,7 +197,9 @@ pub(super) fn modal_text_input(input: &RenderedModalInput) -> Component {
     })
 }
 
-pub(super) fn build_rich(payload: &MessagePayload) -> Result<(Vec<Embed>, Vec<Component>), String> {
+pub(super) fn build_rich(
+    payload: &MessagePayload,
+) -> Result<(Vec<Embed>, Vec<Component>), Bilingual> {
     let embeds = payload
         .embeds
         .iter()
@@ -219,7 +221,7 @@ fn image_source(url: &str) -> Result<ImageSource, Box<dyn std::error::Error>> {
     }
 }
 
-pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, String> {
+pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, Bilingual> {
     let mut builder = EmbedBuilder::new();
     if let Some(title) = &rendered.title {
         builder = builder.title(title);
@@ -239,32 +241,44 @@ pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, String> {
             author_builder = author_builder.url(url);
         }
         if let Some(icon_url) = &author.icon_url {
-            author_builder = author_builder.icon_url(
-                ImageSource::url(icon_url)
-                    .map_err(|error| format!("invalid author icon URL: {error}"))?,
-            );
+            author_builder =
+                author_builder.icon_url(ImageSource::url(icon_url).map_err(|error| {
+                    Bilingual::new(
+                        format!("invalid author icon URL: {error}"),
+                        format!("URL de l'icône de l'auteur non valide : {error}"),
+                    )
+                })?);
         }
         builder = builder.author(author_builder);
     }
     if let Some(footer) = &rendered.footer {
         let mut footer_builder = EmbedFooterBuilder::new(&footer.text);
         if let Some(icon_url) = &footer.icon_url {
-            footer_builder = footer_builder.icon_url(
-                ImageSource::url(icon_url)
-                    .map_err(|error| format!("invalid footer icon URL: {error}"))?,
-            );
+            footer_builder =
+                footer_builder.icon_url(ImageSource::url(icon_url).map_err(|error| {
+                    Bilingual::new(
+                        format!("invalid footer icon URL: {error}"),
+                        format!("URL de l'icône du pied de page non valide : {error}"),
+                    )
+                })?);
         }
         builder = builder.footer(footer_builder);
     }
     if let Some(thumbnail_url) = &rendered.thumbnail_url {
-        builder = builder.thumbnail(
-            ImageSource::url(thumbnail_url)
-                .map_err(|error| format!("invalid thumbnail URL: {error}"))?,
-        );
+        builder = builder.thumbnail(ImageSource::url(thumbnail_url).map_err(|error| {
+            Bilingual::new(
+                format!("invalid thumbnail URL: {error}"),
+                format!("URL de la petite image non valide : {error}"),
+            )
+        })?);
     }
     if let Some(image_url) = &rendered.image_url {
-        builder = builder
-            .image(image_source(image_url).map_err(|error| format!("invalid image URL: {error}"))?);
+        builder = builder.image(image_source(image_url).map_err(|error| {
+            Bilingual::new(
+                format!("invalid image URL: {error}"),
+                format!("URL de l'image non valide : {error}"),
+            )
+        })?);
     }
     for field in &rendered.fields {
         let mut field_builder = EmbedFieldBuilder::new(&field.name, &field.value);
@@ -280,22 +294,28 @@ pub(super) fn build_embed(rendered: &RenderedEmbed) -> Result<Embed, String> {
     }
     builder
         .validate()
-        .map_err(|error| format!("invalid embed: {error}"))
+        .map_err(|error| {
+            Bilingual::new(
+                format!("invalid embed: {error}"),
+                format!("embed non valide : {error}"),
+            )
+        })
         .map(EmbedBuilder::build)
 }
 
-pub(super) fn component_emoji(emoji: &EmojiRef) -> Result<EmojiReactionType, String> {
+pub(super) fn component_emoji(emoji: &EmojiRef) -> Result<EmojiReactionType, Bilingual> {
     Ok(match emoji {
         EmojiRef::Unicode(name) => EmojiReactionType::Unicode { name: name.clone() },
         EmojiRef::Custom { name, id, animated } => EmojiReactionType::Custom {
             animated: *animated,
-            id: Id::new_checked(*id).ok_or("invalid emoji ID")?,
+            id: Id::new_checked(*id)
+                .ok_or_else(|| Bilingual::new("invalid emoji ID", "ID d'emoji non valide"))?,
             name: Some(name.clone()),
         },
     })
 }
 
-pub(super) fn build_component_row(row: &RenderedComponentRow) -> Result<Component, String> {
+pub(super) fn build_component_row(row: &RenderedComponentRow) -> Result<Component, Bilingual> {
     let components = match row {
         RenderedComponentRow::Buttons(buttons) => buttons
             .iter()
@@ -339,7 +359,7 @@ pub(super) fn build_component_row(row: &RenderedComponentRow) -> Result<Componen
                     },
                 }))
             })
-            .collect::<Result<Vec<_>, String>>()?,
+            .collect::<Result<Vec<_>, Bilingual>>()?,
         RenderedComponentRow::SelectMenu {
             id,
             placeholder,
@@ -368,7 +388,7 @@ pub(super) fn build_component_row(row: &RenderedComponentRow) -> Result<Componen
                             value: option.value.clone(),
                         })
                     })
-                    .collect::<Result<Vec<_>, String>>()?,
+                    .collect::<Result<Vec<_>, Bilingual>>()?,
             ),
             placeholder: placeholder.clone(),
             required: None,

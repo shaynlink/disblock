@@ -11,21 +11,37 @@ import type {
   Scope,
   Statement,
 } from "../types.ts";
+import type { Locale } from "../i18n/locales.ts";
 import type { ProgramMap, StatementNode } from "./generate.ts";
+import { statementBranches } from "./nestedStatements.ts";
 import { type PreviewAttachment, type PreviewMessage, triggerLabel } from "./preview.ts";
 import { type Watermark, applyWatermark } from "./watermark.ts";
+import {
+  actionWord,
+  channelKindWord,
+  messageKindWord,
+  presetWord,
+  say,
+  targetKindWord,
+} from "./wording.ts";
+import { type Pair, pairText } from "../i18n/catalog.ts";
 
-export const COMMAND_PERMISSION_LABELS: Record<CommandPermission, string> = {
-  everyone: "Everyone",
-  manage_messages: "Manage Messages",
-  kick_members: "Kick Members",
-  ban_members: "Ban Members",
-  moderate_members: "Moderate Members",
-  manage_channels: "Manage Channels",
-  manage_roles: "Manage Roles",
-  manage_guild: "Manage Server",
-  administrator: "Administrator",
+const COMMAND_PERMISSION_LABELS: Readonly<Record<CommandPermission, Pair>> = {
+  everyone: { en: "Everyone", fr: "Tout le monde" },
+  manage_messages: { en: "Manage Messages", fr: "Gérer les messages" },
+  kick_members: { en: "Kick Members", fr: "Expulser des membres" },
+  ban_members: { en: "Ban Members", fr: "Bannir des membres" },
+  moderate_members: { en: "Moderate Members", fr: "Exclure temporairement des membres" },
+  manage_channels: { en: "Manage Channels", fr: "Gérer les salons" },
+  manage_roles: { en: "Manage Roles", fr: "Gérer les rôles" },
+  manage_guild: { en: "Manage Server", fr: "Gérer le serveur" },
+  administrator: { en: "Administrator", fr: "Administrateur" },
 };
+
+/** Who may use a command, as Discord names the permission. */
+export function commandPermissionLabel(permission: CommandPermission, locale: Locale): string {
+  return pairText(COMMAND_PERMISSION_LABELS[permission], locale);
+}
 
 export function hasSimulatedPermission(
   permission: CommandPermission,
@@ -667,9 +683,9 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
     case "option":
       return input.options[expr.name] ?? "";
     case "selected":
-      return input.selected ?? "First option";
+      return input.selected ?? say("First option", "Première option");
     case "modal_field":
-      return input.options[`modal.${expr.id}`] ?? "Submitted text";
+      return input.options[`modal.${expr.id}`] ?? say("Submitted text", "Texte envoyé");
     case "member_roles":
       return encodeNative(input.roleIds);
     case "message_attachment_urls":
@@ -685,7 +701,7 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
         case "name":
           return "TargetUser";
         case "content":
-          return "Target message";
+          return say("Target message", "Message ciblé");
         case "author_id":
           return "987654321098765432";
         case "author_mention":
@@ -1654,9 +1670,9 @@ export function renderSimText(template: string, input: SimulationInput, state: S
       case "audit.target_id":
         return "987654321012345678";
       case "audit.reason":
-        return "Violation of server rules";
+        return say("Violation of server rules", "Non-respect du règlement");
       case "stage.topic":
-        return "Community Town Hall";
+        return say("Community Town Hall", "Assemblée de la communauté");
       case "expression.count":
         return "42";
       case "now.unix":
@@ -1681,13 +1697,13 @@ export function renderSimText(template: string, input: SimulationInput, state: S
       case "webhook.body":
         return (input.webhook?.body ?? "").slice(0, 1900);
       case "selected":
-        return input.selected ?? "First option";
+        return input.selected ?? say("First option", "Première option");
       case "server.id":
         return "111222333444555666";
       case "message.id":
         return "123456789012345678";
       case "message.content":
-        return "Sample message text";
+        return say("Sample message text", "Exemple de texte de message");
       case "message.jump_url":
         return "https://discord.com/channels/111222333444555666/123456789012345679/123456789012345678";
       case "emoji":
@@ -1698,21 +1714,21 @@ export function renderSimText(template: string, input: SimulationInput, state: S
       case "reaction.emoji.id":
         return input.reactionEmojiId ?? full;
       case "thread.name":
-        return "Discussion";
+        return say("Discussion", "Discussion");
       case "invite.code":
         return "abc123";
       case "event.id":
         return "123456789012345683";
       case "event.name":
-        return "Community Event";
+        return say("Community Event", "Événement de la communauté");
       case "event.description":
-        return "Live server event";
+        return say("Live server event", "Événement en direct sur le serveur");
       case "role":
         return "@Moderators";
       case "role.id":
         return "123456789012345681";
       case "role.name":
-        return "Moderators";
+        return say("Moderators", "Modérateurs");
       case "poll.answer_id":
         return "1";
       default:
@@ -1720,7 +1736,7 @@ export function renderSimText(template: string, input: SimulationInput, state: S
           return input.options[key.slice(7)] ?? "";
         }
         if (key.startsWith("modal.")) {
-          return input.options[key] ?? "Submitted text";
+          return input.options[key] ?? say("Submitted text", "Texte envoyé");
         }
         if (key.startsWith("http.json.") && state.httpResponse) {
           const path = key.slice("http.json.".length);
@@ -1798,17 +1814,34 @@ function parseSimHttpQuery(
   for (const line of raw.split("\n")) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    if (query.length >= 20) return "At most 20 HTTP query parameters are allowed.";
+    if (query.length >= 20)
+      return say(
+        "At most 20 HTTP query parameters are allowed.",
+        "20 paramètres d'URL HTTP au maximum sont autorisés.",
+      );
     const separator = trimmed.indexOf("=");
-    if (separator < 1) return `HTTP query parameter "${trimmed}" must use name=value format.`;
+    if (separator < 1)
+      return say(
+        'HTTP query parameter "{trimmed}" must use name=value format.',
+        "Le paramètre d'URL HTTP « {trimmed} » doit être au format nom=valeur.",
+        { trimmed },
+      );
     const name = trimmed.slice(0, separator).trim();
     const value = trimmed.slice(separator + 1).trim();
     if (!name || name.length > 128 || /[\s\p{Cc}&=]/u.test(name)) {
-      return `HTTP query parameter name "${name}" is invalid.`;
+      return say(
+        'HTTP query parameter name "{name}" is invalid.',
+        "Le nom de paramètre d'URL HTTP « {name} » est invalide.",
+        { name },
+      );
     }
     const rendered = renderSimText(value, input, state);
     if (rendered.length > 256 || /[\p{Cc}]/u.test(rendered)) {
-      return `HTTP query parameter "${name}" has an invalid value.`;
+      return say(
+        'HTTP query parameter "{name}" has an invalid value.',
+        "Le paramètre d'URL HTTP « {name} » a une valeur invalide.",
+        { name },
+      );
     }
     query.push([name, rendered]);
   }
@@ -1957,12 +1990,12 @@ export function simulateHandler(
   const handler = program.handlers[handlerIndex];
   if (!handler) {
     return {
-      trigger: "Unknown trigger",
+      trigger: say("Unknown trigger", "Déclencheur inconnu"),
       messages: [],
       actions: [],
       variableWrites: [],
       trace: [],
-      error: "No handler found at the selected index.",
+      error: say("No handler found at the selected index.", "Aucun déclencheur à l'indice choisi."),
     };
   }
 
@@ -2051,7 +2084,9 @@ export function simulateHandler(
             blockId,
             "if",
             cond ? "branch_then" : "branch_else",
-            cond ? "Condition true → then branch" : "Condition false → else branch",
+            cond
+              ? say("Condition true → then branch", "Condition vraie → branche « alors »")
+              : say("Condition false → else branch", "Condition fausse → branche « sinon »"),
           );
           const branch = cond ? stmt.then : stmt.else;
           const branchNodes = cond ? node?.then : node?.else;
@@ -2063,27 +2098,39 @@ export function simulateHandler(
           const passed = isTruthy(evalExpr(stmt.condition, input, state));
           if (!passed) {
             const message =
-              String(evalExpr(stmt.message, input, state)).trim() || "Assertion failed";
+              String(evalExpr(stmt.message, input, state)).trim() ||
+              say("Assertion failed", "La vérification a échoué");
             pushTrace(blockId, stmt.type, "error", message);
             return message;
           }
-          pushTrace(blockId, stmt.type, "ran", "Assertion passed");
+          pushTrace(blockId, stmt.type, "ran", say("Assertion passed", "Vérification réussie"));
           break;
         }
         case "throw": {
           const message =
-            String(evalExpr(stmt.message, input, state)).trim() || "Error thrown by flow";
+            String(evalExpr(stmt.message, input, state)).trim() ||
+            say("Error thrown by flow", "Erreur levée par le flux");
           pushTrace(blockId, stmt.type, "error", message);
           return message;
         }
         case "try_catch": {
           const tryError = runStatements(stmt.try, node?.then);
           if (!tryError) {
-            pushTrace(blockId, stmt.type, "ran", "Protected actions completed");
+            pushTrace(
+              blockId,
+              stmt.type,
+              "ran",
+              say("Protected actions completed", "Actions protégées terminées"),
+            );
             break;
           }
           setVar(state, "local", stmt.error_var, tryError);
-          pushTrace(blockId, stmt.type, "branch_else", `Caught: ${tryError}`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "branch_else",
+            say("Caught: {tryError}", "Erreur rattrapée : {tryError}", { tryError }),
+          );
           const catchError = runStatements(stmt.catch, node?.else);
           if (catchError) return catchError;
           break;
@@ -2093,14 +2140,18 @@ export function simulateHandler(
           const matchIndex = stmt.cases.findIndex((entry) =>
             nativeEquals(switchValue, evalExpr(entry.value, input, state)),
           );
-          const branch = matchIndex >= 0 ? stmt.cases[matchIndex]!.then : stmt.default;
+          const branch = statementBranches(stmt, node)[
+            matchIndex >= 0 ? matchIndex : stmt.cases.length
+          ]!;
           pushTrace(
             blockId,
             "switch",
             matchIndex >= 0 ? "branch_then" : "branch_else",
-            matchIndex >= 0 ? `Matched case ${matchIndex + 1}` : "No case matched → default branch",
+            matchIndex >= 0
+              ? say("Matched case {value}", "Cas {value} retenu", { value: matchIndex + 1 })
+              : say("No case matched → default branch", "Aucun cas retenu → branche « autrement »"),
           );
-          const branchErr = runStatements(branch, matchIndex >= 0 ? node?.then : node?.else);
+          const branchErr = runStatements(branch.actions, branch.nodes);
           if (branchErr) return branchErr;
           break;
         }
@@ -2125,7 +2176,11 @@ export function simulateHandler(
             blockId,
             stmt.type,
             "ran",
-            `${stmt.scope}:${stmt.name} = ${String(val)} (expires in ${ttl}s)`,
+            say(
+              "{scope}:{stmtName} = {val} (expires in {ttl}s)",
+              "{scope}:{stmtName} = {val} (expire dans {ttl} s)",
+              { scope: stmt.scope, stmtName: stmt.name, val: String(val), ttl },
+            ),
           );
           break;
         }
@@ -2157,7 +2212,15 @@ export function simulateHandler(
         }
         case "delete_variable": {
           deleteVar(state, stmt.scope, stmt.name);
-          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} deleted`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("{scope}:{stmtName} deleted", "{scope}:{stmtName} supprimée", {
+              scope: stmt.scope,
+              stmtName: stmt.name,
+            }),
+          );
           break;
         }
         case "append_variable_list": {
@@ -2167,7 +2230,15 @@ export function simulateHandler(
             list.push(item);
           }
           setVar(state, stmt.scope, stmt.name, encodeNative(list));
-          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} list updated`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("{scope}:{stmtName} list updated", "{scope}:{stmtName} : liste mise à jour", {
+              scope: stmt.scope,
+              stmtName: stmt.name,
+            }),
+          );
           break;
         }
         case "remove_variable_list": {
@@ -2176,14 +2247,30 @@ export function simulateHandler(
             (entry) => !nativeEquals(entry, item),
           );
           setVar(state, stmt.scope, stmt.name, encodeNative(list));
-          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} list updated`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("{scope}:{stmtName} list updated", "{scope}:{stmtName} : liste mise à jour", {
+              scope: stmt.scope,
+              stmtName: stmt.name,
+            }),
+          );
           break;
         }
         case "set_variable_object_field": {
           const object = { ...decodeNativeObject(getVar(state, stmt.scope, stmt.name) ?? "") };
           object[String(evalExpr(stmt.key, input, state))] = evalExpr(stmt.value, input, state);
           setVar(state, stmt.scope, stmt.name, encodeNative(object));
-          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} object updated`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("{scope}:{stmtName} object updated", "{scope}:{stmtName} : objet mis à jour", {
+              scope: stmt.scope,
+              stmtName: stmt.name,
+            }),
+          );
           break;
         }
         case "transaction": {
@@ -2197,23 +2284,52 @@ export function simulateHandler(
             state.locals = locals;
             state.persistentVars = persistentVars;
             state.writes = writes;
-            pushTrace(blockId, stmt.type, "error", "Storage writes rolled back");
+            pushTrace(
+              blockId,
+              stmt.type,
+              "error",
+              say("Storage writes rolled back", "Changements de variables annulés"),
+            );
             return transactionError;
           }
-          pushTrace(blockId, stmt.type, "ran", "Storage writes will commit atomically");
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say(
+              "Storage writes will commit atomically",
+              "Les changements de variables seront enregistrés d'un coup",
+            ),
+          );
           break;
         }
         case "acquire_mutex": {
           const key = `__mutex_${stmt.name}`;
           if (getVar(state, stmt.scope, key) !== undefined) {
             setVar(state, "local", stmt.result_var, null);
-            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} busy`);
+            pushTrace(
+              blockId,
+              stmt.type,
+              "ran",
+              say("{scope}:{stmtName} busy", "{scope}:{stmtName} déjà verrouillé", {
+                scope: stmt.scope,
+                stmtName: stmt.name,
+              }),
+            );
           } else {
             state.mutexSequence += 1;
             const token = `sim-mutex-${state.mutexSequence}`;
             setVar(state, stmt.scope, key, token);
             setVar(state, "local", stmt.result_var, token);
-            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} acquired`);
+            pushTrace(
+              blockId,
+              stmt.type,
+              "ran",
+              say("{scope}:{stmtName} acquired", "{scope}:{stmtName} verrouillé", {
+                scope: stmt.scope,
+                stmtName: stmt.name,
+              }),
+            );
           }
           break;
         }
@@ -2222,9 +2338,26 @@ export function simulateHandler(
           const token = evalExpr(stmt.token, input, state);
           if (token !== null && nativeEquals(getVar(state, stmt.scope, key), token)) {
             deleteVar(state, stmt.scope, key);
-            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} released`);
+            pushTrace(
+              blockId,
+              stmt.type,
+              "ran",
+              say("{scope}:{stmtName} released", "{scope}:{stmtName} déverrouillé", {
+                scope: stmt.scope,
+                stmtName: stmt.name,
+              }),
+            );
           } else {
-            pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} was not released`);
+            pushTrace(
+              blockId,
+              stmt.type,
+              "ran",
+              say(
+                "{scope}:{stmtName} was not released",
+                "{scope}:{stmtName} n'a pas été déverrouillé",
+                { scope: stmt.scope, stmtName: stmt.name },
+              ),
+            );
           }
           break;
         }
@@ -2234,7 +2367,15 @@ export function simulateHandler(
             evalExpr(stmt.score, input, state),
           );
           setVar(state, stmt.scope, stmt.name, encodeNative(scores));
-          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} score set`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("{scope}:{stmtName} score set", "{scope}:{stmtName} : score réglé", {
+              scope: stmt.scope,
+              stmtName: stmt.name,
+            }),
+          );
           break;
         }
         case "change_score": {
@@ -2243,25 +2384,57 @@ export function simulateHandler(
           scores[participant] =
             asNumber(scores[participant] as SimValue) + asNumber(evalExpr(stmt.by, input, state));
           setVar(state, stmt.scope, stmt.name, encodeNative(scores));
-          pushTrace(blockId, stmt.type, "ran", `${stmt.scope}:${stmt.name} score changed`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("{scope}:{stmtName} score changed", "{scope}:{stmtName} : score modifié", {
+              scope: stmt.scope,
+              stmtName: stmt.name,
+            }),
+          );
           break;
         }
         case "call_subflow": {
           const target = subflowsByName.get(stmt.name);
           if (!target) {
-            pushTrace(blockId, stmt.type, "error", `Unknown subflow "${stmt.name}"`);
-            return `Unknown subflow "${stmt.name}".`;
+            pushTrace(
+              blockId,
+              stmt.type,
+              "error",
+              say('Unknown subflow "{stmtName}"', "Sous-flux « {stmtName} » inconnu", {
+                stmtName: stmt.name,
+              }),
+            );
+            return say('Unknown subflow "{stmtName}".', "Sous-flux « {stmtName} » inconnu.", {
+              stmtName: stmt.name,
+            });
           }
           if (state.subflowDepth >= MAX_SUBFLOW_DEPTH) {
             pushTrace(
               blockId,
               stmt.type,
               "error",
-              `Subflow recursion limit (${MAX_SUBFLOW_DEPTH})`,
+              say(
+                "Subflow recursion limit ({max_subflow_depth})",
+                "Limite d'imbrication des sous-flux ({max_subflow_depth})",
+                { max_subflow_depth: MAX_SUBFLOW_DEPTH },
+              ),
             );
-            return `Subflow recursion exceeded ${MAX_SUBFLOW_DEPTH} levels.`;
+            return say(
+              "Subflow recursion exceeded {max_subflow_depth} levels.",
+              "L'imbrication des sous-flux dépasse {max_subflow_depth} niveaux.",
+              { max_subflow_depth: MAX_SUBFLOW_DEPTH },
+            );
           }
-          pushTrace(blockId, stmt.type, "subflow", `Call subflow "${stmt.name}"`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "subflow",
+            say('Call subflow "{stmtName}"', "Sous-flux « {stmtName} » lancé", {
+              stmtName: stmt.name,
+            }),
+          );
           state.subflowDepth += 1;
           const parameters = target.parameters ?? [];
           const callArguments = stmt.arguments ?? [];
@@ -2270,9 +2443,17 @@ export function simulateHandler(
               blockId,
               stmt.type,
               "error",
-              `Expected ${parameters.length} argument(s), got ${callArguments.length}`,
+              say(
+                "Expected {parametersCount} argument(s), got {callArgumentsCount}",
+                "{parametersCount} paramètre(s) attendu(s), {callArgumentsCount} reçu(s)",
+                { parametersCount: parameters.length, callArgumentsCount: callArguments.length },
+              ),
             );
-            return `Helper "${stmt.name}" expects ${parameters.length} argument(s).`;
+            return say(
+              'Helper "{stmtName}" expects {parametersCount} argument(s).',
+              "Le sous-flux « {stmtName} » attend {parametersCount} paramètre(s).",
+              { stmtName: stmt.name, parametersCount: parameters.length },
+            );
           }
           const previous = parameters.map(
             (parameter) => [parameter, state.locals.get(parameter)] as const,
@@ -2300,19 +2481,47 @@ export function simulateHandler(
               blockId,
               stmt.type,
               "error",
-              `Custom event recursion limit (${MAX_CUSTOM_EVENT_DEPTH})`,
+              say(
+                "Custom event recursion limit ({max_custom_event_depth})",
+                "Limite d'imbrication des événements personnalisés ({max_custom_event_depth})",
+                { max_custom_event_depth: MAX_CUSTOM_EVENT_DEPTH },
+              ),
             );
-            return `Custom event recursion exceeded ${MAX_CUSTOM_EVENT_DEPTH} levels.`;
+            return say(
+              "Custom event recursion exceeded {max_custom_event_depth} levels.",
+              "L'imbrication des événements personnalisés dépasse {max_custom_event_depth} niveaux.",
+              { max_custom_event_depth: MAX_CUSTOM_EVENT_DEPTH },
+            );
           }
           const handlers = customEventHandlers.get(stmt.name);
           if (!handlers?.length) {
-            pushTrace(blockId, stmt.type, "error", `Unknown custom event "${stmt.name}"`);
-            return `No custom event named "${stmt.name}" is defined.`;
+            pushTrace(
+              blockId,
+              stmt.type,
+              "error",
+              say(
+                'Unknown custom event "{stmtName}"',
+                "Événement personnalisé « {stmtName} » inconnu",
+                { stmtName: stmt.name },
+              ),
+            );
+            return say(
+              'No custom event named "{stmtName}" is defined.',
+              "Aucun événement personnalisé nommé « {stmtName} » n'est défini.",
+              { stmtName: stmt.name },
+            );
           }
           const previousPayload = state.customEventPayload;
           state.customEventPayload = decodeNativeValue(evalExpr(stmt.payload, input, state));
           state.customEventDepth += 1;
-          pushTrace(blockId, stmt.type, "subflow", `Emit custom event "${stmt.name}"`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "subflow",
+            say('Emit custom event "{stmtName}"', "Événement personnalisé « {stmtName} » envoyé", {
+              stmtName: stmt.name,
+            }),
+          );
           for (const customHandler of handlers) {
             const err = runStatements(customHandler.actions, customHandler.nodes);
             if (err) {
@@ -2327,18 +2536,30 @@ export function simulateHandler(
           break;
         }
         case "schedule_task": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           state.createdTaskId = "8cb4f0e2-90fb-4b54-a802-cc8fb95ebf86";
           const timestamp = String(evalExpr(stmt.timestamp, input, state));
-          const summary = `Scheduled custom event "${stmt.event_name}" at ${timestamp} (${state.createdTaskId}).`;
+          const summary = say(
+            'Scheduled custom event "{event_name}" at {timestamp} ({createdTaskId}).',
+            "Événement personnalisé « {event_name} » programmé à {timestamp} ({createdTaskId}).",
+            { event_name: stmt.event_name, timestamp, createdTaskId: state.createdTaskId },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "cancel_task": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const taskId = String(evalExpr(stmt.task_id, input, state));
-          const summary = `Cancelled task ${taskId}.`;
+          const summary = say("Cancelled task {taskId}.", "Tâche {taskId} annulée.", { taskId });
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
@@ -2346,20 +2567,49 @@ export function simulateHandler(
         case "return":
           state.returnValue = stmt.value ? evalExpr(stmt.value, input, state) : undefined;
           state.returning = true;
-          pushTrace(blockId, "return", "stopped", "Returned from reusable helper");
+          pushTrace(
+            blockId,
+            "return",
+            "stopped",
+            say("Returned from reusable helper", "Retour du sous-flux"),
+          );
           return null;
         case "stop":
           state.stopped = true;
-          actions.push({ type: "stop", summary: "Stopped handler execution." });
-          pushTrace(blockId, "stop", "stopped", "Stopped handler execution");
+          actions.push({
+            type: "stop",
+            summary: say("Stopped handler execution.", "Exécution arrêtée."),
+          });
+          pushTrace(
+            blockId,
+            "stop",
+            "stopped",
+            say("Stopped handler execution", "Exécution arrêtée"),
+          );
           return null;
         case "repeat": {
           const count = Math.trunc(asNumber(evalExpr(stmt.count, input, state)));
           if (count < 0 || count > 25) {
-            pushTrace(blockId, "repeat", "error", `Repeat count ${count} outside 0..25`);
-            return `Loop count ${count} must be between 0 and 25.`;
+            pushTrace(
+              blockId,
+              "repeat",
+              "error",
+              say("Repeat count {count} outside 0..25", "Nombre de tours {count} hors de 0..25", {
+                count,
+              }),
+            );
+            return say(
+              "Loop count {count} must be between 0 and 25.",
+              "Le nombre de tours {count} doit être compris entre 0 et 25.",
+              { count },
+            );
           }
-          pushTrace(blockId, "repeat", "ran", `Repeat ${count} time(s)`);
+          pushTrace(
+            blockId,
+            "repeat",
+            "ran",
+            say("Repeat {count} time(s)", "Répéter {count} fois", { count }),
+          );
           for (let i = 1; i <= count; i += 1) {
             if (stmt.index_var) {
               setVar(state, "local", stmt.index_var, i);
@@ -2385,10 +2635,30 @@ export function simulateHandler(
             .map((item) => item.trim())
             .filter((item) => item.length > 0);
           if (items.length > 25) {
-            pushTrace(blockId, "for_each", "error", `List has ${items.length} items (max 25)`);
-            return `Loop count ${items.length} must be between 0 and 25.`;
+            pushTrace(
+              blockId,
+              "for_each",
+              "error",
+              say(
+                "List has {itemsCount} items (max 25)",
+                "La liste a {itemsCount} éléments (25 au maximum)",
+                { itemsCount: items.length },
+              ),
+            );
+            return say(
+              "Loop count {itemsCount} must be between 0 and 25.",
+              "Le nombre de tours {itemsCount} doit être compris entre 0 et 25.",
+              { itemsCount: items.length },
+            );
           }
-          pushTrace(blockId, "for_each", "ran", `For each (${items.length} item(s))`);
+          pushTrace(
+            blockId,
+            "for_each",
+            "ran",
+            say("For each ({itemsCount} item(s))", "Pour chaque ({itemsCount} élément(s))", {
+              itemsCount: items.length,
+            }),
+          );
           for (const item of items) {
             setVar(state, "local", stmt.item_var, item);
             const err = runStatements(stmt.do, node?.then);
@@ -2407,23 +2677,43 @@ export function simulateHandler(
         case "for_each_value": {
           const nativeList = decodeNativeValue(evalExpr(stmt.list, input, state));
           if (!Array.isArray(nativeList)) {
-            pushTrace(blockId, "for_each_value", "error", "Native for-each needs a list value");
-            return "Native for-each needs a list value.";
+            pushTrace(
+              blockId,
+              "for_each_value",
+              "error",
+              say("Native for-each needs a list value", "« pour chaque » a besoin d'une liste"),
+            );
+            return say(
+              "Native for-each needs a list value.",
+              "« pour chaque » a besoin d'une liste.",
+            );
           }
           if (nativeList.length > 25) {
             pushTrace(
               blockId,
               "for_each_value",
               "error",
-              `List has ${nativeList.length} items (max 25)`,
+              say(
+                "List has {nativeListCount} items (max 25)",
+                "La liste a {nativeListCount} éléments (25 au maximum)",
+                { nativeListCount: nativeList.length },
+              ),
             );
-            return `Loop count ${nativeList.length} must be between 0 and 25.`;
+            return say(
+              "Loop count {nativeListCount} must be between 0 and 25.",
+              "Le nombre de tours {nativeListCount} doit être compris entre 0 et 25.",
+              { nativeListCount: nativeList.length },
+            );
           }
           pushTrace(
             blockId,
             "for_each_value",
             "ran",
-            `Native for each (${nativeList.length} item(s))`,
+            say(
+              "Native for each ({nativeListCount} item(s))",
+              "Pour chaque de la liste ({nativeListCount} élément(s))",
+              { nativeListCount: nativeList.length },
+            ),
           );
           for (const [index, item] of nativeList.entries()) {
             setVar(state, "local", stmt.item_var, nativeItem(item));
@@ -2443,17 +2733,35 @@ export function simulateHandler(
         }
         case "break":
           state.loopSignal = "break";
-          pushTrace(blockId, "break", "stopped", "Break loop");
+          pushTrace(blockId, "break", "stopped", say("Break loop", "Sortie de la boucle"));
           return null;
         case "continue":
           state.loopSignal = "continue";
-          pushTrace(blockId, "continue", "ran", "Next loop iteration");
+          pushTrace(
+            blockId,
+            "continue",
+            "ran",
+            say("Next loop iteration", "Tour de boucle suivant"),
+          );
           return null;
         case "cooldown": {
           const secs = Math.trunc(asNumber(evalExpr(stmt.seconds, input, state)));
           if (secs < 1 || secs > 2_592_000) {
-            pushTrace(blockId, "cooldown", "error", `Cooldown ${secs}s out of 1..2592000`);
-            return `Cooldown duration ${secs}s must be between 1 and 2592000s.`;
+            pushTrace(
+              blockId,
+              "cooldown",
+              "error",
+              say(
+                "Cooldown {secs}s out of 1..2592000",
+                "Délai de récupération de {secs} s hors de 1..2592000",
+                { secs },
+              ),
+            );
+            return say(
+              "Cooldown duration {secs}s must be between 1 and 2592000s.",
+              "Le délai de récupération de {secs} s doit être compris entre 1 et 2592000 s.",
+              { secs },
+            );
           }
           const nowSec = Math.floor(Date.now() / 1000);
           const storageKey = `__cd_${stmt.key}`;
@@ -2465,7 +2773,11 @@ export function simulateHandler(
               blockId,
               "cooldown",
               "branch_then",
-              `Cooldown "${stmt.key}" active (${state.cooldownRemaining}s left)`,
+              say(
+                'Cooldown "{key}" active ({cooldownRemaining}s left)',
+                "Délai de récupération « {key} » actif (encore {cooldownRemaining} s)",
+                { key: stmt.key, cooldownRemaining: state.cooldownRemaining },
+              ),
             );
             const err = runStatements(stmt.on_cooldown, node?.then);
             if (err) return err;
@@ -2475,7 +2787,16 @@ export function simulateHandler(
           setVar(state, stmt.scope, storageKey, nextUntil);
           state.cooldownRemaining = 0;
           state.cooldownUntil = nextUntil;
-          pushTrace(blockId, "cooldown", "ran", `Cooldown "${stmt.key}" set for ${secs}s`);
+          pushTrace(
+            blockId,
+            "cooldown",
+            "ran",
+            say(
+              'Cooldown "{key}" set for {secs}s',
+              "Délai de récupération « {key} » réglé à {secs} s",
+              { key: stmt.key, secs },
+            ),
+          );
           break;
         }
         case "parallel": {
@@ -2495,7 +2816,11 @@ export function simulateHandler(
             blockId,
             "parallel",
             "ran",
-            `Joined ${stmt.actions.length} independent action(s)`,
+            say(
+              "Joined {actionsCount} independent action(s)",
+              "{actionsCount} action(s) faites en même temps",
+              { actionsCount: stmt.actions.length },
+            ),
           );
           break;
         }
@@ -2508,7 +2833,11 @@ export function simulateHandler(
                 blockId,
                 "retry",
                 "ran",
-                `Succeeded on attempt ${attempt + 1}/${stmt.attempts}`,
+                say(
+                  "Succeeded on attempt {value}/{attempts}",
+                  "Réussi à l'essai {value}/{attempts}",
+                  { value: attempt + 1, attempts: stmt.attempts },
+                ),
               );
               lastError = null;
               break;
@@ -2525,35 +2854,75 @@ export function simulateHandler(
             blockId,
             "action_timeout",
             "ran",
-            `Completed within ${stmt.seconds}s in simulation`,
+            say(
+              "Completed within {seconds}s in simulation",
+              "Terminé en moins de {seconds} s dans la simulation",
+              { seconds: stmt.seconds },
+            ),
           );
           break;
         }
         case "debounce": {
           const seconds = Math.trunc(asNumber(evalExpr(stmt.seconds, input, state)));
           if (seconds < 1 || seconds > 2_592_000) {
-            pushTrace(blockId, "debounce", "error", `Debounce ${seconds}s out of 1..2592000`);
-            return `Debounce duration ${seconds}s must be between 1 and 2592000s.`;
+            pushTrace(
+              blockId,
+              "debounce",
+              "error",
+              say(
+                "Debounce {seconds}s out of 1..2592000",
+                "Attente de calme de {seconds} s hors de 1..2592000",
+                { seconds },
+              ),
+            );
+            return say(
+              "Debounce duration {seconds}s must be between 1 and 2592000s.",
+              "L'attente de calme de {seconds} s doit être comprise entre 1 et 2592000 s.",
+              { seconds },
+            );
           }
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           // A debounce is intentionally delayed: the preview records its durable replacement
           // rather than immediately running the custom-event handler.
           actions.push({
             type: "debounce",
-            summary: `Debounced custom event "${stmt.event_name}" in ${seconds}s (${stmt.scope}:${stmt.key}).`,
+            summary: say(
+              'Debounced custom event "{event_name}" in {seconds}s ({scope}:{key}).',
+              "Événement personnalisé « {event_name} » envoyé après {seconds} s de calme ({scope}:{key}).",
+              { event_name: stmt.event_name, seconds, scope: stmt.scope, key: stmt.key },
+            ),
           });
           pushTrace(
             blockId,
             "debounce",
             "ran",
-            `Replaced pending ${stmt.scope}:${stmt.key} event for ${seconds}s`,
+            say(
+              "Replaced pending {scope}:{key} event for {seconds}s",
+              "Événement {scope}:{key} en attente remplacé pour {seconds} s",
+              { scope: stmt.scope, key: stmt.key, seconds },
+            ),
           );
           break;
         }
         case "http_request": {
           if (state.httpRequests >= 3) {
-            pushTrace(blockId, "http_request", "error", "Reached 3 HTTP requests per run limit");
-            return "At most 3 HTTP requests can run in a single trigger.";
+            pushTrace(
+              blockId,
+              "http_request",
+              "error",
+              say(
+                "Reached 3 HTTP requests per run limit",
+                "Limite de 3 requêtes HTTP par exécution atteinte",
+              ),
+            );
+            return say(
+              "At most 3 HTTP requests can run in a single trigger.",
+              "Un déclencheur peut faire au plus 3 requêtes HTTP.",
+            );
           }
           state.httpRequests += 1;
           const renderedUrl = renderSimText(stmt.url, input, state).trim();
@@ -2562,8 +2931,18 @@ export function simulateHandler(
             renderedUrl.length <= "https://".length ||
             /[\s\p{Cc}]/u.test(renderedUrl)
           ) {
-            pushTrace(blockId, "http_request", "error", `Invalid HTTPS URL: ${renderedUrl}`);
-            return "HTTP request URL must use https:// without spaces after replacing placeholders.";
+            pushTrace(
+              blockId,
+              "http_request",
+              "error",
+              say("Invalid HTTPS URL: {renderedUrl}", "URL HTTPS invalide : {renderedUrl}", {
+                renderedUrl,
+              }),
+            );
+            return say(
+              "HTTP request URL must use https:// without spaces after replacing placeholders.",
+              "L'URL de la requête HTTP doit utiliser https:// et ne pas contenir d'espaces une fois les placeholders remplacés.",
+            );
           }
           const renderedQuery = parseSimHttpQuery(stmt.query ?? "", input, state);
           if (typeof renderedQuery === "string") {
@@ -2576,8 +2955,19 @@ export function simulateHandler(
               stmt.timeout_seconds < 1 ||
               stmt.timeout_seconds > 30)
           ) {
-            pushTrace(blockId, "http_request", "error", "HTTP timeout must be 1..30 seconds");
-            return "HTTP timeout must be an integer between 1 and 30 seconds.";
+            pushTrace(
+              blockId,
+              "http_request",
+              "error",
+              say(
+                "HTTP timeout must be 1..30 seconds",
+                "Le délai maximum HTTP doit être de 1..30 secondes",
+              ),
+            );
+            return say(
+              "HTTP timeout must be an integer between 1 and 30 seconds.",
+              "Le délai maximum HTTP doit être un nombre entier de 1 à 30 secondes.",
+            );
           }
           if (
             stmt.retry &&
@@ -2588,8 +2978,16 @@ export function simulateHandler(
               stmt.retry.backoff_seconds < 1 ||
               stmt.retry.backoff_seconds > 60)
           ) {
-            pushTrace(blockId, "http_request", "error", "Invalid retry policy");
-            return "HTTP retry attempts must be 1..5 and backoff must be 1..60 seconds.";
+            pushTrace(
+              blockId,
+              "http_request",
+              "error",
+              say("Invalid retry policy", "Réglages de nouvel essai invalides"),
+            );
+            return say(
+              "HTTP retry attempts must be 1..5 and backoff must be 1..60 seconds.",
+              "Le nombre d'essais HTTP doit être de 1..5 et l'attente de 1..60 secondes.",
+            );
           }
           if (
             stmt.pagination &&
@@ -2598,15 +2996,31 @@ export function simulateHandler(
               stmt.pagination.max_pages < 1 ||
               stmt.pagination.max_pages > 10)
           ) {
-            pushTrace(blockId, "http_request", "error", "Invalid pagination settings");
-            return "HTTP pagination needs a query parameter and 1 to 10 pages.";
+            pushTrace(
+              blockId,
+              "http_request",
+              "error",
+              say("Invalid pagination settings", "Réglages de pagination invalides"),
+            );
+            return say(
+              "HTTP pagination needs a query parameter and 1 to 10 pages.",
+              "La pagination HTTP a besoin d'un paramètre d'URL et de 1 à 10 pages.",
+            );
           }
           const requestUrl = appendSimQuery(renderedUrl, renderedQuery);
           if (stmt.json_body) {
             const json = JSON.stringify(evalExpr(stmt.json_body, input, state));
             if (json.length > 4000) {
-              pushTrace(blockId, "http_request", "error", "JSON body exceeds 4000 characters");
-              return "HTTP request body must be at most 4000 characters.";
+              pushTrace(
+                blockId,
+                "http_request",
+                "error",
+                say("JSON body exceeds 4000 characters", "Le corps JSON dépasse 4000 caractères"),
+              );
+              return say(
+                "HTTP request body must be at most 4000 characters.",
+                "Le corps de la requête HTTP doit faire au plus 4000 caractères.",
+              );
             }
           }
           const mock = input.httpResponse;
@@ -2624,16 +3038,32 @@ export function simulateHandler(
           if (!body && parsedJson !== undefined) {
             body = JSON.stringify(parsedJson);
           } else if (!body && parsedJson === undefined) {
-            parsedJson = { status: 200, ok: true, message: "Hello from mock API" };
+            parsedJson = {
+              status: 200,
+              ok: true,
+              message: say("Hello from mock API", "Bonjour de l'API simulée"),
+            };
             body = JSON.stringify(parsedJson);
           }
           state.httpResponse = { status, ok, body, json: parsedJson, headers: mock?.headers ?? {} };
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const reliability = [
-            stmt.timeout_seconds ? `${stmt.timeout_seconds}s timeout` : "",
-            stmt.retry && stmt.retry.attempts > 1 ? `${stmt.retry.attempts} attempts` : "",
+            stmt.timeout_seconds
+              ? say("{timeout_seconds}s timeout", "délai maximum {timeout_seconds} s", {
+                  timeout_seconds: stmt.timeout_seconds,
+                })
+              : "",
+            stmt.retry && stmt.retry.attempts > 1
+              ? say("{attempts} attempts", "{attempts} essais", { attempts: stmt.retry.attempts })
+              : "",
             stmt.pagination && stmt.pagination.max_pages > 1
-              ? `${stmt.pagination.max_pages} pages`
+              ? say("{max_pages} pages", "{max_pages} pages", {
+                  max_pages: stmt.pagination.max_pages,
+                })
               : "",
           ]
             .filter(Boolean)
@@ -2652,12 +3082,31 @@ export function simulateHandler(
         }
         case "webhook_response": {
           if (state.webhookResponse) {
-            pushTrace(blockId, "webhook_response", "error", "Webhook response was already sent");
-            return "Webhook response was already sent.";
+            pushTrace(
+              blockId,
+              "webhook_response",
+              "error",
+              say("Webhook response was already sent", "La réponse au webhook a déjà été envoyée"),
+            );
+            return say(
+              "Webhook response was already sent.",
+              "La réponse au webhook a déjà été envoyée.",
+            );
           }
           if (!Number.isInteger(stmt.status) || stmt.status < 200 || stmt.status > 599) {
-            pushTrace(blockId, "webhook_response", "error", `Invalid HTTP status ${stmt.status}`);
-            return `HTTP response status ${stmt.status} must be between 200 and 599.`;
+            pushTrace(
+              blockId,
+              "webhook_response",
+              "error",
+              say("Invalid HTTP status {status}", "Statut HTTP {status} invalide", {
+                status: stmt.status,
+              }),
+            );
+            return say(
+              "HTTP response status {status} must be between 200 and 599.",
+              "Le statut de réponse HTTP {status} doit être compris entre 200 et 599.",
+              { status: stmt.status },
+            );
           }
           const headers: Array<[string, string]> = [];
           for (const line of (stmt.headers ?? "").split("\n")) {
@@ -2680,9 +3129,12 @@ export function simulateHandler(
                   blockId,
                   "webhook_response",
                   "error",
-                  "JSON body exceeds 4000 characters",
+                  say("JSON body exceeds 4000 characters", "Le corps JSON dépasse 4000 caractères"),
                 );
-                return "Webhook response body exceeds 4000 characters.";
+                return say(
+                  "Webhook response body exceeds 4000 characters.",
+                  "Le corps de la réponse au webhook dépasse 4000 caractères.",
+                );
               }
               if (!headers.some(([name]) => name.toLowerCase() === "content-type")) {
                 headers.push(["Content-Type", "application/json"]);
@@ -2696,45 +3148,104 @@ export function simulateHandler(
             headers,
             ...(body !== undefined ? { body } : {}),
           };
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           actions.push({
             type: "webhook_response",
             summary: `HTTP ${stmt.status}${body ? `: ${body.slice(0, 80)}` : ""}`,
           });
-          pushTrace(blockId, "webhook_response", "ran", `Responded with HTTP ${stmt.status}`);
+          pushTrace(
+            blockId,
+            "webhook_response",
+            "ran",
+            say("Responded with HTTP {status}", "Réponse HTTP {status} envoyée", {
+              status: stmt.status,
+            }),
+          );
           break;
         }
         case "wait":
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          actions.push({ type: "wait", summary: `Waited ${stmt.seconds}s.` });
-          pushTrace(blockId, "wait", "ran", `Waited ${stmt.seconds}s`);
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          actions.push({
+            type: "wait",
+            summary: say("Waited {seconds}s.", "Attente de {seconds} s.", {
+              seconds: stmt.seconds,
+            }),
+          });
+          pushTrace(
+            blockId,
+            "wait",
+            "ran",
+            say("Waited {seconds}s", "Attente de {seconds} s", { seconds: stmt.seconds }),
+          );
           break;
         case "wait_until": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const timestamp = String(evalExpr(stmt.timestamp, input, state));
-          actions.push({ type: "wait_until", summary: `Waited until ${timestamp}.` });
-          pushTrace(blockId, "wait_until", "ran", `Waited until ${timestamp}`);
+          actions.push({
+            type: "wait_until",
+            summary: say("Waited until {timestamp}.", "Attente jusqu'à {timestamp}.", {
+              timestamp,
+            }),
+          });
+          pushTrace(
+            blockId,
+            "wait_until",
+            "ran",
+            say("Waited until {timestamp}", "Attente jusqu'à {timestamp}", { timestamp }),
+          );
           break;
         }
         case "debug_log": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const message = renderSimText(
-            stmt.message.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            stmt.message.replace(
+              /\{server:[^}]*\}/g,
+              say("[server value redacted]", "[valeur du serveur masquée]"),
+            ),
             input,
             state,
           );
-          actions.push({ type: "debug_log", summary: `Debug: ${message}` });
+          actions.push({
+            type: "debug_log",
+            summary: say("Debug: {message}", "Journal : {message}", { message }),
+          });
           pushTrace(blockId, "debug_log", "ran", message);
           break;
         }
         case "trace_branch": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const label = renderSimText(
-            stmt.label.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            stmt.label.replace(
+              /\{server:[^}]*\}/g,
+              say("[server value redacted]", "[valeur du serveur masquée]"),
+            ),
             input,
             state,
           );
-          actions.push({ type: "trace_branch", summary: `Trace branch: ${label}` });
+          actions.push({
+            type: "trace_branch",
+            summary: say("Trace branch: {label}", "Chemin marqué : {label}", { label }),
+          });
           pushTrace(blockId, "trace_branch", "ran", label);
           break;
         }
@@ -2743,20 +3254,42 @@ export function simulateHandler(
           if (actionError) return actionError;
           actions.push({
             type: "measure_duration",
-            summary: `Measured duration: ${renderSimText(stmt.label, input, state)} (simulated)`,
+            summary: say(
+              "Measured duration: {renderSimText} (simulated)",
+              "Durée mesurée : {renderSimText} (simulée)",
+              { renderSimText: renderSimText(stmt.label, input, state) },
+            ),
           });
-          pushTrace(blockId, "measure_duration", "ran", "Measured nested actions");
+          pushTrace(
+            blockId,
+            "measure_duration",
+            "ran",
+            say("Measured nested actions", "Actions mesurées"),
+          );
           break;
         }
         case "increment_metric": {
           const by = Math.trunc(asNumber(evalExpr(stmt.by, input, state)));
           if (by < 1) {
-            const message = "Metric increment must be at least 1.";
+            const message = say(
+              "Metric increment must be at least 1.",
+              "Un compteur doit augmenter d'au moins 1.",
+            );
             pushTrace(blockId, "increment_metric", "error", message);
             return message;
           }
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          actions.push({ type: "increment_metric", summary: `Metric ${stmt.name} +${by}` });
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          actions.push({
+            type: "increment_metric",
+            summary: say("Metric {stmtName} +{by}", "Compteur {stmtName} +{by}", {
+              stmtName: stmt.name,
+              by,
+            }),
+          });
           pushTrace(blockId, "increment_metric", "ran", `${stmt.name} +${by}`);
           break;
         }
@@ -2766,23 +3299,44 @@ export function simulateHandler(
               blockId,
               "sample",
               "ran",
-              `Skipped sampled actions (${stmt.rate_percent}% in simulation)`,
+              say(
+                "Skipped sampled actions ({rate_percent}% in simulation)",
+                "Actions de l'échantillon ignorées ({rate_percent} % dans la simulation)",
+                { rate_percent: stmt.rate_percent },
+              ),
             );
             break;
           }
-          pushTrace(blockId, "sample", "ran", "100% sample selected");
+          pushTrace(
+            blockId,
+            "sample",
+            "ran",
+            say("100% sample selected", "Échantillon de 100 % retenu"),
+          );
           const actionError = runStatements(stmt.actions, node?.then);
           if (actionError) return actionError;
           break;
         }
         case "notify_owner": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const message = renderSimText(
-            stmt.message.replace(/\{server:[^}]*\}/g, "[server value redacted]"),
+            stmt.message.replace(
+              /\{server:[^}]*\}/g,
+              say("[server value redacted]", "[valeur du serveur masquée]"),
+            ),
             input,
             state,
           );
-          actions.push({ type: "notify_owner", summary: `Owner alert: ${message}` });
+          actions.push({
+            type: "notify_owner",
+            summary: say("Owner alert: {message}", "Message au propriétaire : {message}", {
+              message,
+            }),
+          });
           pushTrace(blockId, "notify_owner", "ran", message);
           break;
         }
@@ -2792,7 +3346,11 @@ export function simulateHandler(
         case "send_temporary_message":
         case "update_message":
         case "edit_message": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const kind =
             stmt.type === "reply"
               ? "reply"
@@ -2833,47 +3391,87 @@ export function simulateHandler(
             blockId,
             stmt.type,
             "ran",
-            `Sent ${kind}${rendered ? `: ${rendered.slice(0, 40)}` : ""}${stmt.type === "send_temporary_message" ? ` (deletes after ${stmt.delete_after_seconds}s)` : ""}`,
+            say("Sent {kind}{content}{deletion}", "Envoi : {kind}{content}{deletion}", {
+              kind: messageKindWord(kind),
+              content: rendered ? `: ${rendered.slice(0, 40)}` : "",
+              deletion:
+                stmt.type === "send_temporary_message"
+                  ? say(" (deletes after {seconds}s)", " (supprimé après {seconds} s)", {
+                      seconds: stmt.delete_after_seconds,
+                    })
+                  : "",
+            }),
           );
           break;
         }
         case "edit_original_interaction_response":
         case "delete_original_interaction_response": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const detail =
             stmt.type === "edit_original_interaction_response"
-              ? `Edited original interaction response: ${renderSimText(stmt.content, input, state).slice(0, 40)}`
-              : "Deleted original interaction response";
+              ? say(
+                  "Edited original interaction response: {0}",
+                  "Première réponse modifiée : {0}",
+                  { 0: renderSimText(stmt.content, input, state).slice(0, 40) },
+                )
+              : say("Deleted original interaction response", "Première réponse supprimée");
           actions.push({ type: stmt.type, summary: detail });
           pushTrace(blockId, stmt.type, "ran", detail);
           break;
         }
         case "defer_interaction": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const detail = stmt.ephemeral
-            ? "Deferred interaction with an ephemeral response."
-            : "Deferred interaction.";
+            ? say(
+                "Deferred interaction with an ephemeral response.",
+                "« réfléchit… » affiché, visible uniquement par la personne.",
+              )
+            : say("Deferred interaction.", "« réfléchit… » affiché.");
           actions.push({ type: stmt.type, summary: detail });
           pushTrace(blockId, stmt.type, "ran", detail);
           break;
         }
         case "remove_user_reaction": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const user = renderSimText(stmt.user_id, input, state);
           actions.push({
             type: stmt.type,
-            summary: `Removed ${renderSimText(stmt.emoji, input, state)} reaction from ${user || "user"}`,
+            summary: say(
+              "Removed {renderSimText} reaction from {value}",
+              "Réaction {renderSimText} de {value} retirée",
+              { renderSimText: renderSimText(stmt.emoji, input, state), value: user || "user" },
+            ),
           });
           pushTrace(
             blockId,
             stmt.type,
             "ran",
-            `Removed ${renderSimText(stmt.emoji, input, state)} reaction from ${user || "user"}`,
+            say(
+              "Removed {renderSimText} reaction from {value}",
+              "Réaction {renderSimText} de {value} retirée",
+              { renderSimText: renderSimText(stmt.emoji, input, state), value: user || "user" },
+            ),
           );
           break;
         }
         case "direct_message": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const rendered = renderSimText(stmt.content, input, state);
           messages.push({
             handlerIndex,
@@ -2883,11 +3481,20 @@ export function simulateHandler(
             content: rendered,
             ephemeral: false,
           });
-          pushTrace(blockId, stmt.type, "ran", `Sent DM: ${rendered.slice(0, 40)}`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("Sent DM: {0}", "Message privé envoyé : {0}", { 0: rendered.slice(0, 40) }),
+          );
           break;
         }
         case "show_modal":
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           messages.push({
             handlerIndex,
             ...(blockId ? { blockId } : {}),
@@ -2901,10 +3508,19 @@ export function simulateHandler(
             },
             ephemeral: false,
           });
-          pushTrace(blockId, stmt.type, "ran", `Opened modal "${stmt.id}"`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say('Opened modal "{stmtId}"', "Formulaire « {stmtId} » ouvert", { stmtId: stmt.id }),
+          );
           break;
         case "create_forum_post":
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           messages.push({
             handlerIndex,
             ...(blockId ? { blockId } : {}),
@@ -2921,208 +3537,452 @@ export function simulateHandler(
             ],
             ephemeral: false,
           });
-          pushTrace(blockId, stmt.type, "ran", `Created forum post "${stmt.title}"`);
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say('Created forum post "{title}"', "Post de forum « {title} » créé", {
+              title: stmt.title,
+            }),
+          );
           break;
         case "add_role":
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           state.roles.add(stmt.role_id);
-          actions.push({ type: stmt.type, summary: `Gave role ${stmt.role_id} to user.` });
-          pushTrace(blockId, stmt.type, "ran", `Added role ${stmt.role_id}`);
+          actions.push({
+            type: stmt.type,
+            summary: say("Gave role {role_id} to user.", "Rôle {role_id} donné à l'utilisateur.", {
+              role_id: stmt.role_id,
+            }),
+          });
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("Added role {role_id}", "Rôle {role_id} donné", { role_id: stmt.role_id }),
+          );
           break;
         case "remove_role":
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           state.roles.delete(stmt.role_id);
-          actions.push({ type: stmt.type, summary: `Removed role ${stmt.role_id} from user.` });
-          pushTrace(blockId, stmt.type, "ran", `Removed role ${stmt.role_id}`);
+          actions.push({
+            type: stmt.type,
+            summary: say(
+              "Removed role {role_id} from user.",
+              "Rôle {role_id} retiré à l'utilisateur.",
+              { role_id: stmt.role_id },
+            ),
+          });
+          pushTrace(
+            blockId,
+            stmt.type,
+            "ran",
+            say("Removed role {role_id}", "Rôle {role_id} retiré", { role_id: stmt.role_id }),
+          );
           break;
         case "create_channel": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const renderedName = renderSimText(stmt.name, input, state);
           state.createdChannelId = "123456789012345680";
           state.createdChannelName = renderedName;
-          const summary = `Created ${stmt.kind} channel #${renderedName} (${state.createdChannelId}).`;
+          const summary = say(
+            "Created {kind} channel #{renderedName} ({createdChannelId}).",
+            "Salon {kind} #{renderedName} créé ({createdChannelId}).",
+            {
+              kind: channelKindWord(stmt.kind),
+              renderedName,
+              createdChannelId: state.createdChannelId,
+            },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "create_role": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const renderedName = renderSimText(stmt.name, input, state);
           state.createdRoleId = "123456789012345682";
           state.createdRoleName = renderedName;
-          const summary = `Created role @${renderedName} (${state.createdRoleId}).`;
+          const summary = say(
+            "Created role @{renderedName} ({createdRoleId}).",
+            "Rôle @{renderedName} créé ({createdRoleId}).",
+            { renderedName, createdRoleId: state.createdRoleId },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_role": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const name = renderSimText(stmt.name, input, state);
-          const summary = `Updated role ${stmt.role_id}: ${name}`;
+          const summary = say("Updated role {role_id}: {name}", "Rôle {role_id} modifié : {name}", {
+            role_id: stmt.role_id,
+            name,
+          });
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "set_role_position": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Moved role ${renderSimText(stmt.role_id, input, state)} to position ${stmt.position}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say(
+            "Moved role {renderSimText} to position {position}.",
+            "Rôle {renderSimText} déplacé à la position {position}.",
+            { renderSimText: renderSimText(stmt.role_id, input, state), position: stmt.position },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_guild": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const name = stmt.name ? ` to "${renderSimText(stmt.name, input, state)}"` : "";
-          const icon = stmt.icon ? " and updated its icon" : "";
-          const summary = `Updated server${name}${icon}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const name = stmt.name
+            ? say(' to "{renderSimText}"', " : « {renderSimText} »", {
+                renderSimText: renderSimText(stmt.name, input, state),
+              })
+            : "";
+          const icon = stmt.icon ? say(" and updated its icon", " et nouvelle icône") : "";
+          const summary = say("Updated server{name}{icon}.", "Serveur modifié{name}{icon}.", {
+            name,
+            icon,
+          });
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_guild_widget": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const channel = stmt.clear_channel
-            ? " and cleared the invitation channel"
+            ? say(" and cleared the invitation channel", " et salon d'invitation retiré")
             : stmt.channel_id
-              ? ` with invitation channel ${renderSimText(stmt.channel_id, input, state)}`
+              ? say(
+                  " with invitation channel {renderSimText}",
+                  " avec le salon d'invitation {renderSimText}",
+                  { renderSimText: renderSimText(stmt.channel_id, input, state) },
+                )
               : "";
-          const summary = `${stmt.enabled ? "Enabled" : "Disabled"} server widget${channel}.`;
+          const summary = say(
+            "{value} server widget{channel}.",
+            "{value} : widget du serveur{channel}.",
+            {
+              value: stmt.enabled ? say("Enabled", "Activé") : say("Disabled", "Désactivé"),
+              channel,
+            },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_guild_rules_channel": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const channel = stmt.clear_channel
-            ? "Cleared server rules channel."
-            : `Set server rules channel to ${renderSimText(stmt.channel_id ?? "", input, state)}.`;
+            ? say("Cleared server rules channel.", "Salon du règlement retiré.")
+            : say(
+                "Set server rules channel to {renderSimText}.",
+                "Salon du règlement réglé sur {renderSimText}.",
+                { renderSimText: renderSimText(stmt.channel_id ?? "", input, state) },
+              );
           actions.push({ type: stmt.type, summary: channel });
           pushTrace(blockId, stmt.type, "ran", channel);
           break;
         }
         case "update_guild_public_updates_channel": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const channel = stmt.clear_channel
-            ? "Cleared server public updates channel."
-            : `Set server public updates channel to ${renderSimText(stmt.channel_id ?? "", input, state)}.`;
+            ? say(
+                "Cleared server public updates channel.",
+                "Salon des annonces de la communauté retiré.",
+              )
+            : say(
+                "Set server public updates channel to {renderSimText}.",
+                "Salon des annonces de la communauté réglé sur {renderSimText}.",
+                { renderSimText: renderSimText(stmt.channel_id ?? "", input, state) },
+              );
           actions.push({ type: stmt.type, summary: channel });
           pushTrace(blockId, stmt.type, "ran", channel);
           break;
         }
         case "update_guild_system_channel": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const channel = stmt.clear_channel
-            ? "Cleared server system channel."
-            : `Set server system channel to ${renderSimText(stmt.channel_id ?? "", input, state)}.`;
+            ? say("Cleared server system channel.", "Salon des messages système retiré.")
+            : say(
+                "Set server system channel to {renderSimText}.",
+                "Salon des messages système réglé sur {renderSimText}.",
+                { renderSimText: renderSimText(stmt.channel_id ?? "", input, state) },
+              );
           actions.push({ type: stmt.type, summary: channel });
           pushTrace(blockId, stmt.type, "ran", channel);
           break;
         }
         case "update_automod_rule": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const name = renderSimText(stmt.name, input, state);
-          const summary = `${stmt.enabled ? "Enabled" : "Disabled"} AutoMod rule ${stmt.rule_id}: ${name}`;
+          const summary = say(
+            "{value} AutoMod rule {rule_id}: {name}",
+            "{value} : règle AutoMod {rule_id}, {name}",
+            {
+              value: stmt.enabled ? say("Enabled", "Activé") : say("Disabled", "Désactivé"),
+              rule_id: stmt.rule_id,
+              name,
+            },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "delete_automod_rule": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Deleted AutoMod rule ${stmt.rule_id}`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say(
+            "Deleted AutoMod rule {rule_id}",
+            "Règle AutoMod {rule_id} supprimée",
+            { rule_id: stmt.rule_id },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "create_guild_sticker": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Created server sticker ${renderSimText(stmt.name, input, state)}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say(
+            "Created server sticker {renderSimText}.",
+            "Autocollant {renderSimText} créé.",
+            { renderSimText: renderSimText(stmt.name, input, state) },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_guild_sticker": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Updated server sticker ${renderSimText(stmt.sticker_id, input, state)}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say(
+            "Updated server sticker {renderSimText}.",
+            "Autocollant {renderSimText} modifié.",
+            { renderSimText: renderSimText(stmt.sticker_id, input, state) },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "create_guild_emoji": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Created server emoji ${renderSimText(stmt.name, input, state)}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say(
+            "Created server emoji {renderSimText}.",
+            "Emoji {renderSimText} créé.",
+            { renderSimText: renderSimText(stmt.name, input, state) },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "delete_guild_emoji": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Deleted server emoji ${renderSimText(stmt.emoji_id, input, state)}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say(
+            "Deleted server emoji {renderSimText}.",
+            "Emoji {renderSimText} supprimé.",
+            { renderSimText: renderSimText(stmt.emoji_id, input, state) },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_guild_emoji": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Renamed server emoji ${renderSimText(stmt.emoji_id, input, state)} to ${renderSimText(stmt.name, input, state)}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say(
+            "Renamed server emoji {renderSimText} to {renderSimText2}.",
+            "Emoji {renderSimText} renommé en {renderSimText2}.",
+            {
+              renderSimText: renderSimText(stmt.emoji_id, input, state),
+              renderSimText2: renderSimText(stmt.name, input, state),
+            },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "delete_guild_sticker": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Deleted server sticker ${renderSimText(stmt.sticker_id, input, state)}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say(
+            "Deleted server sticker {renderSimText}.",
+            "Autocollant {renderSimText} supprimé.",
+            { renderSimText: renderSimText(stmt.sticker_id, input, state) },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "create_invite": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           state.createdInviteCode = "xyz789";
-          const summary = `Created invite https://discord.gg/${state.createdInviteCode}.`;
+          const summary = say(
+            "Created invite https://discord.gg/{createdInviteCode}.",
+            "Invitation https://discord.gg/{createdInviteCode} créée.",
+            { createdInviteCode: state.createdInviteCode },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "create_scheduled_event": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const name = renderSimText(stmt.name, input, state);
           state.createdEventId = "123456789012345683";
-          const summary = `Created scheduled event "${name}" (${state.createdEventId}).`;
+          const summary = say(
+            'Created scheduled event "{name}" ({createdEventId}).',
+            "Événement programmé « {name} » créé ({createdEventId}).",
+            { name, createdEventId: state.createdEventId },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_scheduled_event": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const name = renderSimText(stmt.name, input, state);
-          const summary = `Updated scheduled event ${stmt.event_id}: ${name}.`;
+          const summary = say(
+            "Updated scheduled event {event_id}: {name}.",
+            "Événement programmé {event_id} modifié : {name}.",
+            { event_id: stmt.event_id, name },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "create_webhook": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const name = renderSimText(stmt.name, input, state);
           state.createdWebhookId = "123456789012345684";
-          const summary = `Created webhook "${name}" (${state.createdWebhookId}).`;
+          const summary = say(
+            'Created webhook "{name}" ({createdWebhookId}).',
+            "Webhook « {name} » créé ({createdWebhookId}).",
+            { name, createdWebhookId: state.createdWebhookId },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_webhook": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const webhookId = renderSimText(stmt.webhook_id, input, state);
           const name = renderSimText(stmt.name, input, state);
           const channel = stmt.channel_id
-            ? ` and moved it to channel ${renderSimText(stmt.channel_id, input, state)}`
+            ? say(
+                " and moved it to channel {renderSimText}",
+                " et déplacé vers le salon {renderSimText}",
+                { renderSimText: renderSimText(stmt.channel_id, input, state) },
+              )
             : "";
-          const summary = `Updated webhook ${webhookId} to "${name}"${channel}.`;
+          const summary = say(
+            'Updated webhook {webhookId} to "{name}"{channel}.',
+            "Webhook {webhookId} renommé en « {name} »{channel}.",
+            { webhookId, name, channel },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "execute_webhook": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const rendered = renderSimText(stmt.content, input, state);
           const kind: PreviewMessage["kind"] = stmt.username
             ? `webhook (${stmt.username})`
@@ -3141,39 +4001,74 @@ export function simulateHandler(
             blockId,
             stmt.type,
             "ran",
-            `Sent ${kind}${threadId ? ` (thread ${threadId})` : ""}${rendered ? `: ${rendered.slice(0, 40)}` : ""}`,
+            say("Sent {kind}{thread}{content}", "Envoi : {kind}{thread}{content}", {
+              kind: messageKindWord(kind),
+              thread: threadId
+                ? say(" (thread {threadId})", " (fil {threadId})", { threadId })
+                : "",
+              content: rendered ? `: ${rendered.slice(0, 40)}` : "",
+            }),
           );
           break;
         }
         case "delete_webhook": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const webhookId = renderSimText(stmt.webhook_id, input, state);
-          const summary = `Deleted webhook ${webhookId}.`;
+          const summary = say("Deleted webhook {webhookId}.", "Webhook {webhookId} supprimé.", {
+            webhookId,
+          });
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "create_stage_instance":
         case "update_stage_instance": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const ch = renderSimText(stmt.channel_id, input, state);
           const topic = renderSimText(stmt.topic, input, state);
-          const verb = stmt.type === "create_stage_instance" ? "Started" : "Updated";
-          const summary = `${verb} Stage in channel ${ch}: "${topic}".`;
+          const verb =
+            stmt.type === "create_stage_instance"
+              ? say("Started", "Démarrée")
+              : say("Updated", "Modifiée");
+          const summary = say(
+            '{verb} Stage in channel {ch}: "{topic}".',
+            "{verb} : conférence du salon {ch}, « {topic} ».",
+            { verb, ch, topic },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "delete_stage_instance": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const ch = renderSimText(stmt.channel_id, input, state);
-          const summary = `Ended Stage in channel ${ch}.`;
+          const summary = say(
+            "Ended Stage in channel {ch}.",
+            "Conférence du salon {ch} terminée.",
+            { ch },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "update_channel": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const ch = renderSimText(stmt.channel_id, input, state);
           const parts: string[] = [];
           if (stmt.name) parts.push(`name="${renderSimText(stmt.name, input, state)}"`);
@@ -3181,40 +4076,82 @@ export function simulateHandler(
           if (stmt.slowmode_seconds !== undefined) {
             parts.push(`slowmode=${stmt.slowmode_seconds}s`);
           }
-          const summary = `Updated channel ${ch}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}.`;
+          const summary = say(
+            "Updated channel {channel}{changes}.",
+            "Salon {channel} modifié{changes}.",
+            {
+              channel: ch,
+              changes: parts.length > 0 ? ` (${parts.join(", ")})` : "",
+            },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "trigger_typing": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const ch = renderSimText(stmt.channel_id, input, state);
-          const summary = `Triggered typing indicator in channel ${ch}.`;
+          const summary = say(
+            "Triggered typing indicator in channel {ch}.",
+            "« écrit… » affiché dans le salon {ch}.",
+            { ch },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "set_channel_permission": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const ch = renderSimText(stmt.channel_id, input, state);
           const tgt = renderSimText(stmt.target_id, input, state);
-          const summary = `Set ${stmt.preset} on channel ${ch} for ${stmt.target_kind} ${tgt}.`;
+          const summary = say(
+            "Set {preset} on channel {ch} for {target_kind} {tgt}.",
+            "Permission du salon {ch} pour {target_kind} {tgt} : {preset}.",
+            {
+              preset: presetWord(stmt.preset),
+              ch,
+              target_kind: targetKindWord(stmt.target_kind),
+              tgt,
+            },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         case "set_member_role": {
-          if (!trackEffect()) return "Reached simulated effect cap.";
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
           const role = renderSimText(stmt.role_id, input, state);
           const member = renderSimText(stmt.member_id, input, state);
-          const summary = `${stmt.action === "add" ? "Added" : "Removed"} role ${role} on ${member}.`;
+          const summary = say(
+            "{action, select, add {Added} other {Removed}} role {role} on {member}.",
+            "{action, select, add {Donné} other {Retiré}} : rôle {role} pour {member}.",
+            { action: stmt.action, role, member },
+          );
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;
         }
         default: {
-          if (!trackEffect()) return "Reached simulated effect cap.";
-          const summary = `Executed ${stmt.type.replace(/_/g, " ")}.`;
+          if (!trackEffect())
+            return say(
+              "Reached simulated effect cap.",
+              "Nombre maximum d'actions simulées atteint.",
+            );
+          const summary = say("Executed {g}.", "Simulé : {g}.", {
+            g: actionWord(stmt.type.replace(/_/g, " ")),
+          });
           actions.push({ type: stmt.type, summary });
           pushTrace(blockId, stmt.type, "ran", summary);
           break;

@@ -1,0 +1,1682 @@
+{
+  "getting-started.title": {
+    "en": "Create and host your first bot",
+    "fr": "Créer et héberger votre premier bot"
+  },
+  "getting-started.summary": {
+    "en": "Create a Discord application, connect it to Disblock, build a first command and invite the bot to your server.",
+    "fr": "Créez une application Discord, connectez-la à Disblock, construisez une première commande et invitez le bot sur votre serveur."
+  },
+  "getting-started.seoTitle": {
+    "en": "Create your first Discord bot with Disblock — Docs",
+    "fr": "Créer votre premier bot Discord avec Disblock — Documentation"
+  },
+  "getting-started.seoDescription": {
+    "en": "Step by step: create a Discord application, connect its token to Disblock, build a slash command with blocks and invite the bot to your server.",
+    "fr": "Pas à pas : créer une application Discord, connecter son token à Disblock, construire une commande slash en blocs et inviter le bot sur votre serveur."
+  },
+  "getting-started.sections.0.heading": {
+    "en": "Before you start",
+    "fr": "Avant de commencer"
+  },
+  "getting-started.sections.0.blocks.0.text": {
+    "en": "You need a Discord account and a server where you have the **Manage Server** permission, so you can invite the bot. Nothing else: Disblock runs in your browser and hosts the bot for you, around the clock.",
+    "fr": "Il vous faut un compte Discord et un serveur où vous avez la permission **Gérer le serveur**, pour y inviter le bot. Rien d'autre : Disblock fonctionne dans votre navigateur et héberge le bot pour vous, jour et nuit."
+  },
+  "getting-started.sections.0.blocks.1.text": {
+    "en": "A Discord bot is an **application** you own in the Discord Developer Portal. Disblock never creates it for you: you keep full ownership, and can take it elsewhere at any time.",
+    "fr": "Un bot Discord est une **application** qui vous appartient dans le Discord Developer Portal. Disblock ne la crée jamais à votre place : vous en restez propriétaire et pouvez l'emmener ailleurs à tout moment."
+  },
+  "getting-started.sections.1.heading": {
+    "en": "Create the application and connect it",
+    "fr": "Créer l'application et la connecter"
+  },
+  "getting-started.sections.1.blocks.0.items.0.title": {
+    "en": "Sign in to Disblock with Discord",
+    "fr": "Connectez-vous à Disblock avec Discord"
+  },
+  "getting-started.sections.1.blocks.0.items.0.text": {
+    "en": "Disblock only asks Discord for your identity. It never reads your messages or servers.",
+    "fr": "Disblock demande seulement votre identité à Discord. Il ne lit jamais vos messages ni vos serveurs."
+  },
+  "getting-started.sections.1.blocks.0.items.1.title": {
+    "en": "Create an application",
+    "fr": "Créez une application"
+  },
+  "getting-started.sections.1.blocks.0.items.1.text": {
+    "en": "Open the [Discord Developer Portal](https://discord.com/developers/applications), click **New Application** and give it the name your members will see.",
+    "fr": "Ouvrez le [Discord Developer Portal](https://discord.com/developers/applications), cliquez sur **New Application** et donnez-lui le nom que verront vos membres."
+  },
+  "getting-started.sections.1.blocks.0.items.2.title": {
+    "en": "Copy the bot token",
+    "fr": "Copiez le token du bot"
+  },
+  "getting-started.sections.1.blocks.0.items.2.text": {
+    "en": "In the application's **Bot** page, click **Reset Token**, confirm, and copy the token Discord shows once.",
+    "fr": "Dans la page **Bot** de l'application, cliquez sur **Reset Token**, confirmez et copiez le token que Discord n'affiche qu'une fois."
+  },
+  "getting-started.sections.1.blocks.0.items.3.title": {
+    "en": "Paste it in Disblock",
+    "fr": "Collez-le dans Disblock"
+  },
+  "getting-started.sections.1.blocks.0.items.3.text": {
+    "en": "In **Bots**, click **New bot**, paste the token and click **Connect**. Disblock checks it with Discord, encrypts it and opens the bot's settings.",
+    "fr": "Dans **Bots**, cliquez sur **Nouveau bot**, collez le token puis **Connecter**. Disblock le vérifie auprès de Discord, le chiffre et ouvre les paramètres du bot."
+  },
+  "getting-started.sections.1.blocks.1.title": {
+    "en": "Treat the token like a password",
+    "fr": "Traitez le token comme un mot de passe"
+  },
+  "getting-started.sections.1.blocks.1.text": {
+    "en": "Anyone holding it controls your bot. Never paste it in a channel or a screenshot. If it leaks, reset it in the Developer Portal and paste the new one in **Settings → Bot token**: your blocks and variables are kept.",
+    "fr": "Quiconque le détient contrôle votre bot. Ne le collez jamais dans un salon ni sur une capture d'écran. S'il fuite, réinitialisez-le dans le Developer Portal et collez le nouveau dans **Paramètres → Token du bot** : vos blocs et variables sont conservés."
+  },
+  "getting-started.sections.2.heading": {
+    "en": "Build a first command",
+    "fr": "Construire une première commande"
+  },
+  "getting-started.sections.2.blocks.0.text": {
+    "en": "Open the bot's **Blocks** page. Drag a [[trigger:when /… is used]] trigger from **Commands & clicks** onto the canvas, name the command, then snap a [[action:reply]] block into its `do` slot.",
+    "fr": "Ouvrez la page **Blocs** du bot. Glissez un déclencheur [[trigger:quand /… est utilisée]] depuis **Commandes et clics** sur le canevas, nommez la commande, puis emboîtez un bloc [[action:répondre]] dans son emplacement `do`."
+  },
+  "getting-started.sections.2.blocks.1.caption": {
+    "en": "A /hello command that greets whoever runs it.",
+    "fr": "Une commande /hello qui salue la personne qui la lance."
+  },
+  "getting-started.sections.2.blocks.1.blocks.0.label": {
+    "en": "when /hello is used",
+    "fr": "quand /hello est utilisée"
+  },
+  "getting-started.sections.2.blocks.1.blocks.0.detail": {
+    "en": "Say hello",
+    "fr": "Dire bonjour"
+  },
+  "getting-started.sections.2.blocks.1.blocks.1.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "getting-started.sections.2.blocks.1.blocks.1.detail": {
+    "en": "Hey {user}, welcome!",
+    "fr": "Salut {user}, bienvenue !"
+  },
+  "getting-started.sections.2.blocks.2.text": {
+    "en": "Prefer a head start? **Templates** loads a complete bot (welcome messages, levels, reaction roles, moderation, tickets…) that you can adapt. See [the block editor](block-editor#templates).",
+    "fr": "Envie d'aller plus vite ? **Modèles** charge un bot complet (messages de bienvenue, niveaux, rôles par réaction, modération, tickets…) que vous adaptez. Voir [l'éditeur de blocs](block-editor#templates)."
+  },
+  "getting-started.sections.3.heading": {
+    "en": "Save: your bot is live",
+    "fr": "Enregistrer : votre bot est en ligne"
+  },
+  "getting-started.sections.3.blocks.0.text": {
+    "en": "Click **Save** or press `⌘/Ctrl + S`. In a few seconds Disblock:",
+    "fr": "Cliquez sur **Enregistrer** ou appuyez sur `⌘/Ctrl + S`. En quelques secondes, Disblock :"
+  },
+  "getting-started.sections.3.blocks.1.items.0": {
+    "en": "validates every block and points to the faulty one if something is missing;",
+    "fr": "valide chaque bloc et vous montre celui qui pose problème s'il manque quelque chose ;"
+  },
+  "getting-started.sections.3.blocks.1.items.1": {
+    "en": "registers your slash commands with Discord;",
+    "fr": "enregistre vos commandes slash auprès de Discord ;"
+  },
+  "getting-started.sections.3.blocks.1.items.2": {
+    "en": "swaps the new program into the running bot, without disconnecting it.",
+    "fr": "remplace le programme dans le bot en cours d'exécution, sans le déconnecter."
+  },
+  "getting-started.sections.3.blocks.2.title": {
+    "en": "Disblock owns the bot's slash commands",
+    "fr": "Disblock gère les commandes slash du bot"
+  },
+  "getting-started.sections.3.blocks.2.text": {
+    "en": "From now on, the commands registered for this application are the ones in your blocks. Commands you created elsewhere for the same application are replaced on save.",
+    "fr": "Désormais, les commandes enregistrées pour cette application sont celles de vos blocs. Les commandes créées ailleurs pour la même application sont remplacées à l'enregistrement."
+  },
+  "getting-started.sections.3.blocks.3.title": {
+    "en": "With a test environment",
+    "fr": "Avec un environnement de test"
+  },
+  "getting-started.sections.3.blocks.3.text": {
+    "en": "Once the bot has a test environment, saving goes live in test only: the editor shows **Saved and live in test**, and production keeps running its version until you promote test from the bot's **Environments** page. Restoring an older version from the history goes live the same way.",
+    "fr": "Dès que le bot a un environnement de test, l'enregistrement le met en ligne en test uniquement : l'éditeur affiche **Enregistré et en ligne en test**, et la production garde sa version jusqu'à ce que vous promouviez le test depuis la page **Environments** du bot. Restaurer une ancienne version depuis l'historique la met en ligne de la même façon."
+  },
+  "getting-started.sections.4.heading": {
+    "en": "Invite the bot to your server",
+    "fr": "Inviter le bot sur votre serveur"
+  },
+  "getting-started.sections.4.blocks.0.text": {
+    "en": "In **Settings → Servers**, click **Add to a server**. The invite link already asks for the permissions your blocks need, and nothing more. Pick your server in Discord and authorize.",
+    "fr": "Dans **Paramètres → Serveurs**, cliquez sur **Ajouter à un serveur**. Le lien d'invitation demande déjà les permissions dont vos blocs ont besoin, et rien de plus. Choisissez votre serveur dans Discord et autorisez."
+  },
+  "getting-started.sections.4.blocks.1.text": {
+    "en": "Type `/hello` in any channel: your bot answers. If a trigger listens to member or message events, enable its [privileged intents](discord-setup#privileged-intents) first.",
+    "fr": "Tapez `/hello` dans n'importe quel salon : votre bot répond. Si un déclencheur écoute des événements de membres ou de messages, activez d'abord ses [intents privilégiés](discord-setup#privileged-intents)."
+  },
+  "block-editor.title": {
+    "en": "Tour of the block editor",
+    "fr": "Découvrir l'éditeur de blocs"
+  },
+  "block-editor.summary": {
+    "en": "Where everything is in the editor: the palette, the canvas, the side panel, templates, history and shortcuts.",
+    "fr": "Où trouver chaque chose dans l'éditeur : la palette, le canevas, le panneau latéral, les modèles, l'historique et les raccourcis."
+  },
+  "block-editor.seoTitle": {
+    "en": "The Disblock block editor — Docs",
+    "fr": "L'éditeur de blocs Disblock — Documentation"
+  },
+  "block-editor.seoDescription": {
+    "en": "Learn the Disblock block editor: palette and search, stacking blocks, validation, templates, version history, automatic drafts, import and export, and keyboard shortcuts.",
+    "fr": "Prenez en main l'éditeur de blocs Disblock : palette et recherche, assemblage, validation, modèles, historique des versions, brouillons automatiques, import, export et raccourcis."
+  },
+  "block-editor.sections.0.heading": {
+    "en": "The layout",
+    "fr": "L'organisation"
+  },
+  "block-editor.sections.0.blocks.0.head.0": {
+    "en": "Area",
+    "fr": "Zone"
+  },
+  "block-editor.sections.0.blocks.0.head.1": {
+    "en": "What it is for",
+    "fr": "À quoi elle sert"
+  },
+  "block-editor.sections.0.blocks.0.rows.0.0": {
+    "en": "Palette (left)",
+    "fr": "Palette (gauche)"
+  },
+  "block-editor.sections.0.blocks.0.rows.0.1": {
+    "en": "Every block, grouped by category: commands and clicks, events, logic, control, variables, text, numbers, lists, messages, moderation… in the language of the app.",
+    "fr": "Tous les blocs, par catégorie : commandes et clics, événements, logique, contrôle, variables, texte, nombres, listes, messages, modération… dans la langue de l'application."
+  },
+  "block-editor.sections.0.blocks.0.rows.1.0": {
+    "en": "Canvas (centre)",
+    "fr": "Canevas (centre)"
+  },
+  "block-editor.sections.0.blocks.0.rows.1.1": {
+    "en": "Your bot. Each stack starts with a trigger and runs from top to bottom.",
+    "fr": "Votre bot. Chaque pile commence par un déclencheur et s'exécute de haut en bas."
+  },
+  "block-editor.sections.0.blocks.0.rows.2.0": {
+    "en": "Side panel (right)",
+    "fr": "Panneau latéral (droite)"
+  },
+  "block-editor.sections.0.blocks.0.rows.2.1": {
+    "en": "**Valid** lists problems, **Preview** renders replies like Discord, **Simulate** runs a trigger, **JSON** shows the program, **Block** details the selection.",
+    "fr": "**Valide** liste les problèmes, **Aperçu** affiche les réponses comme Discord, **Simuler** lance un déclencheur, **JSON** montre le programme, **Bloc** détaille la sélection."
+  },
+  "block-editor.sections.0.blocks.0.rows.3.0": {
+    "en": "Toolbar (top)",
+    "fr": "Barre d'outils (haut)"
+  },
+  "block-editor.sections.0.blocks.0.rows.3.1": {
+    "en": "History, Templates, Find block, Jump, Outline, Embed Builder, Import / Export, Docs and Save.",
+    "fr": "Historique, Modèles, Trouver un bloc, Aller à, Plan, Embed Builder, Import / Export, Docs et Enregistrer."
+  },
+  "block-editor.sections.1.heading": {
+    "en": "How blocks fit together",
+    "fr": "Comment les blocs s'emboîtent"
+  },
+  "block-editor.sections.1.blocks.0.items.0": {
+    "en": "**Triggers** have a rounded cap: they start a stack and nothing snaps above them.",
+    "fr": "Les **déclencheurs** ont un chapeau arrondi : ils commencent une pile et rien ne s'accroche au-dessus."
+  },
+  "block-editor.sections.1.blocks.0.items.1": {
+    "en": "**Actions** snap one below the other and run in that order.",
+    "fr": "Les **actions** s'emboîtent les unes sous les autres et s'exécutent dans cet ordre."
+  },
+  "block-editor.sections.1.blocks.0.items.2": {
+    "en": "**C-shaped blocks** ([[logic:if]], loops, [[flow:cooldown]], a command's `do` slot) hold other blocks inside their mouth.",
+    "fr": "Les **blocs en C** ([[logic:si]], boucles, [[flow:délai de récupération]], l'emplacement `faire` d'une commande) contiennent d'autres blocs dans leur ouverture."
+  },
+  "block-editor.sections.1.blocks.0.items.3": {
+    "en": "**Values** plug into the slots of other blocks, and their shape tells what they hold.",
+    "fr": "Les **valeurs** se branchent dans les emplacements d'autres blocs, et leur forme dit ce qu'elles contiennent."
+  },
+  "block-editor.sections.1.blocks.1.head.0": {
+    "en": "Shape",
+    "fr": "Forme"
+  },
+  "block-editor.sections.1.blocks.1.head.1": {
+    "en": "Holds",
+    "fr": "Contient"
+  },
+  "block-editor.sections.1.blocks.1.rows.0.0": {
+    "en": "Round",
+    "fr": "Ronde"
+  },
+  "block-editor.sections.1.blocks.1.rows.0.1": {
+    "en": "A text, a number or a date",
+    "fr": "Un texte, un nombre ou une date"
+  },
+  "block-editor.sections.1.blocks.1.rows.1.0": {
+    "en": "Pointed",
+    "fr": "Pointue"
+  },
+  "block-editor.sections.1.blocks.1.rows.1.1": {
+    "en": "True or false: a comparison, a check",
+    "fr": "Vrai ou faux : une comparaison, un test"
+  },
+  "block-editor.sections.1.blocks.1.rows.2.0": {
+    "en": "Square",
+    "fr": "Carrée"
+  },
+  "block-editor.sections.1.blocks.1.rows.2.1": {
+    "en": "A list or an object",
+    "fr": "Une liste ou un objet"
+  },
+  "block-editor.sections.1.blocks.2.text": {
+    "en": "A block's shape tells you where it fits: if it does not snap, it does not belong there. Right-click a block to duplicate, disable, delete or get help on it.",
+    "fr": "La forme d'un bloc indique où il se place : s'il ne s'emboîte pas, il n'a pas sa place là. Clic droit sur un bloc pour le dupliquer, le désactiver, le supprimer ou obtenir de l'aide."
+  },
+  "block-editor.sections.2.heading": {
+    "en": "Find a block fast",
+    "fr": "Trouver un bloc rapidement"
+  },
+  "block-editor.sections.2.blocks.0.text": {
+    "en": "Press `⌘/Ctrl + K` (or `/`) and type what you want to do: \"ban\", \"embed\", \"cooldown\". The search tolerates typos and inserts the block where you are working. `⌘/Ctrl + J` jumps to a block already on the canvas, and **Outline** (`⌘/Ctrl + Shift + O`) lists every trigger, subflow and variable, with the ones nothing uses.",
+    "fr": "Appuyez sur `⌘/Ctrl + K` (ou `/`) et tapez ce que vous voulez faire : « ban », « embed », « cooldown ». La recherche tolère les fautes de frappe et insère le bloc là où vous travaillez. `⌘/Ctrl + J` saute vers un bloc déjà présent, et **Plan** (`⌘/Ctrl + Shift + O`) liste chaque déclencheur, sous-flux et variable, y compris ceux que rien n'utilise."
+  },
+  "block-editor.sections.3.heading": {
+    "en": "Templates",
+    "fr": "Modèles"
+  },
+  "block-editor.sections.3.blocks.0.text": {
+    "en": "**Templates** loads a complete, working bot you can adapt: Welcome & Goodbye, Levels & XP, Reaction Roles, Moderation, Support Tickets, Dynamic Tickets, AutoMod & Voice Shield, Events & Invite Hub, and more. Change the texts, channels and roles, then save.",
+    "fr": "**Modèles** charge un bot complet et fonctionnel à adapter : Bienvenue et au revoir, Niveaux et XP, Rôles par réaction, Modération, Tickets de support, Tickets dynamiques, AutoMod et protection vocale, Événements et invitations, et d'autres. Modifiez textes, salons et rôles, puis enregistrez."
+  },
+  "block-editor.sections.3.blocks.1.text": {
+    "en": "Each template is tagged **Free** or **Pro**. Free templates answer commands, buttons and menus only, so any bot can save them. Pro templates use gateway events, which need [Pro, Ultra or Max](plans-and-billing#plans); on a Free bot their buttons are disabled and the dialog offers the Free version instead:",
+    "fr": "Chaque modèle porte l'étiquette **Free** ou **Pro**. Les modèles Free ne répondent qu'aux commandes, boutons et menus : tout bot peut les enregistrer. Les modèles Pro utilisent des événements gateway, qui nécessitent [Pro, Ultra ou Max](plans-and-billing#plans) ; sur un bot Free, leurs boutons sont désactivés et la fenêtre propose la version Free :"
+  },
+  "block-editor.sections.3.blocks.2.head.0": {
+    "en": "Pro template",
+    "fr": "Modèle Pro"
+  },
+  "block-editor.sections.3.blocks.2.head.1": {
+    "en": "Free version",
+    "fr": "Version Free"
+  },
+  "block-editor.sections.3.blocks.2.rows.0.0": {
+    "en": "Welcome & Goodbye",
+    "fr": "Bienvenue et au revoir"
+  },
+  "block-editor.sections.3.blocks.2.rows.0.1": {
+    "en": "Verification Gate: rules with an “I accept” button that gives the member role",
+    "fr": "Vérification à l'entrée : les règles avec un bouton « J'accepte » qui donne le rôle membre"
+  },
+  "block-editor.sections.3.blocks.2.rows.1.0": {
+    "en": "Levels & XP",
+    "fr": "Niveaux et XP"
+  },
+  "block-editor.sections.3.blocks.2.rows.1.1": {
+    "en": "Levels with commands: `/claim-xp` once an hour and `/rank`",
+    "fr": "Niveaux par commandes : `/claim-xp` une fois par heure et `/rank`"
+  },
+  "block-editor.sections.3.blocks.2.rows.2.0": {
+    "en": "Reaction Roles",
+    "fr": "Rôles par réaction"
+  },
+  "block-editor.sections.3.blocks.2.rows.2.1": {
+    "en": "Role Menu: a select menu that gives or removes a role",
+    "fr": "Menu de rôles : un menu de sélection qui donne ou retire un rôle"
+  },
+  "block-editor.sections.3.blocks.2.rows.3.0": {
+    "en": "Moderation",
+    "fr": "Modération"
+  },
+  "block-editor.sections.3.blocks.2.rows.3.1": {
+    "en": "Moderation Commands: `/warn`, `/mute` and `/kick`, without the keyword filter",
+    "fr": "Commandes de modération : `/warn`, `/mute` et `/kick`, sans le filtre de mots"
+  },
+  "block-editor.sections.4.heading": {
+    "en": "Validation before saving",
+    "fr": "La validation avant l'enregistrement"
+  },
+  "block-editor.sections.4.blocks.0.text": {
+    "en": "The editor checks your program continuously against Discord's limits. Problems appear on the faulty block and in the **Valid** tab: an empty required field, a command name Discord refuses, a message that is too long, or a trigger that needs a [privileged intent](discord-setup#privileged-intents). A program with errors cannot be saved.",
+    "fr": "L'éditeur vérifie en continu votre programme par rapport aux limites de Discord. Les problèmes s'affichent sur le bloc fautif et dans l'onglet **Valide** : un champ requis vide, un nom de commande refusé par Discord, un message trop long, ou un déclencheur qui exige un [intent privilégié](discord-setup#privileged-intents). Un programme avec des erreurs ne peut pas être enregistré."
+  },
+  "block-editor.sections.5.heading": {
+    "en": "Drafts, history and import",
+    "fr": "Brouillons, historique et import"
+  },
+  "block-editor.sections.5.blocks.0.items.0": {
+    "en": "**Drafts**: every change is kept as you work, in this browser and then on Disblock with your bot. Close the tab or switch device: the editor opens where you left off. A draft is not live: your bot changes when you press **Save**.",
+    "fr": "**Brouillons** : chaque modification est gardée au fil de votre travail, dans ce navigateur puis sur Disblock avec votre bot. Fermez l'onglet ou changez d'appareil : l'éditeur s'ouvre là où vous en étiez. Un brouillon n'est pas en ligne : votre bot change quand vous cliquez sur **Enregistrer**."
+  },
+  "block-editor.sections.5.blocks.0.items.1": {
+    "en": "**History**: every save is a version. Compare any version with the current one and restore it in one click.",
+    "fr": "**Historique** : chaque enregistrement est une version. Comparez n'importe laquelle avec l'actuelle et restaurez-la en un clic."
+  },
+  "block-editor.sections.5.blocks.0.items.2": {
+    "en": "**Import / Export**: download the workspace as JSON, or load one, to back it up or copy a bot.",
+    "fr": "**Import / Export** : téléchargez l'espace de travail en JSON, ou chargez-en un, pour le sauvegarder ou copier un bot."
+  },
+  "block-editor.sections.5.blocks.1.title": {
+    "en": "One editor tab at a time",
+    "fr": "Un seul onglet d'éditeur à la fois"
+  },
+  "block-editor.sections.5.blocks.1.text": {
+    "en": "Edit a bot in one tab at a time. When two tabs or devices changed it differently, the editor keeps the most recent draft and offers you the other.",
+    "fr": "Modifiez un bot dans un seul onglet à la fois. Si deux onglets ou appareils l'ont changé différemment, l'éditeur garde le brouillon le plus récent et vous propose l'autre."
+  },
+  "block-editor.sections.6.heading": {
+    "en": "Keyboard shortcuts",
+    "fr": "Raccourcis clavier"
+  },
+  "block-editor.sections.6.blocks.0.items.0.keys.0": {
+    "en": "⌘/Ctrl",
+    "fr": "⌘/Ctrl"
+  },
+  "block-editor.sections.6.blocks.0.items.0.keys.1": {
+    "en": "K",
+    "fr": "K"
+  },
+  "block-editor.sections.6.blocks.0.items.0.label": {
+    "en": "Find and insert a block (also /)",
+    "fr": "Trouver et insérer un bloc (aussi /)"
+  },
+  "block-editor.sections.6.blocks.0.items.1.keys.0": {
+    "en": "⌘/Ctrl",
+    "fr": "⌘/Ctrl"
+  },
+  "block-editor.sections.6.blocks.0.items.1.keys.1": {
+    "en": "J",
+    "fr": "J"
+  },
+  "block-editor.sections.6.blocks.0.items.1.label": {
+    "en": "Jump to a block on the canvas",
+    "fr": "Aller à un bloc du canevas"
+  },
+  "block-editor.sections.6.blocks.0.items.2.keys.0": {
+    "en": "⌘/Ctrl",
+    "fr": "⌘/Ctrl"
+  },
+  "block-editor.sections.6.blocks.0.items.2.keys.1": {
+    "en": "Shift",
+    "fr": "Shift"
+  },
+  "block-editor.sections.6.blocks.0.items.2.keys.2": {
+    "en": "O",
+    "fr": "O"
+  },
+  "block-editor.sections.6.blocks.0.items.2.label": {
+    "en": "Open the workspace outline",
+    "fr": "Ouvrir le plan de l'espace de travail"
+  },
+  "block-editor.sections.6.blocks.0.items.3.keys.0": {
+    "en": "⌘/Ctrl",
+    "fr": "⌘/Ctrl"
+  },
+  "block-editor.sections.6.blocks.0.items.3.keys.1": {
+    "en": "D",
+    "fr": "D"
+  },
+  "block-editor.sections.6.blocks.0.items.3.label": {
+    "en": "Duplicate the selected block",
+    "fr": "Dupliquer le bloc sélectionné"
+  },
+  "block-editor.sections.6.blocks.0.items.4.keys.0": {
+    "en": "⌘/Ctrl",
+    "fr": "⌘/Ctrl"
+  },
+  "block-editor.sections.6.blocks.0.items.4.keys.1": {
+    "en": "E",
+    "fr": "E"
+  },
+  "block-editor.sections.6.blocks.0.items.4.label": {
+    "en": "Enable or disable the selected block",
+    "fr": "Activer ou désactiver le bloc sélectionné"
+  },
+  "block-editor.sections.6.blocks.0.items.5.keys.0": {
+    "en": "⌘/Ctrl",
+    "fr": "⌘/Ctrl"
+  },
+  "block-editor.sections.6.blocks.0.items.5.keys.1": {
+    "en": "Z",
+    "fr": "Z"
+  },
+  "block-editor.sections.6.blocks.0.items.5.label": {
+    "en": "Undo",
+    "fr": "Annuler"
+  },
+  "block-editor.sections.6.blocks.0.items.6.keys.0": {
+    "en": "⌘/Ctrl",
+    "fr": "⌘/Ctrl"
+  },
+  "block-editor.sections.6.blocks.0.items.6.keys.1": {
+    "en": "Shift",
+    "fr": "Shift"
+  },
+  "block-editor.sections.6.blocks.0.items.6.keys.2": {
+    "en": "Z",
+    "fr": "Z"
+  },
+  "block-editor.sections.6.blocks.0.items.6.label": {
+    "en": "Redo",
+    "fr": "Rétablir"
+  },
+  "block-editor.sections.6.blocks.0.items.7.keys.0": {
+    "en": "⌘/Ctrl",
+    "fr": "⌘/Ctrl"
+  },
+  "block-editor.sections.6.blocks.0.items.7.keys.1": {
+    "en": "S",
+    "fr": "S"
+  },
+  "block-editor.sections.6.blocks.0.items.7.label": {
+    "en": "Save and deploy",
+    "fr": "Enregistrer et déployer"
+  },
+  "block-editor.sections.6.blocks.0.items.8.keys.0": {
+    "en": "?",
+    "fr": "?"
+  },
+  "block-editor.sections.6.blocks.0.items.8.label": {
+    "en": "Show every shortcut",
+    "fr": "Afficher tous les raccourcis"
+  },
+  "triggers.title": {
+    "en": "Triggers: commands, components and events",
+    "fr": "Déclencheurs : commandes, composants et événements"
+  },
+  "triggers.summary": {
+    "en": "Every stack starts with a trigger. Learn which ones exist, what each one receives and what it needs from Discord.",
+    "fr": "Chaque pile commence par un déclencheur. Découvrez lesquels existent, ce que chacun reçoit et ce qu'il demande à Discord."
+  },
+  "triggers.seoTitle": {
+    "en": "Discord bot triggers: slash commands, buttons and events — Disblock Docs",
+    "fr": "Déclencheurs de bot Discord : commandes slash, boutons, événements — Documentation Disblock"
+  },
+  "triggers.seoDescription": {
+    "en": "Slash commands with options, context menus, buttons, select menus, modals, member and message events, schedules and subflows in Disblock.",
+    "fr": "Commandes slash avec options, menus contextuels, boutons, menus de sélection, modales, événements de membres et de messages, planifications et sous-flux dans Disblock."
+  },
+  "triggers.sections.0.heading": {
+    "en": "Overview",
+    "fr": "Vue d'ensemble"
+  },
+  "triggers.sections.0.blocks.0.head.0": {
+    "en": "Family",
+    "fr": "Famille"
+  },
+  "triggers.sections.0.blocks.0.head.1": {
+    "en": "Examples",
+    "fr": "Exemples"
+  },
+  "triggers.sections.0.blocks.0.head.2": {
+    "en": "Needs",
+    "fr": "Prérequis"
+  },
+  "triggers.sections.0.blocks.0.rows.0.0": {
+    "en": "Interactions",
+    "fr": "Interactions"
+  },
+  "triggers.sections.0.blocks.0.rows.0.1": {
+    "en": "[[trigger:when /… is used]], user and message menus, [[trigger:when button … is clicked]], select menus, modals",
+    "fr": "[[trigger:quand /… est utilisée]], menus utilisateur et message, [[trigger:quand le bouton … est cliqué]], menus de sélection, modales"
+  },
+  "triggers.sections.0.blocks.0.rows.0.2": {
+    "en": "Nothing: members start them",
+    "fr": "Aucun : les membres les lancent"
+  },
+  "triggers.sections.0.blocks.0.rows.1.0": {
+    "en": "Gateway events",
+    "fr": "Événements gateway"
+  },
+  "triggers.sections.0.blocks.0.rows.1.1": {
+    "en": "member joins or leaves, message contains, reactions, bans, channels, roles, voice, polls, AutoMod",
+    "fr": "arrivée ou départ d'un membre, message contenant, réactions, bannissements, salons, rôles, vocal, sondages, AutoMod"
+  },
+  "triggers.sections.0.blocks.0.rows.1.2": {
+    "en": "A paid plan; some need a [privileged intent](discord-setup#privileged-intents)",
+    "fr": "Certains exigent un [intent privilégié](discord-setup#privileged-intents)"
+  },
+  "triggers.sections.0.blocks.0.rows.2.0": {
+    "en": "Schedules",
+    "fr": "Planifications"
+  },
+  "triggers.sections.0.blocks.0.rows.2.1": {
+    "en": "[[trigger:every … minutes / hours / days]]",
+    "fr": "[[trigger:à intervalle de … minutes / heures / jours]]"
+  },
+  "triggers.sections.0.blocks.0.rows.2.2": {
+    "en": "A paid plan",
+    "fr": "Une offre payante"
+  },
+  "triggers.sections.0.blocks.0.rows.3.0": {
+    "en": "Subflows",
+    "fr": "Sous-flux"
+  },
+  "triggers.sections.0.blocks.0.rows.3.1": {
+    "en": "[[flow:subflow …]], started by [[flow:run subflow …]]",
+    "fr": "[[flow:sous-flux …]], lancé par [[flow:lancer le sous-flux …]]"
+  },
+  "triggers.sections.0.blocks.0.rows.3.2": {
+    "en": "A trigger that runs it",
+    "fr": "Un déclencheur qui l'appelle"
+  },
+  "triggers.sections.1.heading": {
+    "en": "Slash commands",
+    "fr": "Commandes slash"
+  },
+  "triggers.sections.1.blocks.0.text": {
+    "en": "[[trigger:when /… is used]] registers a native Discord command. Give it a name (lowercase, no spaces), a description shown in Discord's command picker, and choose **who can run** it. Use [[trigger:when /… group … subcommand … is used]] to build commands such as `/ticket open`.",
+    "fr": "[[trigger:quand /… est utilisée]] enregistre une commande Discord native. Donnez-lui un nom (minuscules, sans espaces), une description affichée dans le sélecteur de commandes de Discord, et choisissez **qui peut l'utiliser**. Avec [[trigger:quand /… groupe … sous-commande … est utilisée]], créez des commandes comme `/ticket open`."
+  },
+  "triggers.sections.1.blocks.1.text": {
+    "en": "Add **options** in the `options` slot: text, number, member, channel, role, true/false… each with its own name. Read the value anywhere with `{option.NAME}`. To design and validate a command's options and JSON against Discord's limits first, use the free [slash command builder](tools/discord-slash-command-builder) and import it directly into Disblock.",
+    "fr": "Ajoutez des **options** dans l'emplacement `options` : texte, nombre, membre, salon, rôle, vrai/faux… chacune avec son nom. Lisez la valeur n'importe où avec `{option.NOM}`. Pour préparer et valider une commande et ses options selon les limites de Discord, essayez le [générateur de commandes slash](tools/discord-slash-command-builder) gratuit et importez-la directement dans Disblock."
+  },
+  "triggers.sections.1.blocks.2.caption": {
+    "en": "A /warn command with a required member option.",
+    "fr": "Une commande /warn avec une option membre obligatoire."
+  },
+  "triggers.sections.1.blocks.2.blocks.0.label": {
+    "en": "when /warn is used",
+    "fr": "quand /warn est utilisée"
+  },
+  "triggers.sections.1.blocks.2.blocks.0.detail": {
+    "en": "Warn a member",
+    "fr": "Avertir un membre"
+  },
+  "triggers.sections.1.blocks.2.blocks.1.label": {
+    "en": "option member",
+    "fr": "option member"
+  },
+  "triggers.sections.1.blocks.2.blocks.1.detail": {
+    "en": "member · required",
+    "fr": "membre · requis"
+  },
+  "triggers.sections.1.blocks.2.blocks.2.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "triggers.sections.1.blocks.2.blocks.2.detail": {
+    "en": "{option.member} has been warned.",
+    "fr": "{option.member} a été averti."
+  },
+  "triggers.sections.2.heading": {
+    "en": "Translate your commands",
+    "fr": "Traduire vos commandes"
+  },
+  "triggers.sections.2.blocks.0.text": {
+    "en": "Discord can show your commands to each member in the language of their app. Click **translations** on a command's block, or **Translations** in the toolbar to see every command of the bot, then choose the **main language**, the one your blocks are written in, and the languages to translate into, among those Discord supports.",
+    "fr": "Discord peut montrer vos commandes à chaque membre dans la langue de son application. Cliquez sur **traductions** dans le bloc d'une commande, ou sur **Traductions** dans la barre d'outils pour voir toutes les commandes du bot, puis choisissez la **langue principale**, celle dans laquelle vos blocs sont écrits, et les langues dans lesquelles traduire, parmi celles de Discord."
+  },
+  "triggers.sections.2.blocks.1.text": {
+    "en": "Each text has its own row: the command's name and description, options, choices, subcommands and context menu entries. Enter goes to the next row, and **Missing only** keeps what is left to translate. A text with no translation shows in the main language.",
+    "fr": "Chaque texte a sa ligne : nom et description de la commande, options, choix, sous-commandes et entrées des menus contextuels. Entrée passe à la ligne suivante, et **À traduire seulement** ne garde que ce qui manque. Un texte sans traduction s'affiche dans la langue principale."
+  },
+  "triggers.sections.2.blocks.2.title": {
+    "en": "What stays the same in every language",
+    "fr": "Ce qui ne change pas d'une langue à l'autre"
+  },
+  "triggers.sections.2.blocks.2.text": {
+    "en": "In your blocks, an option keeps its original name: `{option.reason}` works even for a member who reads `raison`. The bot's replies are not translated: they show as you wrote them.",
+    "fr": "Dans vos blocs, une option garde son nom d'origine : `{option.reason}` fonctionne même pour un membre qui lit `raison`. Les réponses du bot ne sont pas traduites : elles s'affichent telles que vous les avez écrites."
+  },
+  "triggers.sections.3.heading": {
+    "en": "Buttons, select menus and modals",
+    "fr": "Boutons, menus de sélection et modales"
+  },
+  "triggers.sections.3.blocks.0.text": {
+    "en": "Messages can carry buttons and select menus, and a command can open a modal. Each component has an **ID** you choose. A matching trigger runs when someone uses it: [[trigger:when button … is clicked]], [[trigger:when a choice is made in menu …]], [[trigger:when form … is submitted]].",
+    "fr": "Les messages peuvent porter des boutons et des menus de sélection, et une commande peut ouvrir une modale. Chaque composant a un **ID** que vous choisissez. Le déclencheur correspondant s'exécute quand quelqu'un l'utilise : [[trigger:quand le bouton … est cliqué]], [[trigger:quand un choix est fait dans le menu …]], [[trigger:quand le formulaire … est envoyé]]."
+  },
+  "triggers.sections.3.blocks.1.title": {
+    "en": "IDs must match exactly",
+    "fr": "Les ID doivent correspondre exactement"
+  },
+  "triggers.sections.3.blocks.1.text": {
+    "en": "The ID on the button and the ID on its trigger must be identical. If a click does nothing, compare both first. Read the choice with `{selected}` and modal fields with `{modal.ID}`.",
+    "fr": "L'ID du bouton et celui de son déclencheur doivent être identiques. Si un clic ne fait rien, comparez-les d'abord. Lisez le choix avec `{selected}` et les champs de modale avec `{modal.ID}`."
+  },
+  "triggers.sections.3.blocks.2.text": {
+    "en": "**Context menus** appear when members right-click a user or a message, under **Apps**: [[trigger:when … is picked in a member's menu]] and [[trigger:when … is picked in a message's menu]].",
+    "fr": "Les **menus contextuels** apparaissent quand un membre fait un clic droit sur un utilisateur ou un message, sous **Applications** : [[trigger:quand … est choisi dans le menu d'un membre]] et [[trigger:quand … est choisi dans le menu d'un message]]."
+  },
+  "triggers.sections.4.heading": {
+    "en": "Gateway events",
+    "fr": "Événements gateway"
+  },
+  "triggers.sections.4.blocks.0.text": {
+    "en": "Event triggers run on their own when something happens in a server: a member joins or leaves, a message contains a word, a reaction is added, a member is banned, a channel or role is created, a voice state changes, a poll gets a vote, AutoMod acts…",
+    "fr": "Les déclencheurs d'événements s'exécutent seuls quand il se passe quelque chose sur un serveur : un membre arrive ou part, un message contient un mot, une réaction est ajoutée, un membre est banni, un salon ou un rôle est créé, un état vocal change, un sondage reçoit un vote, AutoMod agit…"
+  },
+  "triggers.sections.4.blocks.1.text": {
+    "en": "Disblock asks Discord only for the events your blocks use. Two families are **privileged** and must also be enabled in the Developer Portal: member events ([[trigger:when a member joins]], [[trigger:when a member leaves]], [[trigger:when a member's roles or profile change]]) and message content ([[trigger:when a message contains]], [[trigger:when a message is edited]]). See [intents](discord-setup#privileged-intents).",
+    "fr": "Disblock ne demande à Discord que les événements utilisés par vos blocs. Deux familles sont **privilégiées** et doivent aussi être activées dans le Developer Portal : les événements de membres ([[trigger:quand un membre arrive]], [[trigger:quand un membre part]], [[trigger:quand les rôles ou le profil d'un membre changent]]) et le contenu des messages ([[trigger:quand un message contient]], [[trigger:quand un message est modifié]]). Voir [les intents](discord-setup#privileged-intents)."
+  },
+  "triggers.sections.4.blocks.2.text": {
+    "en": "Event triggers need a connection to Discord that stays open, so they are part of the [paid plans](plans-and-billing#plans): Pro, Ultra and Max. A Free bot answers commands, buttons, menus and modals, and can't save an event trigger.",
+    "fr": "Les déclencheurs d'événements demandent une connexion à Discord qui reste ouverte : ils font partie des [offres payantes](plans-and-billing#plans), Pro, Ultra et Max. Un bot Free répond aux commandes, boutons, menus et modales, et ne peut pas enregistrer de déclencheur d'événement."
+  },
+  "triggers.sections.5.heading": {
+    "en": "Schedules",
+    "fr": "Planifications"
+  },
+  "triggers.sections.5.blocks.0.text": {
+    "en": "[[trigger:every … minutes / hours / days]] runs a stack on a timer: a daily message, a weekly reset of points, a reminder. Scheduled triggers are part of the [paid plans](plans-and-billing#plans): a Free bot cannot save a program that contains one.",
+    "fr": "[[trigger:à intervalle de … minutes / heures / jours]] exécute une pile à intervalle régulier : un message quotidien, une remise à zéro hebdomadaire des points, un rappel. Les déclencheurs planifiés font partie des [offres payantes](plans-and-billing#plans) : un bot Free ne peut pas enregistrer un programme qui en contient."
+  },
+  "triggers.sections.6.heading": {
+    "en": "Subflows",
+    "fr": "Sous-flux"
+  },
+  "triggers.sections.6.blocks.0.text": {
+    "en": "A [[flow:subflow …]] is a named stack you write once and start from several triggers with [[flow:run subflow …]], for example the same logging steps after every moderation command. The **Outline** shows which triggers use each subflow.",
+    "fr": "Un [[flow:sous-flux …]] est une pile nommée, écrite une fois et lancée depuis plusieurs déclencheurs avec [[flow:lancer le sous-flux …]], par exemple les mêmes étapes de journalisation après chaque commande de modération. Le **Plan** montre quels déclencheurs utilisent chaque sous-flux."
+  },
+  "logic-and-variables.title": {
+    "en": "Logic and saved variables",
+    "fr": "Logique et variables sauvegardées"
+  },
+  "logic-and-variables.summary": {
+    "en": "Make decisions with conditions, remember values per member or per server, rate-limit with cooldowns and call web APIs.",
+    "fr": "Prenez des décisions avec des conditions, mémorisez des valeurs par membre ou par serveur, limitez avec des cooldowns et appelez des API web."
+  },
+  "logic-and-variables.seoTitle": {
+    "en": "Logic, variables and cooldowns for Discord bots — Disblock Docs",
+    "fr": "Logique, variables et cooldowns pour bots Discord — Documentation Disblock"
+  },
+  "logic-and-variables.seoDescription": {
+    "en": "Use if/else, comparisons, role checks and loops; store points per member or per server; add cooldowns and HTTPS requests to your Disblock bot.",
+    "fr": "Utilisez if/else, comparaisons, vérifications de rôle et boucles ; stockez des points par membre ou par serveur ; ajoutez cooldowns et requêtes HTTPS à votre bot Disblock."
+  },
+  "logic-and-variables.sections.0.heading": {
+    "en": "Conditions",
+    "fr": "Conditions"
+  },
+  "logic-and-variables.sections.0.blocks.0.text": {
+    "en": "[[logic:if / otherwise]] runs blocks only when a condition is true. Build conditions from comparisons (`=`, `≠`, `<`, `≥`…), text checks, [[logic:and / or / not]], [[logic:the member has role …]] and [[logic:the member can …]]. **Numbers**, **Text** and **Lists** hold random numbers, math and lists; **Control** holds loops, [[flow:wait]] and [[flow:stop here]].",
+    "fr": "[[logic:si / sinon]] n'exécute des blocs que si une condition est vraie. Construisez les conditions avec des comparaisons (`=`, `≠`, `<`, `≥`…), des tests sur le texte, [[logic:et / ou / non]], [[logic:le membre a le rôle …]] et [[logic:le membre peut …]]. **Nombres**, **Texte** et **Listes** contiennent nombres aléatoires, calculs et listes ; **Contrôle** contient les boucles, [[flow:attendre]] et [[flow:arrêter ici]]."
+  },
+  "logic-and-variables.sections.0.blocks.1.caption": {
+    "en": "Only members with a Staff role can close a ticket.",
+    "fr": "Seuls les membres avec le rôle Staff peuvent fermer un ticket."
+  },
+  "logic-and-variables.sections.0.blocks.1.blocks.0.label": {
+    "en": "when /close is used",
+    "fr": "quand /close est utilisée"
+  },
+  "logic-and-variables.sections.0.blocks.1.blocks.0.detail": {
+    "en": "Close this ticket",
+    "fr": "Fermer ce ticket"
+  },
+  "logic-and-variables.sections.0.blocks.1.blocks.1.label": {
+    "en": "if",
+    "fr": "si"
+  },
+  "logic-and-variables.sections.0.blocks.1.blocks.1.detail": {
+    "en": "the member has role Staff",
+    "fr": "le membre a le rôle Staff"
+  },
+  "logic-and-variables.sections.0.blocks.1.blocks.2.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "logic-and-variables.sections.0.blocks.1.blocks.2.detail": {
+    "en": "Ticket closed.",
+    "fr": "Ticket fermé."
+  },
+  "logic-and-variables.sections.1.heading": {
+    "en": "Variables and their scopes",
+    "fr": "Les variables et leur portée"
+  },
+  "logic-and-variables.sections.1.blocks.0.text": {
+    "en": "A variable has a name and a scope, picked in the block's menu. The scope decides who shares the value and how long it lives:",
+    "fr": "Une variable a un nom et une portée, choisie dans le menu du bloc. La portée décide qui partage la valeur et combien de temps elle vit :"
+  },
+  "logic-and-variables.sections.1.blocks.1.head.0": {
+    "en": "Scope",
+    "fr": "Portée"
+  },
+  "logic-and-variables.sections.1.blocks.1.head.1": {
+    "en": "Lives",
+    "fr": "Durée de vie"
+  },
+  "logic-and-variables.sections.1.blocks.1.head.2": {
+    "en": "Read it in a message",
+    "fr": "Dans un message"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.0.0": {
+    "en": "this run",
+    "fr": "cette exécution"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.0.1": {
+    "en": "Until the run ends",
+    "fr": "Jusqu'à la fin de l'exécution"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.0.2": {
+    "en": "`{var:NAME}`",
+    "fr": "`{var:NOM}`"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.1.0": {
+    "en": "this member",
+    "fr": "ce membre"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.1.1": {
+    "en": "Forever, one value per member and per server",
+    "fr": "Permanente, une valeur par membre et par serveur"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.1.2": {
+    "en": "`{member:NAME}`",
+    "fr": "`{member:NOM}`"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.2.0": {
+    "en": "this server",
+    "fr": "ce serveur"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.2.1": {
+    "en": "Forever, one value per server",
+    "fr": "Permanente, une valeur par serveur"
+  },
+  "logic-and-variables.sections.1.blocks.1.rows.2.2": {
+    "en": "`{server:NAME}`",
+    "fr": "`{server:NOM}`"
+  },
+  "logic-and-variables.sections.1.blocks.2.text": {
+    "en": "Member and server variables are **saved variables**: they survive restarts, deploys and new versions of your program. Use them for points, levels, counters or a ticket number.",
+    "fr": "Les variables de membre et de serveur sont des **variables sauvegardées** : elles survivent aux redémarrages, aux déploiements et aux nouvelles versions de votre programme. Utilisez-les pour des points, des niveaux, des compteurs ou un numéro de ticket."
+  },
+  "logic-and-variables.sections.1.blocks.3.title": {
+    "en": "Free plan limit",
+    "fr": "Limite de l'offre Free"
+  },
+  "logic-and-variables.sections.1.blocks.3.text": {
+    "en": "A Free bot keeps up to 5 saved variables (member and server ones, counted by name). Run variables do not count. Pro, Ultra and Max remove the limit. See [plans](plans-and-billing#plans).",
+    "fr": "Un bot Free garde jusqu'à 5 variables sauvegardées (de membre et de serveur, comptées par nom). Les variables d'exécution ne comptent pas. Pro, Ultra et Max suppriment la limite. Voir [les offres](plans-and-billing#plans)."
+  },
+  "logic-and-variables.sections.2.heading": {
+    "en": "Cooldowns",
+    "fr": "Cooldowns"
+  },
+  "logic-and-variables.sections.2.blocks.0.text": {
+    "en": "[[flow:cooldown … for … seconds]] rate-limits a flow. Pick a scope (per run, per member or per server) and a name, then put in its `if it is still active` slot what happens while the cooldown runs, typically an ephemeral reply. Inside, `{cooldown.remaining}` gives the seconds left and `{cooldown.until}` a live Discord countdown.",
+    "fr": "[[flow:délai de récupération … pendant … secondes]] limite la fréquence d'un flux. Choisissez une portée (par exécution, par membre ou par serveur) et un nom, puis placez dans son emplacement `s'il est encore actif` ce qui se passe pendant le cooldown, souvent une réponse éphémère. À l'intérieur, `{cooldown.remaining}` donne les secondes restantes et `{cooldown.until}` un compte à rebours Discord."
+  },
+  "logic-and-variables.sections.2.blocks.1.caption": {
+    "en": "A daily reward, at most once every 24 hours per member.",
+    "fr": "Une récompense quotidienne, au plus une fois par 24 heures et par membre."
+  },
+  "logic-and-variables.sections.2.blocks.1.blocks.0.label": {
+    "en": "when /daily is used",
+    "fr": "quand /daily est utilisée"
+  },
+  "logic-and-variables.sections.2.blocks.1.blocks.0.detail": {
+    "en": "Claim your reward",
+    "fr": "Récupérer sa récompense"
+  },
+  "logic-and-variables.sections.2.blocks.1.blocks.1.label": {
+    "en": "cooldown daily of this member",
+    "fr": "délai de récupération daily de ce membre"
+  },
+  "logic-and-variables.sections.2.blocks.1.blocks.1.detail": {
+    "en": "86400 s",
+    "fr": "86400 s"
+  },
+  "logic-and-variables.sections.2.blocks.1.blocks.2.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "logic-and-variables.sections.2.blocks.1.blocks.2.detail": {
+    "en": "Come back {cooldown.until}",
+    "fr": "Reviens {cooldown.until}"
+  },
+  "logic-and-variables.sections.2.blocks.1.blocks.3.label": {
+    "en": "add to coins of this member",
+    "fr": "ajouter à coins de ce membre"
+  },
+  "logic-and-variables.sections.3.heading": {
+    "en": "Calling a web API",
+    "fr": "Appeler une API web"
+  },
+  "logic-and-variables.sections.3.blocks.0.text": {
+    "en": "The [[flow:HTTP]] block in **HTTP & webhooks** sends a request to an external HTTPS address and makes its answer available to the next blocks: `{http.status}`, `{http.ok}`, `{http.body}` and `{http.json.PATH}` to read one field of a JSON answer.",
+    "fr": "Le bloc [[flow:HTTP]] de **HTTP et webhooks** envoie une requête à une adresse HTTPS externe et rend sa réponse disponible aux blocs suivants : `{http.status}`, `{http.ok}`, `{http.body}` et `{http.json.CHEMIN}` pour lire un champ d'une réponse JSON."
+  },
+  "messages-and-placeholders.title": {
+    "en": "Messages, embeds and placeholders",
+    "fr": "Messages, embeds et placeholders"
+  },
+  "messages-and-placeholders.summary": {
+    "en": "Reply, send, react and DM; design embeds; and fill your texts with live values using placeholders.",
+    "fr": "Répondez, envoyez, réagissez et écrivez en MP ; concevez des embeds ; et remplissez vos textes de valeurs dynamiques grâce aux placeholders."
+  },
+  "messages-and-placeholders.seoTitle": {
+    "en": "Discord messages, embeds and placeholders — Disblock Docs",
+    "fr": "Messages, embeds et placeholders Discord — Documentation Disblock"
+  },
+  "messages-and-placeholders.seoDescription": {
+    "en": "Send replies and messages, build embeds with buttons, and use placeholders like {user}, {option.NAME} or {member:points} in your Disblock bot.",
+    "fr": "Envoyez réponses et messages, créez des embeds avec boutons et utilisez des placeholders comme {user}, {option.NOM} ou {member:points} dans votre bot Disblock."
+  },
+  "messages-and-placeholders.sections.0.heading": {
+    "en": "Replying and sending",
+    "fr": "Répondre et envoyer"
+  },
+  "messages-and-placeholders.sections.0.blocks.0.items.0": {
+    "en": "[[action:reply]] answers the interaction that started the flow. Tick **ephemeral** so only the member sees the answer.",
+    "fr": "[[action:répondre]] répond à l'interaction qui a lancé le flux. Cochez **ephemeral** pour que seul le membre voie la réponse."
+  },
+  "messages-and-placeholders.sections.0.blocks.0.items.1": {
+    "en": "[[action:send]] posts a message in a channel you choose, for example a welcome channel.",
+    "fr": "[[action:envoyer]] publie un message dans le salon de votre choix, par exemple un salon de bienvenue."
+  },
+  "messages-and-placeholders.sections.0.blocks.0.items.2": {
+    "en": "[[action:react with]] adds an emoji to the triggering message; other blocks DM a member, edit or delete messages, pin them or start threads.",
+    "fr": "[[action:réagir avec]] ajoute un emoji au message déclencheur ; d'autres blocs envoient un MP, modifient ou suppriment des messages, les épinglent ou ouvrent des fils."
+  },
+  "messages-and-placeholders.sections.1.heading": {
+    "en": "Embeds and components",
+    "fr": "Embeds et composants"
+  },
+  "messages-and-placeholders.sections.1.blocks.0.text": {
+    "en": "Embeds are the rich cards with a colour bar, title, fields and images. Open **Embed Builder** in the editor's toolbar to design one visually, check it in **Preview**, then insert it. Attach buttons and select menus with the **Buttons, menus & forms** blocks, and handle them with their [triggers](triggers#components). To draft one before signing in, the free [embed builder](tools/discord-embed-builder) exports Discord's JSON and opens the embed in Disblock; the [components builder](tools/discord-components-builder) builds button rows and select menus, and the [colour picker](tools/discord-color-picker) checks role and embed colours in dark and light themes.",
+    "fr": "Les embeds sont les cartes enrichies avec barre de couleur, titre, champs et images. Ouvrez **Embed Builder** dans la barre d'outils de l'éditeur pour en concevoir un visuellement, vérifiez-le dans **Aperçu**, puis insérez-le. Ajoutez boutons et menus de sélection avec les blocs **Boutons, menus et formulaires**, et gérez-les avec leurs [déclencheurs](triggers#components). Pour en préparer un sans vous connecter, le [créateur d'embeds](tools/discord-embed-builder) gratuit exporte le JSON de Discord et ouvre l'embed dans Disblock ; le [créateur de composants](tools/discord-components-builder) assemble boutons et menus de sélection, et le [sélecteur de couleur](tools/discord-color-picker) vérifie les couleurs en thème sombre et clair."
+  },
+  "messages-and-placeholders.sections.2.heading": {
+    "en": "Placeholders",
+    "fr": "Placeholders"
+  },
+  "messages-and-placeholders.sections.2.blocks.0.text": {
+    "en": "Any text field accepts placeholders between braces, replaced when the block runs. Type `{` and the editor suggests those that exist at this point of the flow: the command's options, your variables, what an earlier block created. Arrow keys and **Enter** insert one. The most used are:",
+    "fr": "Tous les champs de texte acceptent des placeholders entre accolades, remplacés à l'exécution du bloc. Tapez `{` et l'éditeur propose ceux qui existent à cet endroit du flux : les options de la commande, vos variables, ce qu'un bloc précédent a créé. Les flèches et **Entrée** en insèrent un. Les plus utilisés sont :"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.head.0": {
+    "en": "Placeholder",
+    "fr": "Placeholder"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.head.1": {
+    "en": "Becomes",
+    "fr": "Devient"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.0.0": {
+    "en": "`{user}`",
+    "fr": "`{user}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.0.1": {
+    "en": "A mention of the member who started the flow",
+    "fr": "Une mention du membre qui a lancé le flux"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.1.0": {
+    "en": "`{user.name}`, `{user.id}`",
+    "fr": "`{user.name}`, `{user.id}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.1.1": {
+    "en": "Their name, their ID",
+    "fr": "Son nom, son ID"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.2.0": {
+    "en": "`{target}`",
+    "fr": "`{target}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.2.1": {
+    "en": "The user targeted by a menu or a member event",
+    "fr": "L'utilisateur ciblé par un menu ou un événement de membre"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.3.0": {
+    "en": "`{channel}`, `{channel.name}`",
+    "fr": "`{channel}`, `{channel.name}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.3.1": {
+    "en": "The current channel, as a link or a name",
+    "fr": "Le salon courant, en lien ou en nom"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.4.0": {
+    "en": "`{message.content}`",
+    "fr": "`{message.content}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.4.1": {
+    "en": "The text of the triggering message",
+    "fr": "Le texte du message déclencheur"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.5.0": {
+    "en": "`{option.NAME}`",
+    "fr": "`{option.NOM}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.5.1": {
+    "en": "The value of a command option",
+    "fr": "La valeur d'une option de commande"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.6.0": {
+    "en": "`{selected}`, `{modal.ID}`",
+    "fr": "`{selected}`, `{modal.ID}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.6.1": {
+    "en": "A select menu choice, a modal field",
+    "fr": "Le choix d'un menu, un champ de modale"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.7.0": {
+    "en": "`{var:NAME}`, `{member:NAME}`, `{server:NAME}`",
+    "fr": "`{var:NOM}`, `{member:NOM}`, `{server:NOM}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.7.1": {
+    "en": "A variable's value",
+    "fr": "La valeur d'une variable"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.8.0": {
+    "en": "`{created.channel}`, `{created.role}`",
+    "fr": "`{created.channel}`, `{created.role}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.8.1": {
+    "en": "A channel or role created earlier in the flow",
+    "fr": "Un salon ou un rôle créé plus tôt dans le flux"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.9.0": {
+    "en": "`{now.unix}`",
+    "fr": "`{now.unix}`"
+  },
+  "messages-and-placeholders.sections.2.blocks.1.rows.9.1": {
+    "en": "The time, for Discord timestamps like `<t:{now.unix}:R>`",
+    "fr": "L'heure, pour les horodatages Discord comme `<t:{now.unix}:R>`"
+  },
+  "messages-and-placeholders.sections.2.blocks.2.text": {
+    "en": "The editor underlines a placeholder that cannot work and says why: a misspelt name, an option the command does not have, a value created by a block placed later. **Sometimes empty** marks the ones a run may not have, such as `{member:NAME}` in a direct message. Nothing stops you from saving: these are warnings.",
+    "fr": "L'éditeur souligne un placeholder qui ne peut pas fonctionner et dit pourquoi : un nom mal écrit, une option que la commande n'a pas, une valeur créée par un bloc placé plus loin. **Parfois vide** signale ceux qui peuvent manquer, comme `{member:NOM}` en message privé. Rien n'empêche d'enregistrer : ce sont des avertissements."
+  },
+  "messages-and-placeholders.sections.2.blocks.3.text": {
+    "en": "The free [timestamp generator](tools/discord-timestamp-generator) shows the seven `<t:…>` styles and how members see each one.",
+    "fr": "Le [générateur de timestamps](tools/discord-timestamp-generator) gratuit montre les sept styles `<t:…>` et ce que les membres voient pour chacun."
+  },
+  "messages-and-placeholders.sections.3.heading": {
+    "en": "Safe mentions",
+    "fr": "Des mentions sûres"
+  },
+  "messages-and-placeholders.sections.3.blocks.0.title": {
+    "en": "No surprise pings",
+    "fr": "Pas de ping surprise"
+  },
+  "messages-and-placeholders.sections.3.blocks.0.text": {
+    "en": "Values that come from members (options, message content, modal fields) can mention users but never `@everyone`, `@here` or a role. Someone typing `@everyone` into your command cannot make your bot ping the whole server.",
+    "fr": "Les valeurs venant des membres (options, contenu de message, champs de modale) peuvent mentionner des utilisateurs, mais jamais `@everyone`, `@here` ni un rôle. Quelqu'un qui tape `@everyone` dans votre commande ne peut pas faire pinger tout le serveur à votre bot."
+  },
+  "testing-and-activity.title": {
+    "en": "Test, simulate and read activity",
+    "fr": "Tester, simuler et suivre l'activité"
+  },
+  "testing-and-activity.summary": {
+    "en": "Try flows before your members do, save test scenarios, then follow every run and error from the Activity page.",
+    "fr": "Essayez vos flux avant vos membres, enregistrez des scénarios de test, puis suivez chaque exécution et erreur depuis la page Activité."
+  },
+  "testing-and-activity.seoTitle": {
+    "en": "Test and debug your Discord bot — Disblock Docs",
+    "fr": "Tester et déboguer votre bot Discord — Documentation Disblock"
+  },
+  "testing-and-activity.seoDescription": {
+    "en": "Simulate triggers without Discord, save test scenarios, preview replies and read the execution log and usage stats of your Disblock bot.",
+    "fr": "Simulez des déclencheurs sans Discord, enregistrez des scénarios de test, prévisualisez les réponses et lisez le journal et les statistiques de votre bot Disblock."
+  },
+  "testing-and-activity.sections.0.heading": {
+    "en": "Simulate without Discord",
+    "fr": "Simuler sans Discord"
+  },
+  "testing-and-activity.sections.0.blocks.0.text": {
+    "en": "In the editor's side panel, **Simulate** runs a trigger of the current workspace, even unsaved, with sample values: who ran it, the options, the message. It shows each step taken, the variables written and the replies, rendered like Discord. Nothing is sent to Discord and saved variables are not touched.",
+    "fr": "Dans le panneau latéral de l'éditeur, **Simuler** exécute un déclencheur de l'espace de travail, même non enregistré, avec des valeurs d'exemple : qui l'a lancé, les options, le message. Vous voyez chaque étape, les variables écrites et les réponses, affichées comme dans Discord. Rien n'est envoyé à Discord et les variables sauvegardées ne sont pas modifiées."
+  },
+  "testing-and-activity.sections.1.heading": {
+    "en": "Test scenarios",
+    "fr": "Scénarios de test"
+  },
+  "testing-and-activity.sections.1.blocks.0.text": {
+    "en": "Save a simulation as a **scenario** with the text the reply must contain. Replay all of them after a change to catch regressions in a click. Scenarios are kept in this browser.",
+    "fr": "Enregistrez une simulation comme **scénario** avec le texte que la réponse doit contenir. Rejouez-les tous après une modification pour repérer une régression en un clic. Les scénarios sont gardés dans ce navigateur."
+  },
+  "testing-and-activity.sections.2.heading": {
+    "en": "The Activity page",
+    "fr": "La page Activité"
+  },
+  "testing-and-activity.sections.2.blocks.0.text": {
+    "en": "Every real run is logged: the trigger, when it ran, how long it took and, if it failed, the error. Filter by status or trigger, or search an error message. Above the log, usage analytics show total runs, success rate, average and p95 latency, daily runs and your busiest triggers.",
+    "fr": "Chaque exécution réelle est journalisée : le déclencheur, l'heure, la durée et, en cas d'échec, l'erreur. Filtrez par statut ou par déclencheur, ou cherchez un message d'erreur. Au-dessus du journal, les statistiques montrent le total d'exécutions, le taux de réussite, la latence moyenne et p95, les exécutions par jour et vos déclencheurs les plus actifs."
+  },
+  "testing-and-activity.sections.2.blocks.1.text": {
+    "en": "The bot's **Overview** shows its connection status and its last five runs at a glance.",
+    "fr": "La **Vue d'ensemble** du bot montre son état de connexion et ses cinq dernières exécutions d'un coup d'œil."
+  },
+  "testing-and-activity.sections.3.heading": {
+    "en": "Reading an error",
+    "fr": "Lire une erreur"
+  },
+  "testing-and-activity.sections.3.blocks.0.items.0": {
+    "en": "**Missing Permissions** or **403**: the bot lacks a permission in that channel, or its role is below the role it manages. See [permissions](discord-setup#permissions).",
+    "fr": "**Missing Permissions** ou **403** : il manque une permission au bot dans ce salon, ou son rôle est sous celui qu'il gère. Voir [les permissions](discord-setup#permissions)."
+  },
+  "testing-and-activity.sections.3.blocks.0.items.1": {
+    "en": "**Unknown Channel / Role / Message**: an ID in a block points to something deleted, or in another server.",
+    "fr": "**Unknown Channel / Role / Message** : un ID dans un bloc désigne quelque chose de supprimé, ou d'un autre serveur."
+  },
+  "testing-and-activity.sections.3.blocks.0.items.2": {
+    "en": "**monthly execution limit reached**: the bot used its runs for the month. See [plans](plans-and-billing#limits).",
+    "fr": "**monthly execution limit reached** : le bot a utilisé ses exécutions du mois. Voir [les offres](plans-and-billing#limits)."
+  },
+  "discord-setup.title": {
+    "en": "Intents, permissions and HTTP interactions",
+    "fr": "Intents, permissions et interactions HTTP"
+  },
+  "discord-setup.summary": {
+    "en": "Invite the bot with the right permissions, enable privileged intents, and set up presence, tokens and HTTP interactions.",
+    "fr": "Invitez le bot avec les bonnes permissions, activez les intents privilégiés, et réglez présence, token et interactions HTTP."
+  },
+  "discord-setup.seoTitle": {
+    "en": "Discord intents, permissions and interactions endpoint — Disblock Docs",
+    "fr": "Intents Discord, permissions et endpoint d'interactions — Documentation Disblock"
+  },
+  "discord-setup.seoDescription": {
+    "en": "Enable Server Members and Message Content intents, fix role hierarchy, set an Interactions Endpoint URL, presence and token for your Disblock bot.",
+    "fr": "Activez les intents Server Members et Message Content, corrigez la hiérarchie des rôles, configurez l'Interactions Endpoint URL, la présence et le token de votre bot Disblock."
+  },
+  "discord-setup.sections.0.heading": {
+    "en": "Inviting the bot",
+    "fr": "Inviter le bot"
+  },
+  "discord-setup.sections.0.blocks.0.text": {
+    "en": "**Settings → Servers → Add to a server** opens Discord's invite screen with the permissions your blocks need, listed under **Included permissions**. After adding blocks that need more (moderation, channel management…), invite the bot again with the new link: Discord updates its permissions.",
+    "fr": "**Paramètres → Serveurs → Ajouter à un serveur** ouvre l'écran d'invitation de Discord avec les permissions requises par vos blocs, listées sous **Permissions incluses**. Après avoir ajouté des blocs qui en demandent davantage (modération, gestion des salons…), réinvitez le bot avec le nouveau lien : Discord met ses permissions à jour."
+  },
+  "discord-setup.sections.1.heading": {
+    "en": "Privileged intents",
+    "fr": "Intents privilégiés"
+  },
+  "discord-setup.sections.1.blocks.0.text": {
+    "en": "Discord hides some events unless the application turns them on. **Settings → Privileged intents** shows, for each one, whether your triggers need it and whether it is enabled on Discord:",
+    "fr": "Discord masque certains événements tant que l'application ne les active pas. **Paramètres → Intents privilégiés** indique, pour chacun, si vos déclencheurs en ont besoin et s'il est activé sur Discord :"
+  },
+  "discord-setup.sections.1.blocks.1.head.0": {
+    "en": "Intent",
+    "fr": "Intent"
+  },
+  "discord-setup.sections.1.blocks.1.head.1": {
+    "en": "Needed by",
+    "fr": "Requis par"
+  },
+  "discord-setup.sections.1.blocks.1.rows.0.0": {
+    "en": "Server Members Intent",
+    "fr": "Server Members Intent"
+  },
+  "discord-setup.sections.1.blocks.1.rows.0.1": {
+    "en": "member joins, member leaves, member roles or profile update",
+    "fr": "arrivée d'un membre, départ d'un membre, mise à jour des rôles ou du profil"
+  },
+  "discord-setup.sections.1.blocks.1.rows.1.0": {
+    "en": "Message Content Intent",
+    "fr": "Message Content Intent"
+  },
+  "discord-setup.sections.1.blocks.1.rows.1.1": {
+    "en": "message contains, message is edited",
+    "fr": "message contenant, message modifié"
+  },
+  "discord-setup.sections.1.blocks.2.items.0.title": {
+    "en": "Open the bot's page",
+    "fr": "Ouvrez la page du bot"
+  },
+  "discord-setup.sections.1.blocks.2.items.0.text": {
+    "en": "Click **Open the bot's intents**, or go to your application's **Bot** page in the Developer Portal.",
+    "fr": "Cliquez sur **Ouvrir les intents du bot**, ou allez dans la page **Bot** de votre application dans le Developer Portal."
+  },
+  "discord-setup.sections.1.blocks.2.items.1.title": {
+    "en": "Enable the intents",
+    "fr": "Activez les intents"
+  },
+  "discord-setup.sections.1.blocks.2.items.1.text": {
+    "en": "Under **Privileged Gateway Intents**, turn on the ones marked **Required by triggers**, then **Save Changes**.",
+    "fr": "Sous **Privileged Gateway Intents**, activez ceux marqués **Requis par les déclencheurs**, puis **Save Changes**."
+  },
+  "discord-setup.sections.1.blocks.2.items.2.title": {
+    "en": "Refresh the status",
+    "fr": "Actualisez le statut"
+  },
+  "discord-setup.sections.1.blocks.2.items.2.text": {
+    "en": "Back in Disblock, click **Refresh status**. The bot reconnects with the new intents.",
+    "fr": "De retour dans Disblock, cliquez sur **Actualiser le statut**. Le bot se reconnecte avec les nouveaux intents."
+  },
+  "discord-setup.sections.1.blocks.3.title": {
+    "en": "Bots in 100 servers or more",
+    "fr": "Bots présents sur 100 serveurs ou plus"
+  },
+  "discord-setup.sections.1.blocks.3.text": {
+    "en": "Past 100 servers, Discord requires verification before granting privileged intents. Smaller bots just switch them on.",
+    "fr": "Au-delà de 100 serveurs, Discord exige une vérification avant d'accorder les intents privilégiés. Les bots plus petits les activent simplement."
+  },
+  "discord-setup.sections.2.heading": {
+    "en": "Permissions and role order",
+    "fr": "Permissions et ordre des rôles"
+  },
+  "discord-setup.sections.2.blocks.0.text": {
+    "en": "A bot can only give, remove or moderate roles that sit **below its own role**. In **Server Settings → Roles**, drag the bot's role above the roles it manages. Channel permission overrides also apply: if the bot cannot see or write in a channel, it cannot post there. The free [permissions calculator](tools/discord-permissions-calculator) turns a permission integer into the permissions it grants, and back.",
+    "fr": "Un bot ne peut donner, retirer ou modérer que les rôles placés **sous son propre rôle**. Dans **Paramètres du serveur → Rôles**, glissez le rôle du bot au-dessus des rôles qu'il gère. Les permissions spécifiques aux salons s'appliquent aussi : si le bot ne peut pas voir un salon ou y écrire, il ne peut pas y publier. Le [calculateur de permissions](tools/discord-permissions-calculator) gratuit traduit un entier de permissions en droits accordés, et inversement."
+  },
+  "discord-setup.sections.3.heading": {
+    "en": "HTTP interactions",
+    "fr": "Interactions HTTP"
+  },
+  "discord-setup.sections.3.blocks.0.text": {
+    "en": "Discord can deliver commands, buttons, menus and modals to a web address instead of the bot's live connection. Disblock gives each bot its own address and verifies every request's signature.",
+    "fr": "Discord peut livrer commandes, boutons, menus et modales à une adresse web plutôt qu'à la connexion en direct du bot. Disblock donne à chaque bot sa propre adresse et vérifie la signature de chaque requête."
+  },
+  "discord-setup.sections.3.blocks.1.items.0.title": {
+    "en": "Copy the endpoint",
+    "fr": "Copiez l'endpoint"
+  },
+  "discord-setup.sections.3.blocks.1.items.0.text": {
+    "en": "In **Settings → HTTP interactions**, click **Copy URL**.",
+    "fr": "Dans **Paramètres → Interactions HTTP**, cliquez sur **Copier l'URL**."
+  },
+  "discord-setup.sections.3.blocks.1.items.1.title": {
+    "en": "Paste it in Discord",
+    "fr": "Collez-le dans Discord"
+  },
+  "discord-setup.sections.3.blocks.1.items.1.text": {
+    "en": "In the application's **General Information** page, paste it into **Interactions Endpoint URL** and save.",
+    "fr": "Dans la page **General Information** de l'application, collez-le dans **Interactions Endpoint URL** et enregistrez."
+  },
+  "discord-setup.sections.3.blocks.1.items.2.title": {
+    "en": "Let Discord check it",
+    "fr": "Laissez Discord le vérifier"
+  },
+  "discord-setup.sections.3.blocks.1.items.2.text": {
+    "en": "Discord verifies the address immediately. Once it is accepted, interactions arrive through it.",
+    "fr": "Discord vérifie l'adresse immédiatement. Une fois acceptée, les interactions passent par elle."
+  },
+  "discord-setup.sections.4.heading": {
+    "en": "Presence, hosting and token",
+    "fr": "Présence, hébergement et token"
+  },
+  "discord-setup.sections.4.blocks.0.items.0": {
+    "en": "**Bot presence**: choose Online, Idle, Do Not Disturb or Invisible, and an activity such as \"Watching server tickets\". It applies live and survives restarts.",
+    "fr": "**Présence du bot** : choisissez En ligne, Inactif, Ne pas déranger ou Invisible, et une activité comme « Regarde les tickets du serveur ». Elle s'applique en direct et survit aux redémarrages."
+  },
+  "discord-setup.sections.4.blocks.0.items.1": {
+    "en": "**Hosting**: start or stop the bot from its header. A stopped bot disconnects and does not answer.",
+    "fr": "**Hébergement** : démarrez ou arrêtez le bot depuis son en-tête. Un bot arrêté se déconnecte et ne répond plus."
+  },
+  "discord-setup.sections.4.blocks.0.items.2": {
+    "en": "**Bot token**: after resetting it in the Developer Portal, paste the new one here. Blocks and variables are kept.",
+    "fr": "**Token du bot** : après l'avoir réinitialisé dans le Developer Portal, collez le nouveau ici. Blocs et variables sont conservés."
+  },
+  "plans-and-billing.title": {
+    "en": "Plans, limits and billing",
+    "fr": "Offres, limites et facturation"
+  },
+  "plans-and-billing.summary": {
+    "en": "What Free, Pro, Ultra and Max include, what counts as a run, how credits work, and how to manage a subscription.",
+    "fr": "Ce que comprennent Free, Pro, Ultra et Max, ce qui compte comme une exécution, comment fonctionnent les crédits, et comment gérer un abonnement."
+  },
+  "plans-and-billing.seoTitle": {
+    "en": "Disblock plans, limits and billing — Docs",
+    "fr": "Offres, limites et facturation de Disblock — Documentation"
+  },
+  "plans-and-billing.seoDescription": {
+    "en": "Compare Disblock's Free, Pro, Ultra and Max plans: runs per month, servers, saved variables, gateway events and scheduled tasks; prepaid credits; upgrade, change plan or cancel.",
+    "fr": "Offres Free, Pro, Ultra et Max de Disblock : exécutions, serveurs, variables, événements gateway et tâches planifiées ; crédits prépayés ; changer d'offre ou résilier."
+  },
+  "plans-and-billing.sections.0.heading": {
+    "en": "Free, Pro, Ultra and Max",
+    "fr": "Free, Pro, Ultra et Max"
+  },
+  "plans-and-billing.sections.0.blocks.0.text": {
+    "en": "Plans apply **per bot**: you can keep one bot on Free and upgrade another. Each account hosts up to 3 Free bots; paid bots don't count.",
+    "fr": "Les offres s'appliquent **par bot** : vous pouvez garder un bot en Free et en passer un autre à une offre payante. Chaque compte héberge jusqu'à 3 bots Free ; les bots payants ne comptent pas."
+  },
+  "plans-and-billing.sections.0.blocks.1.head.1": {
+    "en": "Free",
+    "fr": "Free"
+  },
+  "plans-and-billing.sections.0.blocks.1.head.2": {
+    "en": "Pro",
+    "fr": "Pro"
+  },
+  "plans-and-billing.sections.0.blocks.1.head.3": {
+    "en": "Ultra",
+    "fr": "Ultra"
+  },
+  "plans-and-billing.sections.0.blocks.1.head.4": {
+    "en": "Max",
+    "fr": "Max"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.0.0": {
+    "en": "Price per month",
+    "fr": "Prix par mois"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.0.1": {
+    "en": "€0",
+    "fr": "0 €"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.0.2": {
+    "en": "€6",
+    "fr": "6 €"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.0.3": {
+    "en": "€20",
+    "fr": "20 €"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.0.4": {
+    "en": "€50",
+    "fr": "50 €"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.1.0": {
+    "en": "Price per year",
+    "fr": "Prix par an"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.1.1": {
+    "en": "€0",
+    "fr": "0 €"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.1.2": {
+    "en": "€60",
+    "fr": "60 €"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.1.3": {
+    "en": "€200",
+    "fr": "200 €"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.1.4": {
+    "en": "€500",
+    "fr": "500 €"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.2.0": {
+    "en": "Triggers",
+    "fr": "Déclencheurs"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.2.1": {
+    "en": "Interactions",
+    "fr": "Interactions"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.2.2": {
+    "en": "All",
+    "fr": "Tous"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.2.3": {
+    "en": "All",
+    "fr": "Tous"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.2.4": {
+    "en": "All",
+    "fr": "Tous"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.3.0": {
+    "en": "Runs per month",
+    "fr": "Exécutions par mois"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.3.4": {
+    "en": "1,000,000 (fair use)",
+    "fr": "1 000 000 (usage raisonnable)"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.4.0": {
+    "en": "Servers",
+    "fr": "Serveurs"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.4.3": {
+    "en": "Unlimited",
+    "fr": "Illimités"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.4.4": {
+    "en": "Unlimited",
+    "fr": "Illimités"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.5.0": {
+    "en": "Saved variables",
+    "fr": "Variables sauvegardées"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.5.2": {
+    "en": "Unlimited",
+    "fr": "Illimitées"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.5.3": {
+    "en": "Unlimited",
+    "fr": "Illimitées"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.5.4": {
+    "en": "Unlimited",
+    "fr": "Illimitées"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.6.0": {
+    "en": "Execution history",
+    "fr": "Historique d'exécution"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.6.1": {
+    "en": "7 days",
+    "fr": "7 jours"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.6.2": {
+    "en": "30 days",
+    "fr": "30 jours"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.6.3": {
+    "en": "90 days",
+    "fr": "90 jours"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.6.4": {
+    "en": "180 days",
+    "fr": "180 jours"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.7.0": {
+    "en": "Program versions",
+    "fr": "Versions du programme"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.7.1": {
+    "en": "Last 10",
+    "fr": "10 dernières"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.7.2": {
+    "en": "Last 50",
+    "fr": "50 dernières"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.7.3": {
+    "en": "All",
+    "fr": "Toutes"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.7.4": {
+    "en": "All",
+    "fr": "Toutes"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.0": {
+    "en": "Custom status",
+    "fr": "Statut personnalisé"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.2": {
+    "en": "Included",
+    "fr": "Inclus"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.3": {
+    "en": "Included",
+    "fr": "Inclus"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.4": {
+    "en": "Included",
+    "fr": "Inclus"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.9.0": {
+    "en": "“Made with Disblock” footer",
+    "fr": "Pied « Made with Disblock »"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.9.1": {
+    "en": "Yes",
+    "fr": "Oui"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.10.0": {
+    "en": "Priority support",
+    "fr": "Support prioritaire"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.10.3": {
+    "en": "Included",
+    "fr": "Inclus"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.10.4": {
+    "en": "Included",
+    "fr": "Inclus"
+  },
+  "plans-and-billing.sections.0.blocks.2.text": {
+    "en": "**Interactions** are slash commands, context menus, buttons, select menus and modals. **All** adds gateway events (members joining, messages, reactions, bans…) and scheduled tasks. Prices include tax; the yearly price is two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
+    "fr": "Les **interactions** sont les commandes slash, les menus contextuels, les boutons, les menus de sélection et les modales. **Tous** ajoute les événements gateway (arrivées de membres, messages, réactions, bannissements…) et les tâches planifiées. Prix TTC ; le prix annuel offre deux mois. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement."
+  },
+  "plans-and-billing.sections.1.heading": {
+    "en": "How limits work",
+    "fr": "Comment fonctionnent les limites"
+  },
+  "plans-and-billing.sections.1.blocks.0.items.0": {
+    "en": "Each time a trigger runs counts as **one run**, whatever it does.",
+    "fr": "Chaque exécution d'un déclencheur compte pour **une exécution**, quoi qu'il fasse."
+  },
+  "plans-and-billing.sections.1.blocks.0.items.1": {
+    "en": "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
+    "fr": "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**."
+  },
+  "plans-and-billing.sections.1.blocks.0.items.2": {
+    "en": "Saving a program that needs a paid plan (an event trigger, a schedule, or more than 5 saved variables) on a Free bot is refused: the editor selects the block and offers **Upgrade this bot**.",
+    "fr": "Enregistrer un programme qui exige une offre payante (un déclencheur d'événement, une planification, ou plus de 5 variables sauvegardées) sur un bot Free est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**."
+  },
+  "plans-and-billing.sections.1.blocks.0.items.3": {
+    "en": "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
+    "fr": "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures."
+  },
+  "plans-and-billing.sections.1.blocks.0.items.4": {
+    "en": "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
+    "fr": "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date."
+  },
+  "plans-and-billing.sections.1.blocks.0.items.5": {
+    "en": "A Free bot adds **Made with Disblock** to the footer of the last embed of each message, after the footer's own text; plain text messages are unchanged. The editor's preview and simulator show it, and upgrading the bot removes it.",
+    "fr": "Un bot Free ajoute **Made with Disblock** au pied du dernier embed de chaque message, après le texte du pied ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent, et passer le bot à une offre payante le retire."
+  },
+  "plans-and-billing.sections.1.blocks.1.title": {
+    "en": "Checked by the server",
+    "fr": "Vérifié par le serveur"
+  },
+  "plans-and-billing.sections.1.blocks.1.text": {
+    "en": "Limits are enforced by Disblock's servers, not the browser: what the dashboard shows always matches what the bot can do.",
+    "fr": "Les limites sont appliquées par les serveurs de Disblock, pas par le navigateur : ce que montre le tableau de bord correspond toujours à ce que le bot peut faire."
+  },
+  "plans-and-billing.sections.2.heading": {
+    "en": "Credits",
+    "fr": "Crédits"
+  },
+  "plans-and-billing.sections.2.blocks.0.text": {
+    "en": "Credits are prepaid and shared by all the bots of your account. Add €5, €10 or €20 from **Account → Credits and usage**. When a bot passes its monthly runs, it buys 1,000 more runs for €0.50, as many times as needed. Nothing is billed after the fact: with no credits left, the bot stops at its limit.",
+    "fr": "Les crédits sont prépayés et partagés par tous les bots de votre compte. Ajoutez 5 €, 10 € ou 20 € depuis **Compte → Crédits et consommation**. Quand un bot dépasse ses exécutions mensuelles, il achète 1 000 exécutions de plus pour 0,50 €, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot s'arrête à sa limite."
+  },
+  "plans-and-billing.sections.2.blocks.1.text": {
+    "en": "The same page shows your balance, every top-up and purchase, and each bot's runs this month.",
+    "fr": "La même page affiche votre solde, chaque recharge et chaque achat, et les exécutions de chaque bot ce mois-ci."
+  },
+  "plans-and-billing.sections.3.heading": {
+    "en": "Upgrade a bot",
+    "fr": "Passer un bot à une offre payante"
+  },
+  "plans-and-billing.sections.3.blocks.0.items.0.title": {
+    "en": "Open the bot's Billing page",
+    "fr": "Ouvrez la page Facturation du bot"
+  },
+  "plans-and-billing.sections.3.blocks.0.items.0.text": {
+    "en": "From the bot's menu.",
+    "fr": "Depuis le menu du bot."
+  },
+  "plans-and-billing.sections.3.blocks.0.items.1.title": {
+    "en": "Pick a period",
+    "fr": "Choisissez une période"
+  },
+  "plans-and-billing.sections.3.blocks.0.items.1.text": {
+    "en": "Monthly, or yearly to get two months free.",
+    "fr": "Mensuelle, ou annuelle pour deux mois offerts."
+  },
+  "plans-and-billing.sections.3.blocks.0.items.2.title": {
+    "en": "Choose Pro, Ultra or Max",
+    "fr": "Choisissez Pro, Ultra ou Max"
+  },
+  "plans-and-billing.sections.3.blocks.0.items.2.text": {
+    "en": "Pay on Stripe's secure page. The plan applies as soon as Stripe confirms the payment.",
+    "fr": "Payez sur la page sécurisée de Stripe. L'offre s'applique dès que Stripe confirme le paiement."
+  },
+  "plans-and-billing.sections.4.heading": {
+    "en": "Change plan, invoices and cancellation",
+    "fr": "Changer d'offre, factures et résiliation"
+  },
+  "plans-and-billing.sections.4.blocks.0.text": {
+    "en": "**Manage subscription** opens Stripe's customer portal: move a bot to another plan, download invoices, change your card, switch period or cancel. A cancelled subscription stays active until the end of the paid period, and you can resume it until then. If a payment fails, the bot runs on Free until it is settled.",
+    "fr": "**Gérer l'abonnement** ouvre le portail client de Stripe : changez l'offre d'un bot, téléchargez vos factures, changez de carte, de période ou résiliez. Un abonnement résilié reste actif jusqu'à la fin de la période payée, et vous pouvez le reprendre d'ici là. Si un paiement échoue, le bot fonctionne en Free jusqu'à régularisation."
+  },
+  "security-and-data.title": {
+    "en": "Security and your data",
+    "fr": "Sécurité et données personnelles"
+  },
+  "security-and-data.summary": {
+    "en": "How Disblock protects your bot token and your servers, what stays in your browser, and how to export or delete your data.",
+    "fr": "Comment Disblock protège le token de votre bot et vos serveurs, ce qui reste dans votre navigateur, et comment exporter ou supprimer vos données."
+  },
+  "security-and-data.seoTitle": {
+    "en": "Security, privacy and data export — Disblock Docs",
+    "fr": "Sécurité, confidentialité et export des données — Documentation Disblock"
+  },
+  "security-and-data.seoDescription": {
+    "en": "How Disblock encrypts bot tokens, limits Discord intents and mentions, keeps editor data in your browser, and lets you export or delete your account.",
+    "fr": "Comment Disblock chiffre les tokens de bot, limite les intents et les mentions, garde les données de l'éditeur dans votre navigateur, et vous permet d'exporter ou supprimer votre compte."
+  },
+  "security-and-data.sections.0.heading": {
+    "en": "Your bot token",
+    "fr": "Le token de votre bot"
+  },
+  "security-and-data.sections.0.blocks.0.text": {
+    "en": "Tokens are encrypted with AES-256-GCM, bound to their bot, before they are stored. They are only used to connect your bot to Discord and are never sent back to the browser, not even to you.",
+    "fr": "Les tokens sont chiffrés en AES-256-GCM, liés à leur bot, avant d'être stockés. Ils servent uniquement à connecter votre bot à Discord et ne sont jamais renvoyés au navigateur, pas même à vous."
+  },
+  "security-and-data.sections.1.heading": {
+    "en": "Least privilege",
+    "fr": "Le moindre privilège"
+  },
+  "security-and-data.sections.1.blocks.0.items.0": {
+    "en": "The bot connects with only the Discord events its blocks use.",
+    "fr": "Le bot se connecte avec uniquement les événements Discord utilisés par ses blocs."
+  },
+  "security-and-data.sections.1.blocks.0.items.1": {
+    "en": "The invite link asks only for the permissions its blocks use.",
+    "fr": "Le lien d'invitation demande uniquement les permissions utilisées par ses blocs."
+  },
+  "security-and-data.sections.1.blocks.0.items.2": {
+    "en": "Values typed by members can never ping `@everyone`, `@here` or roles.",
+    "fr": "Les valeurs saisies par les membres ne peuvent jamais pinger `@everyone`, `@here` ni des rôles."
+  },
+  "security-and-data.sections.2.heading": {
+    "en": "What stays in your browser",
+    "fr": "Ce qui reste dans votre navigateur"
+  },
+  "security-and-data.sections.2.blocks.0.text": {
+    "en": "The editor keeps canvas preferences, the block search index and test scenarios in your browser's storage, and none of it is sent to Disblock. Drafts are kept there too, and on Disblock with your bot until you save or discard them. Clearing your browser data removes the local copies; drafts, saved programs and their history stay on the server.",
+    "fr": "L'éditeur garde préférences du canevas, index de recherche des blocs et scénarios de test dans le stockage de votre navigateur, et rien de tout cela n'est envoyé à Disblock. Les brouillons y sont aussi, ainsi que sur Disblock avec votre bot, jusqu'à ce que vous les enregistriez ou les abandonniez. Effacer les données du navigateur supprime les copies locales ; brouillons, programmes enregistrés et historique restent sur le serveur."
+  },
+  "security-and-data.sections.3.heading": {
+    "en": "Export or delete your data",
+    "fr": "Exporter ou supprimer vos données"
+  },
+  "security-and-data.sections.3.blocks.0.items.0": {
+    "en": "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history and saved variables. Tokens are never included.",
+    "fr": "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions et variables sauvegardées. Les tokens ne sont jamais inclus."
+  },
+  "security-and-data.sections.3.blocks.0.items.1": {
+    "en": "**Settings → Remove the bot** stops hosting one bot and deletes its slash commands from Discord. The application stays yours in the Developer Portal.",
+    "fr": "**Paramètres → Retirer le bot** arrête l'hébergement d'un bot et supprime ses commandes slash de Discord. L'application reste à vous dans le Developer Portal."
+  },
+  "security-and-data.sections.3.blocks.0.items.2": {
+    "en": "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone.",
+    "fr": "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux et variables, et résilie d'abord tout abonnement. C'est irréversible."
+  },
+  "security-and-data.sections.3.blocks.1.text": {
+    "en": "The [privacy policy](privacy) details what is collected, where it is hosted and your rights.",
+    "fr": "La [politique de confidentialité](privacy) détaille les données collectées, leur hébergement et vos droits."
+  },
+  "troubleshooting.title": {
+    "en": "Troubleshooting",
+    "fr": "Dépannage"
+  },
+  "troubleshooting.summary": {
+    "en": "Fixes for the problems we see most, from missing commands to permission errors.",
+    "fr": "Les solutions aux problèmes les plus fréquents, des commandes absentes aux erreurs de permissions."
+  },
+  "troubleshooting.seoTitle": {
+    "en": "Troubleshooting your Discord bot — Disblock Docs",
+    "fr": "Dépanner votre bot Discord — Documentation Disblock"
+  },
+  "troubleshooting.seoDescription": {
+    "en": "Fix slash commands that don't appear, events that never fire, Missing Permissions errors, failed interactions, token problems and plan limits in Disblock.",
+    "fr": "Corrigez les commandes slash invisibles, les événements qui ne se déclenchent pas, les erreurs Missing Permissions, les interactions échouées, les problèmes de token et les limites d'offre."
+  },
+  "troubleshooting.sections.0.heading": {
+    "en": "Commands and interactions",
+    "fr": "Commandes et interactions"
+  },
+  "troubleshooting.sections.0.blocks.0.items.0.question": {
+    "en": "My slash command doesn't show up in Discord",
+    "fr": "Ma commande slash n'apparaît pas dans Discord"
+  },
+  "troubleshooting.sections.0.blocks.0.items.0.answer.0": {
+    "en": "Check that you saved: commands are registered with Discord on save. Then reload Discord (`Ctrl/⌘ + R`), it caches the command list.",
+    "fr": "Vérifiez que vous avez enregistré : les commandes sont envoyées à Discord à l'enregistrement. Rechargez ensuite Discord (`Ctrl/⌘ + R`), qui garde la liste des commandes en cache."
+  },
+  "troubleshooting.sections.0.blocks.0.items.0.answer.1": {
+    "en": "If the command is greyed out or missing for some members, check its **who can run** setting. If the bot was invited without the commands scope, invite it again from **Settings → Servers**.",
+    "fr": "Si la commande est grisée ou absente pour certains membres, vérifiez son réglage **qui peut l'utiliser**. Si le bot a été invité sans la portée des commandes, réinvitez-le depuis **Paramètres → Serveurs**."
+  },
+  "troubleshooting.sections.0.blocks.0.items.1.question": {
+    "en": "Discord says \"This interaction failed\"",
+    "fr": "Discord affiche « Échec de l'interaction »"
+  },
+  "troubleshooting.sections.0.blocks.0.items.1.answer.0": {
+    "en": "Discord shows this when no answer arrives within 3 seconds. Check that the bot is running in its **Overview**, then look for the run in **Activity**: an error there tells you which block failed.",
+    "fr": "Discord affiche ce message quand aucune réponse n'arrive en 3 secondes. Vérifiez que le bot tourne dans sa **Vue d'ensemble**, puis cherchez l'exécution dans **Activité** : une erreur y indique le bloc en cause."
+  },
+  "troubleshooting.sections.0.blocks.0.items.1.answer.1": {
+    "en": "For a button, select menu or modal, make sure its ID matches the ID of a trigger exactly. If you set an [Interactions Endpoint URL](discord-setup#http-interactions), make sure it is the one shown in Settings. When debugging a user, channel or message ID, the free [snowflake decoder](tools/discord-snowflake-decoder) extracts IDs from links or mentions and shows when they were created.",
+    "fr": "Pour un bouton, un menu ou une modale, vérifiez que son ID correspond exactement à celui d'un déclencheur. Si vous avez défini une [Interactions Endpoint URL](discord-setup#http-interactions), vérifiez que c'est bien celle affichée dans Paramètres. Pour inspecter un ID ou un lien de message, le [décodeur de snowflake](tools/discord-snowflake-decoder) gratuit extrait chaque ID et affiche sa date de création."
+  },
+  "troubleshooting.sections.0.blocks.0.items.2.question": {
+    "en": "Clicking a button does nothing",
+    "fr": "Cliquer sur un bouton ne fait rien"
+  },
+  "troubleshooting.sections.0.blocks.0.items.2.answer.0": {
+    "en": "Every button needs a [[trigger:when button … is clicked]] trigger with exactly the same ID. Link buttons open a URL and never start a trigger.",
+    "fr": "Chaque bouton a besoin d'un déclencheur [[trigger:quand le bouton … est cliqué]] avec exactement le même ID. Les boutons lien ouvrent une URL et ne lancent jamais de déclencheur."
+  },
+  "troubleshooting.sections.1.heading": {
+    "en": "Events and permissions",
+    "fr": "Événements et permissions"
+  },
+  "troubleshooting.sections.1.blocks.0.items.0.question": {
+    "en": "Member join or message triggers never fire",
+    "fr": "Les déclencheurs d'arrivée de membre ou de message ne se lancent jamais"
+  },
+  "troubleshooting.sections.1.blocks.0.items.0.answer.0": {
+    "en": "They need privileged intents. In **Settings → Privileged intents**, any line marked **Required by triggers** but not enabled must be switched on in the Developer Portal. See [the steps](discord-setup#privileged-intents).",
+    "fr": "Ils exigent des intents privilégiés. Dans **Paramètres → Intents privilégiés**, toute ligne marquée **Requis par les déclencheurs** mais non activée doit être activée dans le Developer Portal. Voir [les étapes](discord-setup#privileged-intents)."
+  },
+  "troubleshooting.sections.1.blocks.0.items.1.question": {
+    "en": "Missing Permissions (403) when posting or moderating",
+    "fr": "Missing Permissions (403) en publiant ou en modérant"
+  },
+  "troubleshooting.sections.1.blocks.0.items.1.answer.0": {
+    "en": "Move the bot's role above every role it gives, removes or moderates, in **Server Settings → Roles**. Then check the channel's permission overrides.",
+    "fr": "Placez le rôle du bot au-dessus de chaque rôle qu'il donne, retire ou modère, dans **Paramètres du serveur → Rôles**. Vérifiez ensuite les permissions spécifiques du salon."
+  },
+  "troubleshooting.sections.1.blocks.0.items.1.answer.1": {
+    "en": "If you added blocks that need new permissions, invite the bot again from **Settings → Servers**: the new link includes them.",
+    "fr": "Si vous avez ajouté des blocs qui demandent de nouvelles permissions, réinvitez le bot depuis **Paramètres → Serveurs** : le nouveau lien les inclut."
+  },
+  "troubleshooting.sections.2.heading": {
+    "en": "Bot, token and plan",
+    "fr": "Bot, token et offre"
+  },
+  "troubleshooting.sections.2.blocks.0.items.0.question": {
+    "en": "The bot is offline or the token is rejected",
+    "fr": "Le bot est hors ligne ou le token est refusé"
+  },
+  "troubleshooting.sections.2.blocks.0.items.0.answer.0": {
+    "en": "If the token was reset in the Developer Portal, or Discord reset it after a leak, paste the new one in **Settings → Bot token**. Blocks and variables are kept.",
+    "fr": "Si le token a été réinitialisé dans le Developer Portal, ou par Discord après une fuite, collez le nouveau dans **Paramètres → Token du bot**. Blocs et variables sont conservés."
+  },
+  "troubleshooting.sections.2.blocks.0.items.0.answer.1": {
+    "en": "If the bot shows **Stopped**, start it again from its header.",
+    "fr": "Si le bot affiche **Arrêté**, redémarrez-le depuis son en-tête."
+  },
+  "troubleshooting.sections.2.blocks.0.items.1.question": {
+    "en": "Saving is refused because of the Free plan",
+    "fr": "L'enregistrement est refusé à cause de l'offre Free"
+  },
+  "troubleshooting.sections.2.blocks.0.items.1.answer.0": {
+    "en": "Programs with an event trigger, a scheduled trigger, or more than 5 saved variables need a [paid plan](plans-and-billing#upgrade). The editor selects the block that needs it: remove it or merge variables, or upgrade the bot.",
+    "fr": "Les programmes avec un déclencheur d'événement, un déclencheur planifié, ou plus de 5 variables sauvegardées exigent une [offre payante](plans-and-billing#upgrade). L'éditeur sélectionne le bloc concerné : retirez-le ou regroupez des variables, ou passez le bot à une offre payante."
+  },
+  "troubleshooting.sections.2.blocks.0.items.2.question": {
+    "en": "Activity shows \"monthly execution limit reached\"",
+    "fr": "Activité affiche « monthly execution limit reached »"
+  },
+  "troubleshooting.sections.2.blocks.0.items.2.answer.0": {
+    "en": "The bot used its runs for the month (1,000 on Free) and your account has no [credits](plans-and-billing#credits) left. It answers again next month, right away once you add credits, or once it is on a higher plan.",
+    "fr": "Le bot a utilisé ses exécutions du mois (1 000 en Free) et votre compte n'a plus de [crédits](plans-and-billing#credits). Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits, ou une fois passé à une offre supérieure."
+  },
+  "troubleshooting.sections.2.blocks.0.items.3.question": {
+    "en": "My unsaved changes are gone",
+    "fr": "Mes modifications non enregistrées ont disparu"
+  },
+  "troubleshooting.sections.2.blocks.0.items.3.answer.0": {
+    "en": "Drafts are saved on Disblock as you edit. If you were offline, the latest changes are still in the browser you used: open the editor there, online, and they are sent. Otherwise, look in **History** for the last version you saved.",
+    "fr": "Les brouillons sont enregistrés sur Disblock au fil de vos modifications. Si vous étiez hors ligne, les dernières sont encore dans le navigateur utilisé : ouvrez-y l'éditeur, connecté, et elles seront envoyées. Sinon, cherchez dans **Historique** la dernière version enregistrée."
+  }
+}

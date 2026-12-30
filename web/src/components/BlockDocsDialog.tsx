@@ -1,14 +1,21 @@
+import type { Locale } from "../i18n/locales.ts";
 import { BookOpen, ExternalLink, LifeBuoy, Plus, Search, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { type BlockCatalogEntry, searchBlockCatalog } from "../blocks/catalog.ts";
-import { PLACEHOLDER_GROUP_NAMES, searchPlaceholders } from "../blocks/placeholders.ts";
+import {
+  PLACEHOLDER_GROUP_NAMES,
+  placeholderExample,
+  searchPlaceholders,
+} from "../blocks/placeholders.ts";
 import { BLOCK_CATEGORY_SLUG_LIST, type BlockCategorySlug } from "../data/blockCategories.ts";
 import { BLOCK_REFERENCE_COPY } from "../data/blockReferenceCopy.ts";
 import { blockDocsPath, docPageKind, publicRoutePath } from "../data/publicRoutes.ts";
-import type { AppLocale } from "../lib/i18nCopy.ts";
+
 import { useI18n } from "../lib/useI18n.ts";
+import { useSay } from "../lib/useSay.ts";
 import { Button, Dialog, Input } from "./ui.tsx";
 import { Tag } from "./Tag.tsx";
+import { pairText, translated } from "../i18n/catalog.ts";
 
 type DocsTab = "blocks" | "placeholders" | "support";
 
@@ -26,11 +33,12 @@ export function BlockDocsDialog({
   onInsertBlock?: (entry: BlockCatalogEntry) => void;
 }) {
   const { copy, locale } = useI18n();
+  const say = useSay();
   const [tab, setTab] = useState<DocsTab>("blocks");
   const [category, setCategory] = useState<BlockCategorySlug | null>(null);
   const [query, setQuery] = useState("");
 
-  const categories = BLOCK_REFERENCE_COPY[locale].categories;
+  const categories = translated(BLOCK_REFERENCE_COPY, "blockReference", locale).categories;
   const blocks = useMemo(() => searchBlockCatalog(query, category), [query, category]);
   const placeholders = useMemo(() => {
     return searchPlaceholders(query, locale);
@@ -41,17 +49,24 @@ export function BlockDocsDialog({
       open={open}
       onClose={onClose}
       size="xl"
-      title="Block Reference & Support"
-      description="Browse every visual block, message placeholder, and Discord troubleshooting tip."
+      title={say("Block Reference & Support", "Référence des blocs et aide")}
+      description={say(
+        "Browse every visual block, message placeholder, and Discord troubleshooting tip.",
+        "Parcourez tous les blocs, les placeholders des messages et les conseils de dépannage Discord.",
+      )}
     >
       <div className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex rounded-lg border bg-muted/40 p-1" role="tablist">
             {(
               [
-                { id: "blocks", label: "Blocks", icon: BookOpen },
-                { id: "placeholders", label: "Placeholders", icon: ShieldCheck },
-                { id: "support", label: "Help & Support", icon: LifeBuoy },
+                { id: "blocks", label: say("Blocks", "Blocs"), icon: BookOpen },
+                {
+                  id: "placeholders",
+                  label: say("Placeholders", "Placeholders"),
+                  icon: ShieldCheck,
+                },
+                { id: "support", label: say("Help & Support", "Aide et support"), icon: LifeBuoy },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -91,11 +106,17 @@ export function BlockDocsDialog({
             />
             <Input
               type="search"
-              aria-label="Search documentation"
+              aria-label={say("Search documentation", "Rechercher dans la documentation")}
               placeholder={
                 tab === "blocks"
-                  ? "Search blocks (permission, cooldown, webhook, embed)…"
-                  : "Filter placeholders ({user}, {cooldown}, {var:…})…"
+                  ? say(
+                      "Search blocks (permission, cooldown, webhook, embed)…",
+                      "Rechercher un bloc (permission, délai, webhook, embed)…",
+                    )
+                  : say(
+                      "Filter placeholders ({user}, {cooldown}, {var:…})…",
+                      "Filtrer les placeholders ({user}, {cooldown}, {var:…})…",
+                    )
               }
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -106,7 +127,10 @@ export function BlockDocsDialog({
 
         {tab === "blocks" && (
           <>
-            <div className="flex flex-wrap gap-1.5" aria-label="Filter docs by category">
+            <div
+              className="flex flex-wrap gap-1.5"
+              aria-label={say("Filter docs by category", "Filtrer la documentation par catégorie")}
+            >
               <button
                 type="button"
                 aria-pressed={category === null}
@@ -117,7 +141,7 @@ export function BlockDocsDialog({
                     : "border-border bg-background text-muted-foreground hover:bg-muted/70"
                 }`}
               >
-                All categories
+                {say("All categories", "Toutes les catégories")}
               </button>
               {BLOCK_CATEGORY_SLUG_LIST.map((cat) => (
                 <button
@@ -139,7 +163,9 @@ export function BlockDocsDialog({
             <div className="max-h-[340px] divide-y overflow-y-auto rounded-lg border">
               {blocks.length === 0 ? (
                 <p className="p-6 text-center text-sm text-muted-foreground">
-                  No blocks match "{query}".
+                  {say('No blocks match "{query}".', "Aucun bloc ne correspond à « {query} ».", {
+                    query,
+                  })}
                 </p>
               ) : (
                 blocks.map((entry) => (
@@ -173,7 +199,7 @@ export function BlockDocsDialog({
                         }}
                       >
                         <Plus className="size-3.5" aria-hidden="true" />
-                        Insert
+                        {say("Insert", "Insérer")}
                       </Button>
                     )}
                   </div>
@@ -195,12 +221,12 @@ export function BlockDocsDialog({
                     <code className="rounded bg-muted px-1.5 py-0.5 font-mono font-semibold text-foreground">
                       {entry.token}
                     </code>
-                    <Tag>{PLACEHOLDER_GROUP_NAMES[entry.group][locale]}</Tag>
+                    <Tag>{pairText(PLACEHOLDER_GROUP_NAMES[entry.group], locale)}</Tag>
                   </div>
-                  <p className="text-muted-foreground">{entry.description[locale]}</p>
+                  <p className="text-muted-foreground">{pairText(entry.description, locale)}</p>
                 </div>
                 <span className="font-mono text-[11px] text-muted-foreground">
-                  {copy.editor.variables.example(entry.example)}
+                  {copy.editor.variables.example(placeholderExample(entry, locale))}
                 </span>
               </div>
             ))}
@@ -256,7 +282,7 @@ function BlockDocsLink({
   entry,
   label,
 }: {
-  locale: AppLocale;
+  locale: Locale;
   entry: BlockCatalogEntry;
   label: (block: string) => string;
 }) {

@@ -4,7 +4,7 @@ import { type BotCanvas, MAX_CANVAS_SIDE, MIN_CANVAS_SIDE } from "../../canvas/c
 import type { CanvasCopy } from "../../canvas/copy.ts";
 import { CANVAS_TEMPLATES, makeCanvas, SIZE_PRESETS } from "../../canvas/presets.ts";
 import { resolveCanvas, sampleValues } from "../../canvas/resolve.ts";
-import type { Locale } from "../../data/publicRoutes.ts";
+import type { Locale } from "../../i18n/locales.ts";
 import { cn } from "../../lib/styles.ts";
 import { Button, Notice } from "../ui.tsx";
 import { LABEL, NumberInput } from "./CanvasFields.tsx";

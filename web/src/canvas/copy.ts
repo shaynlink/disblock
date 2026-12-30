@@ -1,5 +1,5 @@
 /** The words of the canvas editor, and of what it finds wrong with a canvas. */
-import type { Locale } from "../data/publicRoutes.ts";
+import { filled, message, type SourceCopy } from "../i18n/catalog.ts";
 import {
   type BotCanvas,
   type CanvasArgKind,
@@ -149,6 +149,7 @@ export interface CanvasCopy {
     tooManyImages: string;
     tooManyShadows: string;
     argName: (name: string) => string;
+    argNameMissing: string;
     duplicateArg: (name: string) => string;
     defaultTooLong: (name: string) => string;
   };
@@ -159,7 +160,8 @@ export interface CanvasCopy {
     textTooLong: string;
     path: string;
   };
-  formulaProblem: (problem: FormulaProblem) => string;
+  /** `kind` is a `FormulaProblem`'s; `what` and `count` are empty and 0 when it has none. */
+  formulaProblem: (kind: string, what: string, count: number, max: number) => string;
 }
 
 const FONTS: Record<CanvasFont, string> = {
@@ -169,7 +171,7 @@ const FONTS: Record<CanvasFont, string> = {
   jetbrains_mono: "JetBrains Mono",
 };
 
-export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
+export const CANVAS_COPY: SourceCopy<CanvasCopy> = {
   en: {
     title: "Image editor",
     open: "Images your bot draws",
@@ -180,10 +182,11 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     duplicateCanvas: "Duplicate the image",
     deleteCanvas: "Delete the image",
     cancel: "Cancel",
-    confirmDelete: (name, uses) =>
-      uses === 0
-        ? `Delete “${name}”?`
-        : `Delete “${name}”? ${uses} block${uses === 1 ? " sends" : "s send"} it.`,
+    confirmDelete: message.en(
+      "Delete “{name}”?{uses, plural, =0 {} one { # block sends it.} other { # blocks send it.}}",
+      "name",
+      "uses",
+    ),
     addToProgram: "Add to my blocks",
     addToProgramHint: "Adds a command that sends this image",
     commandDescription: "Shows an image",
@@ -244,7 +247,7 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     argDefault: "Default value",
     argDefaultHint:
       "Used when the block leaves the slot empty. Can be a variable like {user.name}.",
-    removeArg: (name) => `Remove the argument ${name}`,
+    removeArg: message.en("Remove the argument {name}", "name"),
     argKinds: { text: "Text", number: "Number", image: "Picture", color: "Colour" },
 
     layersTitle: "Layers",
@@ -275,7 +278,7 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     scaleContent: "Resize the content too",
     background: "Background",
 
-    selected: (count) => `${count} elements selected`,
+    selected: message.en("{count} elements selected", "count"),
     alignLabel: "Align",
     edges: {
       left: "Align left",
@@ -295,8 +298,8 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     radius: "Rounded corners",
     useFormula: "Calculate with a formula",
     useNumber: "Back to a fixed number",
-    formulaFor: (label) => `${label}: formula`,
-    result: (value) => `= ${value}`,
+    formulaFor: message.en("{label}: formula", "label"),
+    result: message.en("= {value}", "value"),
     insertArg: "Insert an argument",
     formulaHelp: "Formulas",
     formulaExamples: [
@@ -345,51 +348,53 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     visibilityHint: "For example level >= 10, or role == 'vip'.",
     visibilityLabel: "Condition to show it",
 
-    problems: (count) => `${count} problem${count === 1 ? "" : "s"}`,
+    problems: message.en("{count, plural, one {# problem} other {# problems}}", "count"),
     issueTag: "Image",
-    issue: (canvas, problem) => `Image “${canvas}”: ${problem}`,
+    issue: message.en("Image “{canvas}”: {problem}", "canvas", "problem"),
     backgroundName: "Background",
     canvasProblems: {
-      name: `Give the image a name of ${MAX_CANVAS_NAME_LENGTH} characters at most.`,
-      size: `Each side must be between ${MIN_CANVAS_SIDE} and ${MAX_CANVAS_SIDE} pixels.`,
-      tooManyArgs: `An image can take at most ${MAX_CANVAS_ARGS} arguments.`,
-      tooManyElements: `An image can have at most ${MAX_CANVAS_ELEMENTS} elements.`,
-      tooManyImages: `An image can show at most ${MAX_CANVAS_IMAGES} pictures.`,
-      tooManyShadows: `At most ${MAX_CANVAS_SHADOWS} elements can have a shadow.`,
-      argName: (name) =>
-        name
-          ? `“${name}” cannot name an argument: use letters, digits and _.`
-          : "An argument has no name.",
-      duplicateArg: (name) => `Two arguments are named “${name}”.`,
-      defaultTooLong: (name) => `The default value of “${name}” is too long.`,
+      name: filled.en("Give the image a name of {maxCanvasNameLength} characters at most.", {
+        maxCanvasNameLength: MAX_CANVAS_NAME_LENGTH,
+      }),
+      size: filled.en("Each side must be between {minCanvasSide} and {maxCanvasSide} pixels.", {
+        minCanvasSide: MIN_CANVAS_SIDE,
+        maxCanvasSide: MAX_CANVAS_SIDE,
+      }),
+      tooManyArgs: filled.en("An image can take at most {maxCanvasArgs} arguments.", {
+        maxCanvasArgs: MAX_CANVAS_ARGS,
+      }),
+      tooManyElements: filled.en("An image can have at most {maxCanvasElements} elements.", {
+        maxCanvasElements: MAX_CANVAS_ELEMENTS,
+      }),
+      tooManyImages: filled.en("An image can show at most {maxCanvasImages} pictures.", {
+        maxCanvasImages: MAX_CANVAS_IMAGES,
+      }),
+      tooManyShadows: filled.en("At most {maxCanvasShadows} elements can have a shadow.", {
+        maxCanvasShadows: MAX_CANVAS_SHADOWS,
+      }),
+      argName: message.en("“{name}” cannot name an argument: use letters, digits and _.", "name"),
+      argNameMissing: "An argument has no name.",
+      duplicateArg: message.en("Two arguments are named “{name}”.", "name"),
+      defaultTooLong: message.en("The default value of “{name}” is too long.", "name"),
     },
     elementProblems: {
-      formula: (source, problem) => `in “${source}”, ${problem}`,
-      color: (value) => `“${value}” is not a colour such as #5865F2.`,
-      image: (value) => `“${value}” is not a picture address starting with https://.`,
-      textTooLong: `its text is longer than ${MAX_CANVAS_TEXT_LENGTH} characters.`,
-      path: `a drawing has between 2 and ${MAX_CANVAS_PATH_POINTS} points.`,
+      formula: message.en("in “{source}”, {problem}", "source", "problem"),
+      color: message.en("“{value}” is not a colour such as #5865F2.", "value"),
+      image: message.en("“{value}” is not a picture address starting with https://.", "value"),
+      textTooLong: filled.en("its text is longer than {maxCanvasTextLength} characters.", {
+        maxCanvasTextLength: MAX_CANVAS_TEXT_LENGTH,
+      }),
+      path: filled.en("a drawing has between 2 and {maxCanvasPathPoints} points.", {
+        maxCanvasPathPoints: MAX_CANVAS_PATH_POINTS,
+      }),
     },
-    formulaProblem: (problem) => {
-      switch (problem.kind) {
-        case "empty":
-          return "the formula is empty.";
-        case "tooLong":
-          return `the formula is longer than ${MAX_FORMULA_LENGTH} characters.`;
-        case "tooDeep":
-          return "there are too many nested parentheses.";
-        case "unexpected":
-          return `“${problem.what}” is not expected here.`;
-        case "unexpectedEnd":
-          return "the formula stops too early.";
-        case "unknownName":
-          return `“${problem.what}” is not an argument of this image.`;
-        case "unknownFunction":
-          return `“${problem.what}” is not a function.`;
-        case "wrongArity":
-          return `“${problem.what}” does not take ${problem.count} value${problem.count === 1 ? "" : "s"}.`;
-      }
-    },
+    formulaProblem: message.en(
+      "{kind, select, empty {the formula is empty.} tooLong {the formula is longer than {max} characters.} tooDeep {there are too many nested parentheses.} unexpected {“{what}” is not expected here.} unexpectedEnd {the formula stops too early.} unknownName {“{what}” is not an argument of this image.} unknownFunction {“{what}” is not a function.} other {“{what}” does not take {count, plural, one {# value} other {# values}}.}}",
+      "kind",
+      "what",
+      "count",
+      "max",
+    ),
   },
   fr: {
     title: "Éditeur d'images",
@@ -401,10 +406,11 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     duplicateCanvas: "Dupliquer l'image",
     deleteCanvas: "Supprimer l'image",
     cancel: "Annuler",
-    confirmDelete: (name, uses) =>
-      uses === 0
-        ? `Supprimer « ${name} » ?`
-        : `Supprimer « ${name} » ? ${uses} bloc${uses === 1 ? " l'envoie" : "s l'envoient"}.`,
+    confirmDelete: message.fr(
+      "Supprimer « {name} » ?{uses, plural, =0 {} =1 { # bloc l'envoie.} other { # blocs l'envoient.}}",
+      "name",
+      "uses",
+    ),
     addToProgram: "Ajouter à mes blocs",
     addToProgramHint: "Ajoute une commande qui envoie cette image",
     commandDescription: "Affiche une image",
@@ -467,7 +473,7 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     argDefault: "Valeur par défaut",
     argDefaultHint:
       "Utilisée quand le bloc laisse l'emplacement vide. Peut être une variable comme {user.name}.",
-    removeArg: (name) => `Retirer l'argument ${name}`,
+    removeArg: message.fr("Retirer l'argument {name}", "name"),
     argKinds: { text: "Texte", number: "Nombre", image: "Photo", color: "Couleur" },
 
     layersTitle: "Calques",
@@ -498,7 +504,7 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     scaleContent: "Redimensionner aussi le contenu",
     background: "Fond",
 
-    selected: (count) => `${count} éléments sélectionnés`,
+    selected: message.fr("{count} éléments sélectionnés", "count"),
     alignLabel: "Aligner",
     edges: {
       left: "Aligner à gauche",
@@ -518,8 +524,8 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     radius: "Coins arrondis",
     useFormula: "Calculer avec une formule",
     useNumber: "Revenir à un nombre fixe",
-    formulaFor: (label) => `${label} : formule`,
-    result: (value) => `= ${value}`,
+    formulaFor: message.fr("{label} : formule", "label"),
+    result: message.fr("= {value}", "value"),
     insertArg: "Insérer un argument",
     formulaHelp: "Formules",
     formulaExamples: [
@@ -571,58 +577,79 @@ export const CANVAS_COPY: Record<Locale, CanvasCopy> = {
     visibilityHint: "Par exemple level >= 10, ou role == 'vip'.",
     visibilityLabel: "Condition d'affichage",
 
-    problems: (count) => `${count} problème${count === 1 ? "" : "s"}`,
+    problems: message.fr("{count, plural, =1 {# problème} other {# problèmes}}", "count"),
     issueTag: "Image",
-    issue: (canvas, problem) => `Image « ${canvas} » : ${problem}`,
+    issue: message.fr("Image « {canvas} » : {problem}", "canvas", "problem"),
     backgroundName: "Fond",
     canvasProblems: {
-      name: `Donnez à l'image un nom de ${MAX_CANVAS_NAME_LENGTH} caractères au plus.`,
-      size: `Chaque côté doit faire entre ${MIN_CANVAS_SIDE} et ${MAX_CANVAS_SIDE} pixels.`,
-      tooManyArgs: `Une image reçoit au plus ${MAX_CANVAS_ARGS} arguments.`,
-      tooManyElements: `Une image contient au plus ${MAX_CANVAS_ELEMENTS} éléments.`,
-      tooManyImages: `Une image montre au plus ${MAX_CANVAS_IMAGES} photos.`,
-      tooManyShadows: `Au plus ${MAX_CANVAS_SHADOWS} éléments peuvent avoir une ombre.`,
-      argName: (name) =>
-        name
-          ? `« ${name} » ne peut pas nommer un argument : utilisez des lettres sans accent, des chiffres et _.`
-          : "Un argument n'a pas de nom.",
-      duplicateArg: (name) => `Deux arguments s'appellent « ${name} ».`,
-      defaultTooLong: (name) => `La valeur par défaut de « ${name} » est trop longue.`,
+      name: filled.fr("Donnez à l'image un nom de {maxCanvasNameLength} caractères au plus.", {
+        maxCanvasNameLength: MAX_CANVAS_NAME_LENGTH,
+      }),
+      size: filled.fr("Chaque côté doit faire entre {minCanvasSide} et {maxCanvasSide} pixels.", {
+        minCanvasSide: MIN_CANVAS_SIDE,
+        maxCanvasSide: MAX_CANVAS_SIDE,
+      }),
+      tooManyArgs: filled.fr("Une image reçoit au plus {maxCanvasArgs} arguments.", {
+        maxCanvasArgs: MAX_CANVAS_ARGS,
+      }),
+      tooManyElements: filled.fr("Une image contient au plus {maxCanvasElements} éléments.", {
+        maxCanvasElements: MAX_CANVAS_ELEMENTS,
+      }),
+      tooManyImages: filled.fr("Une image montre au plus {maxCanvasImages} photos.", {
+        maxCanvasImages: MAX_CANVAS_IMAGES,
+      }),
+      tooManyShadows: filled.fr("Au plus {maxCanvasShadows} éléments peuvent avoir une ombre.", {
+        maxCanvasShadows: MAX_CANVAS_SHADOWS,
+      }),
+      argName: message.fr(
+        "« {name} » ne peut pas nommer un argument : utilisez des lettres sans accent, des chiffres et _.",
+        "name",
+      ),
+      argNameMissing: "Un argument n'a pas de nom.",
+      duplicateArg: message.fr("Deux arguments s'appellent « {name} ».", "name"),
+      defaultTooLong: message.fr("La valeur par défaut de « {name} » est trop longue.", "name"),
     },
     elementProblems: {
-      formula: (source, problem) => `dans « ${source} », ${problem}`,
-      color: (value) => `« ${value} » n'est pas une couleur comme #5865F2.`,
-      image: (value) => `« ${value} » n'est pas une adresse de photo qui commence par https://.`,
-      textTooLong: `son texte dépasse ${MAX_CANVAS_TEXT_LENGTH} caractères.`,
-      path: `un dessin a entre 2 et ${MAX_CANVAS_PATH_POINTS} points.`,
+      formula: message.fr("dans « {source} », {problem}", "source", "problem"),
+      color: message.fr("« {value} » n'est pas une couleur comme #5865F2.", "value"),
+      image: message.fr(
+        "« {value} » n'est pas une adresse de photo qui commence par https://.",
+        "value",
+      ),
+      textTooLong: filled.fr("son texte dépasse {maxCanvasTextLength} caractères.", {
+        maxCanvasTextLength: MAX_CANVAS_TEXT_LENGTH,
+      }),
+      path: filled.fr("un dessin a entre 2 et {maxCanvasPathPoints} points.", {
+        maxCanvasPathPoints: MAX_CANVAS_PATH_POINTS,
+      }),
     },
-    formulaProblem: (problem) => {
-      switch (problem.kind) {
-        case "empty":
-          return "la formule est vide.";
-        case "tooLong":
-          return `la formule dépasse ${MAX_FORMULA_LENGTH} caractères.`;
-        case "tooDeep":
-          return "trop de parenthèses sont imbriquées.";
-        case "unexpected":
-          return `« ${problem.what} » n'est pas attendu ici.`;
-        case "unexpectedEnd":
-          return "la formule s'arrête trop tôt.";
-        case "unknownName":
-          return `« ${problem.what} » n'est pas un argument de cette image.`;
-        case "unknownFunction":
-          return `« ${problem.what} » n'est pas une fonction.`;
-        case "wrongArity":
-          return `« ${problem.what} » ne prend pas ${problem.count} valeur${problem.count === 1 ? "" : "s"}.`;
-      }
-    },
+    formulaProblem: message.fr(
+      "{kind, select, empty {la formule est vide.} tooLong {la formule dépasse {max} caractères.} tooDeep {trop de parenthèses sont imbriquées.} unexpected {« {what} » n'est pas attendu ici.} unexpectedEnd {la formule s'arrête trop tôt.} unknownName {« {what} » n'est pas un argument de cette image.} unknownFunction {« {what} » n'est pas une fonction.} other {« {what} » ne prend pas {count, plural, =1 {# valeur} other {# valeurs}}.}}",
+      "kind",
+      "what",
+      "count",
+      "max",
+    ),
   },
 };
+
+/** What is wrong with a formula, in the copy's language. */
+export function formulaProblemText(problem: FormulaProblem, copy: CanvasCopy): string {
+  return copy.formulaProblem(
+    problem.kind,
+    "what" in problem ? problem.what : "",
+    "count" in problem ? problem.count : 0,
+    MAX_FORMULA_LENGTH,
+  );
+}
 
 export function elementProblemText(problem: ElementProblem, copy: CanvasCopy): string {
   switch (problem.kind) {
     case "formula":
-      return copy.elementProblems.formula(problem.source, copy.formulaProblem(problem.problem));
+      return copy.elementProblems.formula(
+        problem.source,
+        formulaProblemText(problem.problem, copy),
+      );
     case "color":
     case "image":
       return copy.elementProblems[problem.kind](problem.value);
@@ -650,6 +677,9 @@ export function canvasProblemText(
       return `${name}: ${elementProblemText(problem.problem, copy)}`;
     }
     case "argName":
+      return problem.name
+        ? copy.canvasProblems.argName(problem.name)
+        : copy.canvasProblems.argNameMissing;
     case "duplicateArg":
     case "defaultTooLong":
       return copy.canvasProblems[problem.kind](problem.name);

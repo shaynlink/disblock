@@ -2,7 +2,10 @@ import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { ApiError, api, routesToDevMock } from "./api.ts";
-import { DEFAULT_LOCALE, publicRouteFromPath } from "./data/publicRoutes.ts";
+import { readStoredLocale } from "./lib/uiLocale.ts";
+import { sayIn } from "./lib/say.ts";
+import { publicRouteFromPath } from "./data/publicRoutes.ts";
+import { DEFAULT_LOCALE } from "./i18n/locales.ts";
 import { PublicPage } from "./pages/PublicPage.tsx";
 import { ThemeProvider } from "./components/ThemeProvider.tsx";
 import { captureAttributionFromLocation, identifyUser, resetAnalytics } from "./lib/analytics.ts";
@@ -70,7 +73,10 @@ export default function App() {
         } else {
           setSession({
             state: "error",
-            message: error instanceof Error ? error.message : "Disblock is unreachable",
+            message:
+              error instanceof Error
+                ? error.message
+                : sayIn(readStoredLocale())("Disblock is unreachable", "Disblock est injoignable"),
           });
         }
       });
@@ -110,7 +116,11 @@ export default function App() {
       return (
         <ThemeProvider>
           <div className="flex min-h-screen items-center justify-center bg-surface-0 p-6 text-center text-ink-muted">
-            {session.message}. Refresh the page to try again.
+            {session.message}.{" "}
+            {sayIn(readStoredLocale())(
+              "Refresh the page to try again.",
+              "Actualisez la page pour réessayer.",
+            )}
           </div>
         </ThemeProvider>
       );
