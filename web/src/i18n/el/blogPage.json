@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Ιστολόγιο",
   "author": "Disblock",
-  "index.seo.title": "Ιστολόγιο Disblock — Οδηγοί, μαθήματα και φιλοξενία bot για το Discord",
-  "index.seo.description": "Πρακτικοί οδηγοί για τη δημιουργία bot στο Discord χωρίς κώδικα: ροές υποδοχής, μενού ρόλων, επίπεδα, εντολές με κάθετο, συντονισμός, αιτήματα υποστήριξης και διαχειριζόμενη φιλοξενία.",
+  "index.seo.title": "Ιστολόγιο Disblock — Οδηγοί και φιλοξενία bot Discord",
+  "index.seo.description": "Πρακτικοί οδηγοί για bot Discord χωρίς κώδικα: υποδοχή, μενού ρόλων, επίπεδα, εντολές slash, συντονισμός, αιτήματα υποστήριξης και διαχειριζόμενη φιλοξενία.",
   "index.hero.eyebrow": "Ιστολόγιο",
   "index.hero.title": "Οδηγοί για τη δημιουργία και τη φιλοξενία bot στο Discord",
   "index.hero.subtitle": "Η ομάδα του Disblock εξηγεί κάθε βήμα, εξετάζει τα υπέρ και τα κατά των αρχιτεκτονικών επιλογών και συγκρίνει τις ροές εργασίας στα πακέτα Free και Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Φιλοξενία",
   "tags.comparison": "Συγκρίσεις",
   "tags.moderation": "Συντονισμός",
+  "tags.changelog": "Σημειώσεις έκδοσης",
   "tags.support": "Υποστήριξη",
   "docTitles.getting-started": "Δημιουργία και φιλοξενία του πρώτου σας bot",
   "docTitles.block-editor": "Περιήγηση στο πρόγραμμα επεξεργασίας μπλοκ",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Εργαλείο δημιουργίας εντολών με κάθετο",
   "pageTitles.pricing": "Πακέτα και τιμές",
   "pageTitles.compare/botghost": "Σύγκριση Disblock και BotGhost",
+  "changelogRss.title": "Σημειώσεις έκδοσης του Disblock",
+  "changelogRss.description": "Εγγραφείτε στη ροή RSS για να λαμβάνετε τις πλήρεις σημειώσεις έκδοσης αμέσως μόλις κυκλοφορεί κάθε νέα έκδοση.",
+  "changelogRss.label": "Σημειώσεις έκδοσης, RSS",
   "rss.title": "Ιστολόγιο Disblock",
   "rss.description": "Πρακτικοί οδηγοί για τη δημιουργία bot στο Discord με οπτικά μπλοκ και τη φιλοξενία τους."
 }

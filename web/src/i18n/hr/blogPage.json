@@ -2,7 +2,7 @@
   "breadcrumb": "Blog",
   "author": "Disblock",
   "index.seo.title": "Disblockov blog — vodiči, upute i hosting za Discord botove",
-  "index.seo.description": "Praktični vodiči za izradu Discord botova bez programiranja: poruke dobrodošlice, izbornici uloga, razine, naredbe s kosom crtom, moderiranje, zahtjevi za podršku i upravljani hosting.",
+  "index.seo.description": "Praktični vodiči za izradu Discord botova bez programiranja: poruke dobrodošlice, razine, naredbe s kosom crtom, moderiranje i upravljani hosting.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Vodiči za izradu i hosting Discord botova",
   "index.hero.subtitle": "Disblockov tim donosi detaljne upute, analizu prednosti i nedostataka različitih arhitektura te usporedbu radnih procesa u paketima Free i Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Hosting",
   "tags.comparison": "Usporedbe",
   "tags.moderation": "Moderiranje",
+  "tags.changelog": "Bilješke o izdanju",
   "tags.support": "Podrška",
   "docTitles.getting-started": "Izrada i hosting prvog bota",
   "docTitles.block-editor": "Upoznavanje s uređivačem blokova",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Alat za izradu naredbi s kosom crtom",
   "pageTitles.pricing": "Paketi i cijene",
   "pageTitles.compare/botghost": "Usporedba Disblocka i BotGhosta",
+  "changelogRss.title": "Bilješke o izdanju Disblocka",
+  "changelogRss.description": "Pretplatite se na RSS feed i dobivajte cjelovite bilješke o izdanju čim svaka nova verzija bude objavljena.",
+  "changelogRss.label": "RSS bilješki o izdanju",
   "rss.title": "Disblockov blog",
   "rss.description": "Praktični vodiči za izradu i hosting Discord botova s vizualnim blokovima."
 }

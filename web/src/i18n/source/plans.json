@@ -49,8 +49,8 @@
     "fr": "Logique, cooldowns, embeds et appels HTTP"
   },
   "plans.0.features.5": {
-    "en": "“Made with Disblock” under the last embed of a message",
-    "fr": "« Made with Disblock » sous le dernier embed d'un message"
+    "en": "“Made with Disblock” under the last embed or the layout of a message",
+    "fr": "« Made with Disblock » sous le dernier embed ou la mise en page d'un message"
   },
   "plans.0.cta": {
     "en": "Start free with Discord",

@@ -1,8 +1,8 @@
 {
   "title": "Přehled bloků",
   "seo.indexTitle": "Přehled bloků – všechny bloky Disblocku podle kategorie",
-  "seo.indexDescription": "Všechny bloky editoru Disblocku: spouštěče, volby, logika, hodnoty, proměnné, zprávy, embedy, komponenty, akce serveru, moderace a tok, s tarifem a Discord intents, které každý potřebuje.",
-  "seo.categoryTitle(category)": "Bloky {category} – přehled bloků Disblocku",
+  "seo.indexDescription": "Všechny bloky editoru Disblock: spouštěče, logika, proměnné, zprávy, embedy, moderace a tok, s tarifem a záměry Discordu, které každý potřebuje.",
+  "seo.categoryTitle(category)": "Bloky {category} – přehled Disblocku",
   "seo.categoryDescription(category,count)": "{count} bloků kategorie {category} v editoru Disblocku: co který dělá, jaký tarif potřebuje a jaké má Discord intents a oprávnění.",
   "hero.eyebrow": "Dokumentace",
   "hero.title": "Přehled bloků",

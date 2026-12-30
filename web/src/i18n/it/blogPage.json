@@ -46,6 +46,7 @@
   "tags.hosting": "Hosting",
   "tags.comparison": "Confronti",
   "tags.moderation": "Moderazione",
+  "tags.changelog": "Note di rilascio",
   "tags.support": "Supporto",
   "docTitles.getting-started": "Crea e ospita il tuo primo bot",
   "docTitles.block-editor": "Panoramica dell’editor a blocchi",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Editor di comandi slash",
   "pageTitles.pricing": "Piani e prezzi",
   "pageTitles.compare/botghost": "Disblock e BotGhost a confronto",
+  "changelogRss.title": "Note di rilascio di Disblock",
+  "changelogRss.description": "Iscriviti al feed RSS per ricevere le note di rilascio complete non appena va online ogni nuova versione.",
+  "changelogRss.label": "Feed RSS delle note di rilascio",
   "rss.title": "Blog di Disblock",
   "rss.description": "Guide pratiche per la creazione e l'hosting di bot Discord con blocchi visivi."
 }

@@ -4,6 +4,7 @@
   "timestamp": "Hari ini pukul 12:00",
   "thumbnailAlt": "Miniatur embed",
   "imageAlt": "Gambar embed",
+  "layoutImageAlt": "Gambar",
   "buttonFallback": "Tombol",
   "previewOnly(label)": "{label}, hanya pratinjau",
   "simulateClick(customId)": "Simulasikan klik pada tombol \"{customId}\"",
@@ -24,6 +25,7 @@
   "userTypesHere": "Pengguna mengetik di sini…",
   "submitModal(modalId)": "Kirim formulir ({modalId})",
   "submitUnnamedModal": "Kirim formulir (formulir)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Klik untuk menampilkan spoiler",
   "hideSpoiler": "Klik untuk menyembunyikan spoiler"
 }

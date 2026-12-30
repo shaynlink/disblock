@@ -2,7 +2,7 @@
   "breadcrumb": "Блог",
   "author": "Disblock",
   "index.seo.title": "Блог Disblock — посібники, уроки й хостинг для ботів Discord",
-  "index.seo.description": "Як створювати ботів Discord без коду: сценарії привітання, меню ролей, рівні, команди зі скісною рискою, модерація, звернення до служби підтримки й керований хостинг.",
+  "index.seo.description": "Як створювати ботів Discord без коду: сценарії привітання, меню ролей, рівні, команди зі скісною рискою, модерація, тікети й керований хостинг.",
   "index.hero.eyebrow": "Блог",
   "index.hero.title": "Посібники зі створення та розміщення ботів Discord",
   "index.hero.subtitle": "Команда Disblock ділиться покроковими інструкціями, розглядає переваги й недоліки архітектурних рішень і порівнює робочі процеси на тарифах Free і Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Хостинг",
   "tags.comparison": "Порівняння",
   "tags.moderation": "Модерація",
+  "tags.changelog": "Примітки до випуску",
   "tags.support": "Підтримка",
   "docTitles.getting-started": "Створення й розміщення першого бота",
   "docTitles.block-editor": "Знайомство з редактором блоків",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Конструктор команд зі скісною рискою",
   "pageTitles.pricing": "Тарифи й ціни",
   "pageTitles.compare/botghost": "Порівняння Disblock і BotGhost",
+  "changelogRss.title": "Примітки до випусків Disblock",
+  "changelogRss.description": "Підпишіться на RSS-стрічку, щоб отримувати повні примітки до випуску одразу, щойно виходить нова версія.",
+  "changelogRss.label": "RSS приміток до випусків",
   "rss.title": "Блог Disblock",
   "rss.description": "Практичні посібники зі створення ботів Discord за допомогою візуальних блоків та їх розміщення."
 }

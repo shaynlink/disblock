@@ -4,8 +4,8 @@
     "fr": "Centre d'aide et documentation — Disblock"
   },
   "seo.description": {
-    "en": "Guides for building, hosting and debugging Discord bots with Disblock: first bot, block editor, triggers, variables, placeholders, intents, billing and troubleshooting.",
-    "fr": "Guides pour créer, héberger et déboguer vos bots Discord avec Disblock : premier bot, éditeur de blocs, déclencheurs, variables, placeholders, intents, facturation et dépannage."
+    "en": "Guides to build, host and debug Discord bots with Disblock: first bot, block editor, triggers, variables, intents, billing and troubleshooting.",
+    "fr": "Guides pour créer, héberger et déboguer vos bots Discord avec Disblock : premier bot, éditeur, déclencheurs, variables, intents et facturation."
   },
   "nav.helpCenter": {
     "en": "Help center",

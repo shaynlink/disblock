@@ -4,6 +4,7 @@
   "timestamp": "วันนี้ เวลา 12:00",
   "thumbnailAlt": "ภาพขนาดเล็กของเอ็มเบด",
   "imageAlt": "รูปภาพของเอ็มเบด",
+  "layoutImageAlt": "รูปภาพ",
   "buttonFallback": "ปุ่ม",
   "previewOnly(label)": "{label} (ดูตัวอย่างเท่านั้น)",
   "simulateClick(customId)": "จำลองการคลิกปุ่ม “{customId}”",
@@ -24,6 +25,7 @@
   "userTypesHere": "ผู้ใช้พิมพ์ที่นี่…",
   "submitModal(modalId)": "ส่งฟอร์ม ({modalId})",
   "submitUnnamedModal": "ส่งฟอร์ม (ฟอร์ม)",
+  "spoiler": "สปอยเลอร์",
   "revealSpoiler": "คลิกเพื่อเปิดเผยสปอยเลอร์",
   "hideSpoiler": "คลิกเพื่อซ่อนสปอยเลอร์"
 }

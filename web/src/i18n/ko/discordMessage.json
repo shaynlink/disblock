@@ -4,6 +4,7 @@
   "timestamp": "오늘 12:00",
   "thumbnailAlt": "임베드 썸네일",
   "imageAlt": "임베드 이미지",
+  "layoutImageAlt": "이미지",
   "buttonFallback": "버튼",
   "previewOnly(label)": "{label}, 미리 보기 전용",
   "simulateClick(customId)": "버튼 “{customId}” 클릭 시뮬레이션",
@@ -24,6 +25,7 @@
   "userTypesHere": "멤버가 여기에 입력합니다…",
   "submitModal(modalId)": "양식 제출({modalId})",
   "submitUnnamedModal": "양식 제출(양식)",
+  "spoiler": "스포일러",
   "revealSpoiler": "클릭하여 스포일러 표시",
   "hideSpoiler": "클릭하여 스포일러 숨기기"
 }

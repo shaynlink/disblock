@@ -4,6 +4,7 @@
   "timestamp": "I dag kl. 12:00",
   "thumbnailAlt": "Embed-miniatyrbilde",
   "imageAlt": "Embed-bilde",
+  "layoutImageAlt": "Bilde",
   "buttonFallback": "Knapp",
   "previewOnly(label)": "{label}, bare forhåndsvisning",
   "simulateClick(customId)": "Simuler klikk på knappen «{customId}»",
@@ -24,6 +25,7 @@
   "userTypesHere": "Brukeren skriver her…",
   "submitModal(modalId)": "Send skjemaet ({modalId})",
   "submitUnnamedModal": "Send skjemaet (skjema)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Klikk for å vise spoileren",
   "hideSpoiler": "Klikk for å skjule spoileren"
 }

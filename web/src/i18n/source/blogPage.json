@@ -9,7 +9,7 @@
   },
   "index.seo.title": {
     "en": "Disblock Blog — Discord bot guides, tutorials and hosting",
-    "fr": "Blog Disblock — Guides, tutoriels et hébergement de bots Discord"
+    "fr": "Blog Disblock — Guides pour créer des bots Discord"
   },
   "index.seo.description": {
     "en": "Practical guides to building Discord bots without code: welcome flows, role menus, levels, slash commands, moderation, tickets and managed hosting.",
@@ -187,6 +187,10 @@
     "en": "Moderation",
     "fr": "Modération"
   },
+  "tags.changelog": {
+    "en": "Release notes",
+    "fr": "Notes de version"
+  },
   "tags.support": {
     "en": "Support",
     "fr": "Support"
@@ -270,6 +274,18 @@
   "pageTitles.compare/botghost": {
     "en": "Disblock vs BotGhost",
     "fr": "Disblock vs BotGhost"
+  },
+  "changelogRss.title": {
+    "en": "Disblock release notes",
+    "fr": "Notes de version de Disblock"
+  },
+  "changelogRss.description": {
+    "en": "Subscribe to the RSS feed to get the full release notes as soon as each new version goes live.",
+    "fr": "Abonnez-vous au flux RSS pour recevoir la liste complète des changements dès la mise en ligne de chaque version."
+  },
+  "changelogRss.label": {
+    "en": "Release notes RSS",
+    "fr": "Flux RSS des versions"
   },
   "rss.title": {
     "en": "Disblock Blog",

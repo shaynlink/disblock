@@ -46,6 +46,7 @@
   "tags.hosting": "托管",
   "tags.comparison": "对比",
   "tags.moderation": "社区管理",
+  "tags.changelog": "发布说明",
   "tags.support": "支持",
   "docTitles.getting-started": "创建并托管你的第一个机器人",
   "docTitles.block-editor": "积木编辑器导览",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "斜杠命令编辑器",
   "pageTitles.pricing": "套餐与价格",
   "pageTitles.compare/botghost": "Disblock 与 BotGhost 对比",
+  "changelogRss.title": "Disblock 发布说明",
+  "changelogRss.description": "订阅 RSS 订阅源，每个新版本上线后即可第一时间获取完整的发布说明。",
+  "changelogRss.label": "发布说明 RSS",
   "rss.title": "Disblock 博客",
   "rss.description": "使用可视化积木创建和托管 Discord 机器人的实用指南。"
 }

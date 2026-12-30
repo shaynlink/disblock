@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock vs BotGhost – comparație între creatorii de boți Discord",
-  "seo.description": "Disblock și BotGhost, unul lângă altul: limitele planului gratuit, dacă botii gratuiți se opresc, prețul pe bot, planurile pentru fiecare bot și istoricul versiunilor, cu surse.",
+  "seo.title": "Disblock vs BotGhost – creatori de boți comparați",
+  "seo.description": "Disblock și BotGhost, alăturate: limitele planului gratuit, dacă boții gratuiți se opresc, prețul pe bot, planurile fiecărui bot și versiunile, cu surse.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Comparație",
   "hero.title": "Disblock vs BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Rămâne online: răspunde prin interacțiuni HTTP și nu menține nicio conexiune",
   "rows.4.botghost": "Oprit după 7 zile fără activitate",
   "rows.5.topic": "Branding pe planul gratuit",
-  "rows.5.disblock": "„Made with Disblock” sub ultimul embed al unui mesaj",
+  "rows.5.disblock": "„Made with Disblock” sub ultimul embed al unui mesaj, și „Made by Disblock” în biografia botului",
   "rows.5.botghost": "„Made with BotGhost.com” ca status al botului",
   "rows.6.topic": "Plan plătit pentru un bot",
   "rows.6.disblock": "Pro: {month} pe lună sau {year} pe an",

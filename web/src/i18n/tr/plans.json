@@ -11,7 +11,7 @@
   "plans.0.features.2": "Bot başına en fazla 50 sunucu",
   "plans.0.features.3": "5 kayıtlı değişken, 7 günlük geçmiş",
   "plans.0.features.4": "Mantık, bekleme süreleri, embed'ler ve HTTP çağrıları",
-  "plans.0.features.5": "Bir mesajın son embed'inin altında “Made with Disblock”",
+  "plans.0.features.5": "Bir mesajın son embed'inin ya da düzeninin altında “Made with Disblock”",
   "plans.0.cta": "Discord ile ücretsiz başla",
   "plans.1.name": "Pro",
   "plans.1.badge": "Önerilen",

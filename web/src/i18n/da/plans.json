@@ -11,7 +11,7 @@
   "plans.0.features.2": "Op til 50 servere pr. bot",
   "plans.0.features.3": "5 gemte variabler, 7 dages historik",
   "plans.0.features.4": "Logik, cooldowns, embeds og HTTP-kald",
-  "plans.0.features.5": "“Made with Disblock” under det sidste embed i en besked",
+  "plans.0.features.5": "“Made with Disblock” under den sidste embed eller layoutet i en besked",
   "plans.0.cta": "Start gratis med Discord",
   "plans.1.name": "Pro",
   "plans.1.badge": "Anbefalet",

@@ -11,7 +11,7 @@
   "plans.0.features.2": "봇당 최대 서버 50개",
   "plans.0.features.3": "저장된 변수 5개, 기록 7일",
   "plans.0.features.4": "로직, 쿨다운, 임베드, HTTP 호출",
-  "plans.0.features.5": "메시지의 마지막 임베드 아래에 “Made with Disblock”",
+  "plans.0.features.5": "메시지의 마지막 임베드 또는 레이아웃 아래의 “Made with Disblock”",
   "plans.0.cta": "Discord로 무료 시작",
   "plans.1.name": "Pro",
   "plans.1.badge": "추천",

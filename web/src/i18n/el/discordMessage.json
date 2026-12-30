@@ -4,6 +4,7 @@
   "timestamp": "Σήμερα 12:00",
   "thumbnailAlt": "Μικρογραφία embed",
   "imageAlt": "Εικόνα embed",
+  "layoutImageAlt": "Εικόνα",
   "buttonFallback": "Κουμπί",
   "previewOnly(label)": "{label}, μόνο προεπισκόπηση",
   "simulateClick(customId)": "Προσομοίωση κλικ στο κουμπί «{customId}»",
@@ -24,6 +25,7 @@
   "userTypesHere": "Το μέλος γράφει εδώ…",
   "submitModal(modalId)": "Υποβολή φόρμας ({modalId})",
   "submitUnnamedModal": "Υποβολή φόρμας (φόρμα)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Κάντε κλικ για να εμφανιστεί το spoiler",
   "hideSpoiler": "Κάντε κλικ για να κρυφτεί το spoiler"
 }

@@ -1,8 +1,8 @@
 {
   "title": "Blokkenreferentie",
   "seo.indexTitle": "Blokkenreferentie: elk Disblock-blok, per categorie",
-  "seo.indexDescription": "Elk blok van de Disblock-editor: triggers, opties, logica, waarden, variabelen, berichten, embeds, componenten, serveracties, moderatie en flow, met het abonnement en de Discord-intents die elk nodig heeft.",
-  "seo.categoryTitle(category)": "{category}-blokken — Disblock-blokkenreferentie",
+  "seo.indexDescription": "Elk blok van de Disblock-editor: triggers, logica, variabelen, berichten, embeds, moderatie en flow, met het abonnement en de Discord-intents die nodig heeft.",
+  "seo.categoryTitle(category)": "{category}-blokken — Disblock",
   "seo.categoryDescription(category,count)": "De {count} {category}-blokken van de Disblock-editor: wat elk doet, welk abonnement het nodig heeft, en de Discord-intents en -rechten.",
   "hero.eyebrow": "Documentatie",
   "hero.title": "Blokkenreferentie",

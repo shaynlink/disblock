@@ -1,7 +1,7 @@
 {
   "breadcrumb": "Blogg",
   "author": "Disblock",
-  "index.seo.title": "Disblock-bloggen – guider, opplæring og drift av Discord-boter",
+  "index.seo.title": "Disblock-bloggen – guider og drift av Discord-boter",
   "index.seo.description": "Praktiske guider til å lage Discord-boter uten kode: velkomstflyter, rollemenyer, nivåer, skråstrekkommandoer, moderering, supportsaker og administrert drift.",
   "index.hero.eyebrow": "Blogg",
   "index.hero.title": "Guider til å lage og drifte Discord-boter",
@@ -46,6 +46,7 @@
   "tags.hosting": "Drift",
   "tags.comparison": "Sammenligninger",
   "tags.moderation": "Moderering",
+  "tags.changelog": "Versjonsnotater",
   "tags.support": "Støtte",
   "docTitles.getting-started": "Lag og drift din første bot",
   "docTitles.block-editor": "Omvisning i blokkredigereren",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Lag skråstrekkommandoer",
   "pageTitles.pricing": "Abonnementer og priser",
   "pageTitles.compare/botghost": "Disblock sammenlignet med BotGhost",
+  "changelogRss.title": "Disblock-versjonsnotater",
+  "changelogRss.description": "Abonner på RSS-strømmen for å få hele versjonsnotatet så snart hver ny versjon er tilgjengelig.",
+  "changelogRss.label": "RSS-versjonsnotater",
   "rss.title": "Disblock-bloggen",
   "rss.description": "Praktiske guider til å lage og drifte Discord-boter med visuelle blokker."
 }

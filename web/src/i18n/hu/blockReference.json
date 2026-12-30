@@ -1,8 +1,8 @@
 {
   "title": "Blokkreferencia",
   "seo.indexTitle": "Blokkreferencia: minden Disblock-blokk kategóriánként",
-  "seo.indexDescription": "A Disblock-szerkesztő minden blokkja: triggerek, beállítások, logika, értékek, változók, üzenetek, embedek, komponensek, szerverműveletek, moderáció és folyamatvezérlés, mindegyikhez szükséges csomaggal és Discord-intentekkel.",
-  "seo.categoryTitle(category)": "{category} blokkok — Disblock blokkreferencia",
+  "seo.indexDescription": "A Disblock szerkesztő blokkjai: eseményindítók, logika, változók, üzenetek, embedek, moderálás és vezérlés, a szükséges csomaggal és Discord-szándékokkal.",
+  "seo.categoryTitle(category)": "{category} blokkok — Disblock",
   "seo.categoryDescription(category,count)": "A Disblock-szerkesztő {count} {category} blokkja: mit csinál mindegyik, milyen csomag kell hozzá, valamint a Discord-intentjei és jogosultságai.",
   "hero.eyebrow": "Dokumentáció",
   "hero.title": "Blokkreferencia",

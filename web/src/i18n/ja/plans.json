@@ -11,7 +11,7 @@
   "plans.0.features.2": "ボットごとに最大 50 サーバー",
   "plans.0.features.3": "保存済み変数 5 個、履歴 7 日間",
   "plans.0.features.4": "ロジック、クールダウン、埋め込み、HTTP 呼び出し",
-  "plans.0.features.5": "メッセージの最後の埋め込みの下に「Made with Disblock」",
+  "plans.0.features.5": "メッセージの最後の埋め込みやレイアウトの下の「Made with Disblock」",
   "plans.0.cta": "Discord で無料で始める",
   "plans.1.name": "Pro",
   "plans.1.badge": "おすすめ",

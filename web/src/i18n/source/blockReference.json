@@ -8,12 +8,12 @@
     "fr": "Référence des blocs — tous les blocs Disblock, par catégorie"
   },
   "seo.indexDescription": {
-    "en": "Every block of the Disblock editor: triggers, options, logic, values, variables, messages, embeds, components, server actions, moderation and flow, with the plan and Discord intents each one needs.",
-    "fr": "Tous les blocs de l'éditeur Disblock : déclencheurs, options, logique, valeurs, variables, messages, embeds, composants, actions serveur, modération et flux, avec le plan et les intents Discord nécessaires à chacun."
+    "en": "Every block of the Disblock editor: triggers, logic, variables, messages, embeds, moderation and flow, with the plan and Discord intents each needs.",
+    "fr": "Tous les blocs de l'éditeur Disblock : déclencheurs, logique, variables, messages, modération et flux, avec l'offre et les intents nécessaires."
   },
   "seo.categoryTitle(category)": {
     "en": "{category} blocks — Disblock block reference",
-    "fr": "Blocs {category} — référence des blocs Disblock"
+    "fr": "Blocs {category} | Disblock"
   },
   "seo.categoryDescription(category,count)": {
     "en": "The {count} {category} blocks of the Disblock editor: what each one does, the plan it needs, and its Discord intents and permissions.",

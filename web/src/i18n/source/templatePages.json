@@ -1,19 +1,11 @@
 {
   "seo.indexTitle": {
-    "en": "Discord bot templates — Welcome, levels, roles, tickets | Disblock",
-    "fr": "Modèles de bot Discord — Bienvenue, niveaux, rôles, tickets | Disblock"
+    "en": "Discord bot templates you edit as blocks | Disblock",
+    "fr": "Modèles de bot Discord prêts à modifier | Disblock"
   },
   "seo.indexDescription": {
     "en": "Ready-made Discord bot templates you can add in one click and edit as blocks: welcome messages, levels, role menus, moderation, tickets and more. Free and Pro.",
-    "fr": "Des modèles de bot Discord prêts à l'emploi, ajoutés en un clic et modifiables en blocs : messages de bienvenue, niveaux, menus de rôles, modération, tickets et plus. Free et Pro."
-  },
-  "seo.pageTitle(name)": {
-    "en": "{name} Discord bot template | Disblock",
-    "fr": "Modèle de bot Discord {name} | Disblock"
-  },
-  "seo.pageDescription(summary,plan)": {
-    "en": "{summary} A {plan, select, free {Free} other {Pro}} Disblock template you add in one click and edit as blocks.",
-    "fr": "{summary} Un modèle Disblock {plan, select, free {Free} other {Pro}} à ajouter en un clic et à modifier en blocs."
+    "fr": "Des modèles de bot Discord à ajouter en un clic et à modifier en blocs : bienvenue, niveaux, menus de rôles, modération, tickets. Free et Pro."
   },
   "breadcrumb": {
     "en": "Templates",
@@ -67,9 +59,25 @@
     "en": "Template · {category}",
     "fr": "Modèle · {category}"
   },
+  "page.editorName(name)": {
+    "en": "In the editor: {name}",
+    "fr": "Dans l'éditeur : {name}"
+  },
   "page.whatItDoes": {
     "en": "What it does",
     "fr": "Ce qu'il fait"
+  },
+  "page.howItWorks": {
+    "en": "How it works",
+    "fr": "Comment il fonctionne"
+  },
+  "page.ideas": {
+    "en": "Make it yours",
+    "fr": "Adaptez-le"
+  },
+  "page.faq": {
+    "en": "Questions about this template",
+    "fr": "Questions sur ce modèle"
   },
   "page.setup": {
     "en": "What you set up",

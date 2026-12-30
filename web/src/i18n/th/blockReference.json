@@ -1,8 +1,8 @@
 {
   "title": "คู่มืออ้างอิงบล็อก",
   "seo.indexTitle": "คู่มืออ้างอิงบล็อก — บล็อกทุกตัวของ Disblock แยกตามหมวดหมู่",
-  "seo.indexDescription": "บล็อกทุกตัวในตัวแก้ไขของ Disblock: ทริกเกอร์ ตัวเลือก ลอจิก ค่า ตัวแปร ข้อความ เอ็มเบด คอมโพเนนต์ การกระทำกับเซิร์ฟเวอร์ การดูแล และขั้นตอนการทำงาน พร้อมแพ็กเกจและ Discord intents ที่แต่ละบล็อกต้องใช้",
-  "seo.categoryTitle(category)": "บล็อกหมวด {category} — คู่มืออ้างอิงบล็อกของ Disblock",
+  "seo.indexDescription": "ทุกบล็อกของตัวแก้ไข Disblock: ทริกเกอร์ ตรรกะ ตัวแปร ข้อความ เอ็มเบด การดูแล และโฟลว์ พร้อมแพ็กเกจและ Discord intents ที่แต่ละบล็อกต้องใช้",
+  "seo.categoryTitle(category)": "บล็อก {category} — อ้างอิง Disblock",
   "seo.categoryDescription(category,count)": "บล็อกหมวด {category} ในตัวแก้ไขของ Disblock ({count} บล็อก): แต่ละบล็อกทำอะไร ต้องใช้แพ็กเกจใด และต้องใช้ Discord intents กับสิทธิ์อะไร",
   "hero.eyebrow": "เอกสารประกอบ",
   "hero.title": "คู่มืออ้างอิงบล็อก",

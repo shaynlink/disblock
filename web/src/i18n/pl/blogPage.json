@@ -1,7 +1,7 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Blog Disblock — poradniki, samouczki i hosting botów Discorda",
+  "index.seo.title": "Blog Disblock — poradniki i hosting botów Discorda",
   "index.seo.description": "Jak tworzyć boty Discorda bez programowania: powitania, menu ról, poziomy, komendy z ukośnikiem, moderacja, zgłoszenia i hosting z obsługą techniczną.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Poradniki dotyczące tworzenia i hostowania botów Discorda",
@@ -46,6 +46,7 @@
   "tags.hosting": "Hosting",
   "tags.comparison": "Porównania",
   "tags.moderation": "Moderacja",
+  "tags.changelog": "Informacje o wydaniu",
   "tags.support": "Wsparcie",
   "docTitles.getting-started": "Tworzenie i hostowanie pierwszego bota",
   "docTitles.block-editor": "Przegląd edytora bloków",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Kreator komend z ukośnikiem",
   "pageTitles.pricing": "Plany i ceny",
   "pageTitles.compare/botghost": "Porównanie Disblock i BotGhost",
+  "changelogRss.title": "Informacje o wydaniu Disblock",
+  "changelogRss.description": "Zasubskrybuj kanał RSS, by otrzymywać pełne informacje o wydaniu, jak tylko każda nowa wersja zostanie opublikowana.",
+  "changelogRss.label": "Kanał RSS informacji o wydaniu",
   "rss.title": "Blog Disblock",
   "rss.description": "Praktyczne poradniki o tworzeniu botów Discorda za pomocą bloków i ich hostowaniu."
 }

@@ -1,6 +1,6 @@
 {
   "seo.title": "도움말 센터 및 문서 — Disblock",
-  "seo.description": "Disblock으로 Discord 봇을 만들고 호스팅하고 디버깅하는 방법을 알아보세요. 첫 봇 만들기부터 블록 편집기, 트리거, 변수, 자리표시자, 인텐트, 결제, 문제 해결까지 다룹니다.",
+  "seo.description": "Disblock으로 Discord 봇을 만들고, 호스팅하고, 디버깅하는 가이드: 첫 봇, 블록 편집기, 트리거, 변수, 인텐트, 결제, 문제 해결.",
   "nav.helpCenter": "도움말 센터",
   "nav.docs": "문서",
   "nav.backToHome": "홈으로 돌아가기",

@@ -23,7 +23,7 @@
   "rows.4.disblock": "Zůstává online: odpovídá přes HTTP interakce a nedrží žádné připojení",
   "rows.4.botghost": "Po 7 dnech bez aktivity se vypne",
   "rows.5.topic": "Branding v bezplatném tarifu",
-  "rows.5.disblock": "„Made with Disblock“ pod posledním embedem zprávy",
+  "rows.5.disblock": "„Made with Disblock“ pod posledním embedem zprávy a „Made by Disblock“ v popisu bota",
   "rows.5.botghost": "„Made with BotGhost.com“ jako stav bota",
   "rows.6.topic": "Placený tarif pro jednoho bota",
   "rows.6.disblock": "Pro: {month} měsíčně, nebo {year} ročně",

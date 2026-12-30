@@ -1,7 +1,7 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Disblock-Blog – Anleitungen, Tutorials und Hosting für Discord-Bots",
+  "index.seo.title": "Disblock-Blog – Anleitungen und Hosting für Discord-Bots",
   "index.seo.description": "Praxisnahe Anleitungen für Discord-Bots ohne Programmieren: Begrüßungsabläufe, Rollenmenüs, Level, Slash-Befehle, Moderation, Tickets und verwaltetes Hosting.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Anleitungen zum Erstellen und Hosten von Discord-Bots",
@@ -46,6 +46,7 @@
   "tags.hosting": "Hosting",
   "tags.comparison": "Vergleiche",
   "tags.moderation": "Moderation",
+  "tags.changelog": "Versionshinweise",
   "tags.support": "Support",
   "docTitles.getting-started": "Deinen ersten Bot erstellen und hosten",
   "docTitles.block-editor": "Rundgang durch den Blockeditor",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Slash-Befehls-Builder",
   "pageTitles.pricing": "Tarife und Preise",
   "pageTitles.compare/botghost": "Disblock vs. BotGhost",
+  "changelogRss.title": "Disblock-Versionshinweise",
+  "changelogRss.description": "Abonniere den RSS-Feed, um die vollständigen Versionshinweise zu erhalten, sobald jede neue Version online ist.",
+  "changelogRss.label": "Versionshinweise-RSS",
   "rss.title": "Disblock-Blog",
   "rss.description": "Praktische Anleitungen zum Erstellen und Hosten von Discord-Bots mit visuellen Blöcken."
 }

@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Disblock-bloggen – guider, vejledninger og hosting af Discord-bots",
-  "index.seo.description": "Praktiske guider til at bygge Discord-bots uden kode: velkomstflows, rollemenuer, niveauer, skråstregskommandoer, moderation, supportsager og administreret hosting.",
+  "index.seo.title": "Disblock-bloggen – guider og hosting af Discord-bots",
+  "index.seo.description": "Praktiske guider til Discord-bots uden kode: velkomstflows, rollemenuer, niveauer, skråstregskommandoer, moderation, supportsager og administreret hosting.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Guider til at bygge og hoste Discord-bots",
   "index.hero.subtitle": "Trinvise vejledninger, overvejelser om arkitektur og ærlige sammenligninger af arbejdsgange i Free og Pro fra Disblock-teamet.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Hosting",
   "tags.comparison": "Sammenligninger",
   "tags.moderation": "Moderation",
+  "tags.changelog": "Udgivelsesnoter",
   "tags.support": "Support",
   "docTitles.getting-started": "Opret og host din første bot",
   "docTitles.block-editor": "Rundvisning i blokeditoren",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Opret skråstregskommandoer",
   "pageTitles.pricing": "Abonnementer og priser",
   "pageTitles.compare/botghost": "Disblock sammenlignet med BotGhost",
+  "changelogRss.title": "Disblocks udgivelsesnoter",
+  "changelogRss.description": "Abonnér på RSS-feedet for at få de fulde udgivelsesnoter, så snart hver ny version går live.",
+  "changelogRss.label": "RSS for udgivelsesnoter",
   "rss.title": "Disblock-bloggen",
   "rss.description": "Praktiske guider til at bygge og hoste Discord-bots med visuelle blokke."
 }

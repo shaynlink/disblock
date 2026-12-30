@@ -1,9 +1,9 @@
 {
   "title": "Справочник блоков",
   "seo.indexTitle": "Справочник блоков — все блоки Disblock по категориям",
-  "seo.indexDescription": "Каждый блок редактора Disblock: триггеры, параметры, логика, значения, переменные, сообщения, эмбеды, компоненты, действия на сервере, модерация и поток, с тарифом и Discord intents, которые нужны каждому.",
-  "seo.categoryTitle(category)": "Блоки «{category}» — справочник Disblock",
-  "seo.categoryDescription(category,count)": "Блоки категории «{category}» в редакторе Disblock ({count}): что делает каждый, какой тариф нужен и какие Discord intents и права ему требуются.",
+  "seo.indexDescription": "Каждый блок редактора Disblock: триггеры, логика, переменные, сообщения, эмбеды, модерация и поток, с тарифом и intents Discord, которые нужны каждому.",
+  "seo.categoryTitle(category)": "Блоки «{category}» — Disblock",
+  "seo.categoryDescription(category,count)": "Блоки категории «{category}» в Disblock ({count}): что делает каждый, какой тариф нужен и какие Discord intents и права нужны.",
   "hero.eyebrow": "Документация",
   "hero.title": "Справочник блоков",
   "hero.subtitle": "Каждый блок редактора по категориям палитры: что он делает, могут ли его использовать бесплатные боты и что ему нужно от Discord для работы.",

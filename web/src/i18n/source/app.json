@@ -644,12 +644,44 @@
     "fr": "Nombre de serveurs pas encore vérifié"
   },
   "billing.creditsHint": {
-    "en": "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits it pauses until next month.",
-    "fr": "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, il s'arrête jusqu'au mois suivant."
+    "en": "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits, or once it spent its cap, it pauses until next month.",
+    "fr": "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, ou une fois son plafond dépensé, il s'arrête jusqu'au mois suivant."
   },
   "billing.openCredits": {
     "en": "Credits and usage",
     "fr": "Crédits et consommation"
+  },
+  "billing.creditCap.title": {
+    "en": "Monthly credit cap",
+    "fr": "Plafond mensuel de crédits"
+  },
+  "billing.creditCap.description": {
+    "en": "The most credits this bot may spend in a month. At the cap, it stops until next month, even if your account has credits left.",
+    "fr": "Le maximum de crédits que ce bot peut dépenser par mois. Une fois le plafond atteint, il s'arrête jusqu'au mois suivant, même s'il reste des crédits sur votre compte."
+  },
+  "billing.creditCap.reached": {
+    "en": "This bot is stopped: it used its runs, and buying more would pass its cap. Raise the cap to start it again now, or wait for next month.",
+    "fr": "Ce bot est arrêté : il a utilisé ses exécutions, et en acheter d'autres dépasserait son plafond. Relevez le plafond pour le relancer tout de suite, ou attendez le mois suivant."
+  },
+  "billing.creditCap.label": {
+    "en": "Cap in euros",
+    "fr": "Plafond en euros"
+  },
+  "billing.creditCap.placeholder": {
+    "en": "No cap",
+    "fr": "Aucun plafond"
+  },
+  "billing.creditCap.save": {
+    "en": "Save cap",
+    "fr": "Enregistrer le plafond"
+  },
+  "billing.creditCap.remove": {
+    "en": "Remove cap",
+    "fr": "Retirer le plafond"
+  },
+  "billing.creditCap.failed": {
+    "en": "Could not save the cap",
+    "fr": "Impossible d'enregistrer le plafond"
   },
   "billing.checkoutSuccess": {
     "en": "Payment received. The new plan applies as soon as Stripe confirms it, usually within a few seconds.",
@@ -707,9 +739,521 @@
     "en": "No “Made with Disblock” footer",
     "fr": "Sans pied « Made with Disblock »"
   },
+  "billing.features.outgoingWebhook": {
+    "en": "1 outgoing webhook",
+    "fr": "1 webhook sortant"
+  },
   "billing.features.prioritySupport": {
     "en": "Priority support",
     "fr": "Support prioritaire"
+  },
+  "apiAccess.title": {
+    "en": "API and applications",
+    "fr": "API et applications"
+  },
+  "apiAccess.description": {
+    "en": "What can act on your bots besides you: the applications you connected and your own tokens.",
+    "fr": "Ce qui peut agir sur vos bots en dehors de vous : les applications connectées et vos propres jetons."
+  },
+  "apiAccess.panelDescription": {
+    "en": "Connected applications and personal tokens for the Disblock API.",
+    "fr": "Applications connectées et jetons personnels pour l'API Disblock."
+  },
+  "apiAccess.open": {
+    "en": "Manage access",
+    "fr": "Gérer les accès"
+  },
+  "apiAccess.scopes.bots:read.label": {
+    "en": "Read your bots",
+    "fr": "Lire vos bots"
+  },
+  "apiAccess.scopes.bots:read.hint": {
+    "en": "Their name, programs, versions and settings.",
+    "fr": "Leur nom, leurs programmes, leurs versions et leurs réglages."
+  },
+  "apiAccess.scopes.logs:read.label": {
+    "en": "Read activity",
+    "fr": "Lire l'activité"
+  },
+  "apiAccess.scopes.logs:read.hint": {
+    "en": "Execution history, errors and usage.",
+    "fr": "L'historique d'exécution, les erreurs et la consommation."
+  },
+  "apiAccess.scopes.programs:write.label": {
+    "en": "Edit programs",
+    "fr": "Modifier les programmes"
+  },
+  "apiAccess.scopes.programs:write.hint": {
+    "en": "Save new versions, without putting them online.",
+    "fr": "Enregistrer de nouvelles versions, sans les mettre en ligne."
+  },
+  "apiAccess.scopes.webhooks:manage.label": {
+    "en": "Manage webhooks",
+    "fr": "Gérer les webhooks"
+  },
+  "apiAccess.scopes.webhooks:manage.hint": {
+    "en": "Create, change and delete webhooks.",
+    "fr": "Créer, modifier et supprimer des webhooks."
+  },
+  "apiAccess.scopes.deploy:test.label": {
+    "en": "Deploy to test",
+    "fr": "Déployer en test"
+  },
+  "apiAccess.scopes.deploy:test.hint": {
+    "en": "Put a version online in the test environment.",
+    "fr": "Mettre une version en ligne dans l'environnement de test."
+  },
+  "apiAccess.scopes.deploy:production.label": {
+    "en": "Deploy to production",
+    "fr": "Déployer en production"
+  },
+  "apiAccess.scopes.deploy:production.hint": {
+    "en": "Change what your live bots do for their members.",
+    "fr": "Changer ce que vos bots en ligne font pour leurs membres."
+  },
+  "apiAccess.sensitive": {
+    "en": "Sensitive",
+    "fr": "Sensible"
+  },
+  "apiAccess.permissions": {
+    "en": "Permissions",
+    "fr": "Permissions"
+  },
+  "apiAccess.bots": {
+    "en": "Bots",
+    "fr": "Bots"
+  },
+  "apiAccess.allBots": {
+    "en": "All your bots",
+    "fr": "Tous vos bots"
+  },
+  "apiAccess.allBotsHint": {
+    "en": "Including those you add later.",
+    "fr": "Y compris ceux que vous ajouterez plus tard."
+  },
+  "apiAccess.chosenBots": {
+    "en": "Only some bots",
+    "fr": "Certains bots seulement"
+  },
+  "apiAccess.chosenBotsHint": {
+    "en": "Tick the bots to share.",
+    "fr": "Cochez les bots à partager."
+  },
+  "apiAccess.noBots": {
+    "en": "You have no bot yet.",
+    "fr": "Vous n'avez pas encore de bot."
+  },
+  "apiAccess.allBotsShort": {
+    "en": "All bots",
+    "fr": "Tous les bots"
+  },
+  "apiAccess.deletedBots": {
+    "en": "Deleted bots",
+    "fr": "Bots supprimés"
+  },
+  "apiAccess.assistantTitle": {
+    "en": "Connect an assistant",
+    "fr": "Connecter un assistant"
+  },
+  "apiAccess.assistantDescription": {
+    "en": "Let your AI assistant find why a run failed, save a change as a new version and try it in test. It deploys to production only if you tick that permission.",
+    "fr": "Votre assistant IA peut trouver pourquoi une exécution a échoué, enregistrer un changement comme nouvelle version et l'essayer en test. Il ne déploie en production que si vous cochez cette permission."
+  },
+  "apiAccess.claudeCodeHint": {
+    "en": "Run this in a terminal, then type /mcp in Claude Code to sign in. It also installs skills to fix and change bots.",
+    "fr": "Lancez cette commande dans un terminal, puis tapez /mcp dans Claude Code pour vous connecter. Elle installe aussi des skills pour réparer et modifier des bots."
+  },
+  "apiAccess.codexHint": {
+    "en": "Run this in a terminal: your browser opens to sign in. It also installs the skills.",
+    "fr": "Lancez cette commande dans un terminal : votre navigateur s'ouvre pour vous connecter. Elle installe aussi les skills."
+  },
+  "apiAccess.otherAssistants": {
+    "en": "ChatGPT and others",
+    "fr": "ChatGPT et autres"
+  },
+  "apiAccess.otherAssistantsHint": {
+    "en": "Add this address as an MCP server or a connector in the assistant.",
+    "fr": "Ajoutez cette adresse comme serveur MCP ou comme connecteur dans l'assistant."
+  },
+  "apiAccess.browserAssistant": {
+    "en": "Your browser's assistant",
+    "fr": "L'assistant de votre navigateur"
+  },
+  "apiAccess.browserAssistantHint": {
+    "en": "Nothing to install: open a bot's blocks and ask the assistant. It changes the blocks in front of you, and only you can save. The browser must support WebMCP, which Chrome is still testing.",
+    "fr": "Rien à installer : ouvrez les blocs d'un bot et demandez à l'assistant. Il modifie les blocs sous vos yeux, mais n'enregistre jamais à votre place. Le navigateur doit prendre en charge WebMCP, que Chrome teste encore."
+  },
+  "apiAccess.serverAddress": {
+    "en": "MCP server address",
+    "fr": "Adresse du serveur MCP"
+  },
+  "apiAccess.appsTitle": {
+    "en": "Connected applications",
+    "fr": "Applications connectées"
+  },
+  "apiAccess.appsDescription": {
+    "en": "Applications you allowed to use the Disblock API in your name.",
+    "fr": "Les applications autorisées à utiliser l'API Disblock en votre nom."
+  },
+  "apiAccess.appsEmpty": {
+    "en": "No application is connected.",
+    "fr": "Aucune application n'est connectée."
+  },
+  "apiAccess.disconnect": {
+    "en": "Disconnect",
+    "fr": "Déconnecter"
+  },
+  "apiAccess.disconnectDescription": {
+    "en": "It loses its access at once. You can connect it again from the application.",
+    "fr": "Elle perd son accès immédiatement. Vous pourrez la reconnecter depuis l'application."
+  },
+  "apiAccess.tokensTitle": {
+    "en": "Personal tokens",
+    "fr": "Jetons personnels"
+  },
+  "apiAccess.tokensDescription": {
+    "en": "For your scripts and continuous integration. A token works like a password: keep it secret.",
+    "fr": "Pour vos scripts et votre intégration continue. Un jeton vaut un mot de passe : gardez-le secret."
+  },
+  "apiAccess.tokensEmpty": {
+    "en": "No token yet.",
+    "fr": "Aucun jeton pour l'instant."
+  },
+  "apiAccess.newToken": {
+    "en": "New token",
+    "fr": "Nouveau jeton"
+  },
+  "apiAccess.newTokenDescription": {
+    "en": "Give it only what it needs.",
+    "fr": "Ne lui donnez que ce dont il a besoin."
+  },
+  "apiAccess.tokenName": {
+    "en": "Name",
+    "fr": "Nom"
+  },
+  "apiAccess.tokenNamePlaceholder": {
+    "en": "Deploys from GitHub",
+    "fr": "Déploiements depuis GitHub"
+  },
+  "apiAccess.expiry": {
+    "en": "Expiration",
+    "fr": "Expiration"
+  },
+  "apiAccess.expiryNever": {
+    "en": "Never",
+    "fr": "Jamais"
+  },
+  "apiAccess.createToken": {
+    "en": "Create token",
+    "fr": "Créer le jeton"
+  },
+  "apiAccess.createdTitle": {
+    "en": "Your new token",
+    "fr": "Votre nouveau jeton"
+  },
+  "apiAccess.createdNotice": {
+    "en": "Copy it now: it will not be shown again.",
+    "fr": "Copiez-le maintenant : il ne sera plus affiché."
+  },
+  "apiAccess.tokenValue": {
+    "en": "Token",
+    "fr": "Jeton"
+  },
+  "apiAccess.done": {
+    "en": "Done",
+    "fr": "Terminé"
+  },
+  "apiAccess.revoke": {
+    "en": "Revoke",
+    "fr": "Révoquer"
+  },
+  "apiAccess.revokeDescription": {
+    "en": "Whatever uses this token stops working at once. This cannot be undone.",
+    "fr": "Ce qui utilise ce jeton cesse de fonctionner immédiatement. Cette action est irréversible."
+  },
+  "apiAccess.cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "apiAccess.expired": {
+    "en": "Expired",
+    "fr": "Expiré"
+  },
+  "apiAccess.neverExpires": {
+    "en": "Does not expire",
+    "fr": "N'expire pas"
+  },
+  "apiAccess.neverUsed": {
+    "en": "Never used",
+    "fr": "Jamais utilisé"
+  },
+  "apiAccess.failed": {
+    "en": "Something went wrong, please try again.",
+    "fr": "Une erreur est survenue, réessayez."
+  },
+  "outgoingWebhooks.title": {
+    "en": "Outgoing webhooks",
+    "fr": "Webhooks sortants"
+  },
+  "outgoingWebhooks.description": {
+    "en": "Addresses Disblock calls when something happens to this bot, in test and in production. Each request is signed, and sent again when the address does not answer.",
+    "fr": "Les adresses que Disblock appelle quand quelque chose arrive à ce bot, en test comme en production. Chaque requête est signée, et renvoyée si l'adresse ne répond pas."
+  },
+  "outgoingWebhooks.add": {
+    "en": "New webhook",
+    "fr": "Nouveau webhook"
+  },
+  "outgoingWebhooks.empty": {
+    "en": "No webhook yet. Add one to hear about deployments, errors or a refused token.",
+    "fr": "Aucun webhook. Ajoutez-en un pour être prévenu des déploiements, des erreurs ou d'un token refusé."
+  },
+  "outgoingWebhooks.overLimit": {
+    "en": "This webhook receives nothing: the bot's plan has fewer. Turn another one off, or upgrade the bot.",
+    "fr": "Ce webhook ne reçoit rien : l'offre du bot en compte moins. Désactivez-en un autre, ou améliorez l'offre du bot."
+  },
+  "outgoingWebhooks.seePlans": {
+    "en": "See the plans",
+    "fr": "Voir les offres"
+  },
+  "outgoingWebhooks.events.deployment.succeeded.label": {
+    "en": "Deployment succeeded",
+    "fr": "Déploiement réussi"
+  },
+  "outgoingWebhooks.events.deployment.succeeded.hint": {
+    "en": "A version went online in an environment.",
+    "fr": "Une version est en ligne dans un environnement."
+  },
+  "outgoingWebhooks.events.deployment.failed.label": {
+    "en": "Deployment failed",
+    "fr": "Déploiement échoué"
+  },
+  "outgoingWebhooks.events.deployment.failed.hint": {
+    "en": "A version could not go online, and why.",
+    "fr": "Une version n'a pas pu être mise en ligne, et pourquoi."
+  },
+  "outgoingWebhooks.events.runs.failed.label": {
+    "en": "Errors",
+    "fr": "Erreurs"
+  },
+  "outgoingWebhooks.events.runs.failed.hint": {
+    "en": "The runs that failed, gathered into one message every 5 minutes at most.",
+    "fr": "Les exécutions échouées, regroupées en un message toutes les 5 minutes au plus."
+  },
+  "outgoingWebhooks.events.token.rejected.label": {
+    "en": "Token refused",
+    "fr": "Token refusé"
+  },
+  "outgoingWebhooks.events.token.rejected.hint": {
+    "en": "Discord no longer accepts the bot's token.",
+    "fr": "Discord n'accepte plus le token du bot."
+  },
+  "outgoingWebhooks.events.quota.reached.label": {
+    "en": "Run limit reached",
+    "fr": "Limite d'exécutions atteinte"
+  },
+  "outgoingWebhooks.events.quota.reached.hint": {
+    "en": "The bot used all its runs this month, and its credits.",
+    "fr": "Le bot a utilisé toutes ses exécutions du mois, et ses crédits."
+  },
+  "outgoingWebhooks.events.bot.suspended.label": {
+    "en": "Bot suspended",
+    "fr": "Bot suspendu"
+  },
+  "outgoingWebhooks.events.bot.suspended.hint": {
+    "en": "Disblock stopped the bot, and why.",
+    "fr": "Disblock a arrêté le bot, et pourquoi."
+  },
+  "outgoingWebhooks.testEvent": {
+    "en": "Test",
+    "fr": "Test"
+  },
+  "outgoingWebhooks.enabled": {
+    "en": "Send events",
+    "fr": "Envoyer les événements"
+  },
+  "outgoingWebhooks.test": {
+    "en": "Send a test",
+    "fr": "Envoyer un test"
+  },
+  "outgoingWebhooks.edit": {
+    "en": "Edit",
+    "fr": "Modifier"
+  },
+  "outgoingWebhooks.renew": {
+    "en": "New secret",
+    "fr": "Nouveau secret"
+  },
+  "outgoingWebhooks.delete": {
+    "en": "Delete",
+    "fr": "Supprimer"
+  },
+  "outgoingWebhooks.showDeliveries": {
+    "en": "Show deliveries",
+    "fr": "Voir les envois"
+  },
+  "outgoingWebhooks.hideDeliveries": {
+    "en": "Hide deliveries",
+    "fr": "Masquer les envois"
+  },
+  "outgoingWebhooks.deliveriesTitle": {
+    "en": "Latest deliveries, kept for 30 days",
+    "fr": "Derniers envois, gardés 30 jours"
+  },
+  "outgoingWebhooks.refresh": {
+    "en": "Refresh",
+    "fr": "Actualiser"
+  },
+  "outgoingWebhooks.noDelivery": {
+    "en": "Nothing was sent yet.",
+    "fr": "Rien n'a encore été envoyé."
+  },
+  "outgoingWebhooks.statuses.pending": {
+    "en": "Waiting",
+    "fr": "En attente"
+  },
+  "outgoingWebhooks.statuses.delivered": {
+    "en": "Delivered",
+    "fr": "Reçu"
+  },
+  "outgoingWebhooks.statuses.failed": {
+    "en": "Failed",
+    "fr": "Échoué"
+  },
+  "outgoingWebhooks.replay": {
+    "en": "Send again",
+    "fr": "Renvoyer"
+  },
+  "outgoingWebhooks.editTitle": {
+    "en": "Edit the webhook",
+    "fr": "Modifier le webhook"
+  },
+  "outgoingWebhooks.formDescription": {
+    "en": "Your server receives a JSON POST request for each event you choose.",
+    "fr": "Votre serveur reçoit une requête POST en JSON pour chaque événement choisi."
+  },
+  "outgoingWebhooks.address": {
+    "en": "Address",
+    "fr": "Adresse"
+  },
+  "outgoingWebhooks.addressHint": {
+    "en": "It starts with https:// and can be reached from the Internet.",
+    "fr": "Elle commence par https:// et est accessible depuis Internet."
+  },
+  "outgoingWebhooks.eventsTitle": {
+    "en": "Events",
+    "fr": "Événements"
+  },
+  "outgoingWebhooks.create": {
+    "en": "Create webhook",
+    "fr": "Créer le webhook"
+  },
+  "outgoingWebhooks.save": {
+    "en": "Save",
+    "fr": "Enregistrer"
+  },
+  "outgoingWebhooks.cancel": {
+    "en": "Cancel",
+    "fr": "Annuler"
+  },
+  "outgoingWebhooks.done": {
+    "en": "Done",
+    "fr": "Terminé"
+  },
+  "outgoingWebhooks.secretTitle": {
+    "en": "Signing secret",
+    "fr": "Secret de signature"
+  },
+  "outgoingWebhooks.secretNotice": {
+    "en": "Copy this secret now: it is not shown again. Your server uses it to check that a request comes from Disblock.",
+    "fr": "Copiez ce secret maintenant : il ne sera plus affiché. Il permet à votre serveur de vérifier qu'une requête vient de Disblock."
+  },
+  "outgoingWebhooks.secret": {
+    "en": "Secret",
+    "fr": "Secret"
+  },
+  "outgoingWebhooks.renewTitle": {
+    "en": "Make a new signing secret?",
+    "fr": "Créer un nouveau secret de signature ?"
+  },
+  "outgoingWebhooks.renewDescription": {
+    "en": "The current secret stops at once: until your server has the new one, it will refuse the requests.",
+    "fr": "Le secret actuel cesse aussitôt de servir : votre serveur refusera les requêtes tant qu'il n'a pas le nouveau."
+  },
+  "outgoingWebhooks.deleteTitle": {
+    "en": "Delete this webhook?",
+    "fr": "Supprimer ce webhook ?"
+  },
+  "outgoingWebhooks.failed": {
+    "en": "Something went wrong, try again.",
+    "fr": "Une erreur est survenue, réessayez."
+  },
+  "authorize.unverified": {
+    "en": "This application chose its own name and Disblock did not check it. Continue only if you just started this from an application you trust.",
+    "fr": "Cette application a choisi son nom elle-même et Disblock ne l'a pas vérifié. Continuez seulement si vous venez de lancer cette demande depuis une application de confiance."
+  },
+  "authorize.returnsToComputer": {
+    "en": "You will return to a program on this computer",
+    "fr": "Vous reviendrez sur un programme de cet ordinateur"
+  },
+  "authorize.never": {
+    "en": "It never sees your bots' Discord tokens or secrets, nor your billing.",
+    "fr": "Elle ne voit jamais les tokens Discord ni les secrets de vos bots, ni votre facturation."
+  },
+  "authorize.revocable": {
+    "en": "You can disconnect it at any time from your account.",
+    "fr": "Vous pourrez la déconnecter à tout moment depuis votre compte."
+  },
+  "authorize.allow": {
+    "en": "Allow",
+    "fr": "Autoriser"
+  },
+  "authorize.deny": {
+    "en": "Deny",
+    "fr": "Refuser"
+  },
+  "authorize.chooseOne": {
+    "en": "Choose at least one permission and one bot.",
+    "fr": "Choisissez au moins une permission et un bot."
+  },
+  "authorize.signInTitle": {
+    "en": "Sign in to continue",
+    "fr": "Connectez-vous pour continuer"
+  },
+  "authorize.signInDescription": {
+    "en": "An application asks for access to your Disblock account. Sign in to see what it asks for.",
+    "fr": "Une application demande l'accès à votre compte Disblock. Connectez-vous pour voir ce qu'elle demande."
+  },
+  "authorize.signIn": {
+    "en": "Sign in with Discord",
+    "fr": "Se connecter avec Discord"
+  },
+  "authorize.invalidTitle": {
+    "en": "This request cannot be approved",
+    "fr": "Cette demande ne peut pas être approuvée"
+  },
+  "authorize.returnToApp": {
+    "en": "Return to the application",
+    "fr": "Revenir à l'application"
+  },
+  "authorize.backToDisblock": {
+    "en": "Go to Disblock",
+    "fr": "Aller sur Disblock"
+  },
+  "authorize.allowedTitle": {
+    "en": "Access allowed",
+    "fr": "Accès autorisé"
+  },
+  "authorize.deniedTitle": {
+    "en": "Access denied",
+    "fr": "Accès refusé"
+  },
+  "authorize.answered": {
+    "en": "Return to the application. You can close this page.",
+    "fr": "Revenez à l'application. Vous pouvez fermer cette page."
+  },
+  "authorize.failed": {
+    "en": "Disblock is unreachable, please try again.",
+    "fr": "Disblock est injoignable, réessayez."
   },
   "accountBilling.title": {
     "en": "Credits and usage",
@@ -1254,6 +1798,14 @@
   "editor.issues.unattachedMessage": {
     "en": "This block is not attached to a trigger, so it will not run.",
     "fr": "Ce bloc n'est relié à aucun déclencheur : il ne s'exécutera pas."
+  },
+  "editor.issues.loopTag": {
+    "en": "Endless loop",
+    "fr": "Boucle sans fin"
+  },
+  "editor.issues.endlessLoop": {
+    "en": "Nothing in this loop changes its condition: once it is true, the run fails after the last turn.",
+    "fr": "Rien dans cette boucle ne change sa condition : si elle est vraie, l'exécution échoue après le dernier tour."
   },
   "editor.issues.incompleteTag": {
     "en": "Incomplete block",
@@ -1842,6 +2394,38 @@
   "editor.draft.status.localTitle": {
     "en": "Your account could not be reached. The draft is safe in this browser and will be sent as soon as possible.",
     "fr": "Votre compte est injoignable. Le brouillon est en sécurité dans ce navigateur et sera envoyé dès que possible."
+  },
+  "editor.assistantChange.title": {
+    "en": "Your browser's assistant changed the blocks",
+    "fr": "L'assistant de votre navigateur a modifié les blocs"
+  },
+  "editor.assistantChange.undo": {
+    "en": "Undo",
+    "fr": "Annuler"
+  },
+  "editor.assistantChange.dismiss": {
+    "en": "Got it",
+    "fr": "Compris"
+  },
+  "editor.openedVersion.online": {
+    "en": "It is live. Its blocks were made from its program: arrange them as you like, your bot only changes when you save.",
+    "fr": "Elle est en ligne. Ses blocs ont été créés à partir de son programme : rangez-les comme vous voulez, votre bot ne change que si vous enregistrez."
+  },
+  "editor.openedVersion.notOnline": {
+    "en": "Its blocks were made from its program. It is not live yet: save to put it live.",
+    "fr": "Ses blocs ont été créés à partir de son programme. Elle n'est pas encore en ligne : enregistrez pour l'y mettre."
+  },
+  "editor.openedVersion.dismiss": {
+    "en": "Got it",
+    "fr": "Compris"
+  },
+  "editor.conflict.body": {
+    "en": "Your blocks do not have its changes. Open it to see them: your blocks stay in a draft you can go back to.",
+    "fr": "Vos blocs n'ont pas ses changements. Ouvrez-la pour les voir : vos blocs restent dans un brouillon que vous pourrez reprendre."
+  },
+  "editor.conflict.replace": {
+    "en": "Replace it with mine",
+    "fr": "La remplacer par la mienne"
   },
   "editor.panes.label": {
     "en": "Editor panes",
@@ -2576,12 +3160,12 @@
     "fr": "Ce bot est sur {servers, number} serveurs et son offre en autorise {limit, number}. Il ignore les événements et répond aux commandes par un avertissement tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs."
   },
   "plans.presenceLocked": {
-    "en": "A custom status and activity need Pro, Ultra or Max.",
-    "fr": "Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max."
+    "en": "Free bots show “Made by Disblock” in their bio, and as their status when they have one. A custom status and activity need Pro, Ultra or Max.",
+    "fr": "Les bots Free affichent « Made by Disblock » dans leur bio, et comme statut quand ils en ont un. Un statut et une activité personnalisés nécessitent Pro, Ultra ou Max."
   },
   "plans.watermarkNote": {
-    "en": "Free bots add “Made with Disblock” under their last embed.",
-    "fr": "Les bots Free ajoutent « Made with Disblock » sous leur dernier embed."
+    "en": "Free bots add “Made with Disblock” at the end of their embeds and layouts.",
+    "fr": "Les bots Free ajoutent « Made with Disblock » à la fin de leurs embeds et de leurs mises en page."
   },
   "plans.removeWatermark": {
     "en": "Remove it",
@@ -3200,8 +3784,12 @@
     "fr": "Connexion Discord"
   },
   "botPages.settings.tabs.integrations": {
-    "en": "Secrets and webhooks",
-    "fr": "Secrets et webhooks"
+    "en": "Secrets and incoming webhooks",
+    "fr": "Secrets et webhooks entrants"
+  },
+  "botPages.settings.tabs.webhooks": {
+    "en": "Outgoing webhooks",
+    "fr": "Webhooks sortants"
   },
   "botPages.settings.identityTitle": {
     "en": "Discord application",

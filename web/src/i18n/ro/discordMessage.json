@@ -4,6 +4,7 @@
   "timestamp": "Azi la 12:00",
   "thumbnailAlt": "Miniatura embed-ului",
   "imageAlt": "Imaginea embed-ului",
+  "layoutImageAlt": "Imagine",
   "buttonFallback": "Buton",
   "previewOnly(label)": "{label}, doar previzualizare",
   "simulateClick(customId)": "Simulează clicul pe butonul „{customId}”",
@@ -24,6 +25,7 @@
   "userTypesHere": "Utilizatorul scrie aici…",
   "submitModal(modalId)": "Trimite formularul ({modalId})",
   "submitUnnamedModal": "Trimite formularul (formular)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Apasă ca să dezvălui spoilerul",
   "hideSpoiler": "Apasă ca să ascunzi spoilerul"
 }

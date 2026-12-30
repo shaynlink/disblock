@@ -1,4 +1,101 @@
 {
+  "sign in first: run `disblock login`, or set DISBLOCK_TOKEN": {
+    "en": "sign in first: run `disblock login`, or set DISBLOCK_TOKEN"
+  },
+  "Disblock no longer accepts this sign-in: run `disblock login` again": {
+    "en": "Disblock no longer accepts this sign-in: run `disblock login` again"
+  },
+  "{0} does not say which version it was made from: use `--base`": {
+    "en": "{0} does not say which version it was made from: use `--base`"
+  },
+  "nothing is online in the test environment": {
+    "en": "nothing is online in the test environment"
+  },
+  "cannot reach {server}: {source}": {
+    "en": "cannot reach {server}: {source}"
+  },
+  "{0} did not answer as a Disblock server does": {
+    "en": "{0} did not answer as a Disblock server does"
+  },
+  "sign-in failed: {0}": {
+    "en": "sign-in failed: {0}"
+  },
+  "no bot is named `{0}`: `disblock bots` lists them": {
+    "en": "no bot is named `{0}`: `disblock bots` lists them"
+  },
+  "several bots are named `{0}`, use an ID: {ids}": {
+    "en": "several bots are named `{0}`, use an ID: {ids}"
+  },
+  "cannot read {0}: {source}": {
+    "en": "cannot read {0}: {source}"
+  },
+  "cannot write {0}: {source}": {
+    "en": "cannot write {0}: {source}"
+  },
+  "{0} is not a JSON program: {source}": {
+    "en": "{0} is not a JSON program: {source}"
+  },
+  "cannot find your configuration folder: set DISBLOCK_CONFIG_DIR": {
+    "en": "cannot find your configuration folder: set DISBLOCK_CONFIG_DIR"
+  },
+  "cannot read the token: {0}": {
+    "en": "cannot read the token: {0}"
+  },
+  "bot token encryption failed": {
+    "en": "bot token encryption failed"
+  },
+  "bot token decryption failed: wrong key or tampered data": {
+    "en": "bot token decryption failed: wrong key or tampered data"
+  },
+  "you need to sign in": {
+    "en": "you need to sign in"
+  },
+  "not found": {
+    "en": "not found"
+  },
+  "version {latest} was saved in the meantime": {
+    "en": "version {latest} was saved in the meantime"
+  },
+  "Discord did not answer, try again in a moment": {
+    "en": "Discord did not answer, try again in a moment"
+  },
+  "billing is not configured": {
+    "en": "billing is not configured"
+  },
+  "billing provider did not answer, try again in a moment": {
+    "en": "billing provider did not answer, try again in a moment"
+  },
+  "internal error": {
+    "en": "internal error"
+  },
+  "the active Free bots cap cannot be negative": {
+    "en": "the active Free bots cap cannot be negative",
+    "fr": "la limite de bots Free actifs ne peut pas être négative"
+  },
+  "executions per minute on {name} bots must be between 1 and {MAX_EXECUTIONS_PER_MINUTE}": {
+    "en": "executions per minute on {name} bots must be between 1 and {MAX_EXECUTIONS_PER_MINUTE}",
+    "fr": "les exécutions par minute des bots {name_fr} doivent être entre 1 et {MAX_EXECUTIONS_PER_MINUTE}"
+  },
+  "suspension must come after 1 to {MAX_SUSPEND_AFTER_MINUTES} minutes": {
+    "en": "suspension must come after 1 to {MAX_SUSPEND_AFTER_MINUTES} minutes",
+    "fr": "la suspension doit intervenir après 1 à {MAX_SUSPEND_AFTER_MINUTES} minutes"
+  },
+  "a custom status needs Pro: upgrade this bot to set its presence": {
+    "en": "a custom status needs Pro: upgrade this bot to set its presence",
+    "fr": "un statut personnalisé demande Pro : passez ce bot à Pro pour régler sa présence"
+  },
+  "scheduled tasks need Pro: upgrade this bot to save this trigger": {
+    "en": "scheduled tasks need Pro: upgrade this bot to save this trigger",
+    "fr": "les tâches programmées demandent Pro : passez ce bot à Pro pour enregistrer ce déclencheur"
+  },
+  "Free bots answer interactions only: upgrade this bot to Pro to use gateway events": {
+    "en": "Free bots answer interactions only: upgrade this bot to Pro to use gateway events",
+    "fr": "les bots Free ne répondent qu'aux interactions : passez ce bot à Pro pour utiliser les événements de la passerelle"
+  },
+  "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro": {
+    "en": "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro",
+    "fr": "l'offre {0} garde jusqu'à {limit} variables enregistrées et ce programme en utilise {variables} : passez ce bot à Pro"
+  },
   "a bot can have at most {MAX_HANDLERS} triggers": {
     "en": "a bot can have at most {MAX_HANDLERS} triggers"
   },
@@ -89,8 +186,8 @@
   "{0} menu command `{1}` is defined twice": {
     "en": "{0} menu command `{1}` is defined twice"
   },
-  "`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters": {
-    "en": "`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters"
+  "`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters, and not `disblock:` at the start": {
+    "en": "`{0}` is not a valid component ID: use 1-{MAX_CUSTOM_ID_LEN} characters, and not `disblock:` at the start"
   },
   "button `{0}` is defined twice": {
     "en": "button `{0}` is defined twice"
@@ -122,6 +219,18 @@
   "option `{0}` cannot use both fixed choices and autocomplete suggestions": {
     "en": "option `{0}` cannot use both fixed choices and autocomplete suggestions"
   },
+  "no slash command of this bot is named `/{0}`": {
+    "en": "no slash command of this bot is named `/{0}`"
+  },
+  "`/{command}` has no option named `{option}`": {
+    "en": "`/{command}` has no option named `{option}`"
+  },
+  "option `{0}` already has a list of choices or suggestions: remove it, or its trigger": {
+    "en": "option `{0}` already has a list of choices or suggestions: remove it, or its trigger"
+  },
+  "option `{0}` already has a trigger for its suggestions": {
+    "en": "option `{0}` already has a trigger for its suggestions"
+  },
   "option `{0}` has an invalid choice `{1}`": {
     "en": "option `{0}` has an invalid choice `{1}`"
   },
@@ -149,8 +258,29 @@
   "`{0}` is not a valid AutoMod rule ID": {
     "en": "`{0}` is not a valid AutoMod rule ID"
   },
+  "`{0}` is not a valid voice channel ID": {
+    "en": "`{0}` is not a valid voice channel ID"
+  },
+  "RSS subscriptions require a unique static public HTTPS feed URL": {
+    "en": "RSS subscriptions require a unique static public HTTPS feed URL"
+  },
   "scheduled triggers must run every 1 minute to 30 days": {
     "en": "scheduled triggers must run every 1 minute to 30 days"
+  },
+  "a calendar trigger needs a time between 00:00 and 23:59": {
+    "en": "a calendar trigger needs a time between 00:00 and 23:59"
+  },
+  "`{0}` is not a time zone: use a name such as Europe/Paris": {
+    "en": "`{0}` is not a time zone: use a name such as Europe/Paris"
+  },
+  "a calendar trigger needs at least one day of the week": {
+    "en": "a calendar trigger needs at least one day of the week"
+  },
+  "a calendar trigger needs a day of the month between 1 and 31": {
+    "en": "a calendar trigger needs a day of the month between 1 and 31"
+  },
+  "a program can have only one trigger for failed runs": {
+    "en": "a program can have only one trigger for failed runs"
   },
   "incoming webhook `{0}` is defined twice": {
     "en": "incoming webhook `{0}` is defined twice"
@@ -202,6 +332,15 @@
   },
   "`{action}` cannot be used with a `{trigger}` trigger": {
     "en": "`{action}` cannot be used with a `{trigger}` trigger"
+  },
+  "suggestions are computed while a member types: only logic, values, variables of this run and saved variables that are read can be used": {
+    "en": "suggestions are computed while a member types: only logic, values, variables of this run and saved variables that are read can be used"
+  },
+  "the run ends when it asks for a confirmation: put what follows in the yes or no branch": {
+    "en": "the run ends when it asks for a confirmation: put what follows in the yes or no branch"
+  },
+  "a page can have 1 to {MAX_PAGE_ITEMS} items": {
+    "en": "a page can have 1 to {MAX_PAGE_ITEMS} items"
   },
   "opening a modal must happen before replying, updating, or waiting": {
     "en": "opening a modal must happen before replying, updating, or waiting"
@@ -353,6 +492,21 @@
   "a message can have at most {MAX_COMPONENT_ROWS} component rows": {
     "en": "a message can have at most {MAX_COMPONENT_ROWS} component rows"
   },
+  "a message with text, sections, galleries, separators or containers cannot have embeds or a poll": {
+    "en": "a message with text, sections, galleries, separators or containers cannot have embeds or a poll"
+  },
+  "a message can have at most {MAX_LAYOUT_COMPONENTS} components, counting its text, its files, each button and what containers and sections hold": {
+    "en": "a message can have at most {MAX_LAYOUT_COMPONENTS} components, counting its text, its files, each button and what containers and sections hold"
+  },
+  "the texts of one message can total at most {MAX_LAYOUT_TEXT_LEN} characters": {
+    "en": "the texts of one message can total at most {MAX_LAYOUT_TEXT_LEN} characters"
+  },
+  "a container needs at least one component, and cannot hold another container": {
+    "en": "a container needs at least one component, and cannot hold another container"
+  },
+  "a gallery needs 1 to {MAX_GALLERY_IMAGES} images": {
+    "en": "a gallery needs 1 to {MAX_GALLERY_IMAGES} images"
+  },
   "a button row must have 1 to {MAX_ROW_BUTTONS} buttons": {
     "en": "a button row must have 1 to {MAX_ROW_BUTTONS} buttons"
   },
@@ -419,6 +573,9 @@
   "slowmode delay must be between 0 and {MAX_SLOWMODE_SECONDS} seconds": {
     "en": "slowmode delay must be between 0 and {MAX_SLOWMODE_SECONDS} seconds"
   },
+  "a voice channel takes 1 to {MAX_VOICE_USER_LIMIT} members, or no limit": {
+    "en": "a voice channel takes 1 to {MAX_VOICE_USER_LIMIT} members, or no limit"
+  },
   "thread update must change at least one of name, archived, or locked": {
     "en": "thread update must change at least one of name, archived, or locked"
   },
@@ -449,6 +606,9 @@
   "no custom event named `{0}` is defined": {
     "en": "no custom event named `{0}` is defined"
   },
+  "declare a new RSS item trigger for that feed first": {
+    "en": "declare a new RSS item trigger for that feed first"
+  },
   "`{0}` is not a valid custom event name": {
     "en": "`{0}` is not a valid custom event name"
   },
@@ -475,6 +635,9 @@
   },
   "list separator must be 1 to 16 characters": {
     "en": "list separator must be 1 to 16 characters"
+  },
+  "a while loop can run between 1 and {MAX_REPEAT_COUNT} turns": {
+    "en": "a while loop can run between 1 and {MAX_REPEAT_COUNT} turns"
   },
   "native for-each item and index locals must use different names": {
     "en": "native for-each item and index locals must use different names"
@@ -670,6 +833,26 @@
     "en": "voice state update",
     "fr": "état vocal modifié"
   },
+  "voice join": {
+    "en": "voice join",
+    "fr": "arrivée dans un salon vocal"
+  },
+  "voice leave": {
+    "en": "voice leave",
+    "fr": "départ d'un salon vocal"
+  },
+  "voice move": {
+    "en": "voice move",
+    "fr": "changement de salon vocal"
+  },
+  "failed run": {
+    "en": "failed run",
+    "fr": "exécution échouée"
+  },
+  "suggestions": {
+    "en": "suggestions",
+    "fr": "suggestions de réponses"
+  },
   "button click": {
     "en": "button click",
     "fr": "clic sur un bouton"
@@ -685,6 +868,18 @@
   "custom event": {
     "en": "custom event",
     "fr": "événement personnalisé"
+  },
+  "RSS item": {
+    "en": "RSS item",
+    "fr": "article RSS"
+  },
+  "RSS item field": {
+    "en": "RSS item field",
+    "fr": "champ d'article RSS"
+  },
+  "feed URLs cannot contain secrets or fragments": {
+    "en": "feed URLs cannot contain secrets or fragments",
+    "fr": "l'URL d'un flux ne peut contenir ni secret ni fragment"
   },
   "incoming webhook": {
     "en": "incoming webhook",
@@ -781,6 +976,30 @@
   "reply": {
     "en": "reply",
     "fr": "répondre"
+  },
+  "ask for a confirmation": {
+    "en": "ask for a confirmation",
+    "fr": "demander confirmation"
+  },
+  "show pages": {
+    "en": "show pages",
+    "fr": "montrer des pages"
+  },
+  "suggest choices": {
+    "en": "suggest choices",
+    "fr": "proposer des choix"
+  },
+  "create temporary voice channel": {
+    "en": "create temporary voice channel",
+    "fr": "créer un salon vocal temporaire"
+  },
+  "page title": {
+    "en": "page title",
+    "fr": "titre des pages"
+  },
+  "warning reason": {
+    "en": "warning reason",
+    "fr": "raison de l'avertissement"
   },
   "set role position": {
     "en": "set role position",
@@ -1118,6 +1337,14 @@
     "en": "embed title",
     "fr": "titre de l'embed"
   },
+  "image address": {
+    "en": "image address",
+    "fr": "adresse d'une image"
+  },
+  "image description": {
+    "en": "image description",
+    "fr": "description d'une image"
+  },
   "poll answer": {
     "en": "poll answer",
     "fr": "réponse du sondage"
@@ -1125,6 +1352,10 @@
   "poll question": {
     "en": "poll question",
     "fr": "question du sondage"
+  },
+  "section text": {
+    "en": "section text",
+    "fr": "texte d'une section"
   },
   "select menu placeholder": {
     "en": "select menu placeholder",
@@ -1137,6 +1368,10 @@
   "select option label": {
     "en": "select option label",
     "fr": "libellé d'une option de menu"
+  },
+  "text": {
+    "en": "text",
+    "fr": "texte"
   },
   "invite code": {
     "en": "invite code",
@@ -1172,6 +1407,12 @@
   "invalid numeric operation": {
     "en": "invalid numeric operation"
   },
+  "invalid XML or XML size limit exceeded": {
+    "en": "invalid XML or XML size limit exceeded"
+  },
+  "expected RSS 2.0 or Atom": {
+    "en": "expected RSS 2.0 or Atom"
+  },
   "invalid JSON value": {
     "en": "invalid JSON value"
   },
@@ -1202,6 +1443,9 @@
   "a run can perform at most {MAX_EFFECTS} actions": {
     "en": "a run can perform at most {MAX_EFFECTS} actions"
   },
+  "this run does too much: its loops run too many blocks or its values get too big": {
+    "en": "this run does too much: its loops run too many blocks or its values get too big"
+  },
   "a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total": {
     "en": "a run can wait at most {MAX_TOTAL_WAIT_SECONDS} seconds in total"
   },
@@ -1209,10 +1453,14 @@
     "en": "wait until must be within {MAX_WAIT_SECONDS} seconds"
   },
   "a message ended up empty after replacing placeholders": {
-    "en": "a message ended up empty after replacing placeholders"
+    "en": "a message ended up empty after replacing placeholders",
+    "fr": "un message est vide une fois ses variables remplacées"
   },
   "an embed ended up empty after replacing placeholders": {
     "en": "an embed ended up empty after replacing placeholders"
+  },
+  "the texts of the message exceeded {MAX_LAYOUT_TEXT_LEN} characters after replacing placeholders": {
+    "en": "the texts of the message exceeded {MAX_LAYOUT_TEXT_LEN} characters after replacing placeholders"
   },
   "embeds exceeded {MAX_EMBED_TOTAL_LEN} characters after replacing placeholders": {
     "en": "embeds exceeded {MAX_EMBED_TOTAL_LEN} characters after replacing placeholders"
@@ -1226,11 +1474,32 @@
   "the member ID is invalid after replacing placeholders": {
     "en": "the member ID is invalid after replacing placeholders"
   },
+  "warnings exist only on a server": {
+    "en": "warnings exist only on a server"
+  },
+  "only the warnings of a member the event names can be used: its author, its target, or a member typed or chosen": {
+    "en": "only the warnings of a member the event names can be used: its author, its target, or a member typed or chosen"
+  },
+  "a member can have at most {MAX_WARNINGS_PER_MEMBER} warnings on a server": {
+    "en": "a member can have at most {MAX_WARNINGS_PER_MEMBER} warnings on a server"
+  },
+  "the member has no warning number {0}": {
+    "en": "the member has no warning number {0}"
+  },
   "the Discord ID is invalid after replacing placeholders": {
     "en": "the Discord ID is invalid after replacing placeholders"
   },
   "loop count {0} must be between 0 and {MAX_REPEAT_COUNT}": {
     "en": "loop count {0} must be between 0 and {MAX_REPEAT_COUNT}"
+  },
+  "the while loop was not over after {0} turns": {
+    "en": "the while loop was not over after {0} turns"
+  },
+  "suggestions need a list, or a text with commas": {
+    "en": "suggestions need a list, or a text with commas"
+  },
+  "pages need a list, or a text with commas": {
+    "en": "pages need a list, or a text with commas"
   },
   "native for-each needs a list value": {
     "en": "native for-each needs a list value"
@@ -1271,11 +1540,379 @@
   "thrown error: {0}": {
     "en": "thrown error: {0}"
   },
+  "commands can target at most {MAX_TARGET_GUILDS} servers per environment": {
+    "en": "commands can target at most {MAX_TARGET_GUILDS} servers per environment"
+  },
+  "per-minute execution limit reached": {
+    "en": "per-minute execution limit reached",
+    "fr": "limite d'exécutions par minute atteinte"
+  },
+  "per-minute execution limit reached for too long: Disblock suspended this bot": {
+    "en": "per-minute execution limit reached for too long: Disblock suspended this bot",
+    "fr": "limite d'exécutions par minute dépassée trop longtemps : Disblock a suspendu ce bot"
+  },
+  "could not load saved variables": {
+    "en": "could not load saved variables",
+    "fr": "impossible de charger les variables enregistrées"
+  },
+  "too many executions": {
+    "en": "too many executions",
+    "fr": "trop d'exécutions"
+  },
+  "could not reserve the execution quota": {
+    "en": "could not reserve the execution quota",
+    "fr": "impossible de réserver le quota d'exécutions"
+  },
+  "could not save variables": {
+    "en": "could not save variables",
+    "fr": "impossible d'enregistrer les variables"
+  },
+  "this action can only be used inside a server": {
+    "en": "this action can only be used inside a server",
+    "fr": "cette action ne s'utilise que dans un serveur"
+  },
+  "roles can only be changed for a member": {
+    "en": "roles can only be changed for a member",
+    "fr": "les rôles ne se changent que pour un membre"
+  },
+  "deferring needs an interaction trigger": {
+    "en": "deferring needs an interaction trigger",
+    "fr": "différer la réponse demande un déclencheur d'interaction"
+  },
+  "could not schedule task: {error}": {
+    "en": "could not schedule task: {error}",
+    "fr": "impossible de programmer la tâche : {error}"
+  },
+  "could not save task ID: {error}": {
+    "en": "could not save task ID: {error}",
+    "fr": "impossible d'enregistrer l'ID de la tâche : {error}"
+  },
+  "task ID must be a UUID": {
+    "en": "task ID must be a UUID",
+    "fr": "l'ID de la tâche doit être un UUID"
+  },
+  "no dynamic task was created earlier in this run": {
+    "en": "no dynamic task was created earlier in this run",
+    "fr": "aucune tâche n'a été programmée plus tôt dans cette exécution"
+  },
+  "could not cancel task: {error}": {
+    "en": "could not cancel task: {error}",
+    "fr": "impossible d'annuler la tâche : {error}"
+  },
+  "could not debounce task: {error}": {
+    "en": "could not debounce task: {error}",
+    "fr": "impossible d'appliquer l'anti-rebond : {error}"
+  },
+  "retry did not run": {
+    "en": "retry did not run",
+    "fr": "aucune tentative n'a été faite"
+  },
+  "action timed out after {seconds} seconds": {
+    "en": "action timed out after {seconds} seconds",
+    "fr": "l'action a dépassé {seconds} secondes"
+  },
+  "could not increment metric: {error}": {
+    "en": "could not increment metric: {error}",
+    "fr": "impossible d'augmenter le compteur : {error}"
+  },
+  "could not find bot owner: {error}": {
+    "en": "could not find bot owner: {error}",
+    "fr": "impossible de trouver le propriétaire du bot : {error}"
+  },
+  "invalid message ID": {
+    "en": "invalid message ID",
+    "fr": "ID de message non valide"
+  },
+  "starting a thread from a message needs a message trigger": {
+    "en": "starting a thread from a message needs a message trigger",
+    "fr": "ouvrir un fil sur un message demande un déclencheur de message"
+  },
+  "a temporary voice channel is created for a member": {
+    "en": "a temporary voice channel is created for a member",
+    "fr": "un salon vocal temporaire est créé pour un membre"
+  },
+  "invalid member ID": {
+    "en": "invalid member ID",
+    "fr": "ID de membre non valide"
+  },
+  "invalid role ID": {
+    "en": "invalid role ID",
+    "fr": "ID de rôle non valide"
+  },
+  "invalid user ID": {
+    "en": "invalid user ID",
+    "fr": "ID d'utilisateur non valide"
+  },
+  "could not read created server sticker: {error}": {
+    "en": "could not read created server sticker: {error}",
+    "fr": "impossible de lire l'autocollant créé : {error}"
+  },
+  "could not read created server emoji: {error}": {
+    "en": "could not read created server emoji: {error}",
+    "fr": "impossible de lire l'emoji créé : {error}"
+  },
+  "invalid AutoMod rule ID": {
+    "en": "invalid AutoMod rule ID",
+    "fr": "ID de règle AutoMod non valide"
+  },
+  "deleting a message needs a message trigger": {
+    "en": "deleting a message needs a message trigger",
+    "fr": "supprimer un message demande un déclencheur de message"
+  },
+  "could not change the feed subscription": {
+    "en": "could not change the feed subscription",
+    "fr": "impossible de modifier l'abonnement au flux"
+  },
+  "could not queue RSS result": {
+    "en": "could not queue RSS result",
+    "fr": "impossible de mettre le résultat RSS en file"
+  },
+  "HTTP header value contains invalid control characters after resolving secrets": {
+    "en": "HTTP header value contains invalid control characters after resolving secrets",
+    "fr": "un en-tête HTTP contient des caractères de contrôle non valides une fois les secrets remplacés"
+  },
+  "HTTP request body exceeds {MAX_HTTP_REQUEST_BODY_LEN} characters after resolving secrets": {
+    "en": "HTTP request body exceeds {MAX_HTTP_REQUEST_BODY_LEN} characters after resolving secrets",
+    "fr": "le corps de la requête HTTP dépasse {MAX_HTTP_REQUEST_BODY_LEN} caractères une fois les secrets remplacés"
+  },
+  "webhook response was already sent": {
+    "en": "webhook response was already sent",
+    "fr": "la réponse au webhook a déjà été envoyée"
+  },
+  "parallel needs two to four independent actions": {
+    "en": "parallel needs two to four independent actions",
+    "fr": "un bloc en parallèle demande deux à quatre actions indépendantes"
+  },
+  "stopped: {reason}": {
+    "en": "stopped: {reason}",
+    "fr": "arrêté : {0}"
+  },
+  "could not read channel messages: {error}": {
+    "en": "could not read channel messages: {error}",
+    "fr": "impossible de lire les messages du salon : {error}"
+  },
+  "invalid channel ID": {
+    "en": "invalid channel ID",
+    "fr": "ID de salon non valide"
+  },
+  "no channel was created earlier in this run": {
+    "en": "no channel was created earlier in this run",
+    "fr": "aucun salon n'a été créé plus tôt dans cette exécution"
+  },
+  "no role was created earlier in this run": {
+    "en": "no role was created earlier in this run",
+    "fr": "aucun rôle n'a été créé plus tôt dans cette exécution"
+  },
+  "no invite was created earlier in this run": {
+    "en": "no invite was created earlier in this run",
+    "fr": "aucune invitation n'a été créée plus tôt dans cette exécution"
+  },
+  "invalid scheduled event ID": {
+    "en": "invalid scheduled event ID",
+    "fr": "ID d'événement programmé non valide"
+  },
+  "no scheduled event was created earlier in this run": {
+    "en": "no scheduled event was created earlier in this run",
+    "fr": "aucun événement n'a été programmé plus tôt dans cette exécution"
+  },
+  "invalid server emoji ID": {
+    "en": "invalid server emoji ID",
+    "fr": "ID d'emoji du serveur non valide"
+  },
+  "no emoji was created earlier in this run": {
+    "en": "no emoji was created earlier in this run",
+    "fr": "aucun emoji n'a été créé plus tôt dans cette exécution"
+  },
+  "invalid server sticker ID": {
+    "en": "invalid server sticker ID",
+    "fr": "ID d'autocollant du serveur non valide"
+  },
+  "no sticker was created earlier in this run": {
+    "en": "no sticker was created earlier in this run",
+    "fr": "aucun autocollant n'a été créé plus tôt dans cette exécution"
+  },
+  "invalid {what} ID": {
+    "en": "invalid {what} ID",
+    "fr": "ID non valide pour {what_fr}"
+  },
+  "could not {action}: {error}": {
+    "en": "could not {action}: {error}",
+    "fr": "impossible de {action_fr} : {error}"
+  },
+  "could not {action}: {0} (code {1})": {
+    "en": "could not {action}: {0} (code {1})",
+    "fr": "impossible de {action_fr} : {0} (code {1})"
+  },
+  "could not {action}: {hint}": {
+    "en": "could not {action}: {hint}",
+    "fr": "impossible de {action_fr} : {hint_fr}"
+  },
+  "invalid feed URL": {
+    "en": "invalid feed URL",
+    "fr": "URL de flux non valide"
+  },
+  "expected a public HTTPS URL without credentials or fragment": {
+    "en": "expected a public HTTPS URL without credentials or fragment",
+    "fr": "une URL HTTPS publique est attendue, sans identifiants ni fragment"
+  },
+  "missing host": {
+    "en": "missing host",
+    "fr": "il manque l'hôte"
+  },
+  "feed unavailable": {
+    "en": "feed unavailable",
+    "fr": "flux inaccessible"
+  },
+  "feed returned HTTP {0}": {
+    "en": "feed returned HTTP {0}",
+    "fr": "le flux a répondu HTTP {0}"
+  },
+  "could not read feed": {
+    "en": "could not read feed",
+    "fr": "impossible de lire le flux"
+  },
+  "feed exceeds 512 KiB": {
+    "en": "feed exceeds 512 KiB",
+    "fr": "le flux dépasse 512 Kio"
+  },
+  "expected a UTF-8 feed": {
+    "en": "expected a UTF-8 feed",
+    "fr": "un flux en UTF-8 est attendu"
+  },
+  "WebSub hub unavailable": {
+    "en": "WebSub hub unavailable",
+    "fr": "hub WebSub inaccessible"
+  },
+  "WebSub hub returned HTTP {0}": {
+    "en": "WebSub hub returned HTTP {0}",
+    "fr": "le hub WebSub a répondu HTTP {0}"
+  },
+  "could not read a {GUILD_STICKERS_UPDATE} event: {0}": {
+    "en": "could not read a {GUILD_STICKERS_UPDATE} event: {0}"
+  },
+  "bot not found": {
+    "en": "bot not found"
+  },
+  "the saved program is not valid anymore: {0}": {
+    "en": "the saved program is not valid anymore: {0}"
+  },
+  "Discord rejected the bot token: it was probably reset": {
+    "en": "Discord rejected the bot token: it was probably reset"
+  },
+  "could not read Discord's answer: {error}": {
+    "en": "could not read Discord's answer: {error}",
+    "fr": "la réponse de Discord est illisible : {error}"
+  },
+  "{attempt}: {error}": {
+    "en": "{attempt}: {error}",
+    "fr": "{attempt_fr} : {error}"
+  },
+  "status must be one of online, idle, dnd, or invisible": {
+    "en": "status must be one of online, idle, dnd, or invisible",
+    "fr": "le statut doit être online, idle, dnd ou invisible"
+  },
+  "activity_type must be one of none, playing, listening, watching, competing, or custom": {
+    "en": "activity_type must be one of none, playing, listening, watching, competing, or custom",
+    "fr": "le type d'activité doit être none, playing, listening, watching, competing ou custom"
+  },
+  "enter activity text or choose None for activity type": {
+    "en": "enter activity text or choose None for activity type",
+    "fr": "écrivez le texte de l'activité ou choisissez Aucune comme type"
+  },
+  "activity text must be 128 characters or fewer": {
+    "en": "activity text must be 128 characters or fewer",
+    "fr": "le texte de l'activité doit faire au plus 128 caractères"
+  },
+  "Discord kept the commands of server {guild_id}": {
+    "en": "Discord kept the commands of server {guild_id}",
+    "fr": "Discord a gardé les commandes du serveur {guild_id}"
+  },
+  "stored deployed program is invalid: {error}": {
+    "en": "stored deployed program is invalid: {error}",
+    "fr": "le programme déployé n'est pas valide : {error}"
+  },
+  "read the registered commands: {error}": {
+    "en": "read the registered commands: {error}",
+    "fr": "lecture des commandes enregistrées impossible : {error}"
+  },
+  "stored application id is invalid": {
+    "en": "stored application id is invalid",
+    "fr": "l'ID d'application enregistré n'est pas valide"
+  },
+  "internal error: {error}": {
+    "en": "internal error: {error}",
+    "fr": "erreur interne : {error}"
+  },
+  "Discord closed the connection (code {code}).": {
+    "en": "Discord closed the connection (code {code}).",
+    "fr": "Discord a fermé la connexion (code {code})."
+  },
+  "Discord closed the connection.": {
+    "en": "Discord closed the connection.",
+    "fr": "Discord a fermé la connexion."
+  },
+  "HTTP requests cannot target private or local IP addresses": {
+    "en": "HTTP requests cannot target private or local IP addresses"
+  },
+  "HTTP requests cannot target localhost or internal domains": {
+    "en": "HTTP requests cannot target localhost or internal domains"
+  },
+  "failed to resolve HTTP request host: {0}": {
+    "en": "failed to resolve HTTP request host: {0}"
+  },
+  "HTTP request host resolved to no addresses": {
+    "en": "HTTP request host resolved to no addresses"
+  },
+  "HTTP requests cannot connect to private or internal network addresses": {
+    "en": "HTTP requests cannot connect to private or internal network addresses"
+  },
+  "could not keep what the buttons need: {error}": {
+    "en": "could not keep what the buttons need: {error}",
+    "fr": "impossible de garder ce dont les boutons ont besoin : {error}"
+  },
+  "this run holds too much data to wait for a click": {
+    "en": "this run holds too much data to wait for a click",
+    "fr": "cette exécution garde trop de données pour attendre un clic"
+  },
+  "could not keep what the buttons need": {
+    "en": "could not keep what the buttons need",
+    "fr": "impossible de garder ce dont les boutons ont besoin"
+  },
+  "monthly execution limit reached for this bot's plan": {
+    "en": "monthly execution limit reached for this bot's plan"
+  },
+  "monthly execution limit reached: this bot spent the monthly credit cap you set": {
+    "en": "monthly execution limit reached: this bot spent the monthly credit cap you set"
+  },
+  "send a Disblock token in the Authorization header": {
+    "en": "send a Disblock token in the Authorization header"
+  },
+  "this token is invalid, expired or revoked": {
+    "en": "this token is invalid, expired or revoked"
+  },
+  "this token lacks the `{0}` permission": {
+    "en": "this token lacks the `{0}` permission"
+  },
+  "too many requests, try again in {0} s": {
+    "en": "too many requests, try again in {0} s"
+  },
+  "choose at least one bot": {
+    "en": "choose at least one bot",
+    "fr": "choisissez au moins un bot"
+  },
+  "one of these bots does not exist anymore": {
+    "en": "one of these bots does not exist anymore",
+    "fr": "un de ces bots n'existe plus"
+  },
   "environment variable ADMIN_TOKEN_DATABASE_URL is not set": {
     "en": "environment variable ADMIN_TOKEN_DATABASE_URL is not set"
   },
   "database: {0}": {
     "en": "database: {0}"
+  },
+  "nothing is named {unknown} in the program format; ask without names to list what exists": {
+    "en": "nothing is named {unknown} in the program format; ask without names to list what exists",
+    "fr": "rien ne s'appelle {unknown} dans le format des programmes ; demandez sans nom pour voir ce qui existe"
   },
   "type DELETE to confirm account deletion": {
     "en": "type DELETE to confirm account deletion",
@@ -1288,6 +1925,10 @@
   "this account has been suspended by Disblock": {
     "en": "this account has been suspended by Disblock",
     "fr": "ce compte a été suspendu par Disblock"
+  },
+  "the monthly credit cap goes from €0 to €1,000, in steps of €0.50": {
+    "en": "the monthly credit cap goes from €0 to €1,000, in steps of €0.50",
+    "fr": "le plafond mensuel de crédits va de 0 € à 1 000 €, par pas de 0,50 €"
   },
   "choose Pro, Ultra or Max: Free needs no checkout": {
     "en": "choose Pro, Ultra or Max: Free needs no checkout",
@@ -1431,42 +2072,6 @@
   "environment variable {name} is invalid: {reason}": {
     "en": "environment variable {name} is invalid: {reason}"
   },
-  "bot token encryption failed": {
-    "en": "bot token encryption failed"
-  },
-  "bot token decryption failed: wrong key or tampered data": {
-    "en": "bot token decryption failed: wrong key or tampered data"
-  },
-  "you need to sign in": {
-    "en": "you need to sign in"
-  },
-  "not found": {
-    "en": "not found"
-  },
-  "Discord did not answer, try again in a moment": {
-    "en": "Discord did not answer, try again in a moment"
-  },
-  "billing is not configured": {
-    "en": "billing is not configured"
-  },
-  "billing provider did not answer, try again in a moment": {
-    "en": "billing provider did not answer, try again in a moment"
-  },
-  "internal error": {
-    "en": "internal error"
-  },
-  "the active Free bots cap cannot be negative": {
-    "en": "the active Free bots cap cannot be negative",
-    "fr": "la limite de bots Free actifs ne peut pas être négative"
-  },
-  "executions per minute on {name} bots must be between 1 and {MAX_EXECUTIONS_PER_MINUTE}": {
-    "en": "executions per minute on {name} bots must be between 1 and {MAX_EXECUTIONS_PER_MINUTE}",
-    "fr": "les exécutions par minute des bots {name_fr} doivent être entre 1 et {MAX_EXECUTIONS_PER_MINUTE}"
-  },
-  "suspension must come after 1 to {MAX_SUSPEND_AFTER_MINUTES} minutes": {
-    "en": "suspension must come after 1 to {MAX_SUSPEND_AFTER_MINUTES} minutes",
-    "fr": "la suspension doit intervenir après 1 à {MAX_SUSPEND_AFTER_MINUTES} minutes"
-  },
   "invalid autocomplete interaction": {
     "en": "invalid autocomplete interaction",
     "fr": "interaction d'autocomplétion non valide"
@@ -1484,21 +2089,37 @@
   "runtime: {0}": {
     "en": "runtime: {0}"
   },
-  "a custom status needs Pro: upgrade this bot to set its presence": {
-    "en": "a custom status needs Pro: upgrade this bot to set its presence",
-    "fr": "un statut personnalisé demande Pro : passez ce bot à Pro pour régler sa présence"
+  "this bot's plan has no more webhooks: turn another one off, or upgrade the bot": {
+    "en": "this bot's plan has no more webhooks: turn another one off, or upgrade the bot",
+    "fr": "l'offre de ce bot n'a plus de webhook disponible : désactivez-en un autre, ou changez d'offre"
   },
-  "scheduled tasks need Pro: upgrade this bot to save this trigger": {
-    "en": "scheduled tasks need Pro: upgrade this bot to save this trigger",
-    "fr": "les tâches programmées demandent Pro : passez ce bot à Pro pour enregistrer ce déclencheur"
+  "choose at least one event": {
+    "en": "choose at least one event",
+    "fr": "choisissez au moins un événement"
   },
-  "Free bots answer interactions only: upgrade this bot to Pro to use gateway events": {
-    "en": "Free bots answer interactions only: upgrade this bot to Pro to use gateway events",
-    "fr": "les bots Free ne répondent qu'aux interactions : passez ce bot à Pro pour utiliser les événements de la passerelle"
+  "this bot's plan has {allowed} at most, delete a webhook or upgrade the bot": {
+    "en": "this bot's plan has {allowed} at most, delete a webhook or upgrade the bot",
+    "fr": "l'offre de ce bot en permet {allowed} au plus, supprimez un webhook ou changez d'offre"
   },
-  "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro": {
-    "en": "the {0} plan keeps up to {limit} saved variables and this program uses {variables}: upgrade this bot to Pro",
-    "fr": "l'offre {0} garde jusqu'à {limit} variables enregistrées et ce programme en utilise {variables} : passez ce bot à Pro"
+  "this webhook is off, turn it on first": {
+    "en": "this webhook is off, turn it on first",
+    "fr": "ce webhook est désactivé, activez-le d'abord"
+  },
+  "a token's name takes 1 to {MAX_NAME_CHARS} characters": {
+    "en": "a token's name takes 1 to {MAX_NAME_CHARS} characters",
+    "fr": "le nom d'un jeton fait de 1 à {MAX_NAME_CHARS} caractères"
+  },
+  "choose at least one permission": {
+    "en": "choose at least one permission",
+    "fr": "choisissez au moins une permission"
+  },
+  "a token lasts 1 to {MAX_EXPIRY_DAYS} days, or does not expire": {
+    "en": "a token lasts 1 to {MAX_EXPIRY_DAYS} days, or does not expire",
+    "fr": "un jeton dure de 1 à {MAX_EXPIRY_DAYS} jours, ou n'expire pas"
+  },
+  "an account has at most {MAX_TOKENS} tokens, revoke one first": {
+    "en": "an account has at most {MAX_TOKENS} tokens, revoke one first",
+    "fr": "un compte a {MAX_TOKENS} jetons au plus, révoquez-en un d'abord"
   },
   "enter a valid promo code": {
     "en": "enter a valid promo code",
@@ -1636,361 +2257,6 @@
     "en": "`{name}` has an invalid value",
     "fr": "`{name}` a une valeur non valide"
   },
-  "slug must be lowercase alphanumeric, hyphen, or underscore": {
-    "en": "slug must be lowercase alphanumeric, hyphen, or underscore",
-    "fr": "l'identifiant ne peut contenir que des minuscules, des chiffres, des tirets et des _"
-  },
-  "name and channel are required": {
-    "en": "name and channel are required",
-    "fr": "le nom et le canal sont obligatoires"
-  },
-  "bonus credits and budget cannot be negative": {
-    "en": "bonus credits and budget cannot be negative",
-    "fr": "les crédits offerts et le budget ne peuvent pas être négatifs"
-  },
-  "slug or promo code already exists": {
-    "en": "slug or promo code already exists",
-    "fr": "cet identifiant ou ce code promo existe déjà"
-  },
-  "budget and bonus credits must be non-negative": {
-    "en": "budget and bonus credits must be non-negative",
-    "fr": "le budget et les crédits offerts ne peuvent pas être négatifs"
-  },
-  "costs cannot be negative": {
-    "en": "costs cannot be negative",
-    "fr": "les coûts ne peuvent pas être négatifs"
-  },
-  "target gross margin must be between 0% and 95%": {
-    "en": "target gross margin must be between 0% and 95%",
-    "fr": "la marge brute visée doit être entre 0 % et 95 %"
-  },
-  "referral is already {status}": {
-    "en": "referral is already {status}",
-    "fr": "ce parrainage est déjà {status_fr}"
-  },
-  "action must be `approve` or `reject`": {
-    "en": "action must be `approve` or `reject`",
-    "fr": "l'action doit être `approve` ou `reject`"
-  },
-  "let in between 1 and 100 accounts at a time": {
-    "en": "let in between 1 and 100 accounts at a time",
-    "fr": "faites entrer 1 à 100 comptes à la fois"
-  },
-  "keep the note under {MAX_NOTE_CHARS} characters": {
-    "en": "keep the note under {MAX_NOTE_CHARS} characters",
-    "fr": "gardez la note sous {MAX_NOTE_CHARS} caractères"
-  },
-  "this user is already admitted": {
-    "en": "this user is already admitted",
-    "fr": "cet utilisateur est déjà admis"
-  },
-  "keep the admin note under {MAX_NOTE_CHARS} characters": {
-    "en": "keep the admin note under {MAX_NOTE_CHARS} characters",
-    "fr": "gardez la note admin sous {MAX_NOTE_CHARS} caractères"
-  },
-  "cannot ban your own admin account": {
-    "en": "cannot ban your own admin account",
-    "fr": "vous ne pouvez pas bannir votre propre compte admin"
-  },
-  "provide a ban reason between 1 and {MAX_BAN_REASON_CHARS} characters": {
-    "en": "provide a ban reason between 1 and {MAX_BAN_REASON_CHARS} characters",
-    "fr": "donnez une raison de bannissement de 1 à {MAX_BAN_REASON_CHARS} caractères"
-  },
-  "this user is already banned": {
-    "en": "this user is already banned",
-    "fr": "cet utilisateur est déjà banni"
-  },
-  "this user is not banned": {
-    "en": "this user is not banned",
-    "fr": "cet utilisateur n'est pas banni"
-  },
-  "adjustment must be non-zero and within ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} cents": {
-    "en": "adjustment must be non-zero and within ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} cents",
-    "fr": "l'ajustement doit être différent de zéro et rester entre ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} centimes"
-  },
-  "provide an audit note between 1 and 240 characters": {
-    "en": "provide an audit note between 1 and 240 characters",
-    "fr": "donnez une note d'audit de 1 à 240 caractères"
-  },
-  "user wallet balance cannot drop below zero": {
-    "en": "user wallet balance cannot drop below zero",
-    "fr": "le solde de crédits de l'utilisateur ne peut pas passer sous zéro"
-  },
-  "commands can target at most {MAX_TARGET_GUILDS} servers per environment": {
-    "en": "commands can target at most {MAX_TARGET_GUILDS} servers per environment"
-  },
-  "monthly execution limit reached for this bot's plan": {
-    "en": "monthly execution limit reached for this bot's plan",
-    "fr": "limite mensuelle d'exécutions de l'offre de ce bot atteinte"
-  },
-  "per-minute execution limit reached": {
-    "en": "per-minute execution limit reached",
-    "fr": "limite d'exécutions par minute atteinte"
-  },
-  "per-minute execution limit reached for too long: Disblock suspended this bot": {
-    "en": "per-minute execution limit reached for too long: Disblock suspended this bot",
-    "fr": "limite d'exécutions par minute dépassée trop longtemps : Disblock a suspendu ce bot"
-  },
-  "could not load saved variables": {
-    "en": "could not load saved variables",
-    "fr": "impossible de charger les variables enregistrées"
-  },
-  "too many executions": {
-    "en": "too many executions",
-    "fr": "trop d'exécutions"
-  },
-  "could not reserve the execution quota": {
-    "en": "could not reserve the execution quota",
-    "fr": "impossible de réserver le quota d'exécutions"
-  },
-  "could not save variables": {
-    "en": "could not save variables",
-    "fr": "impossible d'enregistrer les variables"
-  },
-  "this action can only be used inside a server": {
-    "en": "this action can only be used inside a server",
-    "fr": "cette action ne s'utilise que dans un serveur"
-  },
-  "roles can only be changed for a member": {
-    "en": "roles can only be changed for a member",
-    "fr": "les rôles ne se changent que pour un membre"
-  },
-  "deferring needs an interaction trigger": {
-    "en": "deferring needs an interaction trigger",
-    "fr": "différer la réponse demande un déclencheur d'interaction"
-  },
-  "could not schedule task: {error}": {
-    "en": "could not schedule task: {error}",
-    "fr": "impossible de programmer la tâche : {error}"
-  },
-  "could not save task ID: {error}": {
-    "en": "could not save task ID: {error}",
-    "fr": "impossible d'enregistrer l'ID de la tâche : {error}"
-  },
-  "task ID must be a UUID": {
-    "en": "task ID must be a UUID",
-    "fr": "l'ID de la tâche doit être un UUID"
-  },
-  "no dynamic task was created earlier in this run": {
-    "en": "no dynamic task was created earlier in this run",
-    "fr": "aucune tâche n'a été programmée plus tôt dans cette exécution"
-  },
-  "could not cancel task: {error}": {
-    "en": "could not cancel task: {error}",
-    "fr": "impossible d'annuler la tâche : {error}"
-  },
-  "could not debounce task: {error}": {
-    "en": "could not debounce task: {error}",
-    "fr": "impossible d'appliquer l'anti-rebond : {error}"
-  },
-  "retry did not run": {
-    "en": "retry did not run",
-    "fr": "aucune tentative n'a été faite"
-  },
-  "action timed out after {seconds} seconds": {
-    "en": "action timed out after {seconds} seconds",
-    "fr": "l'action a dépassé {seconds} secondes"
-  },
-  "could not increment metric: {error}": {
-    "en": "could not increment metric: {error}",
-    "fr": "impossible d'augmenter le compteur : {error}"
-  },
-  "could not find bot owner: {error}": {
-    "en": "could not find bot owner: {error}",
-    "fr": "impossible de trouver le propriétaire du bot : {error}"
-  },
-  "invalid message ID": {
-    "en": "invalid message ID",
-    "fr": "ID de message non valide"
-  },
-  "starting a thread from a message needs a message trigger": {
-    "en": "starting a thread from a message needs a message trigger",
-    "fr": "ouvrir un fil sur un message demande un déclencheur de message"
-  },
-  "invalid member ID": {
-    "en": "invalid member ID",
-    "fr": "ID de membre non valide"
-  },
-  "invalid role ID": {
-    "en": "invalid role ID",
-    "fr": "ID de rôle non valide"
-  },
-  "invalid user ID": {
-    "en": "invalid user ID",
-    "fr": "ID d'utilisateur non valide"
-  },
-  "could not read created server sticker: {error}": {
-    "en": "could not read created server sticker: {error}",
-    "fr": "impossible de lire l'autocollant créé : {error}"
-  },
-  "could not read created server emoji: {error}": {
-    "en": "could not read created server emoji: {error}",
-    "fr": "impossible de lire l'emoji créé : {error}"
-  },
-  "invalid AutoMod rule ID": {
-    "en": "invalid AutoMod rule ID",
-    "fr": "ID de règle AutoMod non valide"
-  },
-  "deleting a message needs a message trigger": {
-    "en": "deleting a message needs a message trigger",
-    "fr": "supprimer un message demande un déclencheur de message"
-  },
-  "HTTP header value contains invalid control characters after resolving secrets": {
-    "en": "HTTP header value contains invalid control characters after resolving secrets",
-    "fr": "un en-tête HTTP contient des caractères de contrôle non valides une fois les secrets remplacés"
-  },
-  "HTTP request body exceeds {MAX_HTTP_REQUEST_BODY_LEN} characters after resolving secrets": {
-    "en": "HTTP request body exceeds {MAX_HTTP_REQUEST_BODY_LEN} characters after resolving secrets",
-    "fr": "le corps de la requête HTTP dépasse {MAX_HTTP_REQUEST_BODY_LEN} caractères une fois les secrets remplacés"
-  },
-  "webhook response was already sent": {
-    "en": "webhook response was already sent",
-    "fr": "la réponse au webhook a déjà été envoyée"
-  },
-  "parallel needs two to four independent actions": {
-    "en": "parallel needs two to four independent actions",
-    "fr": "un bloc en parallèle demande deux à quatre actions indépendantes"
-  },
-  "stopped: {reason}": {
-    "en": "stopped: {reason}",
-    "fr": "arrêté : {0}"
-  },
-  "could not read channel messages: {error}": {
-    "en": "could not read channel messages: {error}",
-    "fr": "impossible de lire les messages du salon : {error}"
-  },
-  "invalid channel ID": {
-    "en": "invalid channel ID",
-    "fr": "ID de salon non valide"
-  },
-  "no channel was created earlier in this run": {
-    "en": "no channel was created earlier in this run",
-    "fr": "aucun salon n'a été créé plus tôt dans cette exécution"
-  },
-  "no role was created earlier in this run": {
-    "en": "no role was created earlier in this run",
-    "fr": "aucun rôle n'a été créé plus tôt dans cette exécution"
-  },
-  "no invite was created earlier in this run": {
-    "en": "no invite was created earlier in this run",
-    "fr": "aucune invitation n'a été créée plus tôt dans cette exécution"
-  },
-  "invalid scheduled event ID": {
-    "en": "invalid scheduled event ID",
-    "fr": "ID d'événement programmé non valide"
-  },
-  "no scheduled event was created earlier in this run": {
-    "en": "no scheduled event was created earlier in this run",
-    "fr": "aucun événement n'a été programmé plus tôt dans cette exécution"
-  },
-  "invalid server emoji ID": {
-    "en": "invalid server emoji ID",
-    "fr": "ID d'emoji du serveur non valide"
-  },
-  "no emoji was created earlier in this run": {
-    "en": "no emoji was created earlier in this run",
-    "fr": "aucun emoji n'a été créé plus tôt dans cette exécution"
-  },
-  "invalid server sticker ID": {
-    "en": "invalid server sticker ID",
-    "fr": "ID d'autocollant du serveur non valide"
-  },
-  "no sticker was created earlier in this run": {
-    "en": "no sticker was created earlier in this run",
-    "fr": "aucun autocollant n'a été créé plus tôt dans cette exécution"
-  },
-  "invalid {what} ID": {
-    "en": "invalid {what} ID",
-    "fr": "ID non valide pour {what_fr}"
-  },
-  "could not {action}: {error}": {
-    "en": "could not {action}: {error}",
-    "fr": "impossible de {action_fr} : {error}"
-  },
-  "could not {action}: {0} (code {1})": {
-    "en": "could not {action}: {0} (code {1})",
-    "fr": "impossible de {action_fr} : {0} (code {1})"
-  },
-  "could not {action}: {hint}": {
-    "en": "could not {action}: {hint}",
-    "fr": "impossible de {action_fr} : {hint_fr}"
-  },
-  "bot not found": {
-    "en": "bot not found"
-  },
-  "the saved program is not valid anymore: {0}": {
-    "en": "the saved program is not valid anymore: {0}"
-  },
-  "Discord rejected the bot token: it was probably reset": {
-    "en": "Discord rejected the bot token: it was probably reset"
-  },
-  "could not read Discord's answer: {error}": {
-    "en": "could not read Discord's answer: {error}",
-    "fr": "la réponse de Discord est illisible : {error}"
-  },
-  "{attempt}: {error}": {
-    "en": "{attempt}: {error}",
-    "fr": "{attempt_fr} : {error}"
-  },
-  "status must be one of online, idle, dnd, or invisible": {
-    "en": "status must be one of online, idle, dnd, or invisible",
-    "fr": "le statut doit être online, idle, dnd ou invisible"
-  },
-  "activity_type must be one of none, playing, listening, watching, competing, or custom": {
-    "en": "activity_type must be one of none, playing, listening, watching, competing, or custom",
-    "fr": "le type d'activité doit être none, playing, listening, watching, competing ou custom"
-  },
-  "enter activity text or choose None for activity type": {
-    "en": "enter activity text or choose None for activity type",
-    "fr": "écrivez le texte de l'activité ou choisissez Aucune comme type"
-  },
-  "activity text must be 128 characters or fewer": {
-    "en": "activity text must be 128 characters or fewer",
-    "fr": "le texte de l'activité doit faire au plus 128 caractères"
-  },
-  "Discord kept the commands of server {guild_id}": {
-    "en": "Discord kept the commands of server {guild_id}",
-    "fr": "Discord a gardé les commandes du serveur {guild_id}"
-  },
-  "stored deployed program is invalid: {error}": {
-    "en": "stored deployed program is invalid: {error}",
-    "fr": "le programme déployé n'est pas valide : {error}"
-  },
-  "read the registered commands: {error}": {
-    "en": "read the registered commands: {error}",
-    "fr": "lecture des commandes enregistrées impossible : {error}"
-  },
-  "stored application id is invalid": {
-    "en": "stored application id is invalid",
-    "fr": "l'ID d'application enregistré n'est pas valide"
-  },
-  "internal error: {error}": {
-    "en": "internal error: {error}",
-    "fr": "erreur interne : {error}"
-  },
-  "Discord closed the connection (code {code}).": {
-    "en": "Discord closed the connection (code {code}).",
-    "fr": "Discord a fermé la connexion (code {code})."
-  },
-  "Discord closed the connection.": {
-    "en": "Discord closed the connection.",
-    "fr": "Discord a fermé la connexion."
-  },
-  "HTTP requests cannot target private or local IP addresses": {
-    "en": "HTTP requests cannot target private or local IP addresses"
-  },
-  "HTTP requests cannot target localhost or internal domains": {
-    "en": "HTTP requests cannot target localhost or internal domains"
-  },
-  "failed to resolve HTTP request host: {0}": {
-    "en": "failed to resolve HTTP request host: {0}"
-  },
-  "HTTP request host resolved to no addresses": {
-    "en": "HTTP request host resolved to no addresses"
-  },
-  "HTTP requests cannot connect to private or internal network addresses": {
-    "en": "HTTP requests cannot connect to private or internal network addresses"
-  },
   "the image could not be laid out: {0}": {
     "en": "the image could not be laid out: {0}"
   },
@@ -2103,6 +2369,14 @@
     "en": "reactions need a message",
     "fr": "une réaction demande un message"
   },
+  "a confirmation needs a person to ask": {
+    "en": "a confirmation needs a person to ask",
+    "fr": "une confirmation a besoin de quelqu'un à qui la demander"
+  },
+  "pages need a person to turn them": {
+    "en": "pages need a person to turn them",
+    "fr": "des pages ont besoin de quelqu'un pour les tourner"
+  },
   "could not serialize Discord response: {error}": {
     "en": "could not serialize Discord response: {error}",
     "fr": "impossible de convertir la réponse de Discord : {error}"
@@ -2138,6 +2412,10 @@
   "failed while reading HTTP response: {e}": {
     "en": "failed while reading HTTP response: {e}",
     "fr": "la lecture de la réponse HTTP a échoué : {e}"
+  },
+  "`{url}` is not the address of an image: it must start with http:// or https://": {
+    "en": "`{url}` is not the address of an image: it must start with http:// or https://",
+    "fr": "`{url}` n'est pas l'adresse d'une image : elle doit commencer par http:// ou https://"
   },
   "invalid author icon URL: {error}": {
     "en": "invalid author icon URL: {error}",
@@ -2222,5 +2500,107 @@
   "secrets may only be used in HTTP headers or bodies, never URLs or query parameters": {
     "en": "secrets may only be used in HTTP headers or bodies, never URLs or query parameters",
     "fr": "les secrets ne s'utilisent que dans les en-têtes ou le corps HTTP, jamais dans l'URL ni ses paramètres"
+  },
+  "could not record the voice channel: {error}": {
+    "en": "could not record the voice channel: {error}",
+    "fr": "impossible d'enregistrer le salon vocal : {error}"
+  },
+  "this server already has {MAX_PER_GUILD} temporary voice channels": {
+    "en": "this server already has {MAX_PER_GUILD} temporary voice channels",
+    "fr": "ce serveur a déjà {MAX_PER_GUILD} salons vocaux temporaires"
+  },
+  "could not read the created voice channel: {error}": {
+    "en": "could not read the created voice channel: {error}",
+    "fr": "impossible de lire le salon vocal créé : {error}"
+  },
+  "slug must be lowercase alphanumeric, hyphen, or underscore": {
+    "en": "slug must be lowercase alphanumeric, hyphen, or underscore",
+    "fr": "l'identifiant ne peut contenir que des minuscules, des chiffres, des tirets et des _"
+  },
+  "name and channel are required": {
+    "en": "name and channel are required",
+    "fr": "le nom et le canal sont obligatoires"
+  },
+  "bonus credits and budget cannot be negative": {
+    "en": "bonus credits and budget cannot be negative",
+    "fr": "les crédits offerts et le budget ne peuvent pas être négatifs"
+  },
+  "slug or promo code already exists": {
+    "en": "slug or promo code already exists",
+    "fr": "cet identifiant ou ce code promo existe déjà"
+  },
+  "budget and bonus credits must be non-negative": {
+    "en": "budget and bonus credits must be non-negative",
+    "fr": "le budget et les crédits offerts ne peuvent pas être négatifs"
+  },
+  "costs cannot be negative": {
+    "en": "costs cannot be negative",
+    "fr": "les coûts ne peuvent pas être négatifs"
+  },
+  "target gross margin must be between 0% and 95%": {
+    "en": "target gross margin must be between 0% and 95%",
+    "fr": "la marge brute visée doit être entre 0 % et 95 %"
+  },
+  "referral is already {status}": {
+    "en": "referral is already {status}",
+    "fr": "ce parrainage est déjà {status_fr}"
+  },
+  "action must be `approve` or `reject`": {
+    "en": "action must be `approve` or `reject`",
+    "fr": "l'action doit être `approve` ou `reject`"
+  },
+  "let in between 1 and 100 accounts at a time": {
+    "en": "let in between 1 and 100 accounts at a time",
+    "fr": "faites entrer 1 à 100 comptes à la fois"
+  },
+  "keep the note under {MAX_NOTE_CHARS} characters": {
+    "en": "keep the note under {MAX_NOTE_CHARS} characters",
+    "fr": "gardez la note sous {MAX_NOTE_CHARS} caractères"
+  },
+  "this user is already admitted": {
+    "en": "this user is already admitted",
+    "fr": "cet utilisateur est déjà admis"
+  },
+  "keep the admin note under {MAX_NOTE_CHARS} characters": {
+    "en": "keep the admin note under {MAX_NOTE_CHARS} characters",
+    "fr": "gardez la note admin sous {MAX_NOTE_CHARS} caractères"
+  },
+  "cannot ban your own admin account": {
+    "en": "cannot ban your own admin account",
+    "fr": "vous ne pouvez pas bannir votre propre compte admin"
+  },
+  "provide a ban reason between 1 and {MAX_BAN_REASON_CHARS} characters": {
+    "en": "provide a ban reason between 1 and {MAX_BAN_REASON_CHARS} characters",
+    "fr": "donnez une raison de bannissement de 1 à {MAX_BAN_REASON_CHARS} caractères"
+  },
+  "this user is already banned": {
+    "en": "this user is already banned",
+    "fr": "cet utilisateur est déjà banni"
+  },
+  "this user is not banned": {
+    "en": "this user is not banned",
+    "fr": "cet utilisateur n'est pas banni"
+  },
+  "adjustment must be non-zero and within ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} cents": {
+    "en": "adjustment must be non-zero and within ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} cents",
+    "fr": "l'ajustement doit être différent de zéro et rester entre ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} centimes"
+  },
+  "provide an audit note between 1 and 240 characters": {
+    "en": "provide an audit note between 1 and 240 characters",
+    "fr": "donnez une note d'audit de 1 à 240 caractères"
+  },
+  "user wallet balance cannot drop below zero": {
+    "en": "user wallet balance cannot drop below zero",
+    "fr": "le solde de crédits de l'utilisateur ne peut pas passer sous zéro"
+  },
+  "this application is not registered on Disblock, connect it again from the application": {
+    "en": "this application is not registered on Disblock, connect it again from the application"
+  },
+  "the application's metadata document cannot be used: {0}": {
+    "en": "the application's metadata document cannot be used: {0}"
+  },
+  "choose at least one of the permissions the application asks for": {
+    "en": "choose at least one of the permissions the application asks for",
+    "fr": "choisissez au moins une des permissions que l'application demande"
   }
 }

@@ -23,7 +23,7 @@
   "rows.4.disblock": "ऑनलाइन रहता है: यह HTTP इंटरैक्शन के ज़रिए जवाब देता है और कोई कनेक्शन नहीं रखता",
   "rows.4.botghost": "7 दिन तक कोई गतिविधि न होने पर बंद हो जाता है",
   "rows.5.topic": "फ़्री प्लान पर ब्रांडिंग",
-  "rows.5.disblock": "किसी संदेश के आखिरी एम्बेड के नीचे “Made with Disblock”",
+  "rows.5.disblock": "किसी मैसेज के आखिरी एम्बेड के नीचे “Made with Disblock”, और बॉट की बायो में “Made by Disblock”",
   "rows.5.botghost": "बॉट के स्टेटस के रूप में “Made with BotGhost.com”",
   "rows.6.topic": "एक बॉट के लिए पेड प्लान",
   "rows.6.disblock": "Pro: महीने का {month}, या साल का {year}",

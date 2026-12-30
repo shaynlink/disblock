@@ -23,7 +23,7 @@
   "rows.4.disblock": "Luôn trực tuyến: bot trả lời qua tương tác HTTP và không giữ kết nối",
   "rows.4.botghost": "Bị tắt sau 7 ngày không hoạt động",
   "rows.5.topic": "Thương hiệu trên gói miễn phí",
-  "rows.5.disblock": "“Made with Disblock” dưới embed cuối cùng của một tin nhắn",
+  "rows.5.disblock": "“Made with Disblock” dưới embed cuối cùng của một tin nhắn, và “Made by Disblock” trong phần giới thiệu của bot",
   "rows.5.botghost": "“Made with BotGhost.com” làm trạng thái của bot",
   "rows.6.topic": "Gói trả phí cho một bot",
   "rows.6.disblock": "Pro: {month} mỗi tháng, hoặc {year} mỗi năm",

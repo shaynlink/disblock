@@ -7,6 +7,10 @@
     "en": "A slash subcommand (leave group blank for /command subcommand, or set group for /command group subcommand).",
     "fr": "Une sous-commande slash : laissez le groupe vide pour /commande sous-commande, ou renseignez-le pour /commande groupe sous-commande."
   },
+  "autocomplete": {
+    "en": "Runs each time someone types in this option of a slash command, to suggest choices with “suggest the choices”. Read the typed text and the other options with “option”, and saved lists with “variable”. It can use logic, values and this run's own variables, but no action and no change to a saved variable. It does not count as an execution.",
+    "fr": "S'exécute à chaque fois que quelqu'un écrit dans cette option d'une commande slash, pour proposer des choix avec « suggérer les choix ». Lisez le texte écrit et les autres options avec « option », et les listes enregistrées avec « variable ». Il accepte la logique, les valeurs et les variables de cette exécution, mais aucune action et aucun changement d'une variable enregistrée. Il ne compte pas comme une exécution."
+  },
   "user_command": {
     "en": "Appears when right-clicking a user → Apps. Use {target}, {target.id}, or {target.name}.",
     "fr": "Apparaît au clic droit sur un utilisateur → Applications. Utilisez {target}, {target.id} ou {target.name}."
@@ -132,8 +136,20 @@
     "fr": "S'exécute quand un membre retire son vote d'un sondage. Utilisez {user}, {poll.answer_id} et {message.id}."
   },
   "voice_state_update": {
-    "en": "Runs when a member joins, leaves, or switches a voice channel. Use {user} and {channel}.",
-    "fr": "S'exécute quand un membre rejoint, quitte ou change de salon vocal. Utilisez {user} et {channel}."
+    "en": "Runs at any change of a member in voice: they join, leave or switch channel, but also mute themselves or turn their camera on. Use {user} and {channel}.",
+    "fr": "S'exécute à chaque changement d'un membre en vocal : il rejoint, quitte ou change de salon, mais aussi coupe son micro ou allume sa caméra. Utilisez {user} et {channel}."
+  },
+  "voice_join": {
+    "en": "Runs when a member connects to voice. With a channel, runs when they enter it, even from another channel. Muting does not run it. Use {user} and {channel}.",
+    "fr": "S'exécute quand un membre se connecte en vocal. Avec un salon, s'exécute quand il y entre, même depuis un autre salon. Couper son micro ne déclenche rien. Utilisez {user} et {channel}."
+  },
+  "voice_leave": {
+    "en": "Runs when a member disconnects from voice. With a channel, runs when they leave it, even for another channel. {channel} is the channel they left.",
+    "fr": "S'exécute quand un membre se déconnecte du vocal. Avec un salon, s'exécute quand il le quitte, même pour un autre salon. {channel} est le salon quitté."
+  },
+  "voice_move": {
+    "en": "Runs when a member goes from one voice channel to another: the one you choose, or any. Use {user}, {voice.previous_channel} and {channel}.",
+    "fr": "S'exécute quand un membre passe d'un salon vocal à un autre : celui que vous choisissez, ou n'importe lequel. Utilisez {user}, {voice.previous_channel} et {channel}."
   },
   "button_click": {
     "en": "Runs when someone clicks a button with this ID.",
@@ -144,16 +160,28 @@
     "fr": "S'exécute quand quelqu'un choisit une option, un membre, un rôle ou un salon dans un menu déroulant avec cet ID. Utilisez {selected} ou le bloc « valeur choisie »."
   },
   "schedule": {
-    "en": "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days).",
-    "fr": "S'exécute automatiquement à intervalle fixe tant que le bot est en ligne (de 1 minute à 30 jours)."
+    "en": "Runs automatically at a fixed interval while the bot is online (1 minute to 30 days). Restarting the bot does not start the interval over.",
+    "fr": "S'exécute automatiquement à intervalle fixe tant que le bot est en ligne (de 1 minute à 30 jours). Redémarrer le bot ne remet pas l'intervalle à zéro."
   },
   "at_time": {
     "en": "Runs once at this UTC Unix timestamp while the bot runtime is online. Past timestamps are not replayed.",
     "fr": "S'exécute une fois à cette date Unix (UTC) tant que le bot est en ligne. Les dates passées ne sont pas rejouées."
   },
+  "calendar": {
+    "en": "Runs at this local time every day, on the days of the week you tick, or on one day of the month (the last day of shorter months). The time zone, such as Europe/Paris or UTC, follows daylight-saving changes. If the bot was offline at that time, it runs when it comes back within the hour.",
+    "fr": "S'exécute à cette heure locale tous les jours, les jours de la semaine cochés, ou un jour du mois (le dernier jour des mois plus courts). Le fuseau, comme Europe/Paris ou UTC, suit les changements d'heure. Si le bot était hors ligne à ce moment, le déclencheur part à son retour s'il a lieu dans l'heure."
+  },
+  "rss_item": {
+    "en": "Subscribe to public RSS or Atom. After the first read, each new item starts a run. Check every minute and use WebSub when the feed advertises a hub.",
+    "fr": "Abonne le bot à un flux RSS ou Atom public. Après la première lecture, chaque nouvel article déclenche une exécution. WebSub accélère la réception si le flux annonce un hub. Le bot vérifie aussi le flux chaque minute."
+  },
   "custom_event": {
     "en": "Runs synchronously when another handler emits this custom event. Read the supplied value with “data received with the custom event”.",
     "fr": "S'exécute dès qu'un autre déclencheur envoie cet événement personnalisé. Lisez la valeur reçue avec « données reçues avec l'événement personnalisé »."
+  },
+  "on_error": {
+    "en": "Runs once after another trigger's actions fail, for example when Discord refuses a ban. Read what happened with {error.message} and {error.trigger}; {user}, {channel} and the other variables are those of the run that failed. A reply replaces “Something went wrong”, and is skipped when there is nobody to answer. It counts as an execution, and its own failure does not run it again.",
+    "fr": "S'exécute une fois quand les actions d'un autre déclencheur échouent, par exemple si Discord refuse un bannissement. {error.message} et {error.trigger} disent ce qui s'est passé ; {user}, {channel} et les autres variables sont celles de l'exécution qui a échoué. Une réponse remplace « Une erreur est survenue », et elle est ignorée quand il n'y a personne à qui répondre. Ce déclencheur compte comme une exécution, et son propre échec ne le relance pas."
   },
   "webhook_received": {
     "en": "Runs when an HTTP POST arrives at the webhook URL shown in Bot Settings, where signing secrets are configured. Read payload and headers with {webhook.body}, {webhook.json.PATH}, {webhook.header.NAME}, {webhook.query.NAME}, or the “HTTP & webhooks” blocks.",
@@ -170,6 +198,14 @@
   "reply": {
     "en": "Answer the command or the message.",
     "fr": "Répond à la commande ou au message."
+  },
+  "ask_confirmation": {
+    "en": "Asks the person with two buttons, then runs the actions under the one they click. The run ends with the question: the click starts another one, which counts as an execution and keeps the options, the target and the local variables. Only they can answer, once, within 15 minutes.",
+    "fr": "Pose une question à la personne avec deux boutons, puis exécute les actions placées sous celui qu'elle choisit. L'exécution se termine avec la question : le clic en lance une autre, qui est décomptée et garde les options, la cible et les variables locales. Seule cette personne peut répondre, une fois, dans les 15 minutes."
+  },
+  "show_pages": {
+    "en": "Replies with a list, one item per line, and buttons to turn its pages. Takes a list, or a text such as “sword, shield”. Turning a page does not count as an execution. Only the person who ran the command can turn them, for 15 minutes.",
+    "fr": "Répond avec une liste, un élément par ligne, et des boutons pour changer de page. Accepte une liste, ou un texte comme « épée, bouclier ». Changer de page n'est pas décompté comme une exécution. Seule la personne qui a lancé la commande peut le faire, pendant 15 minutes."
   },
   "reply_rich": {
     "en": "Answer with optional text, embeds, buttons, select menus, poll, and files.",
@@ -339,6 +375,10 @@
     "en": "Creates a new channel in the server. Leave category or topic blank if optional. Use {created.channel.id} or {created.channel} in later blocks.",
     "fr": "Crée un salon sur le serveur. Laissez la catégorie ou le sujet vides s'ils sont facultatifs. Utilisez {created.channel.id} ou {created.channel} dans les blocs suivants."
   },
+  "create_temporary_voice": {
+    "en": "Creates a voice channel for the member who just joined voice and moves them in it. The channel is deleted as soon as it is empty. Use it under \"when a member joins voice channel\" with the channel members join to get their own. The limit is a number of members, 0 for none. Up to 50 at a time per server. {created.channel} is the new channel.",
+    "fr": "Crée un salon vocal pour le membre qui vient de rejoindre le vocal et l'y déplace. Le salon est supprimé dès qu'il est vide. À placer sous « quand un membre rejoint le salon vocal », avec le salon à rejoindre pour obtenir le sien. La limite est un nombre de membres, 0 pour aucune. 50 à la fois au plus par serveur. {created.channel} est le nouveau salon."
+  },
   "delete_channel": {
     "en": "Deletes a channel or thread (supports {created.channel.id}).",
     "fr": "Supprime un salon ou un fil (accepte {created.channel.id})."
@@ -410,6 +450,30 @@
   "component_new_row": {
     "en": "Starts a new line of buttons below the previous ones (up to 5 rows per message).",
     "fr": "Commence une nouvelle ligne de boutons sous les précédents (5 lignes par message au maximum)."
+  },
+  "layout_text": {
+    "en": "Text placed among the other components, with Discord formatting (# for a title). Like every layout block, it turns the message into a layout: its parts show in order, and it cannot have embeds or a poll.",
+    "fr": "Un texte placé parmi les autres composants, avec la mise en forme de Discord (# pour un titre). Comme tous les blocs de mise en page, il transforme le message : ses éléments s'affichent dans l'ordre, sans embed ni sondage."
+  },
+  "layout_section": {
+    "en": "Text with one image or one button on its right.",
+    "fr": "Un texte avec une image ou un bouton à sa droite."
+  },
+  "layout_image": {
+    "en": "An image for a gallery or a section (http:// or https://). The URL can hold variables such as {user.avatar}; an image whose URL is empty when the message is sent is left out.",
+    "fr": "Une image pour une galerie ou une section (http:// ou https://). L'URL accepte des variables comme {user.avatar} ; une image dont l'URL est vide à l'envoi est laissée de côté."
+  },
+  "layout_gallery": {
+    "en": "Shows 1 to 10 images together.",
+    "fr": "Affiche de 1 à 10 images ensemble."
+  },
+  "layout_separator": {
+    "en": "Space between two components, with or without a line.",
+    "fr": "Un espace entre deux composants, avec ou sans trait."
+  },
+  "layout_container": {
+    "en": "A box around texts, sections, galleries, separators, buttons and menus, with a color on its side. It cannot hold another container. A message has at most 40 components in all.",
+    "fr": "Un cadre autour de textes, sections, galeries, séparateurs, boutons et menus, avec une couleur sur le côté. Il ne contient pas d'autre conteneur. Un message a 40 composants au maximum en tout."
   },
   "show_modal": {
     "en": "Opens a popup form (must be the first response on a command, button, or select menu). Handle submissions with “when form … is submitted”.",
@@ -507,6 +571,26 @@
     "en": "Bans a member from the server. Use {user.id}, {target.id}, or {option.member}. The bot needs Ban Members.",
     "fr": "Bannit un membre du serveur. Utilisez {user.id}, {target.id} ou {option.member}. Le bot a besoin de Ban Members."
   },
+  "warn_member": {
+    "en": "Records a warning against a member of the server, with its reason, its date and who gave it. The member must be named by the event: who triggered it, its target, or a member typed or chosen, such as {option.member}.",
+    "fr": "Enregistre un avertissement contre un membre du serveur, avec sa raison, sa date et son auteur. L'événement doit citer le membre : celui qui l'a déclenché, sa cible, ou un membre écrit ou choisi, comme {option.member}."
+  },
+  "remove_warning": {
+    "en": "Erases one warning of a member, from the number shown in the list of warnings. The run fails when there is no such warning.",
+    "fr": "Efface un avertissement d'un membre, par le numéro affiché dans la liste des avertissements. L'exécution échoue si cet avertissement n'existe pas."
+  },
+  "clear_warnings": {
+    "en": "Erases every warning of a member on the server.",
+    "fr": "Efface tous les avertissements d'un membre sur le serveur."
+  },
+  "warning_count": {
+    "en": "How many warnings a member has on the server, with those given earlier in the same run. Compare it to punish at the third one.",
+    "fr": "Le nombre d'avertissements d'un membre sur le serveur, avec ceux donnés plus tôt dans la même exécution. Comparez-le pour sanctionner au troisième."
+  },
+  "warning_list": {
+    "en": "The warnings of a member, oldest first. As lines, each item has the number, date, moderator and reason, ready for “show a list in pages”. As details, each item is {number, reason, moderator_id, timestamp}.",
+    "fr": "Les avertissements d'un membre, du plus ancien au plus récent. En lignes, chaque élément a le numéro, la date, le modérateur et la raison, prêt pour « afficher une liste en pages ». En détails, chaque élément est {number, reason, moderator_id, timestamp}."
+  },
   "unban_user": {
     "en": "Removes a ban for a user ID on the server. The bot needs Ban Members.",
     "fr": "Lève le bannissement d'un utilisateur par son ID. Le bot a besoin de Ban Members."
@@ -556,8 +640,8 @@
     "fr": "Vérifie deux conditions l'une après l'autre, avec une branche « sinon » en dernier recours."
   },
   "logic_switch_three": {
-    "en": "Evaluates the value once, then runs the first matching case or the default branch.",
-    "fr": "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement »."
+    "en": "Evaluates the value once, then runs the first matching case or the default branch. Use + and − to add or remove a case.",
+    "fr": "Calcule la valeur une seule fois, puis exécute le premier cas égal, ou le cas « autrement ». Utilisez + et − pour ajouter ou retirer un cas."
   },
   "logic_ternary": {
     "en": "Inline condition returning one of two values depending on whether it is true.",
@@ -1039,6 +1123,22 @@
     "en": "Returns a copy without the zero-based item, if present.",
     "fr": "Renvoie une copie sans l'élément à cet indice, à partir de 0, s'il existe."
   },
+  "value_rss_field": {
+    "en": "Read title, link, id, published, author, description or feed from the new RSS or Atom item.",
+    "fr": "Lit un champ du nouvel article RSS ou Atom. Utilisez title, link, id, published, author, description ou feed."
+  },
+  "value_rss_parse": {
+    "en": "Parse RSS or Atom text into an object containing title, hub, topic and the items list.",
+    "fr": "Transforme du texte RSS ou Atom en objet contenant title, hub, topic et la liste items."
+  },
+  "value_xml_parse": {
+    "en": "Convert XML to an object. Each element has a name, attributes and an ordered children list containing text and elements.",
+    "fr": "Convertit du XML en objet. Chaque élément contient name, attributes et une liste children qui conserve l’ordre du texte et des éléments."
+  },
+  "value_xml_stringify": {
+    "en": "Convert an object with name, attributes and children to XML, escaping text and attribute values.",
+    "fr": "Produit du XML à partir d’un objet avec name, attributes et children. Le texte et les valeurs des attributs sont échappés."
+  },
   "value_json_parse": {
     "en": "Creates a typed list or object from valid JSON.",
     "fr": "Transforme un texte JSON valide en liste, en objet ou en valeur."
@@ -1199,6 +1299,10 @@
     "en": "Repeats actions up to 25 times, optionally saving the 1-based counter into a local variable.",
     "fr": "Répète des actions jusqu'à 25 fois, en gardant au besoin le compteur (à partir de 1) dans une variable locale."
   },
+  "flow_while": {
+    "en": "Repeats actions while the condition is true, checked before each turn. The run fails when it is still true after the last allowed turn (25 at most). Answers to HTTP requests and Discord reads cannot be used in the condition.",
+    "fr": "Répète des actions tant que la condition est vraie, vérifiée avant chaque tour. L'exécution échoue si elle l'est encore après le dernier tour permis (25 au plus). La condition ne peut pas utiliser la réponse d'une requête HTTP ni d'une lecture Discord."
+  },
   "flow_for_each": {
     "en": "Iterates over up to 25 trimmed non-empty items in a separated text list.",
     "fr": "Parcourt jusqu'à 25 éléments non vides d'une liste de texte délimitée, espaces autour retirés."
@@ -1208,8 +1312,8 @@
     "fr": "Parcourt jusqu'à 25 valeurs d'une liste native sans les convertir en texte ; l'index optionnel commence à 0."
   },
   "flow_break": {
-    "en": "Exits the current repeat or for-each loop early.",
-    "fr": "Sort de la boucle « répéter » ou « pour chaque » en cours."
+    "en": "Exits the current loop early.",
+    "fr": "Sort de la boucle en cours."
   },
   "flow_continue": {
     "en": "Skips the rest of the current loop pass and moves to the next iteration.",
@@ -1275,6 +1379,10 @@
     "en": "Ends this trigger's run here.",
     "fr": "Termine ici l'exécution de ce déclencheur."
   },
+  "suggest_choices": {
+    "en": "Offers these choices under the option someone is typing in, at most 25 in all. Takes a list, or a text such as “sword, shield”. An item that is an object shows its “name” and sends its “value”. Goes under “when someone types in an option”.",
+    "fr": "Propose ces choix sous l'option en cours d'écriture, 25 au plus en tout. Accepte une liste, ou un texte comme « épée, bouclier ». Un élément qui est un objet affiche son « name » et envoie sa « value ». Se place sous « quand quelqu'un écrit dans l'option »."
+  },
   "flow_return": {
     "en": "Ends the current subflow. Its optional value becomes the caller's local variable result.",
     "fr": "Termine le sous-flux en cours. Sa valeur facultative devient la variable d'exécution « result » de l'appelant."
@@ -1286,6 +1394,18 @@
   "subflow_call": {
     "en": "Runs a subflow with up to three arguments. Arguments are isolated local values.",
     "fr": "Exécute un sous-flux nommé défini ailleurs dans l'espace de travail."
+  },
+  "rss_subscription": {
+    "en": "Enable or pause a feed declared by a new RSS item trigger. Resuming skips entries published during the pause.",
+    "fr": "Activez ou suspendez un abonnement défini par un déclencheur RSS. À la reprise, les articles publiés pendant la pause sont ignorés."
+  },
+  "rss_read": {
+    "en": "Read an HTTPS RSS or Atom feed and send its object to a custom event. Read items.0.title from the event payload for the first title.",
+    "fr": "Lit un flux RSS ou Atom en HTTPS et envoie un objet à l’événement personnalisé choisi. Lisez par exemple items.0.title dans les données de cet événement."
+  },
+  "websub_publish": {
+    "en": "Ask a WebSub hub to fetch your public feed URL after publishing a change.",
+    "fr": "Demande au hub WebSub de relire l’URL publique de votre flux après publication."
   },
   "emit_custom_event": {
     "en": "Runs every matching custom-event handler synchronously. The payload can be an object, list, or primitive.",

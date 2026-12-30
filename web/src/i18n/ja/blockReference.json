@@ -1,7 +1,7 @@
 {
   "title": "ブロックリファレンス",
   "seo.indexTitle": "ブロックリファレンス — Disblock のすべてのブロックをカテゴリ別に",
-  "seo.indexDescription": "Disblock エディターのすべてのブロック。トリガー、オプション、ロジック、値、変数、メッセージ、埋め込み、コンポーネント、サーバー操作、モデレーション、フローを網羅し、各ブロックに必要なプランと Discord インテントを示します。",
+  "seo.indexDescription": "Disblock エディターのすべてのブロック：トリガー、ロジック、変数、メッセージ、埋め込み、モデレーション、フロー。各ブロックに必要なプランと Discord intents も示します。",
   "seo.categoryTitle(category)": "{category}のブロック — Disblock ブロックリファレンス",
   "seo.categoryDescription(category,count)": "Disblock エディターの {category} ブロック {count} 種類について、それぞれの働き、必要なプラン、Discord インテントと権限をまとめました。",
   "hero.eyebrow": "ドキュメント",

@@ -1,9 +1,9 @@
 {
   "title": "Block-Referenz",
   "seo.indexTitle": "Block-Referenz — jeder Disblock-Block, nach Kategorie",
-  "seo.indexDescription": "Jeder Block des Disblock-Editors: Auslöser, Optionen, Logik, Werte, Variablen, Nachrichten, Embeds, Komponenten, Serveraktionen, Moderation und Ablauf, jeweils mit dem nötigen Tarif und den Discord-Intents.",
-  "seo.categoryTitle(category)": "{category}-Blöcke — Disblock-Block-Referenz",
-  "seo.categoryDescription(category,count)": "Die {count} {category}-Blöcke des Disblock-Editors: was jeder davon tut, welcher Tarif nötig ist und welche Discord-Intents und Berechtigungen er braucht.",
+  "seo.indexDescription": "Alle Blöcke des Disblock-Editors: Auslöser, Logik, Variablen, Nachrichten, Embeds, Moderation und Ablauf, mit Tarif und Discord-Intents je Block.",
+  "seo.categoryTitle(category)": "{category}-Blöcke — Disblock-Referenz",
+  "seo.categoryDescription(category,count)": "Die {count} {category}-Blöcke des Disblock-Editors: was sie tun, welcher Tarif nötig ist und welche Discord-Intents und Rechte sie brauchen.",
   "hero.eyebrow": "Dokumentation",
   "hero.title": "Block-Referenz",
   "hero.subtitle": "Alle Blöcke des Editors, nach Palettenkategorie: was sie tut, ob Free-Bots sie nutzen können und was Discord für ihre Funktion braucht.",

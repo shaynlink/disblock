@@ -46,6 +46,7 @@
   "tags.hosting": "Hosting",
   "tags.comparison": "Perbandingan",
   "tags.moderation": "Moderasi",
+  "tags.changelog": "Catatan rilis",
   "tags.support": "Dukungan",
   "docTitles.getting-started": "Buat dan jalankan bot pertama Anda di layanan hosting",
   "docTitles.block-editor": "Tur editor blok",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Pembuat perintah slash",
   "pageTitles.pricing": "Paket dan harga",
   "pageTitles.compare/botghost": "Perbandingan Disblock dan BotGhost",
+  "changelogRss.title": "Catatan rilis Disblock",
+  "changelogRss.description": "Berlangganan ke feed RSS untuk mendapatkan catatan rilis lengkap segera setelah setiap versi baru dirilis.",
+  "changelogRss.label": "RSS catatan rilis",
   "rss.title": "Blog Disblock",
   "rss.description": "Panduan praktis untuk membangun dan menghosting bot Discord dengan blok visual."
 }

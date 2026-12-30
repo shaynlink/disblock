@@ -2,7 +2,7 @@
   "breadcrumb": "บล็อก",
   "author": "Disblock",
   "index.seo.title": "บล็อก Disblock — คู่มือ บทเรียน และการโฮสต์บอท Discord",
-  "index.seo.description": "คู่มือสร้างบอท Discord โดยไม่ต้องเขียนโค้ด ตั้งแต่โฟลว์ต้อนรับ เมนูเลือกบทบาท ระบบเลเวล คำสั่งสแลช การดูแลชุมชน ระบบตั๋วขอความช่วยเหลือ ไปจนถึงบริการโฮสต์แบบมีผู้ดูแล",
+  "index.seo.description": "คู่มือสร้างบอท Discord โดยไม่ต้องเขียนโค้ด ตั้งแต่โฟลว์ต้อนรับ เมนูบทบาท ระบบเลเวล คำสั่งสแลช การดูแลชุมชน ระบบตั๋ว ไปจนถึงโฮสต์แบบมีผู้ดูแล",
   "index.hero.eyebrow": "บล็อก",
   "index.hero.title": "คู่มือการสร้างและโฮสต์บอท Discord",
   "index.hero.subtitle": "ทีม Disblock อธิบายทีละขั้นตอน วิเคราะห์ข้อดีข้อเสียของสถาปัตยกรรมแต่ละแบบ และเปรียบเทียบขั้นตอนการทำงานในแพ็กเกจ Free และ Pro อย่างตรงไปตรงมา",
@@ -46,6 +46,7 @@
   "tags.hosting": "การโฮสต์",
   "tags.comparison": "การเปรียบเทียบ",
   "tags.moderation": "การดูแลชุมชน",
+  "tags.changelog": "บันทึกรุ่น",
   "tags.support": "การสนับสนุน",
   "docTitles.getting-started": "สร้างและโฮสต์บอทตัวแรก",
   "docTitles.block-editor": "ทำความรู้จักตัวแก้ไขบล็อก",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "เครื่องมือสร้างคำสั่งสแลช",
   "pageTitles.pricing": "แพ็กเกจและราคา",
   "pageTitles.compare/botghost": "เปรียบเทียบ Disblock กับ BotGhost",
+  "changelogRss.title": "บันทึกรุ่นของ Disblock",
+  "changelogRss.description": "สมัครรับ RSS feed เพื่อรับบันทึกรุ่นฉบับเต็มทันทีที่แต่ละเวอร์ชันเผยแพร่",
+  "changelogRss.label": "RSS ของบันทึกรุ่น",
   "rss.title": "บล็อก Disblock",
   "rss.description": "คู่มือแนะนำวิธีสร้างบอท Discord ด้วยบล็อกแบบภาพและวิธีโฮสต์บอทของคุณ"
 }

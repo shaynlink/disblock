@@ -1,9 +1,9 @@
 {
   "title": "Αναφορά μπλοκ",
   "seo.indexTitle": "Αναφορά μπλοκ – όλα τα μπλοκ του Disblock, ανά κατηγορία",
-  "seo.indexDescription": "Όλα τα μπλοκ του επεξεργαστή του Disblock: ενεργοποιητές, επιλογές, λογική, τιμές, μεταβλητές, μηνύματα, embed, στοιχεία, ενέργειες διακομιστή, εποπτεία και ροή, με το πρόγραμμα και τα Discord intents που χρειάζεται το καθένα.",
-  "seo.categoryTitle(category)": "Μπλοκ {category} – αναφορά μπλοκ του Disblock",
-  "seo.categoryDescription(category,count)": "Τα {count} μπλοκ της κατηγορίας {category} του επεξεργαστή του Disblock: τι κάνει το καθένα, ποιο πρόγραμμα χρειάζεται και τα Discord intents και δικαιώματά του.",
+  "seo.indexDescription": "Όλα τα μπλοκ του Disblock: ενεργοποιητικά, λογική, μεταβλητές, μηνύματα, embeds, συντονισμός και ροή, με πρόγραμμα και intents Discord που χρειάζεται το καθένα.",
+  "seo.categoryTitle(category)": "{category} – Disblock",
+  "seo.categoryDescription(category,count)": "Τα {count} μπλοκ {category} του Disblock: τι κάνει το καθένα, ποιο πρόγραμμα χρειάζεται, Discord intents και δικαιώματα.",
   "hero.eyebrow": "Τεκμηρίωση",
   "hero.title": "Αναφορά μπλοκ",
   "hero.subtitle": "Όλα τα μπλοκ του επεξεργαστή, ανά κατηγορία της παλέτας: τι κάνουν, αν μπορούν να τα χρησιμοποιήσουν τα δωρεάν bot και τι χρειάζεται το Discord για να λειτουργήσουν.",

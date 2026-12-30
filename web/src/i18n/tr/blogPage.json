@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Disblock Blogu — Discord bot rehberleri, eğitimleri ve barındırma",
-  "index.seo.description": "Kod yazmadan Discord botu oluşturmak için uygulamalı rehberler: karşılama akışları, rol menüleri, seviyeler, eğik çizgi komutları, moderasyon, destek talepleri ve yönetilen barındırma.",
+  "index.seo.title": "Disblock Blogu — Discord bot rehberleri ve barındırma",
+  "index.seo.description": "Kod yazmadan Discord botu için rehberler: karşılama, rol menüleri, seviyeler, eğik çizgi komutları, moderasyon, destek talepleri ve yönetilen barındırma.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Discord botu oluşturma ve barındırma rehberleri",
   "index.hero.subtitle": "Disblock ekibinden adım adım eğitimler, mimari tercihlerin artıları ve eksileri, Free ve Pro planlarındaki iş akışlarının tarafsız karşılaştırmaları.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Barındırma",
   "tags.comparison": "Karşılaştırmalar",
   "tags.moderation": "Moderasyon",
+  "tags.changelog": "Sürüm notları",
   "tags.support": "Destek",
   "docTitles.getting-started": "İlk botunuzu oluşturun ve barındırın",
   "docTitles.block-editor": "Blok düzenleyiciyi tanıyın",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Eğik çizgi komutu oluşturucu",
   "pageTitles.pricing": "Planlar ve fiyatlar",
   "pageTitles.compare/botghost": "Disblock ve BotGhost karşılaştırması",
+  "changelogRss.title": "Disblock sürüm notları",
+  "changelogRss.description": "Her yeni sürüm yayına girer girmez tüm sürüm notlarını almak için RSS akışına abone olun.",
+  "changelogRss.label": "Sürüm notları RSS",
   "rss.title": "Disblock Blogu",
   "rss.description": "Görsel bloklarla Discord botları oluşturmaya ve barındırmaya yönelik uygulamalı rehberler."
 }

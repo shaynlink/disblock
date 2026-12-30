@@ -1,9 +1,9 @@
 {
   "title": "Blok referansı",
   "seo.indexTitle": "Blok referansı – her Disblock bloğu, kategoriye göre",
-  "seo.indexDescription": "Disblock düzenleyicisinin her bloğu: tetikleyiciler, seçenekler, mantık, değerler, değişkenler, mesajlar, embed'ler, bileşenler, sunucu eylemleri, moderasyon ve akış; her birinin ihtiyaç duyduğu plan ve Discord intent'leriyle birlikte.",
-  "seo.categoryTitle(category)": "{category} blokları – Disblock blok referansı",
-  "seo.categoryDescription(category,count)": "Disblock düzenleyicisindeki {count} {category} bloğu: her birinin ne yaptığı, hangi plana ihtiyaç duyduğu ve Discord intent'leri ile izinleri.",
+  "seo.indexDescription": "Disblock'taki tüm bloklar: tetikleyiciler, mantık, değişkenler, mesajlar, embed'ler, moderasyon ve akış; her birinin paketi ve Discord intent'leri.",
+  "seo.categoryTitle(category)": "{category} blokları – Disblock",
+  "seo.categoryDescription(category,count)": "Disblock düzenleyicisindeki {count} {category} bloğu: ne yaptığı, hangi plana ihtiyaç duyduğu ve Discord intent'leri ile izinleri.",
   "hero.eyebrow": "Belgeler",
   "hero.title": "Blok referansı",
   "hero.subtitle": "Düzenleyicideki her blok, palet kategorisine göre: ne yaptığı, ücretsiz botların kullanıp kullanamayacağı ve çalışması için Discord'un neye ihtiyaç duyduğu.",

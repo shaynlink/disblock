@@ -1,8 +1,8 @@
 {
   "title": "Referenca blokova",
   "seo.indexTitle": "Referenca blokova: svi Disblock blokovi, po kategoriji",
-  "seo.indexDescription": "Svaki blok Disblock uređivača: okidači, opcije, logika, vrijednosti, varijable, poruke, embedovi, komponente, radnje na serveru, moderacija i tijek, s planom i Discord intentima koje svaki zahtijeva.",
-  "seo.categoryTitle(category)": "{category} blokovi: referenca blokova Disblocka",
+  "seo.indexDescription": "Svaki blok Disblock uređivača: okidači, logika, varijable, poruke, embedovi, moderacija i tijek, s planom i Discord namjerama koje svaki treba.",
+  "seo.categoryTitle(category)": "{category} blokovi — Disblock",
   "seo.categoryDescription(category,count)": "{count} blokova kategorije {category} u Disblock uređivaču: što koji radi, koji plan mu treba te njegovi Discord intenti i dopuštenja.",
   "hero.eyebrow": "Dokumentacija",
   "hero.title": "Referenca blokova",

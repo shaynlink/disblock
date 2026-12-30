@@ -4,6 +4,7 @@
   "timestamp": "Danas u 12:00",
   "thumbnailAlt": "Sličica embeda",
   "imageAlt": "Slika embeda",
+  "layoutImageAlt": "Slika",
   "buttonFallback": "Gumb",
   "previewOnly(label)": "{label}, samo pregled",
   "simulateClick(customId)": "Simuliraj klik na gumb „{customId}“",
@@ -24,6 +25,7 @@
   "userTypesHere": "Korisnik piše ovdje…",
   "submitModal(modalId)": "Pošalji obrazac ({modalId})",
   "submitUnnamedModal": "Pošalji obrazac (obrazac)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Kliknite za prikaz spojlera",
   "hideSpoiler": "Kliknite za skrivanje spojlera"
 }

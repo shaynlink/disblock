@@ -100,8 +100,8 @@
     "fr": "Renseigner salons, rôles et dates"
   },
   "welcome-bot-without-code.sections.2.blocks.0.items.2.text": {
-    "en": "Fill in your channel and role IDs, add dynamic dates with the [Timestamp generator](tools/discord-timestamp-generator), and format text with [messages and placeholders](messages-and-placeholders).",
-    "fr": "Indiquez vos identifiants de salon et de rôle, ajoutez des dates dynamiques avec le [Générateur de timestamps](tools/discord-timestamp-generator) et consultez [Messages, embeds et placeholders](messages-and-placeholders)."
+    "en": "Fill in your channel and role IDs, add dynamic dates with the [Timestamp generator](tools/discord-timestamp-generator), check bold text, headings and quotes in the [Text formatting preview](tools/discord-text-formatting), and fill in names with [messages and placeholders](messages-and-placeholders).",
+    "fr": "Indiquez vos identifiants de salon et de rôle, ajoutez des dates dynamiques avec le [Générateur de timestamps](tools/discord-timestamp-generator), vérifiez le gras, les titres et les citations dans l'[Aperçu de mise en forme](tools/discord-text-formatting) et consultez [Messages, embeds et placeholders](messages-and-placeholders)."
   },
   "welcome-bot-without-code.sections.2.blocks.0.items.3.title": {
     "en": "Test in the simulator and save",
@@ -488,8 +488,8 @@
     "fr": "Options typées et choix fixes"
   },
   "discord-slash-commands-explained.sections.1.blocks.0.items.1.text": {
-    "en": "Attach [[option:option … text required]] blocks (text, integer, user, channel, role) and [[option:choice … with value …]] so Discord validates input before your bot runs.",
-    "fr": "Ajoutez des blocs [[option:option … texte obligatoire]] (texte, entier, utilisateur, salon, rôle) et [[option:choix … de valeur …]] pour que Discord valide la saisie avant l'exécution."
+    "en": "Attach [[option:option … text required]] blocks (text, integer, user, channel, role) and [[option:choice … with value …]] so Discord validates input before your bot runs. The [Slash command builder](tools/discord-slash-command-builder) drafts the options and checks Discord's limits.",
+    "fr": "Ajoutez des blocs [[option:option … texte obligatoire]] (texte, entier, utilisateur, salon, rôle) et [[option:choix … de valeur …]] pour que Discord valide la saisie avant l'exécution. Le [Générateur de commandes slash](tools/discord-slash-command-builder) prépare les options et vérifie les limites de Discord."
   },
   "discord-slash-commands-explained.sections.1.blocks.0.items.2.title": {
     "en": "Default permissions and ephemeral replies",
@@ -1072,16 +1072,16 @@
     "fr": "Publier le panneau ou la commande /ticket"
   },
   "discord-ticket-bot-setup.sections.2.blocks.0.items.0.text": {
-    "en": "Use [[trigger:when /… is used]] to send a message with a [[action:choice menu ID … hint …]] (or button) so members start a request cleanly.",
-    "fr": "Utilisez [[trigger:quand /… est utilisée]] pour envoyer un message doté d'un [[action:menu de choix ID … indication …]] (ou d'un bouton) permettant d'ouvrir une demande."
+    "en": "Use [[trigger:when /… is used]] to send a message with a [[action:choice menu ID … hint …]] (or button) so members start a request cleanly. The [Components builder](tools/discord-components-builder) previews the menu and its buttons.",
+    "fr": "Utilisez [[trigger:quand /… est utilisée]] pour envoyer un message doté d'un [[action:menu de choix ID … indication …]] (ou d'un bouton) permettant d'ouvrir une demande. Le [Créateur de composants](tools/discord-components-builder) affiche un aperçu du menu et des boutons."
   },
   "discord-ticket-bot-setup.sections.2.blocks.0.items.1.title": {
     "en": "Collect details or create a private channel",
     "fr": "Recueillir les détails ou créer le salon privé"
   },
   "discord-ticket-bot-setup.sections.2.blocks.0.items.1.text": {
-    "en": "Optionally open a popup form with [[action:open form … titled …]] and [[trigger:when form … is submitted]], or spawn a channel with [[action:create text channel … in category … topic … slowmode … seconds]] and [[action:in channel … for role … allow view & send]].",
-    "fr": "Ouvrez un formulaire avec [[action:ouvrir le formulaire … intitulé …]] et [[trigger:quand le formulaire … est envoyé]], ou créez un salon avec [[action:créer un salon textuel … dans la catégorie … sujet … mode lent … secondes]] et [[action:dans le salon … pour le rôle … autoriser à voir et écrire]]."
+    "en": "Optionally open a popup form with [[action:open form … titled …]] and [[trigger:when form … is submitted]], or spawn a channel with [[action:create text channel … in category … topic … slowmode … seconds]]. Make it private with [[action:in channel … for role … allow view & send]]: first for a role your bot has, then deny view to `{server.id}`, the ID of the `@everyone` role, and allow the member and your staff role.",
+    "fr": "Ouvrez un formulaire avec [[action:ouvrir le formulaire … intitulé …]] et [[trigger:quand le formulaire … est envoyé]], ou créez un salon avec [[action:créer un salon textuel … dans la catégorie … sujet … mode lent … secondes]]. Rendez-le privé avec [[action:dans le salon … pour le rôle … autoriser à voir et écrire]] : d'abord pour un rôle que possède votre bot, puis interdisez de voir à `{server.id}`, l'identifiant du rôle `@everyone`, et autorisez le membre et le rôle staff."
   },
   "discord-ticket-bot-setup.sections.2.blocks.0.items.2.title": {
     "en": "Wire Claim and Close buttons",
@@ -1096,8 +1096,8 @@
     "fr": "Vérifier les permissions et enregistrer"
   },
   "discord-ticket-bot-setup.sections.2.blocks.0.items.3.text": {
-    "en": "Make sure the bot has `Manage Channels` if using dynamic channels, then save and test in the simulator. See [triggers](triggers) for modal and component details.",
-    "fr": "Assurez-vous que le bot possède `Manage Channels` pour les salons dynamiques, puis testez dans le simulateur. Voir [Déclencheurs](triggers) pour les modales et composants."
+    "en": "Make sure the bot has `Manage Channels` and `Manage Roles` if using dynamic channels, then save and test in the simulator. See [triggers](triggers) for modal and component details.",
+    "fr": "Assurez-vous que le bot possède `Manage Channels` et `Manage Roles` pour les salons dynamiques, puis testez dans le simulateur. Voir [Déclencheurs](triggers) pour les modales et composants."
   },
   "discord-ticket-bot-setup.sections.2.blocks.1.caption": {
     "en": "Private ticket channel creation with role permissions.",
@@ -1124,6 +1124,22 @@
     "fr": "dans le salon … pour le rôle … autoriser à voir et écrire"
   },
   "discord-ticket-bot-setup.sections.2.blocks.1.blocks.2.detail": {
+    "en": "@Your bot",
+    "fr": "@Votre bot"
+  },
+  "discord-ticket-bot-setup.sections.2.blocks.1.blocks.3.label": {
+    "en": "in channel … for role … deny view (hide)",
+    "fr": "dans le salon … pour le rôle … interdire de voir (cacher)"
+  },
+  "discord-ticket-bot-setup.sections.2.blocks.1.blocks.4.label": {
+    "en": "in channel … for member … allow view & send",
+    "fr": "dans le salon … pour le membre … autoriser à voir et écrire"
+  },
+  "discord-ticket-bot-setup.sections.2.blocks.1.blocks.5.label": {
+    "en": "in channel … for role … allow view & send",
+    "fr": "dans le salon … pour le rôle … autoriser à voir et écrire"
+  },
+  "discord-ticket-bot-setup.sections.2.blocks.1.blocks.5.detail": {
     "en": "@Staff",
     "fr": "@Staff"
   },
@@ -1140,11 +1156,483 @@
     "fr": "Un bot Free inclut 1 000 exécutions par mois : chaque commande, sélection de menu ou clic de bouton compte pour une exécution. Au-delà, ajoutez 5 € de crédits prépayés (0,50 € par 1 000 exécutions) ou passez ce bot en Pro (6 €/mois, 25 000 exécutions)."
   },
   "discord-ticket-bot-setup.sections.3.blocks.0.items.1.question": {
+    "en": "Who can see a ticket channel?",
+    "fr": "Qui peut voir un salon de ticket ?"
+  },
+  "discord-ticket-bot-setup.sections.3.blocks.0.items.1.answer.0": {
+    "en": "With Dynamic Tickets, the member who opened it, your staff role, the bot and the server's administrators. The template hides the channel from `@everyone` itself, so the category is only there to keep tickets together. If that category gives other roles access, they see its tickets too.",
+    "fr": "Avec Dynamic Tickets, le membre qui l'a ouvert, votre rôle staff, le bot et les administrateurs du serveur. Le modèle masque lui-même le salon à `@everyone` : la catégorie ne sert qu'à regrouper les tickets. Si cette catégorie donne accès à d'autres rôles, ils voient aussi ses tickets."
+  },
+  "discord-ticket-bot-setup.sections.3.blocks.0.items.2.question": {
     "en": "Can I prevent members from closing another person's ticket?",
     "fr": "Puis-je empêcher un membre de fermer le ticket d'un autre ?"
   },
-  "discord-ticket-bot-setup.sections.3.blocks.0.items.1.answer.0": {
+  "discord-ticket-bot-setup.sections.3.blocks.0.items.2.answer.0": {
     "en": "Yes. Check [[logic:the member has role …]] inside the Claim and Close [[trigger:when button … is clicked]] handler and answer non-staff clicks with an ephemeral [[action:reply …]].",
     "fr": "Oui. Vérifiez [[logic:le membre a le rôle …]] au début du déclencheur [[trigger:quand le bouton … est cliqué]] des boutons Prendre et Fermer, et renvoyez un [[action:répondre …]] éphémère aux autres membres."
+  },
+  "make-a-discord-bot-without-coding.title": {
+    "en": "How to make a Discord bot without coding",
+    "fr": "Créer un bot Discord sans coder"
+  },
+  "make-a-discord-bot-without-coding.summary": {
+    "en": "Create a Discord application, assemble a first command from blocks, invite the bot and keep it online for free, without writing code.",
+    "fr": "Créez une application Discord, assemblez une première commande en blocs, invitez le bot et gardez-le en ligne gratuitement, sans écrire de code."
+  },
+  "make-a-discord-bot-without-coding.seoTitle": {
+    "en": "How to Make a Discord Bot Without Coding | Disblock",
+    "fr": "Créer un bot Discord sans coder, étape par étape | Disblock"
+  },
+  "make-a-discord-bot-without-coding.seoDescription": {
+    "en": "Make a Discord bot without coding: create the application, build a slash command from blocks, invite the bot and host it for free, step by step.",
+    "fr": "Créer un bot Discord sans coder : l'application Discord, une commande slash en blocs, l'invitation du bot et son hébergement gratuit, étape par étape."
+  },
+  "make-a-discord-bot-without-coding.sections.0.heading": {
+    "en": "Short answer",
+    "fr": "Réponse rapide"
+  },
+  "make-a-discord-bot-without-coding.sections.0.blocks.0.text": {
+    "en": "To make a Discord bot without coding, create an application in the Discord Developer Portal, connect its token to a no-code builder such as Disblock, assemble a command from blocks, save, and invite the bot to your server. Disblock then hosts it: a Free bot (€0) answers slash commands, buttons and menus around the clock, with 1,000 runs a month.",
+    "fr": "Pour créer un bot Discord sans coder, créez une application dans le portail développeur Discord, connectez son token à un outil no-code comme Disblock, assemblez une commande en blocs, enregistrez, puis invitez le bot sur votre serveur. Disblock l'héberge ensuite : un bot Free (0 €) répond aux commandes slash, aux boutons et aux menus jour et nuit, avec 1 000 exécutions par mois."
+  },
+  "make-a-discord-bot-without-coding.sections.1.heading": {
+    "en": "What you need",
+    "fr": "Ce qu'il vous faut"
+  },
+  "make-a-discord-bot-without-coding.sections.1.blocks.0.items.0": {
+    "en": "A Discord account, and a server where you have the **Manage Server** permission.",
+    "fr": "Un compte Discord, et un serveur où vous avez la permission **Gérer le serveur**."
+  },
+  "make-a-discord-bot-without-coding.sections.1.blocks.0.items.1": {
+    "en": "A browser on a computer. There is nothing to install and no server to rent.",
+    "fr": "Un navigateur sur un ordinateur. Il n'y a rien à installer, ni serveur à louer."
+  },
+  "make-a-discord-bot-without-coding.sections.1.blocks.0.items.2": {
+    "en": "An idea of one thing the bot should do. Start with a single command: you can add the rest later.",
+    "fr": "Une idée de ce que le bot doit faire. Commencez par une seule commande : le reste viendra ensuite."
+  },
+  "make-a-discord-bot-without-coding.sections.1.blocks.1.text": {
+    "en": "The bot is an application of your own, with its name and picture. You stay its owner, whichever tool builds it.",
+    "fr": "Le bot est une application à vous, avec son nom et son image. Vous en restez propriétaire, quel que soit l'outil qui le construit."
+  },
+  "make-a-discord-bot-without-coding.sections.2.heading": {
+    "en": "Make the bot in five steps",
+    "fr": "Créer le bot en cinq étapes"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.0.title": {
+    "en": "Create the Discord application",
+    "fr": "Créer l'application Discord"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.0.text": {
+    "en": "Open the [Discord Developer Portal](https://discord.com/developers/applications), click **New Application** and name it. In its **Bot** page, click **Reset Token** and copy the token.",
+    "fr": "Ouvrez le [portail développeur Discord](https://discord.com/developers/applications), cliquez sur **New Application** et donnez-lui un nom. Dans sa page **Bot**, cliquez sur **Reset Token** et copiez le token."
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.1.title": {
+    "en": "Connect it to Disblock",
+    "fr": "La connecter à Disblock"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.1.text": {
+    "en": "Sign in to Disblock with Discord, click **New bot** and paste the token. Disblock checks it with Discord and encrypts it. Treat a token like a password: never post it in a channel.",
+    "fr": "Connectez-vous à Disblock avec Discord, cliquez sur **Nouveau bot** et collez le token. Disblock le vérifie auprès de Discord et le chiffre. Un token est un mot de passe : ne le publiez jamais dans un salon."
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.2.title": {
+    "en": "Build a first command",
+    "fr": "Construire une première commande"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.2.text": {
+    "en": "Drag [[trigger:when /… is used]] onto the canvas, name the command `hello`, and snap [[action:reply …]] inside it with the text `Hey {user}, welcome!`.",
+    "fr": "Glissez [[trigger:quand /… est utilisée]] sur le canevas, nommez la commande `hello`, puis emboîtez [[action:répondre …]] à l'intérieur avec le texte `Salut {user}, bienvenue !`."
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.3.title": {
+    "en": "Test, then save",
+    "fr": "Tester, puis enregistrer"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.3.text": {
+    "en": "Run the command in the simulator to see the reply without opening Discord. Then click **Save**: the command is registered with Discord and the bot is live in a few seconds.",
+    "fr": "Lancez la commande dans le simulateur pour voir la réponse sans ouvrir Discord. Cliquez ensuite sur **Enregistrer** : la commande est déclarée à Discord et le bot est en ligne en quelques secondes."
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.4.title": {
+    "en": "Invite the bot",
+    "fr": "Inviter le bot"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.0.items.4.text": {
+    "en": "In **Settings → Servers**, click **Add to a server**. The link asks only for the permissions your blocks need. Type `/hello` in a channel, and the bot answers.",
+    "fr": "Dans **Paramètres → Serveurs**, cliquez sur **Ajouter à un serveur**. Le lien ne demande que les permissions utiles à vos blocs. Tapez `/hello` dans un salon : le bot répond."
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.1.caption": {
+    "en": "The whole program of a first bot: one trigger and one reply.",
+    "fr": "Tout le programme d'un premier bot : un déclencheur et une réponse."
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.1.blocks.0.label": {
+    "en": "when /hello is used",
+    "fr": "quand /hello est utilisée"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.1.blocks.0.detail": {
+    "en": "Say hello",
+    "fr": "Dire bonjour"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.1.blocks.1.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.1.blocks.1.detail": {
+    "en": "Hey {user}, welcome!",
+    "fr": "Salut {user}, bienvenue !"
+  },
+  "make-a-discord-bot-without-coding.sections.2.blocks.2.text": {
+    "en": "The [getting started guide](getting-started) shows each step in detail. To add bold text, headings or quotes to the reply, try them in the [Text formatting preview](tools/discord-text-formatting).",
+    "fr": "Le [guide de démarrage](getting-started) montre chaque étape en détail. Pour ajouter du gras, des titres ou des citations à la réponse, essayez-les dans l'[Aperçu de mise en forme](tools/discord-text-formatting)."
+  },
+  "make-a-discord-bot-without-coding.sections.3.heading": {
+    "en": "What to build next",
+    "fr": "Que construire ensuite"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.0.text": {
+    "en": "A template is quicker than an empty canvas. Each one is a complete bot that you open in the editor and change block by block. These three run on the Free plan:",
+    "fr": "Un modèle va plus vite qu'une page blanche. Chacun est un bot complet, que vous ouvrez dans l'éditeur et modifiez bloc par bloc. Ces trois-là fonctionnent avec l'offre Free :"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.head.0": {
+    "en": "You want to",
+    "fr": "Vous voulez"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.head.1": {
+    "en": "Template",
+    "fr": "Modèle"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.head.2": {
+    "en": "What it adds",
+    "fr": "Ce qu'il ajoute"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.0.0": {
+    "en": "Let members choose their roles",
+    "fr": "Laisser les membres choisir leurs rôles"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.0.1": {
+    "en": "[Role Menu](templates/role-menu)",
+    "fr": "[Menu de rôles](templates/role-menu)"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.0.2": {
+    "en": "A menu that gives a role, or removes it when picked again",
+    "fr": "Un menu qui donne un rôle, ou l'enlève si on le choisit à nouveau"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.1.0": {
+    "en": "Answer requests for help",
+    "fr": "Répondre aux demandes d'aide"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.1.1": {
+    "en": "[Support Tickets](templates/tickets)",
+    "fr": "[Tickets de support](templates/tickets)"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.1.2": {
+    "en": "A topic menu, and numbered cards for your staff",
+    "fr": "Un menu de sujets, et des cartes numérotées pour votre staff"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.2.0": {
+    "en": "Reward activity",
+    "fr": "Récompenser l'activité"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.2.1": {
+    "en": "[Levels with commands](templates/command-levels)",
+    "fr": "[Niveaux par commandes](templates/command-levels)"
+  },
+  "make-a-discord-bot-without-coding.sections.3.blocks.1.rows.2.2": {
+    "en": "XP once an hour, levels and a `/rank` card",
+    "fr": "De l'XP une fois par heure, des niveaux et une carte `/rank`"
+  },
+  "make-a-discord-bot-without-coding.sections.4.heading": {
+    "en": "What a free no-code bot cannot do",
+    "fr": "Ce qu'un bot gratuit sans code ne fait pas"
+  },
+  "make-a-discord-bot-without-coding.sections.4.blocks.0.text": {
+    "en": "On Disblock, a Free bot answers **interactions**: slash commands, context menus, buttons, select menus and forms. It does not react to **events**, such as a member who joins, a message or a reaction, and it runs no scheduled task. Those need a paid plan, from €6 a month per bot: see [Pricing](pricing) and [Plans, limits and billing](plans-and-billing).",
+    "fr": "Sur Disblock, un bot Free répond aux **interactions** : commandes slash, menus contextuels, boutons, menus de sélection et formulaires. Il ne réagit pas aux **événements**, comme l'arrivée d'un membre, un message ou une réaction, et ne lance aucune tâche planifiée. Il faut pour cela une offre payante, à partir de 6 € par mois et par bot : voyez les [tarifs](pricing) et le guide [Offres, limites et facturation](plans-and-billing)."
+  },
+  "make-a-discord-bot-without-coding.sections.4.blocks.1.text": {
+    "en": "Code remains the better choice for streaming audio, using a database of your own or relying on a specific library. For commands, roles, tickets, levels and moderation, blocks do the same work.",
+    "fr": "Le code reste préférable pour diffuser de l'audio, utiliser sa propre base de données ou dépendre d'une bibliothèque précise. Pour des commandes, des rôles, des tickets, des niveaux et de la modération, les blocs font le même travail."
+  },
+  "make-a-discord-bot-without-coding.sections.5.heading": {
+    "en": "Frequently asked questions",
+    "fr": "Questions fréquentes"
+  },
+  "make-a-discord-bot-without-coding.sections.5.blocks.0.items.0.question": {
+    "en": "Can I make a Discord bot for free?",
+    "fr": "Peut-on créer un bot Discord gratuitement ?"
+  },
+  "make-a-discord-bot-without-coding.sections.5.blocks.0.items.0.answer.0": {
+    "en": "Yes. Creating the application on Discord costs nothing, and Disblock hosts up to 3 Free bots per account, with 1,000 runs a month each. A Free bot shows a small “Made with Disblock” mention.",
+    "fr": "Oui. Créer l'application chez Discord ne coûte rien, et Disblock héberge jusqu'à 3 bots Free par compte, avec 1 000 exécutions par mois chacun. Un bot Free affiche une petite mention « Made with Disblock »."
+  },
+  "make-a-discord-bot-without-coding.sections.5.blocks.0.items.1.question": {
+    "en": "Does my computer have to stay on?",
+    "fr": "Mon ordinateur doit-il rester allumé ?"
+  },
+  "make-a-discord-bot-without-coding.sections.5.blocks.0.items.1.answer.0": {
+    "en": "No. Disblock hosts the bot, so it answers when your computer is off. A bot you code yourself has to run somewhere: on your computer, or on a server you maintain.",
+    "fr": "Non. Disblock héberge le bot : il répond même quand votre ordinateur est éteint. Un bot que vous codez vous-même doit tourner quelque part, sur votre ordinateur ou sur un serveur que vous entretenez."
+  },
+  "make-a-discord-bot-without-coding.sections.5.blocks.0.items.2.question": {
+    "en": "Can I do it on a phone?",
+    "fr": "Peut-on le faire sur téléphone ?"
+  },
+  "make-a-discord-bot-without-coding.sections.5.blocks.0.items.2.answer.0": {
+    "en": "You can open Disblock on a phone, but dragging blocks is much easier with a mouse and a larger screen. Build on a computer, then test the bot from the Discord app.",
+    "fr": "Disblock s'ouvre sur un téléphone, mais glisser des blocs est bien plus facile avec une souris et un grand écran. Construisez sur ordinateur, puis testez le bot dans l'application Discord."
+  },
+  "make-a-discord-bot-without-coding.sections.5.blocks.0.items.3.question": {
+    "en": "Why does my bot not answer?",
+    "fr": "Pourquoi mon bot ne répond-il pas ?"
+  },
+  "make-a-discord-bot-without-coding.sections.5.blocks.0.items.3.answer.0": {
+    "en": "Check that you clicked **Save**, that the bot is in the server and that it can see the channel. If the command does not appear, reload Discord. The [troubleshooting guide](troubleshooting) covers the other causes.",
+    "fr": "Vérifiez que vous avez cliqué sur **Enregistrer**, que le bot est sur le serveur et qu'il voit le salon. Si la commande n'apparaît pas, rechargez Discord. Le [guide de dépannage](troubleshooting) couvre les autres causes."
+  },
+  "scratch-blocks-discord-bot.title": {
+    "en": "Make a Discord bot with Scratch-style blocks",
+    "fr": "Créer un bot Discord avec des blocs, comme dans Scratch"
+  },
+  "scratch-blocks-discord-bot.summary": {
+    "en": "Scratch itself cannot run a Discord bot. Two block editors can build one: Scratch For Discord, which exports code, and Disblock, which hosts the bot.",
+    "fr": "Scratch ne peut pas faire tourner un bot Discord. Deux éditeurs de blocs le peuvent : Scratch For Discord, qui exporte du code, et Disblock, qui héberge."
+  },
+  "scratch-blocks-discord-bot.seoTitle": {
+    "en": "Discord Bot With Scratch Blocks: 2 Options | Disblock",
+    "fr": "Bot Discord avec des blocs Scratch : 2 options | Disblock"
+  },
+  "scratch-blocks-discord-bot.seoDescription": {
+    "en": "Can you make a Discord bot with Scratch? Not with Scratch itself. Compare two block editors: Scratch For Discord, open source, and Disblock, hosted.",
+    "fr": "Peut-on créer un bot Discord avec Scratch ? Pas avec Scratch lui-même. Deux éditeurs de blocs comparés : Scratch For Discord et Disblock."
+  },
+  "scratch-blocks-discord-bot.sections.0.heading": {
+    "en": "Short answer",
+    "fr": "Réponse rapide"
+  },
+  "scratch-blocks-discord-bot.sections.0.blocks.0.text": {
+    "en": "Scratch cannot make a Discord bot: its projects run in a web page and have no Discord blocks. Two editors use the same way of snapping blocks together. **Scratch For Discord** is free and open source, and gives you a Node.js project that you run yourself. **Disblock** hosts the bot for you, from €0. Pick the first to learn how code works, the second to have a bot that stays online.",
+    "fr": "Scratch ne peut pas créer de bot Discord : ses projets tournent dans une page web et n'ont aucun bloc pour Discord. Deux éditeurs reprennent la même façon d'emboîter des blocs. **Scratch For Discord**, gratuit et open source, vous donne un projet Node.js à faire tourner vous-même. **Disblock** héberge le bot pour vous, à partir de 0 €. Prenez le premier pour apprendre comment marche le code, le second pour avoir un bot qui reste en ligne."
+  },
+  "scratch-blocks-discord-bot.sections.1.heading": {
+    "en": "Scratch For Discord and Disblock compared",
+    "fr": "Scratch For Discord et Disblock comparés"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.0.text": {
+    "en": "The facts about Scratch For Discord come from [its public repository](https://github.com/Androz2091/scratch-for-discord), checked on **27 December 2026**. We make Disblock, so judge for yourself: both can be tried for free.",
+    "fr": "Les faits sur Scratch For Discord viennent de [son dépôt public](https://github.com/Androz2091/scratch-for-discord), vérifié le **27 décembre 2026**. Nous éditons Disblock : jugez par vous-même, les deux s'essaient gratuitement."
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.head.1": {
+    "en": "Scratch For Discord",
+    "fr": "Scratch For Discord"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.head.2": {
+    "en": "Disblock",
+    "fr": "Disblock"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.0.0": {
+    "en": "Price",
+    "fr": "Prix"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.0.1": {
+    "en": "Free, MIT licence",
+    "fr": "Gratuit, licence MIT"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.0.2": {
+    "en": "Free plan at €0; Pro from €6 a month per bot",
+    "fr": "Offre Free à 0 € ; Pro à partir de 6 € par mois et par bot"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.1.0": {
+    "en": "Where the bot runs",
+    "fr": "Où tourne le bot"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.1.1": {
+    "en": "Where you run it: your computer or a server you manage",
+    "fr": "Là où vous le lancez : votre ordinateur ou un serveur que vous gérez"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.1.2": {
+    "en": "Hosted by Disblock, around the clock",
+    "fr": "Hébergé par Disblock, jour et nuit"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.2.0": {
+    "en": "What you get",
+    "fr": "Ce que vous obtenez"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.2.1": {
+    "en": "A Node.js project using discord.js, to read and edit",
+    "fr": "Un projet Node.js utilisant discord.js, à lire et à modifier"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.2.2": {
+    "en": "A program made of blocks, which you can export as a file",
+    "fr": "Un programme en blocs, que vous pouvez exporter en fichier"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.3.0": {
+    "en": "Bot token",
+    "fr": "Token du bot"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.3.1": {
+    "en": "Written in a “Connect to Discord with token” block",
+    "fr": "Écrit dans un bloc « Connect to Discord with token »"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.3.2": {
+    "en": "Entered once in the bot's settings, then encrypted",
+    "fr": "Saisi une fois dans les paramètres du bot, puis chiffré"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.4.0": {
+    "en": "Privileged intents",
+    "fr": "Intents privilégiés"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.4.1": {
+    "en": "Server Members and Message Content, for every bot",
+    "fr": "Server Members et Message Content, pour tous les bots"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.4.2": {
+    "en": "Only those your blocks need",
+    "fr": "Seulement ceux dont vos blocs ont besoin"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.5.0": {
+    "en": "Events, such as a member joining",
+    "fr": "Événements, comme l'arrivée d'un membre"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.5.1": {
+    "en": "Included",
+    "fr": "Inclus"
+  },
+  "scratch-blocks-discord-bot.sections.1.blocks.1.rows.5.2": {
+    "en": "With a paid plan, from €6 a month per bot",
+    "fr": "Avec une offre payante, à partir de 6 € par mois et par bot"
+  },
+  "scratch-blocks-discord-bot.sections.2.heading": {
+    "en": "How blocks become a bot",
+    "fr": "Comment des blocs deviennent un bot"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.0.text": {
+    "en": "If you know Scratch, you know the idea. In Scratch, “when flag clicked” starts a stack of blocks. In a Discord bot, a trigger such as [[trigger:when /… is used]] or [[trigger:when button … is clicked]] starts it, and the blocks inside run from top to bottom.",
+    "fr": "Si vous connaissez Scratch, vous connaissez l'idée. Dans Scratch, « quand le drapeau est cliqué » démarre une pile de blocs. Dans un bot Discord, c'est un déclencheur comme [[trigger:quand /… est utilisée]] ou [[trigger:quand le bouton … est cliqué]], et les blocs à l'intérieur s'exécutent de haut en bas."
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.head.0": {
+    "en": "In Scratch",
+    "fr": "Dans Scratch"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.head.1": {
+    "en": "In Disblock",
+    "fr": "Dans Disblock"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.head.2": {
+    "en": "In your server",
+    "fr": "Sur votre serveur"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.0.0": {
+    "en": "when flag clicked",
+    "fr": "quand le drapeau est cliqué"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.0.1": {
+    "en": "when /… is used",
+    "fr": "quand /… est utilisée"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.0.2": {
+    "en": "Someone runs a command",
+    "fr": "Quelqu'un lance une commande"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.1.0": {
+    "en": "say Hello!",
+    "fr": "dire Bonjour !"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.1.1": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.1.2": {
+    "en": "The bot answers in the channel",
+    "fr": "Le bot répond dans le salon"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.2.0": {
+    "en": "if … then … else",
+    "fr": "si … alors … sinon"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.2.1": {
+    "en": "if / otherwise",
+    "fr": "si / sinon"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.2.2": {
+    "en": "The bot checks a role or a number",
+    "fr": "Le bot vérifie un rôle ou un nombre"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.3.0": {
+    "en": "variables",
+    "fr": "variables"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.3.1": {
+    "en": "member and server variables",
+    "fr": "variables de membre et de serveur"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.1.rows.3.2": {
+    "en": "The bot remembers points or a counter",
+    "fr": "Le bot se souvient de points ou d'un compteur"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.2.caption": {
+    "en": "A first stack: a command, and its answer.",
+    "fr": "Une première pile : une commande, et sa réponse."
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.2.blocks.0.label": {
+    "en": "when /hello is used",
+    "fr": "quand /hello est utilisée"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.2.blocks.0.detail": {
+    "en": "Say hello",
+    "fr": "Dire bonjour"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.2.blocks.1.label": {
+    "en": "reply",
+    "fr": "répondre"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.2.blocks.1.detail": {
+    "en": "Hey {user}, welcome!",
+    "fr": "Salut {user}, bienvenue !"
+  },
+  "scratch-blocks-discord-bot.sections.2.blocks.3.text": {
+    "en": "The [tour of the block editor](block-editor) shows the palette, the search and the shortcuts, and [logic and variables](logic-and-variables) explains conditions, loops and saved values.",
+    "fr": "Le [tour de l'éditeur de blocs](block-editor) montre la palette, la recherche et les raccourcis, et le guide [logique et variables](logic-and-variables) explique les conditions, les boucles et les valeurs sauvegardées."
+  },
+  "scratch-blocks-discord-bot.sections.3.heading": {
+    "en": "Learn from a finished bot",
+    "fr": "Apprendre avec un bot terminé"
+  },
+  "scratch-blocks-discord-bot.sections.3.blocks.0.text": {
+    "en": "Taking a working bot apart is the fastest way to learn. [Loops, Lists & Tiered Logic](templates/logic-flow-toolkit) uses every logic block in two short commands, and [Daily Loot](templates/daily-bag-quest) builds a small game with a cooldown and an inventory. Open one, run it in the simulator and change a block to see what happens.",
+    "fr": "Démonter un bot qui marche est le moyen le plus rapide d'apprendre. [Boucles, listes et rangs](templates/logic-flow-toolkit) utilise tous les blocs de logique dans deux courtes commandes, et [Butin quotidien](templates/daily-bag-quest) construit un petit jeu avec un délai et un inventaire. Ouvrez-en un, lancez-le dans le simulateur et changez un bloc pour voir l'effet."
+  },
+  "scratch-blocks-discord-bot.sections.3.blocks.1.title": {
+    "en": "For a class or a coding club",
+    "fr": "Pour une classe ou un club de code"
+  },
+  "scratch-blocks-discord-bot.sections.3.blocks.1.text": {
+    "en": "Discord requires its members to be at least 13, and older in some countries. The simulator runs without a Discord server, but signing in to Disblock uses a Discord account.",
+    "fr": "Discord demande à ses membres d'avoir au moins 13 ans, et plus dans certains pays. Le simulateur fonctionne sans serveur Discord, mais la connexion à Disblock passe par un compte Discord."
+  },
+  "scratch-blocks-discord-bot.sections.4.heading": {
+    "en": "Frequently asked questions",
+    "fr": "Questions fréquentes"
+  },
+  "scratch-blocks-discord-bot.sections.4.blocks.0.items.0.question": {
+    "en": "Is there a Discord extension for Scratch?",
+    "fr": "Existe-t-il une extension Discord pour Scratch ?"
+  },
+  "scratch-blocks-discord-bot.sections.4.blocks.0.items.0.answer.0": {
+    "en": "Scratch's own extension list has none. Scratch For Discord is a separate editor inspired by Scratch, and not a part of it.",
+    "fr": "La liste d'extensions de Scratch n'en propose pas. Scratch For Discord est un éditeur séparé, inspiré de Scratch, qui n'en fait pas partie."
+  },
+  "scratch-blocks-discord-bot.sections.4.blocks.0.items.1.question": {
+    "en": "Can I import a Scratch project into Disblock?",
+    "fr": "Peut-on importer un projet Scratch dans Disblock ?"
+  },
+  "scratch-blocks-discord-bot.sections.4.blocks.0.items.1.answer.0": {
+    "en": "No. A Scratch project moves sprites on a stage, and a bot answers people in a chat: their blocks have nothing in common but their shape.",
+    "fr": "Non. Un projet Scratch déplace des lutins sur une scène, et un bot répond à des personnes dans une discussion : leurs blocs n'ont en commun que la forme."
+  },
+  "scratch-blocks-discord-bot.sections.4.blocks.0.items.2.question": {
+    "en": "Is a block-based Discord bot free to run?",
+    "fr": "Un bot Discord en blocs est-il gratuit ?"
+  },
+  "scratch-blocks-discord-bot.sections.4.blocks.0.items.2.answer.0": {
+    "en": "With Disblock, yes, for commands, buttons and menus: up to 3 Free bots per account, with 1,000 runs a month each. With Scratch For Discord, the editor is free, and you provide the computer or the server the bot runs on.",
+    "fr": "Avec Disblock, oui, pour les commandes, les boutons et les menus : jusqu'à 3 bots Free par compte, avec 1 000 exécutions par mois chacun. Avec Scratch For Discord, l'éditeur est gratuit, et vous fournissez l'ordinateur ou le serveur où tourne le bot."
   }
 }

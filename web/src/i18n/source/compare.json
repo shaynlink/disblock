@@ -1,11 +1,11 @@
 {
   "seo.title": {
     "en": "Disblock vs BotGhost — Discord bot builders compared",
-    "fr": "Disblock vs BotGhost — Comparatif des créateurs de bots Discord"
+    "fr": "Disblock vs BotGhost — Comparatif des offres et limites"
   },
   "seo.description": {
     "en": "Disblock and BotGhost side by side: free plan limits, whether free bots switch off, price per bot, plans for every bot and version history, with sources.",
-    "fr": "Disblock et BotGhost côte à côte : limites de l'offre gratuite, mise en veille des bots gratuits, prix par bot, offre pour tous les bots et historique des versions, avec les sources."
+    "fr": "Disblock et BotGhost côte à côte : limites de l'offre gratuite, mise en veille, prix par bot et historique des versions, avec les sources."
   },
   "breadcrumb": {
     "en": "Disblock vs BotGhost",
@@ -99,8 +99,8 @@
     "fr": "Mention de la marque en gratuit"
   },
   "rows.5.disblock": {
-    "en": "“Made with Disblock” under the last embed of a message",
-    "fr": "« Made with Disblock » sous le dernier embed d'un message"
+    "en": "“Made with Disblock” under the last embed of a message, and “Made by Disblock” in the bot's bio",
+    "fr": "« Made with Disblock » sous le dernier embed d'un message, et « Made by Disblock » dans la bio du bot"
   },
   "rows.5.botghost": {
     "en": "“Made with BotGhost.com” as the bot's status",

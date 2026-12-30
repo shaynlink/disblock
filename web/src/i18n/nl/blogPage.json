@@ -1,7 +1,7 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Disblock-blog — gidsen, tutorials en hosting voor Discord-bots",
+  "index.seo.title": "Disblock-blog — gidsen en tutorials voor Discord-bots",
   "index.seo.description": "Praktische gidsen om Discord-bots te maken zonder code: welkomstflows, rolmenu’s, levels, slashcommando’s, moderatie, tickets en beheerde hosting.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Gidsen voor het bouwen en hosten van Discord-bots",
@@ -46,6 +46,7 @@
   "tags.hosting": "Hosting",
   "tags.comparison": "Vergelijkingen",
   "tags.moderation": "Moderatie",
+  "tags.changelog": "Release-notities",
   "tags.support": "Ondersteuning",
   "docTitles.getting-started": "Je eerste bot maken en hosten",
   "docTitles.block-editor": "Rondleiding door de blokeditor",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Slashcommando maken",
   "pageTitles.pricing": "Abonnementen en prijzen",
   "pageTitles.compare/botghost": "Disblock vergeleken met BotGhost",
+  "changelogRss.title": "Disblock-releasenotities",
+  "changelogRss.description": "Abonneer je op de RSS-feed om de volledige release-notities te ontvangen zodra elke nieuwe versie live gaat.",
+  "changelogRss.label": "Release-notities RSS",
   "rss.title": "Disblock-blog",
   "rss.description": "Praktische gidsen voor het maken en hosten van Discord-bots met visuele blokken."
 }

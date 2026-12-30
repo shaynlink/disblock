@@ -3,6 +3,14 @@
     "en": "Legal documents",
     "fr": "Documents légaux"
   },
+  "privacyContact.heading": {
+    "en": "6. Contact",
+    "fr": "6. Contact"
+  },
+  "privacyContact.text": {
+    "en": "To access, correct, delete or move your data, or to object to its use, write to us:",
+    "fr": "Pour consulter, corriger, supprimer ou transférer vos données, ou vous opposer à leur utilisation, écrivez-nous :"
+  },
   "legal.seoTitle": {
     "en": "Legal Notice — Disblock",
     "fr": "Mentions légales — Disblock"
@@ -16,12 +24,12 @@
     "fr": "Mentions légales"
   },
   "legal.updatedLabel": {
-    "en": "Last updated December 14, 2026",
-    "fr": "Dernière mise à jour le 14 décembre 2026"
+    "en": "Last updated December 28, 2026",
+    "fr": "Dernière mise à jour le 28 décembre 2026"
   },
   "legal.intro": {
-    "en": "This page identifies the publisher and technical hosts of Disblock. The highlighted publisher fields are deployment configuration and must be completed before the service is publicly offered.",
-    "fr": "Cette page identifie l'éditeur et les hébergeurs techniques de Disblock. Les champs d'identité mis en évidence sont configurés au déploiement et doivent être renseignés avant toute mise à disposition publique."
+    "en": "This page identifies the publisher and technical hosts of Disblock.",
+    "fr": "Cette page identifie l'éditeur et les hébergeurs techniques de Disblock."
   },
   "legal.sections.0.heading": {
     "en": "Service and intellectual property",
@@ -44,8 +52,8 @@
     "fr": "Politique de confidentialité"
   },
   "privacy.updatedLabel": {
-    "en": "Beta notice — Last updated November 27, 2026",
-    "fr": "Version bêta — Dernière mise à jour le 27 novembre 2026"
+    "en": "Beta notice — Last updated December 29, 2026",
+    "fr": "Version bêta — Dernière mise à jour le 29 décembre 2026"
   },
   "privacy.intro": {
     "en": "Disblock stores only the minimum data needed to authenticate your Discord account, host your Discord bots, and execute the block programs you configure.",
@@ -68,12 +76,20 @@
     "fr": "Session d'authentification : cookie HTTP-only (disblock_session) valable 30 jours. Seule l'empreinte SHA-256 du jeton de session est enregistrée en base."
   },
   "privacy.sections.0.bullets.2": {
+    "en": "API access: the personal tokens you create and the applications you authorize, with their permissions, the bots they reach, and when they were last used. Only SHA-256 hashes of the tokens are stored.",
+    "fr": "Accès à l'API : les jetons personnels que vous créez et les applications que vous autorisez, avec leurs permissions, les bots concernés et leur dernière utilisation. Seules les empreintes SHA-256 des jetons sont enregistrées."
+  },
+  "privacy.sections.0.bullets.3": {
+    "en": "Outgoing webhooks: the addresses you ask us to call, their encrypted signing secret, and what was sent to them, kept for 30 days. What an event contains, including error messages of your bot, goes to the address you chose.",
+    "fr": "Webhooks sortants : les adresses que vous nous demandez d'appeler, leur secret de signature chiffré et ce qui leur a été envoyé, gardé 30 jours. Le contenu d'un événement, dont les messages d'erreur de votre bot, part vers l'adresse que vous avez choisie."
+  },
+  "privacy.sections.0.bullets.4": {
     "en": "Bot configuration: your bot's Discord application ID, name, avatar, block editor workspace, the draft of changes you have not saved yet, compiled program, and your bot token encrypted with AES-256-GCM bound to the bot ID.",
     "fr": "Configuration du bot : identifiant d'application Discord, nom, avatar, espace de blocs, brouillon des modifications pas encore enregistrées, programme compilé et token du bot chiffré en AES-256-GCM lié à l'identifiant du bot."
   },
-  "privacy.sections.0.bullets.3": {
-    "en": "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks.",
-    "fr": "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs."
+  "privacy.sections.0.bullets.5": {
+    "en": "Bot runtime state: execution history entries (trigger name, success/error status, duration) and any persistent member or server variables written by your bot's blocks. When your bot warns a member: the Discord IDs of the server, of the member and of the moderator, the reason they wrote and the date. While a question to confirm or a list in pages waits for a click: the Discord ID of the person who ran the command, and what that command needs to go on (its options, its target, the content of the list). When your blocks react to voice: the Discord IDs of the members connected to voice and of their channels. When they create a temporary voice channel: its Discord ID, and its name until Discord confirms that it exists.",
+    "fr": "État d'exécution : journaux d'activité (déclencheur, succès/erreur, durée) et variables persistantes par membre ou par serveur enregistrées par vos blocs. Quand votre bot avertit un membre : les identifiants Discord du serveur, du membre et du modérateur, la raison écrite et la date. Tant qu'une question à confirmer ou une liste par pages attend un clic : l'identifiant Discord de la personne qui a lancé la commande, et ce qu'il faut pour la poursuivre (ses options, sa cible, le contenu de la liste). Quand vos blocs réagissent au vocal : les identifiants Discord des membres connectés en vocal et de leurs salons. Quand ils créent un salon vocal temporaire : son identifiant Discord, et son nom jusqu'à ce que Discord confirme qu'il existe."
   },
   "privacy.sections.1.heading": {
     "en": "2. How bot tokens and Discord events are handled",
@@ -88,8 +104,8 @@
     "fr": "3. Durée de conservation et suppression"
   },
   "privacy.sections.2.paragraphs.0": {
-    "en": "Expired sessions and bot execution history older than 30 days are automatically deleted. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, and its stored variables from our database.",
-    "fr": "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux et ses variables de notre base."
+    "en": "Expired sessions and bot execution history older than 30 days are automatically deleted. What waits for a click can no longer be used after 15 minutes, and is then deleted within a few hours. Who is in voice is replaced as members move, and deleted about a day after your bot stops. The record of a temporary voice channel is deleted with the channel. Removing a bot from its Settings page immediately stops its runtime connection, removes its slash commands from Discord, and deletes the bot record, its execution history, its stored variables and the warnings given through it from our database. Warnings are kept until then, or until your blocks erase them.",
+    "fr": "Les sessions expirées et l'historique d'exécution de plus de 30 jours sont supprimés automatiquement. Ce qui attend un clic n'est plus utilisable après 15 minutes, puis est supprimé dans les heures qui suivent. La liste des membres en vocal est remplacée au fil de leurs mouvements, et supprimée environ un jour après l'arrêt de votre bot. La trace d'un salon vocal temporaire est supprimée avec le salon. La suppression d'un bot depuis ses paramètres déconnecte immédiatement le bot, supprime ses commandes slash sur Discord et efface le bot, ses journaux, ses variables et les avertissements donnés avec lui de notre base. Les avertissements sont gardés jusque-là, ou jusqu'à ce que vos blocs les effacent."
   },
   "privacy.sections.3.heading": {
     "en": "4. Hosting, processors & international transfers",
@@ -128,8 +144,8 @@
     "fr": "CGU et CGV"
   },
   "terms.updatedLabel": {
-    "en": "Beta notice — Last updated December 3, 2026",
-    "fr": "Version bêta — Dernière mise à jour le 3 décembre 2026"
+    "en": "Beta notice — Last updated December 28, 2026",
+    "fr": "Version bêta — Dernière mise à jour le 28 décembre 2026"
   },
   "terms.intro": {
     "en": "By signing in to Disblock and connecting a Discord bot, you agree to the terms below covering the beta service.",
@@ -184,8 +200,8 @@
     "fr": "Les offres Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée."
   },
   "terms.sections.4.paragraphs.1": {
-    "en": "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, to the footer of the last embed of each message they send; messages without embeds are not changed. Pro, Ultra and Max remove it for as long as the bot's subscription is active.",
-    "fr": "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, au pied du dernier embed de chaque message qu'ils envoient ; les messages sans embed ne sont pas modifiés. Pro, Ultra et Max le retirent tant que l'abonnement du bot est actif."
+    "en": "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, as the footer of the last embed of each message they send, unless that embed has a footer of its own, and as a last line of small text, without the icon, in each message made with layout blocks; other messages are not changed. Disblock also adds “Made by Disblock”, with a link to disblock.org, to the description of their Discord application, which Discord shows as the bot's bio, and sets it as their status. Pro, Ultra and Max remove these mentions for as long as the bot's subscription is active.",
+    "fr": "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, en pied du dernier embed de chaque message qu'ils envoient, sauf si cet embed a son propre pied, et en dernière ligne en petit texte, sans l'icône, de chaque message fait avec des blocs de mise en page ; les autres messages ne sont pas modifiés. Disblock ajoute aussi « Made by Disblock », avec un lien vers disblock.org, à la description de leur application Discord, que Discord affiche comme bio du bot, et en fait leur statut. Pro, Ultra et Max retirent ces mentions tant que l'abonnement du bot est actif."
   },
   "terms.sections.4.paragraphs.2": {
     "en": "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes its monthly runs, 1,000 runs at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",

@@ -346,7 +346,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
     ],
     ideas: [
       "Ajoutez une commande `/ban` en copiant `/kick`.",
-      "Cachez les commandes aux membres avec la permission de la commande.",
+      "Réglez la permission de chaque commande pour ne la montrer qu'aux modérateurs.",
       "Changez le nombre d'avertissements qui mène à une sourdine, ou expulsez au cinquième.",
     ],
     faq: [
@@ -530,7 +530,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       "Une commande `/vckick` qui déconnecte un membre du vocal",
     ],
     how: [
-      "Vous listez les mots à bloquer, puis lancez `/setup-automod` une fois : le bot crée une règle nommée « Scam Filter ».",
+      "Vous listez les mots à bloquer, puis lancez `/setup-automod` une fois : le bot crée une règle nommée « Filtre anti-arnaque ».",
       "Discord bloque lui-même les messages concernés avant leur affichage.",
       "Chaque fois, le bot signale le membre et le mot-clé dans votre salon d'alertes.",
       "`/vckick` déconnecte de son salon vocal le membre choisi.",
@@ -585,7 +585,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
     ideas: [
       "Ajoutez des options pour l'heure de début et la durée.",
       "Mentionnez un rôle événements dans l'annonce.",
-      "Remplacez le lieu, « Discord Stage », par le vôtre.",
+      "Remplacez le lieu, « Conférence Discord », par le vôtre.",
     ],
     faq: [
       {
@@ -719,13 +719,13 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
     ],
     how: [
       "Vous lancez `/drop`, réservée aux membres qui ont la permission Gérer le serveur, avec un lot : le bot nettoie le texte et le met en majuscules.",
-      "Il tire une rareté : Legendary, Epic, Rare ou Common.",
+      "Il tire une rareté : Légendaire, Épique, Rare ou Commun.",
       "Il publie le drop dans votre salon, avec un compte à rebours de 5 minutes.",
       "`/shout` met un applaudissement entre les mots d'un message, et le signale s'il commence par « urgent ».",
     ],
     ideas: [
       "Ajoutez un bouton pour participer, et sauvegardez qui a cliqué.",
-      "Rendez Legendary plus rare en écrivant plusieurs fois les autres raretés dans la liste.",
+      "Rendez Légendaire plus rare en écrivant plusieurs fois les autres raretés dans la liste.",
     ],
     faq: [
       {
@@ -756,14 +756,14 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       "Deux petites commandes pour apprendre : une liste de tâches faite avec des boucles, et un rang à trois paliers.",
     highlights: [
       "`/checklist` transforme une liste à virgules en liste à puces",
-      "`/rank` ajoute des points et donne Bronze, Silver ou Gold",
+      "`/rank` ajoute des points et donne Bronze, Argent ou Or",
       "Tous les blocs de logique à l'œuvre : boucles, listes, sinon si, valeurs par défaut",
     ],
     how: [
       "`/checklist` coupe votre texte aux virgules et construit une puce par élément. Sans texte, elle utilise un exemple.",
       "Une seconde boucle montre comment sauter un tour et s'arrêter avant la fin.",
       "`/rank` crée les points du membre à la première utilisation, puis en ajoute 10, ou le bonus indiqué.",
-      "Des conditions choisissent le rang : Silver à partir de 25 points, Gold à partir de 100.",
+      "Des conditions choisissent le rang : Argent à partir de 25 points, Or à partir de 100.",
     ],
     ideas: [
       "Ouvrez-le dans le simulateur et changez les options pour voir chaque branche.",
@@ -798,7 +798,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       "Une commande `/use` qui vérifie le sac et en retire l'objet",
     ],
     how: [
-      "Un membre lance `/daily` : le bot tire Ruby, Compass, Shield ou Lantern.",
+      "Un membre lance `/daily` : le bot tire Rubis, Boussole, Bouclier ou Lanterne.",
       "Il ajoute l'objet au sac, une liste sauvegardée pour chaque membre, et en montre le contenu.",
       "S'il revient trop tôt, une réponse privée donne le temps restant.",
       "`/use` retire un objet du sac, ou dit qu'il n'y est pas.",

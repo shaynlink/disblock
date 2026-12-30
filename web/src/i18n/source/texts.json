@@ -83,6 +83,14 @@
     "en": "On date {name}",
     "fr": "À la date {name}"
   },
+  "Calendar: {time}": {
+    "en": "Calendar: {time}",
+    "fr": "Calendrier : {time}"
+  },
+  "New RSS item · {url}": {
+    "en": "New RSS item · {url}",
+    "fr": "Nouvel article RSS · {url}"
+  },
   "Custom event: {name}": {
     "en": "Custom event: {name}",
     "fr": "Événement personnalisé : {name}"
@@ -195,6 +203,14 @@
     "en": "any",
     "fr": "tous"
   },
+  "if it is": {
+    "en": "if it is",
+    "fr": "si c'est"
+  },
+  "then": {
+    "en": "then",
+    "fr": "alors"
+  },
   "Test trigger in Simulator": {
     "en": "Test trigger in Simulator",
     "fr": "Tester ce déclencheur dans le simulateur"
@@ -259,6 +275,38 @@
     "en": "Done!",
     "fr": "C'est fait !"
   },
+  "XML exceeds 512 KiB or contains a DTD.": {
+    "en": "XML exceeds 512 KiB or contains a DTD.",
+    "fr": "Le XML dépasse 512 Kio ou contient une DTD."
+  },
+  "Invalid XML.": {
+    "en": "Invalid XML.",
+    "fr": "XML non valide."
+  },
+  "XML is too large or deeply nested.": {
+    "en": "XML is too large or deeply nested.",
+    "fr": "Le XML est trop gros ou trop imbriqué."
+  },
+  "Invalid XML name.": {
+    "en": "Invalid XML name.",
+    "fr": "Nom XML non valide."
+  },
+  "Expected XML text.": {
+    "en": "Expected XML text.",
+    "fr": "Un texte XML est attendu."
+  },
+  "Expected an XML element.": {
+    "en": "Expected an XML element.",
+    "fr": "Un élément XML est attendu."
+  },
+  "Expected XML attributes and children.": {
+    "en": "Expected XML attributes and children.",
+    "fr": "Des attributs et des enfants XML sont attendus."
+  },
+  "Expected RSS 2.0 or Atom.": {
+    "en": "Expected RSS 2.0 or Atom.",
+    "fr": "Un flux RSS 2.0 ou Atom est attendu."
+  },
   "text": {
     "en": "text",
     "fr": "texte"
@@ -298,10 +346,6 @@
   "Only choice blocks can go in the choices slot.": {
     "en": "Only choice blocks can go in the choices slot.",
     "fr": "Seuls des blocs de choix peuvent aller dans l'emplacement des choix."
-  },
-  "Unknown channel type \"{invalidChannelType}\". Use text, voice, announcement, forum, stage, category, or media.": {
-    "en": "Unknown channel type \"{invalidChannelType}\". Use text, voice, announcement, forum, stage, category, or media.",
-    "fr": "Type de salon « {invalidChannelType} » inconnu. Utilisez text, voice, announcement, forum, stage, category ou media."
   },
   "This block has an empty slot: drop a value in it.": {
     "en": "This block has an empty slot: drop a value in it.",
@@ -571,6 +615,10 @@
     "en": "Lists from an object",
     "fr": "Listes tirées d'un objet"
   },
+  "XML": {
+    "en": "XML",
+    "fr": "XML"
+  },
   "Build a date": {
     "en": "Build a date",
     "fr": "Construire une date"
@@ -582,6 +630,10 @@
   "Reply": {
     "en": "Reply",
     "fr": "Répondre"
+  },
+  "Questions and lists": {
+    "en": "Questions and lists",
+    "fr": "Questions et listes"
   },
   "Send": {
     "en": "Send",
@@ -607,6 +659,10 @@
     "en": "Menus",
     "fr": "Menus"
   },
+  "Layout": {
+    "en": "Layout",
+    "fr": "Mise en page"
+  },
   "Forms": {
     "en": "Forms",
     "fr": "Formulaires"
@@ -631,6 +687,10 @@
     "en": "Server settings",
     "fr": "Réglages du serveur"
   },
+  "Warnings": {
+    "en": "Warnings",
+    "fr": "Avertissements"
+  },
   "AutoMod": {
     "en": "AutoMod",
     "fr": "AutoMod"
@@ -654,6 +714,10 @@
   "Call a service": {
     "en": "Call a service",
     "fr": "Appeler un service"
+  },
+  "RSS, Atom and WebSub": {
+    "en": "RSS, Atom and WebSub",
+    "fr": "RSS, Atom et WebSub"
   },
   "Received webhook": {
     "en": "Received webhook",
@@ -827,6 +891,14 @@
     "en": "ID of the current server",
     "fr": "ID du serveur actuel"
   },
+  "Voice channel the member comes from": {
+    "en": "Voice channel the member comes from",
+    "fr": "Salon vocal d'où vient le membre"
+  },
+  "ID of the voice channel the member comes from": {
+    "en": "ID of the voice channel the member comes from",
+    "fr": "ID du salon vocal d'où vient le membre"
+  },
   "Topic of the Stage": {
     "en": "Topic of the Stage",
     "fr": "Sujet de la conférence"
@@ -974,6 +1046,18 @@
   "How many emojis or stickers the server has now": {
     "en": "How many emojis or stickers the server has now",
     "fr": "Nombre d'emojis ou d'autocollants du serveur après le changement"
+  },
+  "Why the run failed": {
+    "en": "Why the run failed",
+    "fr": "Pourquoi l'exécution a échoué"
+  },
+  "could not ban the member: the bot is missing a permission": {
+    "en": "could not ban the member: the bot is missing a permission",
+    "fr": "impossible de bannir le membre : il manque une permission au bot"
+  },
+  "The trigger of the run that failed": {
+    "en": "The trigger of the run that failed",
+    "fr": "Le déclencheur de l'exécution qui a échoué"
   },
   "A value of the received JSON, by path (e.g. {webhook.json.order.id} or {webhook.json.items.0.sku})": {
     "en": "A value of the received JSON, by path (e.g. {webhook.json.order.id} or {webhook.json.items.0.sku})",
@@ -1135,6 +1219,10 @@
     "en": "End of the cooldown as a Unix timestamp",
     "fr": "Fin de l'attente, en timestamp Unix"
   },
+  "Item {number}": {
+    "en": "Item {number}",
+    "fr": "Élément {number}"
+  },
   "general": {
     "en": "general",
     "fr": "général"
@@ -1215,6 +1303,14 @@
     "en": "Administrator",
     "fr": "Administrateur"
   },
+  "could not ban the member: the bot is missing a permission, or its role is below the role it manages": {
+    "en": "could not ban the member: the bot is missing a permission, or its role is below the role it manages",
+    "fr": "impossible de bannir le membre : il manque une permission au bot, ou son rôle est sous le rôle qu'il gère"
+  },
+  "This run does too much: its loops run too many blocks or its values get too big.": {
+    "en": "This run does too much: its loops run too many blocks or its values get too big.",
+    "fr": "Cette exécution en fait trop : ses boucles exécutent trop de blocs ou ses valeurs deviennent trop grandes."
+  },
   "Target message": {
     "en": "Target message",
     "fr": "Message ciblé"
@@ -1242,6 +1338,14 @@
   "HTTP query parameter \"{name}\" has an invalid value.": {
     "en": "HTTP query parameter \"{name}\" has an invalid value.",
     "fr": "Le paramètre d'URL HTTP « {name} » a une valeur invalide."
+  },
+  "\"{url}\" is not the address of an image: it must start with http:// or https://": {
+    "en": "\"{url}\" is not the address of an image: it must start with http:// or https://",
+    "fr": "« {url} » n'est pas l'adresse d'une image : elle doit commencer par http:// ou https://"
+  },
+  "a message ended up empty after replacing placeholders": {
+    "en": "a message ended up empty after replacing placeholders",
+    "fr": "un message est vide une fois les variables remplacées"
   },
   "Unknown trigger": {
     "en": "Unknown trigger",
@@ -1327,6 +1431,22 @@
     "en": "{scope}:{stmtName} was not released",
     "fr": "{scope}:{stmtName} n'a pas été déverrouillé"
   },
+  "Warned {member}: warning number {number}.": {
+    "en": "Warned {member}: warning number {number}.",
+    "fr": "{member} a reçu l'avertissement numéro {number}."
+  },
+  "The member has no warning number {number}.": {
+    "en": "The member has no warning number {number}.",
+    "fr": "Le membre n'a pas d'avertissement numéro {number}."
+  },
+  "Erased warning number {number} of {member}.": {
+    "en": "Erased warning number {number} of {member}.",
+    "fr": "Avertissement numéro {number} de {member} effacé."
+  },
+  "Erased every warning of {member}.": {
+    "en": "Erased every warning of {member}.",
+    "fr": "Tous les avertissements de {member} sont effacés."
+  },
   "{scope}:{stmtName} score set": {
     "en": "{scope}:{stmtName} score set",
     "fr": "{scope}:{stmtName} : score réglé"
@@ -1363,6 +1483,34 @@
     "en": "Helper \"{stmtName}\" expects {parametersCount} argument(s).",
     "fr": "Le sous-flux « {stmtName} » attend {parametersCount} paramètre(s)."
   },
+  "Reached simulated effect cap.": {
+    "en": "Reached simulated effect cap.",
+    "fr": "Nombre maximum d'actions simulées atteint."
+  },
+  "Simulated enabling RSS subscription to {url}": {
+    "en": "Simulated enabling RSS subscription to {url}",
+    "fr": "Activation simulée de l'abonnement RSS à {url}"
+  },
+  "Simulated pausing RSS subscription to {url}": {
+    "en": "Simulated pausing RSS subscription to {url}",
+    "fr": "Pause simulée de l'abonnement RSS à {url}"
+  },
+  "At most 3 HTTP requests can run in a single trigger.": {
+    "en": "At most 3 HTTP requests can run in a single trigger.",
+    "fr": "Un déclencheur peut faire au plus 3 requêtes HTTP."
+  },
+  "Expected HTTPS.": {
+    "en": "Expected HTTPS.",
+    "fr": "Une adresse HTTPS est attendue."
+  },
+  "Simulated WebSub publication of {url}": {
+    "en": "Simulated WebSub publication of {url}",
+    "fr": "Publication WebSub simulée de {url}"
+  },
+  "Simulated RSS read of {url}": {
+    "en": "Simulated RSS read of {url}",
+    "fr": "Lecture RSS simulée de {url}"
+  },
   "Custom event recursion limit ({max_custom_event_depth})": {
     "en": "Custom event recursion limit ({max_custom_event_depth})",
     "fr": "Limite d'imbrication des événements personnalisés ({max_custom_event_depth})"
@@ -1383,10 +1531,6 @@
     "en": "Emit custom event \"{stmtName}\"",
     "fr": "Événement personnalisé « {stmtName} » envoyé"
   },
-  "Reached simulated effect cap.": {
-    "en": "Reached simulated effect cap.",
-    "fr": "Nombre maximum d'actions simulées atteint."
-  },
   "Scheduled custom event \"{event_name}\" at {timestamp} ({createdTaskId}).": {
     "en": "Scheduled custom event \"{event_name}\" at {timestamp} ({createdTaskId}).",
     "fr": "Événement personnalisé « {event_name} » programmé à {timestamp} ({createdTaskId})."
@@ -1398,6 +1542,26 @@
   "Returned from reusable helper": {
     "en": "Returned from reusable helper",
     "fr": "Retour du sous-flux"
+  },
+  "Suggestions need a list, or a text with commas.": {
+    "en": "Suggestions need a list, or a text with commas.",
+    "fr": "Les suggestions ont besoin d'une liste, ou d'un texte avec des virgules."
+  },
+  "{count, plural, one {# choice suggested} other {# choices suggested}}": {
+    "en": "{count, plural, one {# choice suggested} other {# choices suggested}}",
+    "fr": "{count, plural, one {# choix proposé} other {# choix proposés}}"
+  },
+  "Asked: {question}": {
+    "en": "Asked: {question}",
+    "fr": "Question posée : {question}"
+  },
+  "Pages need a list, or a text with commas.": {
+    "en": "Pages need a list, or a text with commas.",
+    "fr": "Les pages ont besoin d'une liste, ou d'un texte avec des virgules."
+  },
+  "{count, plural, one {Showed a list of # item} other {Showed a list of # items}}": {
+    "en": "{count, plural, one {Showed a list of # item} other {Showed a list of # items}}",
+    "fr": "{count, plural, one {Liste de # élément affichée} other {Liste de # éléments affichée}}"
   },
   "Stopped handler execution.": {
     "en": "Stopped handler execution.",
@@ -1418,6 +1582,14 @@
   "Repeat {count} time(s)": {
     "en": "Repeat {count} time(s)",
     "fr": "Répéter {count} fois"
+  },
+  "The while loop was not over after {turns, plural, one {# turn} other {# turns}}.": {
+    "en": "The while loop was not over after {turns, plural, one {# turn} other {# turns}}.",
+    "fr": "La boucle « tant que » n'était pas terminée après {turns, plural, one {# tour} other {# tours}}."
+  },
+  "Ran {turns, plural, one {# turn} other {# turns}}": {
+    "en": "Ran {turns, plural, one {# turn} other {# turns}}",
+    "fr": "{turns, plural, one {# tour exécuté} other {# tours exécutés}}"
   },
   "List has {itemsCount} items (max 25)": {
     "en": "List has {itemsCount} items (max 25)",
@@ -1506,10 +1678,6 @@
   "Reached 3 HTTP requests per run limit": {
     "en": "Reached 3 HTTP requests per run limit",
     "fr": "Limite de 3 requêtes HTTP par exécution atteinte"
-  },
-  "At most 3 HTTP requests can run in a single trigger.": {
-    "en": "At most 3 HTTP requests can run in a single trigger.",
-    "fr": "Un déclencheur peut faire au plus 3 requêtes HTTP."
   },
   "Invalid HTTPS URL: {renderedUrl}": {
     "en": "Invalid HTTPS URL: {renderedUrl}",
@@ -1647,6 +1815,10 @@
     "en": "Owner alert: {message}",
     "fr": "Message au propriétaire : {message}"
   },
+  "Skipped: the failed run has nobody to answer": {
+    "en": "Skipped: the failed run has nobody to answer",
+    "fr": "Ignoré : l'exécution échouée n'a personne à qui répondre"
+  },
   "Sent {kind}{content}{deletion}": {
     "en": "Sent {kind}{content}{deletion}",
     "fr": "Envoi : {kind}{content}{deletion}"
@@ -1706,6 +1878,10 @@
   "Created {kind} channel #{renderedName} ({createdChannelId}).": {
     "en": "Created {kind} channel #{renderedName} ({createdChannelId}).",
     "fr": "Salon {kind} #{renderedName} créé ({createdChannelId})."
+  },
+  "Created temporary voice channel #{name} ({createdChannelId}) and moved {member} in it. It is deleted once empty.": {
+    "en": "Created temporary voice channel #{name} ({createdChannelId}) and moved {member} in it. It is deleted once empty.",
+    "fr": "Salon vocal temporaire #{name} ({createdChannelId}) créé, et {member} y a été déplacé. Il est supprimé une fois vide."
   },
   "Created role @{renderedName} ({createdRoleId}).": {
     "en": "Created role @{renderedName} ({createdRoleId}).",
@@ -1879,6 +2055,22 @@
     "en": "Executed {g}.",
     "fr": "Simulé : {g}."
   },
+  "Add one item to the simulated feed.": {
+    "en": "Add one item to the simulated feed.",
+    "fr": "Ajoutez un article au flux simulé."
+  },
+  "Suggested: {names}": {
+    "en": "Suggested: {names}",
+    "fr": "Suggestions : {names}"
+  },
+  "Nothing to suggest.": {
+    "en": "Nothing to suggest.",
+    "fr": "Rien à suggérer."
+  },
+  "A member can have at most {max} warnings on a server.": {
+    "en": "A member can have at most {max} warnings on a server.",
+    "fr": "Un membre peut avoir au plus {max} avertissements sur un serveur."
+  },
   "Staff role guard": {
     "en": "Staff role guard",
     "fr": "Réservé au rôle du staff"
@@ -1967,9 +2159,9 @@
     "en": "Private ticket channel + intro",
     "fr": "Salon de ticket privé + message d'accueil"
   },
-  "Create a private channel, grant the user access, and post a welcome message.": {
-    "en": "Create a private channel, grant the user access, and post a welcome message.",
-    "fr": "Crée un salon privé, y donne accès à l'utilisateur et poste un message d'accueil."
+  "Create a channel hidden from everyone but the user, your staff and the bot, and post a welcome message. Choose a role your bot has, then your staff role.": {
+    "en": "Create a channel hidden from everyone but the user, your staff and the bot, and post a welcome message. Choose a role your bot has, then your staff role.",
+    "fr": "Crée un salon caché à tous sauf à l'utilisateur, à votre staff et au bot, et poste un message d'accueil. Choisissez un rôle que votre bot possède, puis celui de votre staff."
   },
   "ticket channel create_channel set_channel_permission created.channel": {
     "en": "ticket channel create_channel set_channel_permission created.channel",
@@ -2347,9 +2539,13 @@
     "en": "Safety",
     "fr": "Sécurité"
   },
-  "Role-gated `/warn`, `/mute`, `/kick` slash commands with audit logs plus a keyword auto-moderator.": {
-    "en": "Role-gated `/warn`, `/mute`, `/kick` slash commands with audit logs plus a keyword auto-moderator.",
-    "fr": "Commandes `/warn`, `/mute` et `/kick` réservées à un rôle, avec journal d'audit et modération automatique par mot-clé."
+  "Role-gated `/warn`, `/mute`, `/kick` slash commands with saved warnings, audit logs and a keyword auto-moderator.": {
+    "en": "Role-gated `/warn`, `/mute`, `/kick` slash commands with saved warnings, audit logs and a keyword auto-moderator.",
+    "fr": "Commandes `/warn`, `/mute` et `/kick` réservées à un rôle, avec avertissements enregistrés, journal d'audit et modération automatique par mot-clé."
+  },
+  "Timeout at 3 warnings, `/warnings` & `/unwarn`": {
+    "en": "Timeout at 3 warnings, `/warnings` & `/unwarn`",
+    "fr": "Exclusion temporaire au 3e avertissement, `/warnings` et `/unwarn`"
   },
   "Rich mod-log channel embed": {
     "en": "Rich mod-log channel embed",
@@ -2371,9 +2567,9 @@
     "en": "Moderation Commands",
     "fr": "Commandes de modération"
   },
-  "Role-gated `/warn`, `/mute` and `/kick` slash commands with a rich mod log.": {
-    "en": "Role-gated `/warn`, `/mute` and `/kick` slash commands with a rich mod log.",
-    "fr": "Commandes `/warn`, `/mute` et `/kick` réservées à un rôle, avec un journal de modération détaillé."
+  "Role-gated `/warn`, `/mute` and `/kick` slash commands with saved warnings and a rich mod log.": {
+    "en": "Role-gated `/warn`, `/mute` and `/kick` slash commands with saved warnings and a rich mod log.",
+    "fr": "Commandes `/warn`, `/mute` et `/kick` réservées à un rôle, avec avertissements enregistrés et un journal de modération détaillé."
   },
   "Moderator role check": {
     "en": "Moderator role check",
@@ -2431,9 +2627,13 @@
     "en": "Dynamic Tickets (Auto-Channel)",
     "fr": "Tickets dynamiques (salon automatique)"
   },
-  "Spawns a private ticket channel per request with role permissions and one-click close.": {
-    "en": "Spawns a private ticket channel per request with role permissions and one-click close.",
-    "fr": "Crée un salon privé par demande, avec les permissions de rôle et une fermeture en un clic."
+  "Spawns a private ticket channel per request, hidden from everyone but the member and your staff, with one-click close.": {
+    "en": "Spawns a private ticket channel per request, hidden from everyone but the member and your staff, with one-click close.",
+    "fr": "Crée un salon privé par demande, caché à tous sauf au membre et à votre équipe, avec une fermeture en un clic."
+  },
+  "create_channel + permissions that hide it from @everyone": {
+    "en": "create_channel + permissions that hide it from @everyone",
+    "fr": "create_channel + permissions qui le cachent à @everyone"
   },
   "{created.channel.id} chaining": {
     "en": "{created.channel.id} chaining",
@@ -2458,6 +2658,18 @@
   "Allowed to view and reply in created ticket channels.": {
     "en": "Allowed to view and reply in created ticket channels.",
     "fr": "Peut voir les salons de ticket créés et y répondre."
+  },
+  "Bot role ID": {
+    "en": "Bot role ID",
+    "fr": "ID du rôle du bot"
+  },
+  "Pick the role named after your bot": {
+    "en": "Pick the role named after your bot",
+    "fr": "Choisissez le rôle qui porte le nom de votre bot"
+  },
+  "A role your bot has. Ticket channels are hidden from everyone else, so the bot needs it to post in them and close them.": {
+    "en": "A role your bot has. Ticket channels are hidden from everyone else, so the bot needs it to post in them and close them.",
+    "fr": "Un rôle que votre bot possède. Les salons de tickets sont cachés à tous les autres : le bot en a besoin pour y écrire et les fermer."
   },
   "Disblock FAQ": {
     "en": "Disblock FAQ",
@@ -2711,6 +2923,46 @@
     "en": "Ready to test two consecutive runs in Simulate to watch cooldown feedback live",
     "fr": "Lancez deux exécutions de suite dans Simuler pour voir le délai de récupération en direct"
   },
+  "Temporary Voice Channels": {
+    "en": "Temporary Voice Channels",
+    "fr": "Vocaux temporaires"
+  },
+  "Members join one voice channel to get their own, deleted as soon as the last person leaves.": {
+    "en": "Members join one voice channel to get their own, deleted as soon as the last person leaves.",
+    "fr": "Les membres rejoignent un salon vocal pour obtenir le leur, supprimé dès que la dernière personne en sort."
+  },
+  "A voice channel named after the member who asks for it": {
+    "en": "A voice channel named after the member who asks for it",
+    "fr": "Un salon vocal au nom du membre qui le demande"
+  },
+  "Deleted once empty, even if the bot was offline in between": {
+    "en": "Deleted once empty, even if the bot was offline in between",
+    "fr": "Supprimé une fois vide, même si le bot était hors ligne entre-temps"
+  },
+  "A welcome message in the channel's own chat": {
+    "en": "A welcome message in the channel's own chat",
+    "fr": "Un message d'accueil dans le chat du salon"
+  },
+  "Voice channel to join": {
+    "en": "Voice channel to join",
+    "fr": "Salon vocal à rejoindre"
+  },
+  "Voice channel ID (or pick from server)": {
+    "en": "Voice channel ID (or pick from server)",
+    "fr": "ID du salon vocal (ou choisissez-le dans le serveur)"
+  },
+  "Members who join it get a voice channel of their own.": {
+    "en": "Members who join it get a voice channel of their own.",
+    "fr": "Les membres qui le rejoignent obtiennent un salon vocal à eux."
+  },
+  "Category of the new channels (optional)": {
+    "en": "Category of the new channels (optional)",
+    "fr": "Catégorie des nouveaux salons (facultatif)"
+  },
+  "Voice channels are created in this category when set.": {
+    "en": "Voice channels are created in this category when set.",
+    "fr": "Les salons vocaux sont créés dans cette catégorie si elle est choisie."
+  },
   "Level up! 🎉": {
     "en": "Level up! 🎉",
     "fr": "Niveau supérieur ! 🎉"
@@ -2759,13 +3011,13 @@
     "en": "Reason for action",
     "fr": "Raison de l'action"
   },
-  "Warn a member via DM and log it": {
-    "en": "Warn a member via DM and log it",
-    "fr": "Avertir un membre en MP et le noter"
+  "Warn a member, and time them out at the third": {
+    "en": "Warn a member, and time them out at the third",
+    "fr": "Avertir un membre, et l'exclure temporairement au troisième"
   },
-  "You received a warning: {option.reason}": {
-    "en": "You received a warning: {option.reason}",
-    "fr": "Vous avez reçu un avertissement : {option.reason}"
+  "{var:warnings} warnings": {
+    "en": "{var:warnings} warnings",
+    "fr": "{var:warnings} avertissements"
   },
   "Member warned": {
     "en": "Member warned",
@@ -2783,9 +3035,29 @@
     "en": "Reason",
     "fr": "Raison"
   },
-  "⚠️ Warned {option.member}.": {
-    "en": "⚠️ Warned {option.member}.",
-    "fr": "⚠️ {option.member} a reçu un avertissement."
+  "⚠️ Warned {option.member}. Warnings so far: {var:warnings}.": {
+    "en": "⚠️ Warned {option.member}. Warnings so far: {var:warnings}.",
+    "fr": "⚠️ {option.member} a reçu un avertissement. Avertissements jusqu'ici : {var:warnings}."
+  },
+  "You received a warning: {option.reason}": {
+    "en": "You received a warning: {option.reason}",
+    "fr": "Vous avez reçu un avertissement : {option.reason}"
+  },
+  "Show the warnings of a member": {
+    "en": "Show the warnings of a member",
+    "fr": "Voir les avertissements d'un membre"
+  },
+  "Erase a warning from its number": {
+    "en": "Erase a warning from its number",
+    "fr": "Effacer un avertissement par son numéro"
+  },
+  "Number shown by /warnings": {
+    "en": "Number shown by /warnings",
+    "fr": "Numéro affiché par /warnings"
+  },
+  "Erased warning {option.number} of {option.member}.": {
+    "en": "Erased warning {option.number} of {option.member}.",
+    "fr": "Avertissement {option.number} de {option.member} effacé."
   },
   "Timeout a member for 10 minutes": {
     "en": "Timeout a member for 10 minutes",
@@ -3335,6 +3607,10 @@
     "en": "❌ Item not in bag. Next slot: `{var:first_item}`",
     "fr": "❌ Cet objet n'est pas dans le sac. Emplacement suivant : `{var:first_item}`"
   },
+  "{user}, this voice channel is yours. It is deleted when the last person leaves.": {
+    "en": "{user}, this voice channel is yours. It is deleted when the last person leaves.",
+    "fr": "{user}, ce salon vocal est à vous. Il est supprimé quand la dernière personne en sort."
+  },
   "Simulation error: {error}": {
     "en": "Simulation error: {error}",
     "fr": "Erreur de simulation : {error}"
@@ -3426,6 +3702,22 @@
   "{kind, select, emojis {server emojis updated} stickers {server stickers updated} other {{kind}}}": {
     "en": "{kind, select, emojis {server emojis updated} stickers {server stickers updated} other {{kind}}}",
     "fr": "{kind, select, emojis {emojis du serveur modifiés} stickers {autocollants du serveur modifiés} other {{kind}}}"
+  },
+  "{change, select, join {member joined voice channel {channel}} leave {member left voice channel {channel}} other {member switched to voice channel {channel}}}": {
+    "en": "{change, select, join {member joined voice channel {channel}} leave {member left voice channel {channel}} other {member switched to voice channel {channel}}}",
+    "fr": "{change, select, join {arrivée dans le salon vocal {channel}} leave {départ du salon vocal {channel}} other {passage au salon vocal {channel}}}"
+  },
+  "{change, select, join {member joined voice} leave {member left voice} other {member switched voice channel}}": {
+    "en": "{change, select, join {member joined voice} leave {member left voice} other {member switched voice channel}}",
+    "fr": "{change, select, join {arrivée en vocal} leave {départ du vocal} other {changement de salon vocal}}"
+  },
+  "RSS item · {feed}": {
+    "en": "RSS item · {feed}",
+    "fr": "article RSS · {feed}"
+  },
+  "failed run": {
+    "en": "failed run",
+    "fr": "exécution échouée"
   },
   "member joined": {
     "en": "member joined",
@@ -3535,6 +3827,22 @@
     "en": "every {count} {unit}",
     "fr": "intervalle de {count} {unit}"
   },
+  "every day at {time} ({timezone})": {
+    "en": "every day at {time} ({timezone})",
+    "fr": "tous les jours à {time} ({timezone})"
+  },
+  "every week ({days}) at {time} ({timezone})": {
+    "en": "every week ({days}) at {time} ({timezone})",
+    "fr": "chaque semaine ({days}) à {time} ({timezone})"
+  },
+  "on day {day} of every month at {time} ({timezone})": {
+    "en": "on day {day} of every month at {time} ({timezone})",
+    "fr": "le {day} de chaque mois à {time} ({timezone})"
+  },
+  "suggestions for “{option}” of {command}": {
+    "en": "suggestions for “{option}” of {command}",
+    "fr": "suggestions pour « {option} » de {command}"
+  },
   "Unix date {date}": {
     "en": "Unix date {date}",
     "fr": "date Unix {date}"
@@ -3546,6 +3854,14 @@
   "subcommand": {
     "en": "subcommand",
     "fr": "sous-commande"
+  },
+  "{what} cannot start with \"{prefix}\": Disblock keeps it for its own buttons.": {
+    "en": "{what} cannot start with \"{prefix}\": Disblock keeps it for its own buttons.",
+    "fr": "{what} : un ID ne peut pas commencer par « {prefix} », que Disblock garde pour ses propres boutons."
+  },
+  "{what} must be 1–100 characters.": {
+    "en": "{what} must be 1–100 characters.",
+    "fr": "{what} : l'ID doit faire 1 à 100 caractères."
   },
   "{field} cannot be empty.": {
     "en": "{field} cannot be empty.",
@@ -3743,14 +4059,6 @@
     "en": "Embed text exceeds Discord's {max_embed_total_len}-character limit per message.",
     "fr": "Le texte des embeds dépasse la limite de Discord de {max_embed_total_len} caractères par message."
   },
-  "Discord allows at most {max_component_rows} component rows per message.": {
-    "en": "Discord allows at most {max_component_rows} component rows per message.",
-    "fr": "Discord accepte au plus {max_component_rows} lignes de boutons et menus par message."
-  },
-  "A button row must have 1 to {max_row_buttons} buttons.": {
-    "en": "A button row must have 1 to {max_row_buttons} buttons.",
-    "fr": "Une ligne de boutons doit avoir 1 à {max_row_buttons} boutons."
-  },
   "Button label": {
     "en": "Button label",
     "fr": "Libellé du bouton"
@@ -3763,9 +4071,9 @@
     "en": "A button needs a label or an emoji.",
     "fr": "Un bouton a besoin d'un libellé ou d'un emoji."
   },
-  "Button ID must be 1–100 characters.": {
-    "en": "Button ID must be 1–100 characters.",
-    "fr": "L'ID du bouton doit faire 1 à 100 caractères."
+  "Button ID": {
+    "en": "Button ID",
+    "fr": "ID du bouton"
   },
   "Component ID \"{btnId}\" is duplicated in this message.": {
     "en": "Component ID \"{btnId}\" is duplicated in this message.",
@@ -3775,13 +4083,45 @@
     "en": "Link button URL must start with http:// or https:// (max 512 chars).",
     "fr": "L'URL du bouton lien doit commencer par http:// ou https:// (512 caractères au maximum)."
   },
-  "Select menu ID must be 1–100 characters.": {
-    "en": "Select menu ID must be 1–100 characters.",
-    "fr": "L'ID du menu de choix doit faire 1 à 100 caractères."
+  "An image needs a URL starting with http:// or https://.": {
+    "en": "An image needs a URL starting with http:// or https://.",
+    "fr": "Une image a besoin d'une URL qui commence par http:// ou https://."
   },
-  "Component ID \"{rowId}\" is duplicated in this message.": {
-    "en": "Component ID \"{rowId}\" is duplicated in this message.",
-    "fr": "L'ID « {rowId} » est utilisé plusieurs fois dans ce message."
+  "Image URL": {
+    "en": "Image URL",
+    "fr": "URL de l'image"
+  },
+  "Image description": {
+    "en": "Image description",
+    "fr": "Description de l'image"
+  },
+  "Message text": {
+    "en": "Message text",
+    "fr": "Texte du message"
+  },
+  "Section text": {
+    "en": "Section text",
+    "fr": "Texte de la section"
+  },
+  "A gallery needs 1 to {max} images.": {
+    "en": "A gallery needs 1 to {max} images.",
+    "fr": "Une galerie a besoin de 1 à {max} images."
+  },
+  "A container needs at least one component.": {
+    "en": "A container needs at least one component.",
+    "fr": "Un conteneur a besoin d'au moins un composant."
+  },
+  "A container cannot hold another container.": {
+    "en": "A container cannot hold another container.",
+    "fr": "Un conteneur ne peut pas contenir un autre conteneur."
+  },
+  "A button row must have 1 to {max_row_buttons} buttons.": {
+    "en": "A button row must have 1 to {max_row_buttons} buttons.",
+    "fr": "Une ligne de boutons doit avoir 1 à {max_row_buttons} boutons."
+  },
+  "Select menu ID": {
+    "en": "Select menu ID",
+    "fr": "ID du menu de choix"
   },
   "Select placeholder": {
     "en": "Select placeholder",
@@ -3815,13 +4155,29 @@
     "en": "More select options are marked default than max choices allow.",
     "fr": "Il y a plus d'options présélectionnées que le nombre maximum de choix."
   },
-  "Entity select menu ID must be 1–100 characters.": {
-    "en": "Entity select menu ID must be 1–100 characters.",
-    "fr": "L'ID du menu Discord doit faire 1 à 100 caractères."
+  "Entity select menu ID": {
+    "en": "Entity select menu ID",
+    "fr": "ID du menu Discord"
   },
   "Entity select min/max ({min}..{max}) must be within 1..25.": {
     "en": "Entity select min/max ({min}..{max}) must be within 1..25.",
     "fr": "Les choix min et max du menu Discord ({min}..{max}) doivent rester entre 1 et 25."
+  },
+  "Layout blocks (text, section, gallery, separator, container) cannot be in the same message as an embed or a poll: Discord refuses it. Move what the embed says into a container, or remove the layout blocks.": {
+    "en": "Layout blocks (text, section, gallery, separator, container) cannot be in the same message as an embed or a poll: Discord refuses it. Move what the embed says into a container, or remove the layout blocks.",
+    "fr": "Les blocs de mise en page (texte, section, galerie, séparateur, conteneur) ne peuvent pas être dans le même message qu'un embed ou un sondage : Discord le refuse. Mettez le contenu de l'embed dans un conteneur, ou retirez les blocs de mise en page."
+  },
+  "Discord allows at most {max} components per message, counting its text, its files, each button and what containers and sections hold ({count}/{max}).": {
+    "en": "Discord allows at most {max} components per message, counting its text, its files, each button and what containers and sections hold ({count}/{max}).",
+    "fr": "Discord autorise au plus {max} composants par message, en comptant son texte, ses fichiers, chaque bouton et ce que contiennent les conteneurs et les sections ({count}/{max})."
+  },
+  "The texts of one message can total at most {max} characters ({count}/{max}).": {
+    "en": "The texts of one message can total at most {max} characters ({count}/{max}).",
+    "fr": "Les textes d'un message font au plus {max} caractères au total ({count}/{max})."
+  },
+  "Discord allows at most {max_component_rows} component rows per message.": {
+    "en": "Discord allows at most {max_component_rows} component rows per message.",
+    "fr": "Discord accepte au plus {max_component_rows} lignes de boutons et menus par message."
   },
   "Poll question": {
     "en": "Poll question",
@@ -3867,9 +4223,9 @@
     "en": "A modal needs 1 to {max_modal_inputs} text inputs.",
     "fr": "Un formulaire a besoin de 1 à {max_modal_inputs} champs."
   },
-  "Modal input ID must be 1–100 characters.": {
-    "en": "Modal input ID must be 1–100 characters.",
-    "fr": "L'ID du champ de formulaire doit faire 1 à 100 caractères."
+  "Modal input ID": {
+    "en": "Modal input ID",
+    "fr": "ID du champ de formulaire"
   },
   "Modal input ID \"{inputId}\" is duplicated in this modal.": {
     "en": "Modal input ID \"{inputId}\" is duplicated in this modal.",
@@ -3886,6 +4242,10 @@
   "Modal input value": {
     "en": "Modal input value",
     "fr": "Valeur du champ de formulaire"
+  },
+  "The length of a form field goes from 0 to {max} characters, the smallest first.": {
+    "en": "The length of a form field goes from 0 to {max} characters, the smallest first.",
+    "fr": "La longueur d'un champ de formulaire va de 0 à {max} caractères, la plus petite d'abord."
   },
   "Values can be nested at most {max_expr_depth} times.": {
     "en": "Values can be nested at most {max_expr_depth} times.",
@@ -3947,13 +4307,17 @@
     "en": "Modal input values can only be read inside a modal submit trigger.",
     "fr": "Les champs de formulaire ne se lisent que dans un déclencheur d'envoi de formulaire."
   },
-  "Modal field ID must be 1–100 characters.": {
-    "en": "Modal field ID must be 1–100 characters.",
-    "fr": "L'ID du champ de formulaire doit faire 1 à 100 caractères."
+  "Modal field ID": {
+    "en": "Modal field ID",
+    "fr": "ID du champ de formulaire"
   },
   "Right-clicked target values can only be used in user/message menu triggers.": {
     "en": "Right-clicked target values can only be used in user/message menu triggers.",
     "fr": "Les valeurs de la cible ne sont utilisables que dans un déclencheur de menu de membre ou de message."
+  },
+  "Use RSS item fields inside a new RSS item trigger.": {
+    "en": "Use RSS item fields inside a new RSS item trigger.",
+    "fr": "Utilisez les champs d'article RSS sous un déclencheur de nouvel article RSS."
   },
   "Custom event payload values can only be read inside a custom event trigger.": {
     "en": "Custom event payload values can only be read inside a custom event trigger.",
@@ -3995,9 +4359,25 @@
     "en": "List separator must be 1 to 16 characters.",
     "fr": "Le séparateur de liste doit faire 1 à 16 caractères."
   },
+  "Warnings exist only on a server: they cannot be used with \"{trigger}\".": {
+    "en": "Warnings exist only on a server: they cannot be used with \"{trigger}\".",
+    "fr": "Les avertissements n'existent que sur un serveur : ils ne peuvent pas servir avec « {trigger} »."
+  },
+  "Member ID": {
+    "en": "Member ID",
+    "fr": "ID du membre"
+  },
+  "{action} only works after a command, a button, a menu or a form.": {
+    "en": "{action} only works after a command, a button, a menu or a form.",
+    "fr": "{action} ne fonctionne qu'après une commande, un bouton, un menu ou un formulaire."
+  },
   "A trigger can have at most {max_steps} steps.": {
     "en": "A trigger can have at most {max_steps} steps.",
     "fr": "Un déclencheur peut avoir au plus {max_steps} étapes."
+  },
+  "Suggestions are computed at each keystroke: use only logic, values and local variables here. Saved variables can be read, not changed.": {
+    "en": "Suggestions are computed at each keystroke: use only logic, values and local variables here. Saved variables can be read, not changed.",
+    "fr": "Les suggestions sont calculées à chaque frappe : n'utilisez ici que de la logique, des valeurs et des variables locales. Les variables enregistrées peuvent être lues, pas modifiées."
   },
   "Custom event name \"{stmtName}\" must be 1–32 lowercase letters, digits, \"-\" or \"_\".": {
     "en": "Custom event name \"{stmtName}\" must be 1–32 lowercase letters, digits, \"-\" or \"_\".",
@@ -4095,9 +4475,9 @@
     "en": "Opening a modal must happen before replying, updating, or waiting.",
     "fr": "Ouvrir un formulaire doit venir avant de répondre, de modifier ou d'attendre."
   },
-  "Modal ID must be 1–100 characters.": {
-    "en": "Modal ID must be 1–100 characters.",
-    "fr": "L'ID du formulaire doit faire 1 à 100 caractères."
+  "Modal ID": {
+    "en": "Modal ID",
+    "fr": "ID du formulaire"
   },
   "Modal title": {
     "en": "Modal title",
@@ -4135,9 +4515,13 @@
     "en": "Thread ID",
     "fr": "ID du fil"
   },
-  "Create channel requires a server trigger and cannot run on a schedule.": {
-    "en": "Create channel requires a server trigger and cannot run on a schedule.",
-    "fr": "Créer un salon demande un déclencheur de serveur et ne peut pas être programmé."
+  "Create temporary voice channel only works under \"when a member joins voice channel\".": {
+    "en": "Create temporary voice channel only works under \"when a member joins voice channel\".",
+    "fr": "« Créer un salon vocal temporaire » ne fonctionne que sous « quand un membre rejoint le salon vocal »."
+  },
+  "Choose a channel in the trigger: without one, every member who connects to voice is moved out of the channel they joined.": {
+    "en": "Choose a channel in the trigger: without one, every member who connects to voice is moved out of the channel they joined.",
+    "fr": "Choisissez un salon dans le déclencheur : sans salon, tout membre qui se connecte en vocal est déplacé hors du salon qu'il a rejoint."
   },
   "Channel name": {
     "en": "Channel name",
@@ -4146,6 +4530,14 @@
   "Category ID": {
     "en": "Category ID",
     "fr": "ID de la catégorie"
+  },
+  "Voice channel limit must be between 0 and {max} members.": {
+    "en": "Voice channel limit must be between 0 and {max} members.",
+    "fr": "La limite d'un salon vocal doit être entre 0 et {max} membres."
+  },
+  "Create channel requires a server trigger and cannot run on a schedule.": {
+    "en": "Create channel requires a server trigger and cannot run on a schedule.",
+    "fr": "Créer un salon demande un déclencheur de serveur et ne peut pas être programmé."
   },
   "Channel topic": {
     "en": "Channel topic",
@@ -4166,10 +4558,6 @@
   "Update thread needs at least a new name, archive change, or lock change.": {
     "en": "Update thread needs at least a new name, archive change, or lock change.",
     "fr": "Modifier un fil demande au moins un nouveau nom, un changement d'archivage ou de verrou."
-  },
-  "Member ID": {
-    "en": "Member ID",
-    "fr": "ID du membre"
   },
   "Bulk delete count must be between 2 and 100.": {
     "en": "Bulk delete count must be between 2 and 100.",
@@ -4195,9 +4583,9 @@
     "en": "Timeout cannot be used with a schedule trigger.",
     "fr": "L'exclusion temporaire n'est pas utilisable avec un déclencheur programmé."
   },
-  "Timeout must last between 1 minute and 28 days.": {
-    "en": "Timeout must last between 1 minute and 28 days.",
-    "fr": "L'exclusion temporaire doit durer de 1 minute à 28 jours."
+  "Timeout must last between 1 second and 28 days.": {
+    "en": "Timeout must last between 1 second and 28 days.",
+    "fr": "L'exclusion temporaire doit durer de 1 seconde à 28 jours."
   },
   "Moderation reason": {
     "en": "Moderation reason",
@@ -4206,6 +4594,10 @@
   "{type} cannot be used with a schedule trigger.": {
     "en": "{type} cannot be used with a schedule trigger.",
     "fr": "« {type} » n'est pas utilisable avec un déclencheur programmé."
+  },
+  "Warning reason": {
+    "en": "Warning reason",
+    "fr": "Raison de l'avertissement"
   },
   "unban cannot be used with a schedule trigger.": {
     "en": "unban cannot be used with a schedule trigger.",
@@ -4587,9 +4979,45 @@
     "en": "Subflows can be nested at most {max_subflow_depth} levels deep.",
     "fr": "Les sous-flux peuvent être imbriqués sur au plus {max_subflow_depth} niveaux."
   },
+  "Asking for a confirmation": {
+    "en": "Asking for a confirmation",
+    "fr": "Demander une confirmation"
+  },
+  "Question": {
+    "en": "Question",
+    "fr": "Question"
+  },
+  "The run ends when it asks for a confirmation: put what follows under one of its buttons.": {
+    "en": "The run ends when it asks for a confirmation: put what follows under one of its buttons.",
+    "fr": "L'exécution s'arrête quand elle demande une confirmation : mettez la suite sous l'un de ses boutons."
+  },
+  "Blocks can be nested at most {max} times.": {
+    "en": "Blocks can be nested at most {max} times.",
+    "fr": "Les blocs peuvent être imbriqués au plus {max} fois."
+  },
+  "Showing a list in pages": {
+    "en": "Showing a list in pages",
+    "fr": "Afficher une liste en pages"
+  },
+  "List title": {
+    "en": "List title",
+    "fr": "Titre de la liste"
+  },
+  "A page can hold between 1 and {max} items.": {
+    "en": "A page can hold between 1 and {max} items.",
+    "fr": "Une page peut contenir entre 1 et {max} éléments."
+  },
+  "“Suggest the choices” only works under “when someone types in an option”.": {
+    "en": "“Suggest the choices” only works under “when someone types in an option”.",
+    "fr": "« suggérer les choix » ne fonctionne que sous « quand quelqu'un écrit dans une option »."
+  },
   "Variable \"{index_var}\" must be 1–32 lowercase letters, digits, or \"_\".": {
     "en": "Variable \"{index_var}\" must be 1–32 lowercase letters, digits, or \"_\".",
     "fr": "La variable « {index_var} » doit faire 1 à 32 lettres minuscules, chiffres ou « _ »."
+  },
+  "A while loop can run between 1 and {max} turns.": {
+    "en": "A while loop can run between 1 and {max} turns.",
+    "fr": "Une boucle « tant que » peut faire entre 1 et {max} tours."
   },
   "Variable \"{item_var}\" must be 1–32 lowercase letters, digits, or \"_\".": {
     "en": "Variable \"{item_var}\" must be 1–32 lowercase letters, digits, or \"_\".",
@@ -4678,6 +5106,14 @@
   "Debounce duration must be between 1 and {max_cooldown_seconds} seconds.": {
     "en": "Debounce duration must be between 1 and {max_cooldown_seconds} seconds.",
     "fr": "L'attente de calme doit être comprise entre 1 et {max_cooldown_seconds} secondes."
+  },
+  "Declare a new RSS item trigger for this URL first.": {
+    "en": "Declare a new RSS item trigger for this URL first.",
+    "fr": "Ajoutez d'abord un déclencheur de nouvel article RSS pour cette URL."
+  },
+  "Feed URLs cannot contain secrets or fragments.": {
+    "en": "Feed URLs cannot contain secrets or fragments.",
+    "fr": "L'URL d'un flux ne peut contenir ni secret ni fragment."
   },
   "HTTP request body must be at most {max_http_body_len} characters.": {
     "en": "HTTP request body must be at most {max_http_body_len} characters.",
@@ -4782,6 +5218,30 @@
   "HTTP header \"{name}\" contains invalid control characters.": {
     "en": "HTTP header \"{name}\" contains invalid control characters.",
     "fr": "L'en-tête HTTP « {name} » contient des caractères de contrôle invalides."
+  },
+  "No slash command named \"{command}\".": {
+    "en": "No slash command named \"{command}\".",
+    "fr": "Aucune commande slash nommée « {command} »."
+  },
+  "\"{command}\" has no option named \"{option}\".": {
+    "en": "\"{command}\" has no option named \"{option}\".",
+    "fr": "« {command} » n'a pas d'option nommée « {option} »."
+  },
+  "Option \"{option}\" supports suggestions only for text, integer, or decimal kinds.": {
+    "en": "Option \"{option}\" supports suggestions only for text, integer, or decimal kinds.",
+    "fr": "L'option « {option} » n'accepte des suggestions que pour les types texte, entier ou décimal."
+  },
+  "Option \"{option}\" already has a list of choices or suggestions: remove it, or this trigger.": {
+    "en": "Option \"{option}\" already has a list of choices or suggestions: remove it, or this trigger.",
+    "fr": "L'option « {option} » a déjà une liste de choix ou de suggestions : retirez-la, ou retirez ce déclencheur."
+  },
+  "Option \"{option}\" of \"{command}\" already has a trigger for its suggestions.": {
+    "en": "Option \"{option}\" of \"{command}\" already has a trigger for its suggestions.",
+    "fr": "L'option « {option} » de « {command} » a déjà un déclencheur pour ses suggestions."
+  },
+  "A bot can have at most {max_schedules} scheduled triggers.": {
+    "en": "A bot can have at most {max_schedules} scheduled triggers.",
+    "fr": "Un bot peut avoir au plus {max_schedules} déclencheurs programmés."
   },
   "A command needs at least one Discord context.": {
     "en": "A command needs at least one Discord context.",
@@ -4895,6 +5355,10 @@
     "en": "\"{message_id}\" is not a valid Discord message ID (17–20 digits).",
     "fr": "« {message_id} » n'est pas un ID de message Discord valide (17 à 20 chiffres)."
   },
+  "\"{channel_id}\" is not a valid Discord channel ID (17–20 digits).": {
+    "en": "\"{channel_id}\" is not a valid Discord channel ID (17–20 digits).",
+    "fr": "« {channel_id} » n'est pas un ID de salon Discord valide (17 à 20 chiffres)."
+  },
   "\"{rule_id}\" is not a valid AutoMod rule ID (17–20 digits).": {
     "en": "\"{rule_id}\" is not a valid AutoMod rule ID (17–20 digits).",
     "fr": "« {rule_id} » n'est pas un ID de règle AutoMod valide (17 à 20 chiffres)."
@@ -4903,17 +5367,37 @@
     "en": "Scheduled triggers must run every 1 minute to 30 days.",
     "fr": "Un déclencheur programmé doit s'exécuter toutes les 1 minute à 30 jours."
   },
-  "A bot can have at most {max_schedules} scheduled triggers.": {
-    "en": "A bot can have at most {max_schedules} scheduled triggers.",
-    "fr": "Un bot peut avoir au plus {max_schedules} déclencheurs programmés."
-  },
   "The scheduled Unix timestamp must be a positive whole number.": {
     "en": "The scheduled Unix timestamp must be a positive whole number.",
     "fr": "La date Unix programmée doit être un nombre entier positif."
   },
+  "The time must be between 00:00 and 23:59.": {
+    "en": "The time must be between 00:00 and 23:59.",
+    "fr": "L'heure doit être entre 00:00 et 23:59."
+  },
+  "\"{timezone}\" is not a time zone. Use a name such as Europe/Paris.": {
+    "en": "\"{timezone}\" is not a time zone. Use a name such as Europe/Paris.",
+    "fr": "« {timezone} » n'est pas un fuseau horaire. Utilisez un nom comme Europe/Paris."
+  },
+  "Tick at least one day of the week.": {
+    "en": "Tick at least one day of the week.",
+    "fr": "Cochez au moins un jour de la semaine."
+  },
+  "The day of the month must be between 1 and 31.": {
+    "en": "The day of the month must be between 1 and 31.",
+    "fr": "Le jour du mois doit être entre 1 et 31."
+  },
+  "Use a unique, static public HTTPS feed URL without a fragment.": {
+    "en": "Use a unique, static public HTTPS feed URL without a fragment.",
+    "fr": "Utilisez une URL de flux HTTPS publique, fixe et unique, sans fragment."
+  },
   "Custom event name \"{triggerName}\" must be 1–32 lowercase letters, digits, \"-\" or \"_\".": {
     "en": "Custom event name \"{triggerName}\" must be 1–32 lowercase letters, digits, \"-\" or \"_\".",
     "fr": "Le nom d'événement personnalisé « {triggerName} » doit faire 1 à 32 lettres minuscules, chiffres, « - » ou « _ »."
+  },
+  "A bot can have only one trigger for failed runs.": {
+    "en": "A bot can have only one trigger for failed runs.",
+    "fr": "Un bot ne peut avoir qu'un déclencheur pour les exécutions échouées."
   },
   "Webhook name \"{triggerName}\" must be 1–32 lowercase letters, digits, \"-\" or \"_\".": {
     "en": "Webhook name \"{triggerName}\" must be 1–32 lowercase letters, digits, \"-\" or \"_\".",
@@ -5030,6 +5514,14 @@
   "at timestamp {value}": {
     "en": "at timestamp {value}",
     "fr": "date Unix {value}"
+  },
+  "calendar at {time}": {
+    "en": "calendar at {time}",
+    "fr": "calendrier à {time}"
+  },
+  "RSS item · {url}": {
+    "en": "RSS item · {url}",
+    "fr": "article RSS · {url}"
   },
   "custom event “{value}”": {
     "en": "custom event “{value}”",
@@ -5379,10 +5871,6 @@
     "en": "Thumbnail URL",
     "fr": "URL de la petite image"
   },
-  "Image URL": {
-    "en": "Image URL",
-    "fr": "URL de la grande image"
-  },
   "Show current footer timestamp": {
     "en": "Show current footer timestamp",
     "fr": "Afficher la date dans le pied de page"
@@ -5631,9 +6119,9 @@
     "en": "Kept between runs",
     "fr": "Conservées entre les exécutions"
   },
-  "Variables written by a run, and member or server values kept between runs.": {
-    "en": "Variables written by a run, and member or server values kept between runs.",
-    "fr": "Les variables écrites par une exécution, et les valeurs de membre ou de serveur conservées entre les exécutions."
+  "Variables written by a run, and what is kept between runs: member or server values, and warnings.": {
+    "en": "Variables written by a run, and what is kept between runs: member or server values, and warnings.",
+    "fr": "Les variables écrites par une exécution, et ce qui est conservé entre les exécutions : valeurs de membre ou de serveur, et avertissements."
   },
   "Scenario name": {
     "en": "Scenario name",
@@ -5751,6 +6239,14 @@
     "en": "Saved",
     "fr": "Enregistrée le"
   },
+  "Its blocks are made from its program when you open it.": {
+    "en": "Its blocks are made from its program when you open it.",
+    "fr": "Ses blocs sont créés à partir de son programme quand vous l'ouvrez."
+  },
+  "Saved through the API": {
+    "en": "Saved through the API",
+    "fr": "Enregistrée par l'API"
+  },
   "Compared to current editor": {
     "en": "Compared to current editor",
     "fr": "Par rapport à l'éditeur actuel"
@@ -5863,6 +6359,18 @@
     "en": "Replace workspace",
     "fr": "Remplacer tous les blocs"
   },
+  "Release notes": {
+    "en": "Release notes",
+    "fr": "Notes de version"
+  },
+  "What's new": {
+    "en": "What's new",
+    "fr": "Nouveautés"
+  },
+  "New release": {
+    "en": "New release",
+    "fr": "Nouvelle version"
+  },
   "This page could not load.": {
     "en": "This page could not load.",
     "fr": "Cette page n'a pas pu se charger."
@@ -5954,6 +6462,14 @@
   "Neon, Inc. — PostgreSQL database": {
     "en": "Neon, Inc. — PostgreSQL database",
     "fr": "Neon, Inc. — base de données PostgreSQL"
+  },
+  "Disblock v{version} · Release notes": {
+    "en": "Disblock v{version} · Release notes",
+    "fr": "Disblock v{version} · Notes de version"
+  },
+  "What changed": {
+    "en": "What changed",
+    "fr": "Ce qui change"
   },
   "Create Invite": {
     "en": "Create Invite",
@@ -6167,6 +6683,10 @@
     "en": "Billing must be available to safely close an account with a Stripe subscription.",
     "fr": "La facturation doit être disponible pour fermer sans risque un compte qui a un abonnement Stripe."
   },
+  "View on GitHub": {
+    "en": "View on GitHub",
+    "fr": "Voir sur GitHub"
+  },
   "Could not change the bot": {
     "en": "Could not change the bot",
     "fr": "Impossible de modifier le bot"
@@ -6194,6 +6714,10 @@
   "Publication director": {
     "en": "Publication director",
     "fr": "Directeur de publication"
+  },
+  "Contact": {
+    "en": "Contact",
+    "fr": "Contact"
   },
   "Technical hosts": {
     "en": "Technical hosts",

@@ -46,6 +46,7 @@
   "tags.hosting": "ホスティング",
   "tags.comparison": "比較",
   "tags.moderation": "モデレーション",
+  "tags.changelog": "リリースノート",
   "tags.support": "サポート",
   "docTitles.getting-started": "初めてのボット作成とホスティング",
   "docTitles.block-editor": "ブロックエディターの使い方",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "スラッシュコマンドビルダー",
   "pageTitles.pricing": "プランと料金",
   "pageTitles.compare/botghost": "Disblock と BotGhost の比較",
+  "changelogRss.title": "Disblock のリリースノート",
+  "changelogRss.description": "RSS フィードを購読すると、新しいバージョンが公開されるたびに、リリースノートの全文をすぐに受け取れます。",
+  "changelogRss.label": "リリースノートの RSS",
   "rss.title": "Disblock ブログ",
   "rss.description": "ビジュアルブロックを使って Discord ボットを作成し、ホストするための実践ガイドです。"
 }

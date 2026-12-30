@@ -1,9 +1,9 @@
 {
   "title": "Довідник блоків",
   "seo.indexTitle": "Довідник блоків — усі блоки Disblock за категоріями",
-  "seo.indexDescription": "Кожен блок редактора Disblock: тригери, параметри, логіка, значення, змінні, повідомлення, ембеди, компоненти, дії на сервері, модерація й потік, із зазначенням тарифу та Discord intents, які потрібні кожному.",
+  "seo.indexDescription": "Кожен блок редактора Disblock: тригери, логіка, змінні, повідомлення, ембеди, модерація та потік, з тарифом і intents Discord, потрібними для кожного.",
   "seo.categoryTitle(category)": "Блоки «{category}» — довідник Disblock",
-  "seo.categoryDescription(category,count)": "Блоки категорії «{category}» у редакторі Disblock ({count}): що робить кожен, який тариф потрібен і які Discord intents та дозволи йому потрібні.",
+  "seo.categoryDescription(category,count)": "Блоки категорії «{category}» у Disblock ({count}): що робить кожен, який тариф потрібен і які Discord intents та дозволи потрібні.",
   "hero.eyebrow": "Документація",
   "hero.title": "Довідник блоків",
   "hero.subtitle": "Кожен блок редактора за категоріями палітри: що він робить, чи може його використовувати безкоштовний бот і що йому потрібно від Discord для роботи.",

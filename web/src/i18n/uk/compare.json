@@ -1,5 +1,5 @@
 {
-  "seo.title": "Disblock vs BotGhost — порівняння конструкторів Discord-ботів",
+  "seo.title": "Disblock vs BotGhost — порівняння Discord-конструкторів",
   "seo.description": "Disblock і BotGhost поруч: ліміти безкоштовного тарифу, чи вимикаються безкоштовні боти, ціна за бота, тарифи для всіх ботів та історія версій, з джерелами.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Порівняння",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Залишається онлайн: відповідає через HTTP-взаємодії й не тримає з'єднання",
   "rows.4.botghost": "Вимикається після 7 днів без активності",
   "rows.5.topic": "Брендування на безкоштовному тарифі",
-  "rows.5.disblock": "«Made with Disblock» під останнім ембедом повідомлення",
+  "rows.5.disblock": "«Made with Disblock» під останнім ембедом повідомлення і «Made by Disblock» в описі бота",
   "rows.5.botghost": "«Made with BotGhost.com» як статус бота",
   "rows.6.topic": "Платний тариф для одного бота",
   "rows.6.disblock": "Pro: {month} на місяць або {year} на рік",

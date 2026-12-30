@@ -1,6 +1,6 @@
 {
   "seo.title": "Súgó és dokumentáció – Disblock",
-  "seo.description": "Discord-botok készítése, üzemeltetése és hibakeresése a Disblockkal. Útmutatók az első bothoz, a blokkszerkesztőhöz, a triggerekhez, a változókhoz, a helyőrzőkhöz, az intentekhez és a számlázáshoz.",
+  "seo.description": "Útmutatók Discord-botok készítéséhez, hibakereséséhez a Disblockkal: első bot, szerkesztő, eseményindítók, változók, intentek, számlázás és hibaelhárítás.",
   "nav.helpCenter": "Súgó",
   "nav.docs": "Dokumentáció",
   "nav.backToHome": "Vissza a kezdőlapra",

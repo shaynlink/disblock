@@ -285,7 +285,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
     ],
     ideas: [
       "Add a `/ban` command by copying `/kick`.",
-      "Hide the commands from members with the command's permission.",
+      "Set each command's permission to show it to moderators only.",
       "Change the number of warnings that leads to a timeout, or kick at the fifth.",
     ],
     faq: [

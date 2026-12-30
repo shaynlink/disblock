@@ -1,6 +1,6 @@
 {
   "seo.title": "Disblock vs BotGhost: Discord-bot-készítők összehasonlítása",
-  "seo.description": "A Disblock és a BotGhost egymás mellett: az ingyenes csomag korlátai, kikapcsolnak-e az ingyenes botok, ár botonként, csomagok minden botra és a változatelőzmények, forrásokkal.",
+  "seo.description": "Disblock és BotGhost egymás mellett: az ingyenes csomag korlátai, kikapcsolnak-e az ingyenes botok, ár botonként, csomagok és verziótörténet, forrásokkal.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Összehasonlítás",
   "hero.title": "Disblock vs BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Végig online marad: HTTP-interakciókon keresztül válaszol, és nincs nyitott kapcsolata",
   "rows.4.botghost": "7 nap tevékenység nélkül kikapcsol",
   "rows.5.topic": "Márkajelzés az ingyenes csomagban",
-  "rows.5.disblock": "„Made with Disblock” felirat az üzenet utolsó embedje alatt",
+  "rows.5.disblock": "„Made with Disblock” egy üzenet utolsó embedje alatt, és „Made by Disblock” a bot bemutatkozásában",
   "rows.5.botghost": "„Made with BotGhost.com” a bot állapotaként",
   "rows.6.topic": "Fizetős csomag egy botra",
   "rows.6.disblock": "Pro: havi {month}, vagy évi {year}",

@@ -4,6 +4,7 @@
   "timestamp": "Сегодня в 12:00",
   "thumbnailAlt": "Миниатюра эмбеда",
   "imageAlt": "Изображение эмбеда",
+  "layoutImageAlt": "Изображение",
   "buttonFallback": "Кнопка",
   "previewOnly(label)": "{label}, только предпросмотр",
   "simulateClick(customId)": "Имитировать нажатие кнопки «{customId}»",
@@ -24,6 +25,7 @@
   "userTypesHere": "Участник пишет здесь…",
   "submitModal(modalId)": "Отправить форму ({modalId})",
   "submitUnnamedModal": "Отправить форму (форма)",
+  "spoiler": "Спойлер",
   "revealSpoiler": "Нажмите, чтобы открыть спойлер",
   "hideSpoiler": "Нажмите, чтобы скрыть спойлер"
 }

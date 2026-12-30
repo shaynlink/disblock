@@ -4,6 +4,7 @@
   "timestamp": "Bugün 12:00",
   "thumbnailAlt": "Embed küçük resmi",
   "imageAlt": "Embed görseli",
+  "layoutImageAlt": "Görsel",
   "buttonFallback": "Düğme",
   "previewOnly(label)": "{label}, yalnızca önizleme",
   "simulateClick(customId)": "“{customId}” düğmesine tıklamayı simüle et",
@@ -24,6 +25,7 @@
   "userTypesHere": "Üye burada yazar…",
   "submitModal(modalId)": "Formu gönder ({modalId})",
   "submitUnnamedModal": "Formu gönder (form)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Spoiler'ı göstermek için tıkla",
   "hideSpoiler": "Spoiler'ı gizlemek için tıkla"
 }

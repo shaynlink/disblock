@@ -4,6 +4,7 @@
   "timestamp": "今天 12:00",
   "thumbnailAlt": "嵌入缩略图",
   "imageAlt": "嵌入图片",
+  "layoutImageAlt": "图片",
   "buttonFallback": "按钮",
   "previewOnly(label)": "{label}，仅预览",
   "simulateClick(customId)": "模拟点击按钮“{customId}”",
@@ -24,6 +25,7 @@
   "userTypesHere": "成员在此输入…",
   "submitModal(modalId)": "提交表单（{modalId}）",
   "submitUnnamedModal": "提交表单（表单）",
+  "spoiler": "剧透",
   "revealSpoiler": "点击显示剧透",
   "hideSpoiler": "点击隐藏剧透"
 }

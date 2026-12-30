@@ -4,6 +4,7 @@
   "timestamp": "Hoy a las 12:00",
   "thumbnailAlt": "Miniatura del embed",
   "imageAlt": "Imagen del embed",
+  "layoutImageAlt": "Imagen",
   "buttonFallback": "Botón",
   "previewOnly(label)": "{label}, solo vista previa",
   "simulateClick(customId)": "Simular clic en el botón “{customId}”",
@@ -24,6 +25,7 @@
   "userTypesHere": "El usuario escribe aquí…",
   "submitModal(modalId)": "Enviar formulario ({modalId})",
   "submitUnnamedModal": "Enviar formulario (formulario)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Haz clic para mostrar el spoiler",
   "hideSpoiler": "Haz clic para ocultar el spoiler"
 }

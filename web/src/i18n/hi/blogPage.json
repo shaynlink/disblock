@@ -46,6 +46,7 @@
   "tags.hosting": "होस्टिंग",
   "tags.comparison": "तुलना",
   "tags.moderation": "मॉडरेशन",
+  "tags.changelog": "रिलीज़ नोट्स",
   "tags.support": "सहायता",
   "docTitles.getting-started": "अपना पहला बॉट बनाएँ और होस्ट करें",
   "docTitles.block-editor": "ब्लॉक एडिटर का परिचय",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "स्लैश कमांड बिल्डर",
   "pageTitles.pricing": "प्लान और कीमतें",
   "pageTitles.compare/botghost": "Disblock और BotGhost की तुलना",
+  "changelogRss.title": "Disblock रिलीज़ नोट्स",
+  "changelogRss.description": "जैसे ही हर नया वर्ज़न लाइव हो, पूरे रिलीज़ नोट्स पाने के लिए RSS फ़ीड की सदस्यता लें।",
+  "changelogRss.label": "रिलीज़ नोट्स RSS",
   "rss.title": "Disblock ब्लॉग",
   "rss.description": "विज़ुअल ब्लॉक से Discord बॉट बनाने और उन्हें होस्ट करने की व्यावहारिक गाइड।"
 }

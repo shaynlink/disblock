@@ -4,6 +4,7 @@
   "timestamp": "Tänään klo 12.00",
   "thumbnailAlt": "Upotteen pikkukuva",
   "imageAlt": "Upotteen kuva",
+  "layoutImageAlt": "Kuva",
   "buttonFallback": "Painike",
   "previewOnly(label)": "{label}, vain esikatselu",
   "simulateClick(customId)": "Simuloi napsautus painikkeeseen ”{customId}”",
@@ -24,6 +25,7 @@
   "userTypesHere": "Jäsen kirjoittaa tähän…",
   "submitModal(modalId)": "Lähetä lomake ({modalId})",
   "submitUnnamedModal": "Lähetä lomake (lomake)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Napsauta paljastaaksesi spoilerin",
   "hideSpoiler": "Napsauta piilottaaksesi spoilerin"
 }

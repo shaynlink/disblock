@@ -46,6 +46,7 @@
   "tags.hosting": "託管",
   "tags.comparison": "比較",
   "tags.moderation": "社群管理",
+  "tags.changelog": "發行說明",
   "tags.support": "支援",
   "docTitles.getting-started": "建立並託管你的第一個機器人",
   "docTitles.block-editor": "積木編輯器導覽",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "斜線指令編輯器",
   "pageTitles.pricing": "方案與價格",
   "pageTitles.compare/botghost": "Disblock 與 BotGhost 比較",
+  "changelogRss.title": "Disblock 發行說明",
+  "changelogRss.description": "訂閱 RSS 訂閱來源，每個新版本上線後即可立即取得完整的發行說明。",
+  "changelogRss.label": "發行說明 RSS",
   "rss.title": "Disblock 部落格",
   "rss.description": "使用視覺化積木建立及託管 Discord 機器人的實用指南。"
 }

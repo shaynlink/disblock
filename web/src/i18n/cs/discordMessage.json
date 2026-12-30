@@ -4,6 +4,7 @@
   "timestamp": "Dnes v 12:00",
   "thumbnailAlt": "Miniatura embedu",
   "imageAlt": "Obrázek embedu",
+  "layoutImageAlt": "Obrázek",
   "buttonFallback": "Tlačítko",
   "previewOnly(label)": "{label}, pouze náhled",
   "simulateClick(customId)": "Simulovat kliknutí na tlačítko „{customId}“",
@@ -24,6 +25,7 @@
   "userTypesHere": "Člen píše zde…",
   "submitModal(modalId)": "Odeslat formulář ({modalId})",
   "submitUnnamedModal": "Odeslat formulář (formulář)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Kliknutím zobrazíte spoiler",
   "hideSpoiler": "Kliknutím spoiler skryjete"
 }

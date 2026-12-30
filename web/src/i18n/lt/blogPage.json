@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Tinklaraštis",
   "author": "Disblock",
-  "index.seo.title": "„Disblock“ tinklaraštis – „Discord“ botų kūrimo ir talpinimo vadovai",
-  "index.seo.description": "Kaip kurti „Discord“ botus be programavimo: pasveikinimo scenarijai, vaidmenų meniu, lygiai, komandos su pasviruoju brūkšniu, moderavimas, pagalbos užklausos ir valdomas talpinimas.",
+  "index.seo.title": "„Disblock“ tinklaraštis – „Discord“ botų kūrimo vadovai",
+  "index.seo.description": "Kaip kurti „Discord“ botus be programavimo: pasveikinimo scenarijai, vaidmenų meniu, lygiai, komandos su pasviruoju brūkšniu, moderavimas, valdomas talpinimas.",
   "index.hero.eyebrow": "Tinklaraštis",
   "index.hero.title": "„Discord“ botų kūrimo ir talpinimo vadovai",
   "index.hero.subtitle": "„Disblock“ komandos parengtos nuoseklios pamokos, architektūros sprendimų aptarimas ir sąžiningas darbo su planais „Free“ ir „Pro“ palyginimas.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Talpinimas",
   "tags.comparison": "Palyginimai",
   "tags.moderation": "Moderavimas",
+  "tags.changelog": "Išleidimo pastabos",
   "tags.support": "Pagalba",
   "docTitles.getting-started": "Pirmojo boto kūrimas ir talpinimas",
   "docTitles.block-editor": "Pažintis su blokų redaktoriumi",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Komandų su pasviruoju brūkšniu kūrimo įrankis",
   "pageTitles.pricing": "Planai ir kainos",
   "pageTitles.compare/botghost": "„Disblock“ ir „BotGhost“ palyginimas",
+  "changelogRss.title": "„Disblock“ išleidimo pastabos",
+  "changelogRss.description": "Prenumeruokite RSS srautą, kad gautumėte visas išleidimo pastabas, kai tik bus paskelbta kiekviena nauja versija.",
+  "changelogRss.label": "Išleidimo pastabų RSS",
   "rss.title": "„Disblock“ tinklaraštis",
   "rss.description": "Praktiniai vadovai, kaip kurti „Discord“ botus iš vaizdinių blokų ir juos talpinti."
 }

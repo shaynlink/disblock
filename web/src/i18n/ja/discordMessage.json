@@ -4,6 +4,7 @@
   "timestamp": "今日 12:00",
   "thumbnailAlt": "埋め込みのサムネイル",
   "imageAlt": "埋め込みの画像",
+  "layoutImageAlt": "画像",
   "buttonFallback": "ボタン",
   "previewOnly(label)": "{label}（プレビューのみ）",
   "simulateClick(customId)": "ボタン「{customId}」のクリックをシミュレート",
@@ -24,6 +25,7 @@
   "userTypesHere": "ここにメンバーが入力します…",
   "submitModal(modalId)": "フォームを送信（{modalId}）",
   "submitUnnamedModal": "フォームを送信（フォーム）",
+  "spoiler": "スポイラー",
   "revealSpoiler": "クリックしてスポイラーを表示",
   "hideSpoiler": "クリックしてスポイラーを非表示"
 }

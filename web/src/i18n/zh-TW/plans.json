@@ -11,7 +11,7 @@
   "plans.0.features.2": "每個機器人最多 50 個伺服器",
   "plans.0.features.3": "5 個已儲存變數，7 天歷史紀錄",
   "plans.0.features.4": "邏輯、冷卻、嵌入與 HTTP 呼叫",
-  "plans.0.features.5": "訊息最後一個嵌入下方顯示「Made with Disblock」",
+  "plans.0.features.5": "「Made with Disblock」出現在訊息最後一個嵌入或版面的下方",
   "plans.0.cta": "用 Discord 免費開始",
   "plans.1.name": "Pro",
   "plans.1.badge": "推薦",

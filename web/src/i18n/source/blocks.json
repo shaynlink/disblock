@@ -51,6 +51,18 @@
     "en": "do {ACTIONS}",
     "fr": "faire {ACTIONS}"
   },
+  "autocomplete.0": {
+    "en": "when someone types in the option {OPTION}",
+    "fr": "quand quelqu'un écrit dans l'option {OPTION}"
+  },
+  "autocomplete.1": {
+    "en": "of the command /{COMMAND} group {GROUP} subcommand {SUBCOMMAND}",
+    "fr": "de la commande /{COMMAND} groupe {GROUP} sous-commande {SUBCOMMAND}"
+  },
+  "autocomplete.2": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
   "user_command.0": {
     "en": "when {NAME} is picked in a member's menu",
     "fr": "quand {NAME} est choisi dans le menu d'un membre"
@@ -343,6 +355,30 @@
     "en": "do {ACTIONS}",
     "fr": "faire {ACTIONS}"
   },
+  "voice_join.0": {
+    "en": "when a member joins voice channel {CHANNEL_ID}",
+    "fr": "quand un membre rejoint le salon vocal {CHANNEL_ID}"
+  },
+  "voice_join.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "voice_leave.0": {
+    "en": "when a member leaves voice channel {CHANNEL_ID}",
+    "fr": "quand un membre quitte le salon vocal {CHANNEL_ID}"
+  },
+  "voice_leave.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "voice_move.0": {
+    "en": "when a member switches to voice channel {CHANNEL_ID}",
+    "fr": "quand un membre passe dans le salon vocal {CHANNEL_ID}"
+  },
+  "voice_move.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
   "button_click.0": {
     "en": "when button {ID} is clicked",
     "fr": "quand le bouton {ID} est cliqué"
@@ -374,6 +410,86 @@
   "at_time.1": {
     "en": "do {ACTIONS}",
     "fr": "faire {ACTIONS}"
+  },
+  "on_error.0": {
+    "en": "when a run fails",
+    "fr": "quand une exécution échoue"
+  },
+  "on_error.1": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "calendar.0": {
+    "en": "{REPEAT} at {HOUR} : {MINUTE}",
+    "fr": "{REPEAT} à {HOUR} h {MINUTE}"
+  },
+  "calendar.1": {
+    "en": "on Mon {MONDAY} Tue {TUESDAY} Wed {WEDNESDAY} Thu {THURSDAY} Fri {FRIDAY} Sat {SATURDAY} Sun {SUNDAY}",
+    "fr": "le lun {MONDAY} mar {TUESDAY} mer {WEDNESDAY} jeu {THURSDAY} ven {FRIDAY} sam {SATURDAY} dim {SUNDAY}"
+  },
+  "calendar.2": {
+    "en": "on day {DAY}",
+    "fr": "le {DAY} du mois"
+  },
+  "calendar.3": {
+    "en": "in time zone {TIMEZONE}",
+    "fr": "dans le fuseau {TIMEZONE}"
+  },
+  "calendar.4": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "rss_item.0": {
+    "en": "when a new item appears in RSS or Atom {URL}",
+    "fr": "quand un article paraît dans le flux RSS ou Atom {URL}"
+  },
+  "rss_item.1": {
+    "en": "subscribe via WebSub when available {WEBSUB}",
+    "fr": "s’abonner via WebSub si disponible {WEBSUB}"
+  },
+  "rss_item.2": {
+    "en": "do {ACTIONS}",
+    "fr": "faire {ACTIONS}"
+  },
+  "rss_subscription.0": {
+    "en": "set RSS subscription {URL}",
+    "fr": "abonnement au flux RSS {URL}"
+  },
+  "rss_subscription.1": {
+    "en": "enabled {ENABLED}",
+    "fr": "activé {ENABLED}"
+  },
+  "rss_read.0": {
+    "en": "read RSS or Atom feed {URL}",
+    "fr": "lire le flux RSS ou Atom {URL}"
+  },
+  "rss_read.1": {
+    "en": "send the result to event {NAME}",
+    "fr": "envoyer le résultat à l’événement {NAME}"
+  },
+  "websub_publish.0": {
+    "en": "publish feed {URL}",
+    "fr": "publier le flux {URL}"
+  },
+  "websub_publish.1": {
+    "en": "to WebSub hub {HUB}",
+    "fr": "via le hub WebSub {HUB}"
+  },
+  "value_rss_field.0": {
+    "en": "new RSS item field {PATH}",
+    "fr": "champ {PATH} du nouvel article RSS"
+  },
+  "value_rss_parse.0": {
+    "en": "parse RSS or Atom {VALUE}",
+    "fr": "analyser le flux RSS ou Atom {VALUE}"
+  },
+  "value_xml_parse.0": {
+    "en": "convert XML {VALUE} to an object",
+    "fr": "convertir le XML {VALUE} en objet"
+  },
+  "value_xml_stringify.0": {
+    "en": "convert object {VALUE} to XML",
+    "fr": "convertir l’objet {VALUE} en XML"
   },
   "custom_event.0": {
     "en": "when custom event {NAME} is sent",
@@ -439,6 +555,38 @@
     "en": "only visible to them {EPHEMERAL}",
     "fr": "visible uniquement par la personne {EPHEMERAL}"
   },
+  "ask_confirmation.0": {
+    "en": "ask to confirm {CONTENT}",
+    "fr": "demander de confirmer {CONTENT}"
+  },
+  "ask_confirmation.1": {
+    "en": "only visible to them {EPHEMERAL}",
+    "fr": "visible uniquement par la personne {EPHEMERAL}"
+  },
+  "ask_confirmation.2": {
+    "en": "if they click {YES_LABEL} in {STYLE}",
+    "fr": "si elle clique sur {YES_LABEL} en {STYLE}"
+  },
+  "ask_confirmation.3": {
+    "en": "do {THEN}",
+    "fr": "faire {THEN}"
+  },
+  "ask_confirmation.4": {
+    "en": "if they click {NO_LABEL}",
+    "fr": "si elle clique sur {NO_LABEL}"
+  },
+  "ask_confirmation.5": {
+    "en": "do {ELSE}",
+    "fr": "faire {ELSE}"
+  },
+  "show_pages.0": {
+    "en": "show the list {LIST} in pages of {PER_PAGE}",
+    "fr": "afficher la liste {LIST} par pages de {PER_PAGE}"
+  },
+  "show_pages.1": {
+    "en": "title {TITLE} only visible to them {EPHEMERAL}",
+    "fr": "titre {TITLE} visible uniquement par la personne {EPHEMERAL}"
+  },
   "reply_rich.0": {
     "en": "reply with a rich message {CONTENT}",
     "fr": "répondre avec un message enrichi {CONTENT}"
@@ -474,6 +622,22 @@
   "followup_interaction.1": {
     "en": "only visible to them {EPHEMERAL}",
     "fr": "visible uniquement par la personne {EPHEMERAL}"
+  },
+  "followup_interaction.2": {
+    "en": "embeds {EMBEDS}",
+    "fr": "embeds {EMBEDS}"
+  },
+  "followup_interaction.3": {
+    "en": "buttons & menus {COMPONENTS}",
+    "fr": "boutons et menus {COMPONENTS}"
+  },
+  "followup_interaction.4": {
+    "en": "poll {POLL}",
+    "fr": "sondage {POLL}"
+  },
+  "followup_interaction.5": {
+    "en": "files {ATTACHMENTS}",
+    "fr": "fichiers {ATTACHMENTS}"
   },
   "send_message.0": {
     "en": "send {CONTENT}",
@@ -719,6 +883,10 @@
     "en": "create {KIND} channel {NAME} in category {CATEGORY_ID} topic {TOPIC} slowmode {SLOWMODE_SECONDS} seconds",
     "fr": "créer un salon {KIND} {NAME} dans la catégorie {CATEGORY_ID} sujet {TOPIC} mode lent {SLOWMODE_SECONDS} secondes"
   },
+  "create_temporary_voice.0": {
+    "en": "create temporary voice channel {NAME} for the member in category {CATEGORY_ID} limit {USER_LIMIT} members",
+    "fr": "créer un salon vocal temporaire {NAME} pour le membre dans la catégorie {CATEGORY_ID} limite {USER_LIMIT} membres"
+  },
   "delete_channel.0": {
     "en": "delete channel {CHANNEL_ID} reason {REASON}",
     "fr": "supprimer le salon {CHANNEL_ID} raison {REASON}"
@@ -831,6 +999,42 @@
     "en": "new row",
     "fr": "nouvelle ligne"
   },
+  "layout_text.0": {
+    "en": "text {CONTENT}",
+    "fr": "texte {CONTENT}"
+  },
+  "layout_section.0": {
+    "en": "section {CONTENT}",
+    "fr": "section {CONTENT}"
+  },
+  "layout_section.1": {
+    "en": "on the right {ACCESSORY}",
+    "fr": "à droite {ACCESSORY}"
+  },
+  "layout_image.0": {
+    "en": "image URL {URL}",
+    "fr": "image URL {URL}"
+  },
+  "layout_image.1": {
+    "en": "description {DESCRIPTION} spoiler {SPOILER}",
+    "fr": "description {DESCRIPTION} spoiler {SPOILER}"
+  },
+  "layout_gallery.0": {
+    "en": "image gallery {IMAGES}",
+    "fr": "galerie d'images {IMAGES}"
+  },
+  "layout_separator.0": {
+    "en": "separator line {LINE} space {SPACE}",
+    "fr": "séparateur trait {LINE} espace {SPACE}"
+  },
+  "layout_container.0": {
+    "en": "container color {COLOR} spoiler {SPOILER}",
+    "fr": "conteneur couleur {COLOR} spoiler {SPOILER}"
+  },
+  "layout_container.1": {
+    "en": "components {COMPONENTS}",
+    "fr": "composants {COMPONENTS}"
+  },
   "show_modal.0": {
     "en": "open form {ID} titled {TITLE}",
     "fr": "ouvrir le formulaire {ID} intitulé {TITLE}"
@@ -846,6 +1050,10 @@
   "modal_text_input.1": {
     "en": "hint {PLACEHOLDER} prefilled with {VALUE} required {REQUIRED}",
     "fr": "indication {PLACEHOLDER} prérempli avec {VALUE} obligatoire {REQUIRED}"
+  },
+  "modal_text_input.2": {
+    "en": "between {MIN_LENGTH} and {MAX_LENGTH} characters",
+    "fr": "entre {MIN_LENGTH} et {MAX_LENGTH} caractères"
   },
   "react.0": {
     "en": "react with {EMOJI}",
@@ -1012,8 +1220,8 @@
     "fr": "raison {REASON}"
   },
   "timeout_member.0": {
-    "en": "time out member {MEMBER_ID} for {MINUTES} minutes",
-    "fr": "exclure temporairement {MEMBER_ID} pendant {MINUTES} minutes"
+    "en": "time out member {MEMBER_ID} for {MINUTES} {UNIT}",
+    "fr": "exclure temporairement {MEMBER_ID} pendant {MINUTES} {UNIT}"
   },
   "timeout_member.1": {
     "en": "reason {REASON}",
@@ -1034,6 +1242,30 @@
   "ban_member.1": {
     "en": "reason {REASON}",
     "fr": "raison {REASON}"
+  },
+  "warn_member.0": {
+    "en": "warn member {MEMBER_ID}",
+    "fr": "avertir le membre {MEMBER_ID}"
+  },
+  "warn_member.1": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
+  },
+  "remove_warning.0": {
+    "en": "erase warning number {NUMBER} of {MEMBER_ID}",
+    "fr": "effacer l'avertissement numéro {NUMBER} de {MEMBER_ID}"
+  },
+  "clear_warnings.0": {
+    "en": "erase every warning of {MEMBER_ID}",
+    "fr": "effacer tous les avertissements de {MEMBER_ID}"
+  },
+  "warning_count.0": {
+    "en": "number of warnings of {MEMBER_ID}",
+    "fr": "nombre d'avertissements de {MEMBER_ID}"
+  },
+  "warning_list.0": {
+    "en": "warnings of {MEMBER_ID} as {FORMAT}",
+    "fr": "avertissements de {MEMBER_ID} sous forme de {FORMAT}"
   },
   "unban_user.0": {
     "en": "unban user {USER_ID}",
@@ -1074,6 +1306,10 @@
   "create_automod_rule.1": {
     "en": "explanation shown {CUSTOM_MESSAGE} alert channel {ALERT_CHANNEL_ID}",
     "fr": "explication affichée {CUSTOM_MESSAGE} salon d'alerte {ALERT_CHANNEL_ID}"
+  },
+  "create_automod_rule.2": {
+    "en": "reason {REASON}",
+    "fr": "raison {REASON}"
   },
   "update_automod_rule.0": {
     "en": "change AutoMod rule {RULE_ID} name {NAME} on {ENABLED}",
@@ -1148,18 +1384,6 @@
     "fr": "selon {VALUE}"
   },
   "logic_switch_three.1": {
-    "en": "if it is {CASE1} then {THEN1}",
-    "fr": "si c'est {CASE1} alors {THEN1}"
-  },
-  "logic_switch_three.2": {
-    "en": "if it is {CASE2} then {THEN2}",
-    "fr": "si c'est {CASE2} alors {THEN2}"
-  },
-  "logic_switch_three.3": {
-    "en": "if it is {CASE3} then {THEN3}",
-    "fr": "si c'est {CASE3} alors {THEN3}"
-  },
-  "logic_switch_three.4": {
     "en": "otherwise {DEFAULT}",
     "fr": "autrement {DEFAULT}"
   },
@@ -1803,6 +2027,14 @@
     "en": "do {DO}",
     "fr": "faire {DO}"
   },
+  "flow_while.0": {
+    "en": "while {CONDITION} (at most {MAX_TURNS} turns)",
+    "fr": "tant que {CONDITION} ({MAX_TURNS} tours au plus)"
+  },
+  "flow_while.1": {
+    "en": "do {DO}",
+    "fr": "faire {DO}"
+  },
   "flow_for_each.0": {
     "en": "for each {ITEM_VAR} of text {LIST} separated by {SEPARATOR}",
     "fr": "pour chaque {ITEM_VAR} du texte {LIST} séparé par {SEPARATOR}"
@@ -1966,6 +2198,14 @@
   "flow_stop.0": {
     "en": "stop here",
     "fr": "arrêter ici"
+  },
+  "suggest_choices.0": {
+    "en": "suggest the choices {LIST}",
+    "fr": "suggérer les choix {LIST}"
+  },
+  "suggest_choices.1": {
+    "en": "only those that contain the typed text {ONLY_MATCHING}",
+    "fr": "seulement ceux qui contiennent le texte écrit {ONLY_MATCHING}"
   },
   "flow_return.0": {
     "en": "return the value {VALUE}",

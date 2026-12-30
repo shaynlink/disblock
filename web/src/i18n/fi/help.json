@@ -1,6 +1,6 @@
 {
   "seo.title": "Ohjekeskus ja dokumentaatio — Disblock",
-  "seo.description": "Ohjeita Discord-bottien luomiseen, ylläpitoon ja virheenkorjaukseen Disblockissa. Tutustu lohkoeditoriin, laukaisimiin, muuttujiin, paikkamerkkeihin, intentteihin, laskutukseen ja vianmääritykseen.",
+  "seo.description": "Oppaat Discord-bottien tekemiseen, isännöintiin ja vianetsintään Disblockilla: lohkoeditori, laukaisimet, muuttujat, intentit, laskutus ja vianetsintä.",
   "nav.helpCenter": "Ohjekeskus",
   "nav.docs": "Dokumentaatio",
   "nav.backToHome": "Takaisin etusivulle",

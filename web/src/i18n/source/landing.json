@@ -1,15 +1,55 @@
 {
   "seo.title": {
     "en": "Free Discord Bot Maker | No-Code & Scratch-Style | Disblock",
-    "fr": "Disblock — Créez des bots Discord gratuits sans code (hébergés 24/7)"
+    "fr": "Disblock — Créer un bot Discord gratuit, sans code"
   },
   "seo.description": {
     "en": "Disblock is a free Discord bot maker for no-code and low-code Discord bots. Build Scratch-style bot logic with visual blocks, then host it 24/7.",
-    "fr": "Disblock est un créateur de bots Discord gratuit, no-code et low-code. Assemblez une logique en blocs visuels, inspirée de Scratch, puis hébergez votre bot 24/7."
+    "fr": "Disblock est un créateur de bots Discord gratuit, no-code et low-code. Assemblez des blocs visuels, comme dans Scratch, puis hébergez votre bot 24/7."
   },
   "seo.ogImageAlt": {
     "en": "Free no-code Discord bot maker with Scratch-style visual blocks",
     "fr": "Créateur gratuit de bots Discord no-code avec éditeur visuel en blocs"
+  },
+  "category": {
+    "en": "No-code Discord bot builder",
+    "fr": "Créateur de bots Discord sans code"
+  },
+  "features.0": {
+    "en": "Visual editor with 357 blocks, in the browser",
+    "fr": "Éditeur visuel de 357 blocs, dans le navigateur"
+  },
+  "features.1": {
+    "en": "Hosting included, 24/7, without a server to rent",
+    "fr": "Hébergement inclus, 24/7, sans serveur à louer"
+  },
+  "features.2": {
+    "en": "Slash commands, buttons, select menus and modals on every plan",
+    "fr": "Commandes slash, boutons, menus et modales avec toutes les offres"
+  },
+  "features.3": {
+    "en": "Gateway events and scheduled tasks on Pro, Ultra and Max",
+    "fr": "Événements gateway et tâches planifiées avec Pro, Ultra et Max"
+  },
+  "features.4": {
+    "en": "Saved variables per member and per server",
+    "fr": "Variables sauvegardées par membre et par serveur"
+  },
+  "features.5": {
+    "en": "Simulator to test a bot before it goes live",
+    "fr": "Simulateur pour tester un bot avant sa mise en ligne"
+  },
+  "features.6": {
+    "en": "19 ready-made bot templates",
+    "fr": "19 modèles de bots prêts à l'emploi"
+  },
+  "features.7": {
+    "en": "Version history on every plan",
+    "fr": "Historique des versions avec toutes les offres"
+  },
+  "identity": {
+    "en": "Disblock (disblock.org) is a web app for building and hosting your own Discord bots. It is not the former Disblock bot of disblock.xyz, a separate project that shut down on 31 July 2025.",
+    "fr": "Disblock (disblock.org) est une application web pour créer et héberger ses propres bots Discord. Ce n'est pas l'ancien bot Disblock de disblock.xyz, un projet distinct qui a fermé le 31 juillet 2025."
   },
   "hero.title": {
     "en": "Make free Discord bots by snapping blocks together",
@@ -649,8 +689,8 @@
     "fr": "Logique, cooldowns, embeds et appels HTTP"
   },
   "pricing.plans.0.features.5": {
-    "en": "“Made with Disblock” under the last embed of a message",
-    "fr": "« Made with Disblock » sous le dernier embed d'un message"
+    "en": "“Made with Disblock” under the last embed or the layout of a message",
+    "fr": "« Made with Disblock » sous le dernier embed ou la mise en page d'un message"
   },
   "pricing.plans.0.cta": {
     "en": "Start free with Discord",
@@ -793,52 +833,68 @@
     "fr": "Les premières questions qu'on nous pose"
   },
   "faq.items.0.question": {
+    "en": "What is Disblock?",
+    "fr": "Qu'est-ce que Disblock ?"
+  },
+  "faq.items.0.answer": {
+    "en": "Disblock is a free, no-code Discord bot maker that runs in your browser. You snap blocks together to build slash commands, buttons, menus and automations, and Disblock hosts the bot 24/7. The bot is your own Discord application, with its own name and picture.",
+    "fr": "Disblock est un créateur de bots Discord gratuit et sans code, dans votre navigateur. Vous emboîtez des blocs pour créer des commandes slash, des boutons, des menus et des automatisations, et Disblock héberge le bot 24/7. Le bot est votre propre application Discord, avec son nom et son image."
+  },
+  "faq.items.1.question": {
     "en": "Do I need to know how to code or rent a VPS?",
     "fr": "Faut-il savoir coder ou louer un VPS ?"
   },
-  "faq.items.0.answer": {
+  "faq.items.1.answer": {
     "en": "No. You assemble your bot visually using Disblock's block editor in your browser, and Disblock runs and hosts the bot 24/7 for you.",
     "fr": "Non. Vous assemblez le comportement de votre bot dans l'éditeur visuel depuis votre navigateur, et Disblock l'héberge en continu 24/7."
   },
-  "faq.items.1.question": {
+  "faq.items.2.question": {
     "en": "Is my Discord bot token safe with Disblock?",
     "fr": "Mon token de bot Discord est-il en sécurité ?"
   },
-  "faq.items.1.answer": {
+  "faq.items.2.answer": {
     "en": "Yes. Your bot token is encrypted at rest using AES-256-GCM bound to your bot's ID, used solely to connect your bot to Discord, and never sent back to the frontend.",
     "fr": "Oui. Votre token est chiffré au repos en AES-256-GCM avec liaison à l'ID du bot, utilisé uniquement pour connecter le bot à Discord et jamais renvoyé au navigateur."
   },
-  "faq.items.2.question": {
+  "faq.items.3.question": {
     "en": "How quickly do changes go live after editing blocks?",
     "fr": "Combien de temps faut-il pour appliquer une modification ?"
   },
-  "faq.items.2.answer": {
+  "faq.items.3.answer": {
     "en": "Within seconds. When you click Save, Disblock validates your blocks, updates your slash commands on Discord, and swaps the new program into the running bot without disconnecting it.",
     "fr": "Quelques secondes. À la sauvegarde, Disblock valide vos blocs, met à jour les commandes slash sur Discord et remplace le programme en cours d'exécution sans déconnecter le bot."
   },
-  "faq.items.3.question": {
+  "faq.items.4.question": {
     "en": "What happens if my bot already had slash commands?",
     "fr": "Que deviennent les commandes slash existantes de mon bot ?"
   },
-  "faq.items.3.answer": {
+  "faq.items.4.answer": {
     "en": "Once connected, Disblock manages the bot's slash commands based on the triggers defined in your block workspace, keeping Discord in sync whenever you save.",
     "fr": "Une fois connecté, Disblock gère les commandes slash de votre bot à partir des déclencheurs présents dans votre espace de blocs afin de garder Discord synchronisé."
   },
-  "faq.items.4.question": {
+  "faq.items.5.question": {
     "en": "Can my bot remember points, levels, or counters per member?",
     "fr": "Mon bot peut-il mémoriser des points, niveaux ou compteurs ?"
   },
-  "faq.items.4.answer": {
-    "en": "Yes. Variables support three scopes: this run only (local), per member, and per server. Member and server variables persist across runs and can be used inside messages with {member:NAME} or {server:NAME}.",
-    "fr": "Oui. Les variables proposent trois portées : exécution courante (local), par membre et par serveur. Les valeurs par membre et par serveur sont conservées entre les exécutions et utilisables via {member:NOM} ou {server:NOM}."
+  "faq.items.5.answer": {
+    "en": "Yes. A variable is saved per member, user, channel, message or server, or for the whole bot, and keeps its value between runs. Read it in a message with {member:NAME} or {guild:NAME}.",
+    "fr": "Oui. Une variable se sauvegarde par membre, utilisateur, salon, message ou serveur, ou pour tout le bot, et garde sa valeur entre les exécutions. Lisez-la dans un message avec {member:NOM} ou {guild:NOM}."
   },
-  "faq.items.5.question": {
+  "faq.items.6.question": {
     "en": "How much does Disblock cost?",
     "fr": "Combien coûte Disblock ?"
   },
-  "faq.items.5.answer": {
+  "faq.items.6.answer": {
     "en": "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Pro (€6 a month), Ultra (€20) or Max (€50), chosen per bot. Prepaid credits cover extra runs.",
     "fr": "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Pro (6 € par mois), Ultra (20 €) ou Max (50 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires."
+  },
+  "faq.items.7.question": {
+    "en": "Is this the same Disblock as the old Discord bot?",
+    "fr": "Est-ce le même Disblock que l'ancien bot Discord ?"
+  },
+  "faq.items.7.answer": {
+    "en": "No. Another project named Disblock, a single Discord bot at disblock.xyz, shut down on 31 July 2025. Disblock at disblock.org is a different service, online today, where you build and host bots of your own.",
+    "fr": "Non. Un autre projet nommé Disblock, un bot Discord unique sur disblock.xyz, a fermé le 31 juillet 2025. Disblock sur disblock.org est un service différent, en ligne aujourd'hui, où vous créez et hébergez vos propres bots."
   },
   "faq.help": {
     "en": "Search the help center",

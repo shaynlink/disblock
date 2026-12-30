@@ -1,9 +1,9 @@
 {
   "title": "Blokų žinynas",
   "seo.indexTitle": "Blokų žinynas: visi Disblock blokai pagal kategoriją",
-  "seo.indexDescription": "Visi Disblock redaktoriaus blokai: trigeriai, parinktys, logika, reikšmės, kintamieji, žinutės, embedai, komponentai, serverio veiksmai, moderavimas ir eiga, su planu ir Discord intentais, kurių kiekvienam reikia.",
-  "seo.categoryTitle(category)": "{category} blokai — Disblock blokų žinynas",
-  "seo.categoryDescription(category,count)": "{count} {category} blokai Disblock redaktoriuje: ką daro kiekvienas, kokio plano jam reikia ir kokie jam reikalingi Discord intentai bei leidimai.",
+  "seo.indexDescription": "Visi Disblock redaktoriaus blokai: paleidikliai, logika, kintamieji, žinutės, embedai, moderavimas ir srautas, su planu ir Discord ketinimais, kurių reikia.",
+  "seo.categoryTitle(category)": "{category} blokai — Disblock žinynas",
+  "seo.categoryDescription(category,count)": "{count} {category} blokai Disblock redaktoriuje: ką daro kiekvienas, kokio plano reikia ir kokie reikalingi Discord intentai bei leidimai.",
   "hero.eyebrow": "Dokumentacija",
   "hero.title": "Blokų žinynas",
   "hero.subtitle": "Visi redaktoriaus blokai pagal paletės kategoriją: ką daro, ar gali juos naudoti Free botai ir ko reikia Discord, kad jie veiktų.",

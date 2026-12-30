@@ -1,11 +1,11 @@
 {
   "seo.title": {
-    "en": "Disblock pricing — Free Discord bot hosting, Pro from €6 per bot",
-    "fr": "Tarifs Disblock — Hébergement de bot Discord gratuit, Pro dès 6 € par bot"
+    "en": "Disblock pricing — Free Discord bots, Pro from €6",
+    "fr": "Tarifs Disblock — Bots Discord gratuits, Pro dès 6 €"
   },
   "seo.description": {
     "en": "Compare Disblock's Free, Pro, Ultra and Max plans: price per bot, runs per month, servers, saved variables, event triggers, history and prepaid credits.",
-    "fr": "Comparez les offres Free, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables enregistrées, déclencheurs d'événements, historique et crédits prépayés."
+    "fr": "Comparez les offres Free, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables, événements et crédits prépayés."
   },
   "breadcrumb": {
     "en": "Pricing",
@@ -73,18 +73,26 @@
     "fr": "Historique des exécutions"
   },
   "table.rows.8.label": {
+    "en": "API requests per minute",
+    "fr": "Requêtes API par minute"
+  },
+  "table.rows.9.label": {
+    "en": "Outgoing webhooks",
+    "fr": "Webhooks sortants"
+  },
+  "table.rows.10.label": {
     "en": "Program versions kept",
     "fr": "Versions du programme conservées"
   },
-  "table.rows.9.label": {
+  "table.rows.11.label": {
     "en": "Custom status",
     "fr": "Statut personnalisé"
   },
-  "table.rows.10.label": {
+  "table.rows.12.label": {
     "en": "“Made with Disblock” footer",
     "fr": "Pied « Made with Disblock »"
   },
-  "table.rows.11.label": {
+  "table.rows.13.label": {
     "en": "Support",
     "fr": "Support"
   },
@@ -141,8 +149,8 @@
     "fr": "Crédits prépayés"
   },
   "credits.text": {
-    "en": "Top up {amounts} for your account. When a bot passes its monthly runs, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month.",
-    "fr": "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant.",
+    "en": "Top up {amounts} for your account. When a bot passes its monthly runs, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.",
+    "fr": "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.",
     "note": "Filled with amounts, block, price, needed, included, cost."
   },
   "credits.exampleTitle": {
@@ -163,8 +171,8 @@
     "fr": "Que se passe-t-il quand un bot atteint ses exécutions mensuelles ?"
   },
   "faq.items.0.answer": {
-    "en": "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
-    "fr": "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup."
+    "en": "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, or once the bot spent the monthly cap you set for it, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
+    "fr": "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, ou une fois dépensé le plafond mensuel que vous avez fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup."
   },
   "faq.items.1.question": {
     "en": "Is the price per bot or per account?",

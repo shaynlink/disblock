@@ -1,9 +1,9 @@
 {
   "title": "Blokreference",
   "seo.indexTitle": "Blokreference — alle Disblock-blokke, opdelt efter kategori",
-  "seo.indexDescription": "Alle blokke i Disblock-editoren: udløsere, valgmuligheder, logik, værdier, variabler, beskeder, embeds, komponenter, serverhandlinger, moderation og flow, med det abonnement og de Discord-intents, hver enkelt kræver.",
-  "seo.categoryTitle(category)": "{category}-blokke — Disblocks blokreference",
-  "seo.categoryDescription(category,count)": "De {count} {category}-blokke i Disblock-editoren: hvad hver af dem gør, det abonnement den kræver, og dens Discord-intents og -tilladelser.",
+  "seo.indexDescription": "Alle blokke i Disblock-editoren: triggere, logik, variabler, beskeder, embeds, moderation og flow, med det abonnement og de Discord-intents, hver især kræver.",
+  "seo.categoryTitle(category)": "{category}-blokke — Disblock",
+  "seo.categoryDescription(category,count)": "De {count} {category}-blokke i Disblock-editoren: hvad de gør, hvilket abonnement de kræver, og deres Discord-intents og -tilladelser.",
   "hero.eyebrow": "Dokumentation",
   "hero.title": "Blokreference",
   "hero.subtitle": "Alle blokke i editoren, opdelt efter kategori i paletten: hvad den gør, om Free-bots kan bruge den, og hvad Discord skal have for at den virker.",

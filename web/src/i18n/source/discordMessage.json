@@ -19,6 +19,10 @@
     "en": "Embed image",
     "fr": "Image de l'embed"
   },
+  "layoutImageAlt": {
+    "en": "Image",
+    "fr": "Image"
+  },
   "buttonFallback": {
     "en": "Button",
     "fr": "Bouton"
@@ -98,6 +102,10 @@
   "submitUnnamedModal": {
     "en": "Submit modal (modal)",
     "fr": "Envoyer le formulaire (formulaire)"
+  },
+  "spoiler": {
+    "en": "Spoiler",
+    "fr": "Spoiler"
   },
   "revealSpoiler": {
     "en": "Click to reveal spoiler",

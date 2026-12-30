@@ -1,254 +1,4 @@
 {
-  "defaultTexts.A celebration sticker": {
-    "en": "A celebration sticker",
-    "fr": "Un autocollant de fête",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Blocked words": {
-    "en": "Blocked words",
-    "fr": "Mots bloqués",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Bookmark Message": {
-    "en": "Bookmark Message",
-    "fr": "Garder ce message",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Choose an option…": {
-    "en": "Choose an option…",
-    "fr": "Choisissez une option…",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Click me": {
-    "en": "Click me",
-    "fr": "Cliquez ici",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Community Event": {
-    "en": "Community Event",
-    "fr": "Événement de la communauté",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Community Town Hall": {
-    "en": "Community Town Hall",
-    "fr": "Assemblée de la communauté",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Details": {
-    "en": "Details",
-    "fr": "Détails",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Discord Stage": {
-    "en": "Discord Stage",
-    "fr": "Conférence Discord",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Discussion": {
-    "en": "Discussion",
-    "fr": "Discussion",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Done.": {
-    "en": "Done.",
-    "fr": "C'est fait.",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Explain this step": {
-    "en": "Explain this step",
-    "fr": "Expliquez cette étape",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Field": {
-    "en": "Field",
-    "fr": "Champ",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Flow failed: {var:error}": {
-    "en": "Flow failed: {var:error}",
-    "fr": "Le flux a échoué : {var:error}",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Footer": {
-    "en": "Footer",
-    "fr": "Pied de page",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Heads, Tails": {
-    "en": "Heads, Tails",
-    "fr": "Pile, Face",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Hello {user}!": {
-    "en": "Hello {user}!",
-    "fr": "Bonjour {user} !",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Inspect User": {
-    "en": "Inspect User",
-    "fr": "Voir ce membre",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Live Q&A": {
-    "en": "Live Q&A",
-    "fr": "Questions en direct",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Message text": {
-    "en": "Message text",
-    "fr": "Texte du message",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.My Community": {
-    "en": "My Community",
-    "fr": "Ma communauté",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.New Role": {
-    "en": "New Role",
-    "fr": "Nouveau rôle",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.New thread": {
-    "en": "New thread",
-    "fr": "Nouveau fil",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.New topic": {
-    "en": "New topic",
-    "fr": "Nouveau sujet",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Open link": {
-    "en": "Open link",
-    "fr": "Ouvrir le lien",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Option 1": {
-    "en": "Option 1",
-    "fr": "Option 1",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Option A": {
-    "en": "Option A",
-    "fr": "Option A",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Pick from server…": {
-    "en": "Pick from server…",
-    "fr": "Choisissez dans le serveur…",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Please review the server rules.": {
-    "en": "Please review the server rules.",
-    "fr": "Merci de relire le règlement du serveur.",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Preparation": {
-    "en": "Preparation",
-    "fr": "Préparation",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Reached this step": {
-    "en": "Reached this step",
-    "fr": "Étape atteinte",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Relay": {
-    "en": "Relay",
-    "fr": "Relais",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Report for {user.name}": {
-    "en": "Report for {user.name}",
-    "fr": "Rapport pour {user.name}",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Run a subcommand": {
-    "en": "Run a subcommand",
-    "fr": "Lancer une sous-commande",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Say hello": {
-    "en": "Say hello",
-    "fr": "Dire bonjour",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Send feedback": {
-    "en": "Send feedback",
-    "fr": "Envoyer un avis",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Some text": {
-    "en": "Some text",
-    "fr": "Un texte",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Started by {user}": {
-    "en": "Started by {user}",
-    "fr": "Lancé par {user}",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.This message will disappear.": {
-    "en": "This message will disappear.",
-    "fr": "Ce message va disparaître.",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Title": {
-    "en": "Title",
-    "fr": "Titre",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Update from {user}": {
-    "en": "Update from {user}",
-    "fr": "Nouvelle de {user}",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Updated Role": {
-    "en": "Updated Role",
-    "fr": "Rôle modifié",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Updated message": {
-    "en": "Updated message",
-    "fr": "Message modifié",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Value": {
-    "en": "Value",
-    "fr": "Valeur",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Welcome {user}!": {
-    "en": "Welcome {user}!",
-    "fr": "Bienvenue {user} !",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.What should we do?": {
-    "en": "What should we do?",
-    "fr": "Que fait-on ?",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.Yes": {
-    "en": "Yes",
-    "fr": "Oui",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.celebrate,party": {
-    "en": "celebrate,party",
-    "fr": "fête,bravo",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.spam, scam": {
-    "en": "spam, scam",
-    "fr": "spam, arnaque",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
-  "defaultTexts.summary.txt": {
-    "en": "summary.txt",
-    "fr": "resume.txt",
-    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
-  },
   "scopes.local": {
     "en": "local",
     "fr": "de l'exécution",
@@ -649,6 +399,281 @@
     "fr": "fichier",
     "note": "The kind of value a command option takes."
   },
+  "defaultTexts.A celebration sticker": {
+    "en": "A celebration sticker",
+    "fr": "Un autocollant de fête",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Are you sure?": {
+    "en": "Are you sure?",
+    "fr": "Vous confirmez ?",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Blocked words": {
+    "en": "Blocked words",
+    "fr": "Mots bloqués",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Bookmark Message": {
+    "en": "Bookmark Message",
+    "fr": "Garder ce message",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Cancel": {
+    "en": "Cancel",
+    "fr": "Annuler",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Choose an option…": {
+    "en": "Choose an option…",
+    "fr": "Choisissez une option…",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Click me": {
+    "en": "Click me",
+    "fr": "Cliquez ici",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Community Event": {
+    "en": "Community Event",
+    "fr": "Événement de la communauté",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Community Town Hall": {
+    "en": "Community Town Hall",
+    "fr": "Assemblée de la communauté",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Confirm": {
+    "en": "Confirm",
+    "fr": "Confirmer",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Details": {
+    "en": "Details",
+    "fr": "Détails",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Discord Stage": {
+    "en": "Discord Stage",
+    "fr": "Conférence Discord",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Discussion": {
+    "en": "Discussion",
+    "fr": "Discussion",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Done.": {
+    "en": "Done.",
+    "fr": "C'est fait.",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Explain this step": {
+    "en": "Explain this step",
+    "fr": "Expliquez cette étape",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Field": {
+    "en": "Field",
+    "fr": "Champ",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Flow failed: {var:error}": {
+    "en": "Flow failed: {var:error}",
+    "fr": "Le flux a échoué : {var:error}",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Footer": {
+    "en": "Footer",
+    "fr": "Pied de page",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Heads, Tails": {
+    "en": "Heads, Tails",
+    "fr": "Pile, Face",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Hello {user}!": {
+    "en": "Hello {user}!",
+    "fr": "Bonjour {user} !",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Inspect User": {
+    "en": "Inspect User",
+    "fr": "Voir ce membre",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.List": {
+    "en": "List",
+    "fr": "Liste",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Live Q&A": {
+    "en": "Live Q&A",
+    "fr": "Questions en direct",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Message text": {
+    "en": "Message text",
+    "fr": "Texte du message",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.My Community": {
+    "en": "My Community",
+    "fr": "Ma communauté",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.New Role": {
+    "en": "New Role",
+    "fr": "Nouveau rôle",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.New thread": {
+    "en": "New thread",
+    "fr": "Nouveau fil",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.New topic": {
+    "en": "New topic",
+    "fr": "Nouveau sujet",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Open link": {
+    "en": "Open link",
+    "fr": "Ouvrir le lien",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Option 1": {
+    "en": "Option 1",
+    "fr": "Option 1",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Option A": {
+    "en": "Option A",
+    "fr": "Option A",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Pick from server…": {
+    "en": "Pick from server…",
+    "fr": "Choisissez dans le serveur…",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Please review the server rules.": {
+    "en": "Please review the server rules.",
+    "fr": "Merci de relire le règlement du serveur.",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Preparation": {
+    "en": "Preparation",
+    "fr": "Préparation",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Reached this step": {
+    "en": "Reached this step",
+    "fr": "Étape atteinte",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Relay": {
+    "en": "Relay",
+    "fr": "Relais",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Report for {user.name}": {
+    "en": "Report for {user.name}",
+    "fr": "Rapport pour {user.name}",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Run a subcommand": {
+    "en": "Run a subcommand",
+    "fr": "Lancer une sous-commande",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Say hello": {
+    "en": "Say hello",
+    "fr": "Dire bonjour",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Send feedback": {
+    "en": "Send feedback",
+    "fr": "Envoyer un avis",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Section text": {
+    "en": "Section text",
+    "fr": "Texte de la section",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Some text": {
+    "en": "Some text",
+    "fr": "Un texte",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Started by {user}": {
+    "en": "Started by {user}",
+    "fr": "Lancé par {user}",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.This message will disappear.": {
+    "en": "This message will disappear.",
+    "fr": "Ce message va disparaître.",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Title": {
+    "en": "Title",
+    "fr": "Titre",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Update from {user}": {
+    "en": "Update from {user}",
+    "fr": "Nouvelle de {user}",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Updated Role": {
+    "en": "Updated Role",
+    "fr": "Rôle modifié",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Updated message": {
+    "en": "Updated message",
+    "fr": "Message modifié",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Value": {
+    "en": "Value",
+    "fr": "Valeur",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Welcome {user}!": {
+    "en": "Welcome {user}!",
+    "fr": "Bienvenue {user} !",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.What should we do?": {
+    "en": "What should we do?",
+    "fr": "Que fait-on ?",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.Yes": {
+    "en": "Yes",
+    "fr": "Oui",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.celebrate,party": {
+    "en": "celebrate,party",
+    "fr": "fête,bravo",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.spam, scam": {
+    "en": "spam, scam",
+    "fr": "spam, arnaque",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
+  "defaultTexts.summary.txt": {
+    "en": "summary.txt",
+    "fr": "resume.txt",
+    "note": "The text a new block starts with: an example the owner replaces. Keep `{placeholders}` and Discord markup."
+  },
   "steps.acquire_mutex": {
     "en": "acquire mutex",
     "fr": "prendre le verrou",
@@ -719,9 +744,19 @@
     "fr": "effacer les réactions",
     "note": "The name of a step in the simulator's trace, lowercase."
   },
+  "steps.clear_warnings": {
+    "en": "clear warnings",
+    "fr": "effacer tous les avertissements",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
   "steps.compare_and_set_variable": {
     "en": "compare and set variable",
     "fr": "comparer et définir",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.confirm": {
+    "en": "confirm",
+    "fr": "demander une confirmation",
     "note": "The name of a step in the simulator's trace, lowercase."
   },
   "steps.continue": {
@@ -777,6 +812,11 @@
   "steps.create_stage_instance": {
     "en": "create stage instance",
     "fr": "démarrer la conférence",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.create_temporary_voice": {
+    "en": "create temporary voice",
+    "fr": "créer un salon vocal temporaire",
     "note": "The name of a step in the simulator's trace, lowercase."
   },
   "steps.create_thread": {
@@ -1014,6 +1054,11 @@
     "fr": "retirer de la liste",
     "note": "The name of a step in the simulator's trace, lowercase."
   },
+  "steps.remove_warning": {
+    "en": "remove warning",
+    "fr": "effacer un avertissement",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
   "steps.repeat": {
     "en": "repeat",
     "fr": "répéter",
@@ -1032,6 +1077,16 @@
   "steps.return": {
     "en": "return",
     "fr": "renvoyer",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.rss_read": {
+    "en": "rss read",
+    "fr": "lire le flux RSS",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.rss_subscription": {
+    "en": "rss subscription",
+    "fr": "gérer l'abonnement RSS",
     "note": "The name of a step in the simulator's trace, lowercase."
   },
   "steps.sample": {
@@ -1107,6 +1162,16 @@
   "steps.stop": {
     "en": "stop",
     "fr": "arrêt",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.paginate": {
+    "en": "paginate",
+    "fr": "afficher une liste en pages",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.suggest": {
+    "en": "suggest",
+    "fr": "suggérer les choix",
     "note": "The name of a step in the simulator's trace, lowercase."
   },
   "steps.switch": {
@@ -1244,6 +1309,21 @@
     "fr": "attendre jusqu'à",
     "note": "The name of a step in the simulator's trace, lowercase."
   },
+  "steps.warn_member": {
+    "en": "warn member",
+    "fr": "avertir le membre",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.websub_publish": {
+    "en": "websub publish",
+    "fr": "publier via WebSub",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
+  "steps.while": {
+    "en": "while",
+    "fr": "tant que",
+    "note": "The name of a step in the simulator's trace, lowercase."
+  },
   "steps.webhook_response": {
     "en": "webhook response",
     "fr": "réponse HTTP",
@@ -1264,6 +1344,11 @@
     "fr": "à chaque tour de la boucle",
     "note": "When a message of a preview is sent, lowercase."
   },
+  "conditions.in each turn of the while loop": {
+    "en": "in each turn of the while loop",
+    "fr": "à chaque tour de la boucle « tant que »",
+    "note": "When a message of a preview is sent, lowercase."
+  },
   "conditions.for each list item": {
     "en": "for each list item",
     "fr": "pour chaque élément de la liste",
@@ -1277,6 +1362,16 @@
   "conditions.if an error occurs": {
     "en": "if an error occurs",
     "fr": "en cas d'erreur",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.when they confirm": {
+    "en": "when they confirm",
+    "fr": "après confirmation",
+    "note": "When a message of a preview is sent, lowercase."
+  },
+  "conditions.when they decline": {
+    "en": "when they decline",
+    "fr": "après refus",
     "note": "When a message of a preview is sent, lowercase."
   }
 }

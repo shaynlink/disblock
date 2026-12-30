@@ -4,6 +4,7 @@
   "timestamp": "Oggi alle 12:00",
   "thumbnailAlt": "Miniatura dell'embed",
   "imageAlt": "Immagine dell'embed",
+  "layoutImageAlt": "Immagine",
   "buttonFallback": "Pulsante",
   "previewOnly(label)": "{label}, solo anteprima",
   "simulateClick(customId)": "Simula clic sul pulsante «{customId}»",
@@ -24,6 +25,7 @@
   "userTypesHere": "L'utente scrive qui…",
   "submitModal(modalId)": "Invia modulo ({modalId})",
   "submitUnnamedModal": "Invia modulo (modulo)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Clicca per mostrare lo spoiler",
   "hideSpoiler": "Clicca per nascondere lo spoiler"
 }

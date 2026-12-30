@@ -1,4 +1,32 @@
 {
+  "title": {
+    "en": "title",
+    "fr": "titre"
+  },
+  "link": {
+    "en": "link",
+    "fr": "lien"
+  },
+  "description": {
+    "en": "description",
+    "fr": "description"
+  },
+  "publication date": {
+    "en": "publication date",
+    "fr": "date de publication"
+  },
+  "author": {
+    "en": "author",
+    "fr": "auteur"
+  },
+  "item ID": {
+    "en": "item ID",
+    "fr": "ID de l’article"
+  },
+  "feed URL": {
+    "en": "feed URL",
+    "fr": "URL du flux"
+  },
   "Everyone": {
     "en": "Everyone",
     "fr": "Tout le monde"
@@ -51,6 +79,18 @@
     "en": "Everywhere",
     "fr": "tous les endroits"
   },
+  "DM + other people's DMs": {
+    "en": "DM + other people's DMs",
+    "fr": "les messages privés, y compris entre d'autres personnes"
+  },
+  "Server + other people's DMs": {
+    "en": "Server + other people's DMs",
+    "fr": "les serveurs et les messages privés entre d'autres personnes"
+  },
+  "Other people's DMs only": {
+    "en": "Other people's DMs only",
+    "fr": "les messages privés entre d'autres personnes"
+  },
   "Server install": {
     "en": "Server install",
     "fr": "installation sur un serveur"
@@ -98,6 +138,18 @@
   "stickers": {
     "en": "stickers",
     "fr": "autocollants"
+  },
+  "every day": {
+    "en": "every day",
+    "fr": "tous les jours"
+  },
+  "every week": {
+    "en": "every week",
+    "fr": "toutes les semaines"
+  },
+  "every month": {
+    "en": "every month",
+    "fr": "tous les mois"
   },
   "seconds": {
     "en": "seconds",
@@ -183,6 +235,14 @@
     "en": "forward",
     "fr": "transférer"
   },
+  "small": {
+    "en": "small",
+    "fr": "petit"
+  },
+  "large": {
+    "en": "large",
+    "fr": "grand"
+  },
   "keep": {
     "en": "keep",
     "fr": "inchangé"
@@ -218,6 +278,10 @@
   "1 week": {
     "en": "1 week",
     "fr": "1 semaine"
+  },
+  "the channel's default time": {
+    "en": "the channel's default time",
+    "fr": "la durée par défaut du salon"
   },
   "voice": {
     "en": "voice",
@@ -306,38 +370,6 @@
   "channels": {
     "en": "channels",
     "fr": "salons"
-  },
-  "any": {
-    "en": "any",
-    "fr": "tous"
-  },
-  "text only": {
-    "en": "text only",
-    "fr": "textuels"
-  },
-  "voice only": {
-    "en": "voice only",
-    "fr": "vocaux"
-  },
-  "announcements": {
-    "en": "announcements",
-    "fr": "d'annonces"
-  },
-  "forums": {
-    "en": "forums",
-    "fr": "de forum"
-  },
-  "stage channels": {
-    "en": "stage channels",
-    "fr": "de conférence"
-  },
-  "categories": {
-    "en": "categories",
-    "fr": "catégories"
-  },
-  "media channels": {
-    "en": "media channels",
-    "fr": "médias"
   },
   "short line": {
     "en": "short line",
@@ -934,6 +966,14 @@
   "compare role hierarchy": {
     "en": "compare role hierarchy",
     "fr": "la hiérarchie entre deux rôles"
+  },
+  "lines ready to show": {
+    "en": "lines ready to show",
+    "fr": "lignes prêtes à afficher"
+  },
+  "details to read": {
+    "en": "details to read",
+    "fr": "détails à lire"
   },
   "command_option.KIND: member": {
     "en": "member",

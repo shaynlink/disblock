@@ -2,7 +2,7 @@
   "breadcrumb": "Blog",
   "author": "Disblock",
   "index.seo.title": "Disblock-blog – útmutatók és tárhely Discord-botokhoz",
-  "index.seo.description": "Gyakorlati útmutatók Discord-botok készítéséhez programozás nélkül: üdvözlő folyamatok, szerepkörmenük, szintek, perjeles parancsok, moderálás, hibajegyek és felügyelt tárhely.",
+  "index.seo.description": "Gyakorlati útmutatók Discord-botok készítéséhez kód nélkül: üdvözlő folyamatok, szintek, perjeles parancsok, moderálás, hibajegyek és felügyelt tárhely.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Útmutatók Discord-botok készítéséhez és üzemeltetéséhez",
   "index.hero.subtitle": "A Disblock csapata lépésről lépésre mutatja be a megoldásokat, mérlegeli a különféle architektúrák előnyeit és hátrányait, és összehasonlítja a Free és a Pro csomag munkafolyamatait.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Üzemeltetés",
   "tags.comparison": "Összehasonlítások",
   "tags.moderation": "Moderáció",
+  "tags.changelog": "Kiadási megjegyzések",
   "tags.support": "Támogatás",
   "docTitles.getting-started": "Az első botod elkészítése és üzemeltetése",
   "docTitles.block-editor": "A blokkszerkesztő bemutatása",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Perjeles parancsok szerkesztője",
   "pageTitles.pricing": "Csomagok és árak",
   "pageTitles.compare/botghost": "A Disblock és a BotGhost összehasonlítása",
+  "changelogRss.title": "A Disblock kiadási megjegyzései",
+  "changelogRss.description": "Iratkozz fel az RSS-hírfolyamra, hogy minden új verzió megjelenésekor azonnal megkapd a teljes kiadási megjegyzéseket.",
+  "changelogRss.label": "Kiadási megjegyzések RSS-je",
   "rss.title": "Disblock-blog",
   "rss.description": "Gyakorlati útmutatók Discord-botok készítéséhez vizuális blokkokkal és a botok üzemeltetéséhez."
 }

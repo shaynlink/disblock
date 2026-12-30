@@ -11,7 +11,7 @@
   "plans.0.features.2": "每个机器人最多 50 个服务器",
   "plans.0.features.3": "5 个已保存变量，7 天历史记录",
   "plans.0.features.4": "逻辑、冷却、嵌入和 HTTP 调用",
-  "plans.0.features.5": "消息最后一个嵌入下方显示“Made with Disblock”",
+  "plans.0.features.5": "“Made with Disblock”出现在消息最后一个嵌入或布局的下方",
   "plans.0.cta": "免费开始使用 Discord",
   "plans.1.name": "Pro",
   "plans.1.badge": "推荐",

@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Blogg",
   "author": "Disblock",
-  "index.seo.title": "Disblocks blogg – guider, handledningar och hosting för Discord-bottar",
-  "index.seo.description": "Praktiska guider till att bygga Discord-bottar utan kod: välkomstflöden, rollmenyer, nivåer, snedstreckskommandon, moderering, supportärenden och hanterad drift.",
+  "index.seo.title": "Disblocks blogg – guider och hosting för Discord-bottar",
+  "index.seo.description": "Praktiska guider för Discord-bottar utan kod: välkomstflöden, rollmenyer, nivåer, snedstreckskommandon, moderering, supportärenden och hanterad drift.",
   "index.hero.eyebrow": "Blogg",
   "index.hero.title": "Guider till att bygga och drifta Discord-bottar",
   "index.hero.subtitle": "Disblock-teamet visar hur du gör steg för steg, diskuterar för- och nackdelar med olika arkitekturer och jämför arbetsflöden i Free och Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Drift",
   "tags.comparison": "Jämförelser",
   "tags.moderation": "Moderering",
+  "tags.changelog": "Versionsnoteringar",
   "tags.support": "Support",
   "docTitles.getting-started": "Skapa och drifta din första bott",
   "docTitles.block-editor": "Rundtur i blockredigeraren",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Skapa snedstreckskommandon",
   "pageTitles.pricing": "Abonnemang och priser",
   "pageTitles.compare/botghost": "Disblock jämfört med BotGhost",
+  "changelogRss.title": "Disblocks versionsnoteringar",
+  "changelogRss.description": "Prenumerera på RSS-flödet för att få hela versionsnoteringarna så snart varje ny version går live.",
+  "changelogRss.label": "Versionsnoteringar, RSS",
   "rss.title": "Disblocks blogg",
   "rss.description": "Praktiska guider till att bygga och drifta Discord-bottar med visuella block."
 }

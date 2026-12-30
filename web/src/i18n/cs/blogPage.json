@@ -2,7 +2,7 @@
   "breadcrumb": "Blog",
   "author": "Disblock",
   "index.seo.title": "Blog Disblock – návody, kurzy a hosting botů pro Discord",
-  "index.seo.description": "Praktické návody na tvorbu botů pro Discord bez programování. Uvítací postupy, nabídky rolí, úrovně, příkazy s lomítkem, moderování, požadavky na podporu a spravovaný hosting.",
+  "index.seo.description": "Praktické návody na boty pro Discord bez programování: uvítání, nabídky rolí, úrovně, příkazy s lomítkem, moderování, žádosti o podporu a spravovaný hosting.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Jak vytvářet a hostovat boty pro Discord",
   "index.hero.subtitle": "Tým Disblock vás provede jednotlivými kroky, vysvětlí výhody a nevýhody různých řešení a porovná pracovní postupy v tarifech Free a Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Hosting",
   "tags.comparison": "Srovnání",
   "tags.moderation": "Moderování",
+  "tags.changelog": "Poznámky k verzi",
   "tags.support": "Podpora",
   "docTitles.getting-started": "Vytvoření a hostování prvního bota",
   "docTitles.block-editor": "Seznámení s editorem bloků",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Editor příkazů s lomítkem",
   "pageTitles.pricing": "Tarify a ceny",
   "pageTitles.compare/botghost": "Srovnání Disblocku a BotGhostu",
+  "changelogRss.title": "Poznámky k verzi Disblocku",
+  "changelogRss.description": "Přihlaste se k odběru RSS kanálu a získejte úplné poznámky k verzi, jakmile se každá nová verze zveřejní.",
+  "changelogRss.label": "Poznámky k verzi, RSS",
   "rss.title": "Blog Disblock",
   "rss.description": "Praktické návody na tvorbu botů pro Discord pomocí vizuálních bloků a jejich hostování."
 }

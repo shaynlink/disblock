@@ -23,7 +23,7 @@
   "rows.4.disblock": "保持上線：透過 HTTP 互動回應，不保持連線",
   "rows.4.botghost": "7 天沒有活動後關閉",
   "rows.5.topic": "免費方案的品牌標示",
-  "rows.5.disblock": "“Made with Disblock” 顯示在訊息最後一個嵌入下方",
+  "rows.5.disblock": "訊息最後一個嵌入下方的“Made with Disblock”，以及機器人簡介中的“Made by Disblock”",
   "rows.5.botghost": "“Made with BotGhost.com” 顯示為機器人狀態",
   "rows.6.topic": "單一機器人的付費方案",
   "rows.6.disblock": "Pro：每月 {month}，或每年 {year}",

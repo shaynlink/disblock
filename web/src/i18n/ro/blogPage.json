@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Blogul Disblock — Ghiduri, tutoriale și găzduire pentru boți Discord",
-  "index.seo.description": "Ghiduri practice pentru crearea boților Discord fără cod: fluxuri de întâmpinare, meniuri de roluri, niveluri, comenzi slash, moderare, tichete de asistență și găzduire administrată.",
+  "index.seo.title": "Blogul Disblock — Ghiduri și găzduire pentru boți Discord",
+  "index.seo.description": "Ghiduri practice pentru boți Discord fără cod: întâmpinare, meniuri de roluri, niveluri, comenzi slash, moderare, tichete și găzduire.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Ghiduri pentru crearea și găzduirea boților Discord",
   "index.hero.subtitle": "Echipa Disblock explică fiecare pas, analizează avantajele și dezavantajele diferitelor arhitecturi și compară fluxurile de lucru din abonamentele Free și Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Găzduire",
   "tags.comparison": "Comparații",
   "tags.moderation": "Moderare",
+  "tags.changelog": "Note de lansare",
   "tags.support": "Suport",
   "docTitles.getting-started": "Creează și găzduiește primul tău bot",
   "docTitles.block-editor": "Tur al editorului de blocuri",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Editor de comenzi slash",
   "pageTitles.pricing": "Abonamente și prețuri",
   "pageTitles.compare/botghost": "Comparație între Disblock și BotGhost",
+  "changelogRss.title": "Notele de lansare Disblock",
+  "changelogRss.description": "Abonează-te la fluxul RSS ca să primești notele de lansare complete imediat ce fiecare versiune nouă este publicată.",
+  "changelogRss.label": "Flux RSS al notelor de lansare",
   "rss.title": "Blogul Disblock",
   "rss.description": "Ghiduri practice pentru crearea și găzduirea boților Discord folosind blocuri vizuale."
 }

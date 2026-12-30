@@ -23,7 +23,7 @@
   "rows.4.disblock": "ออนไลน์ต่อเนื่อง: ตอบกลับผ่าน HTTP interactions และไม่ได้เชื่อมต่อค้างไว้",
   "rows.4.botghost": "ปิดลงหลังไม่มีการใช้งาน 7 วัน",
   "rows.5.topic": "การใส่แบรนด์ในแพ็กเกจฟรี",
-  "rows.5.disblock": "“Made with Disblock” ใต้เอ็มเบดสุดท้ายของข้อความ",
+  "rows.5.disblock": "“Made with Disblock” ใต้เอ็มเบดสุดท้ายของข้อความ และ “Made by Disblock” ในไบโอของบอท",
   "rows.5.botghost": "“Made with BotGhost.com” เป็นสถานะของบอท",
   "rows.6.topic": "แพ็กเกจแบบเสียเงินสำหรับหนึ่งบอท",
   "rows.6.disblock": "Pro: {month} ต่อเดือน หรือ {year} ต่อปี",

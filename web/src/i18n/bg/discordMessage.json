@@ -4,6 +4,7 @@
   "timestamp": "Днес в 12:00",
   "thumbnailAlt": "Миниатюра на ембед",
   "imageAlt": "Изображение на ембед",
+  "layoutImageAlt": "Изображение",
   "buttonFallback": "Бутон",
   "previewOnly(label)": "{label}, само визуализация",
   "simulateClick(customId)": "Симулиране на натискане на бутон „{customId}“",
@@ -24,6 +25,7 @@
   "userTypesHere": "Потребителят пише тук…",
   "submitModal(modalId)": "Изпращане на формуляра ({modalId})",
   "submitUnnamedModal": "Изпращане на формуляра (формуляр)",
+  "spoiler": "Спойлер",
   "revealSpoiler": "Кликнете, за да покажете спойлера",
   "hideSpoiler": "Кликнете, за да скриете спойлера"
 }

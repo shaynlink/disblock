@@ -4,6 +4,7 @@
   "timestamp": "Šiandien 12:00",
   "thumbnailAlt": "Embed miniatiūra",
   "imageAlt": "Embed paveikslėlis",
+  "layoutImageAlt": "Paveikslėlis",
   "buttonFallback": "Mygtukas",
   "previewOnly(label)": "{label}, tik peržiūra",
   "simulateClick(customId)": "Imituoti paspaudimą ant mygtuko „{customId}“",
@@ -24,6 +25,7 @@
   "userTypesHere": "Naudotojas rašo čia…",
   "submitModal(modalId)": "Pateikti formą ({modalId})",
   "submitUnnamedModal": "Pateikti formą (forma)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Spustelėkite, kad parodytumėte spoilerį",
   "hideSpoiler": "Spustelėkite, kad paslėptumėte spoilerį"
 }

@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Blog Disblock — Hướng dẫn, bài thực hành và dịch vụ lưu trữ bot Discord",
-  "index.seo.description": "Hướng dẫn thực hành cách tạo bot Discord không cần viết mã: luồng chào mừng, menu vai trò, cấp độ, lệnh gạch chéo, kiểm duyệt, phiếu hỗ trợ và dịch vụ lưu trữ được quản lý.",
+  "index.seo.title": "Blog Disblock — Hướng dẫn và lưu trữ bot Discord",
+  "index.seo.description": "Hướng dẫn thực hành tạo bot Discord không cần viết mã: luồng chào mừng, menu vai trò, cấp độ, lệnh gạch chéo, kiểm duyệt, phiếu hỗ trợ và lưu trữ được quản lý.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Hướng dẫn tạo và lưu trữ bot Discord",
   "index.hero.subtitle": "Đội ngũ Disblock hướng dẫn từng bước, phân tích ưu nhược điểm của các kiến trúc và so sánh quy trình làm việc giữa hai gói Free và Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Lưu trữ",
   "tags.comparison": "So sánh",
   "tags.moderation": "Kiểm duyệt",
+  "tags.changelog": "Ghi chú phát hành",
   "tags.support": "Hỗ trợ",
   "docTitles.getting-started": "Tạo và lưu trữ bot đầu tiên",
   "docTitles.block-editor": "Làm quen với trình chỉnh sửa khối",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Trình tạo lệnh gạch chéo",
   "pageTitles.pricing": "Gói dịch vụ và giá",
   "pageTitles.compare/botghost": "So sánh Disblock với BotGhost",
+  "changelogRss.title": "Ghi chú phát hành của Disblock",
+  "changelogRss.description": "Đăng ký nguồn cấp RSS để nhận đầy đủ ghi chú phát hành ngay khi mỗi phiên bản mới được đưa lên.",
+  "changelogRss.label": "Ghi chú phát hành, RSS",
   "rss.title": "Blog Disblock",
   "rss.description": "Hướng dẫn thực hành cách tạo và lưu trữ bot Discord bằng các khối trực quan."
 }

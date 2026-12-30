@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Blog de Disblock — Guías, tutoriales y alojamiento para bots de Discord",
-  "index.seo.description": "Guías prácticas para crear bots de Discord sin programar: flujos de bienvenida, menús de roles, niveles, comandos de barra, moderación, tickets y alojamiento gestionado.",
+  "index.seo.title": "Blog de Disblock — Guías y alojamiento para bots de Discord",
+  "index.seo.description": "Guías prácticas para crear bots de Discord sin programar: bienvenidas, menús de roles, niveles, comandos de barra, moderación, tickets y alojamiento gestionado.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Guías para crear y alojar bots de Discord",
   "index.hero.subtitle": "El equipo de Disblock explica cada paso, analiza las ventajas e inconvenientes de distintas arquitecturas y compara los flujos de trabajo de los planes Free y Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Alojamiento",
   "tags.comparison": "Comparaciones",
   "tags.moderation": "Moderación",
+  "tags.changelog": "Notas de la versión",
   "tags.support": "Soporte",
   "docTitles.getting-started": "Crea y aloja tu primer bot",
   "docTitles.block-editor": "Recorrido por el editor de bloques",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Creador de comandos de barra",
   "pageTitles.pricing": "Planes y precios",
   "pageTitles.compare/botghost": "Comparativa entre Disblock y BotGhost",
+  "changelogRss.title": "Notas de la versión de Disblock",
+  "changelogRss.description": "Suscríbete al feed RSS para recibir las notas de la versión completas en cuanto se publique cada nueva versión.",
+  "changelogRss.label": "RSS de notas de la versión",
   "rss.title": "Blog de Disblock",
   "rss.description": "Guías prácticas para construir y alojar bots de Discord con bloques visuales."
 }

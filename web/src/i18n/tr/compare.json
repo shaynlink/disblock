@@ -1,6 +1,6 @@
 {
-  "seo.title": "Disblock vs BotGhost – Discord bot oluşturucuları karşılaştırması",
-  "seo.description": "Disblock ve BotGhost yan yana: ücretsiz plan limitleri, ücretsiz botların kapanıp kapanmadığı, bot başına fiyat, sahip olduğun her bot için planlar ve sürüm geçmişi, kaynaklarıyla birlikte.",
+  "seo.title": "Disblock vs BotGhost – Discord bot oluşturucu kıyaslaması",
+  "seo.description": "Disblock ve BotGhost yan yana: ücretsiz plan limitleri, ücretsiz botların kapanması, bot başına fiyat, her bot için planlar ve sürüm geçmişi, kaynaklarıyla.",
   "breadcrumb": "Disblock vs BotGhost",
   "hero.eyebrow": "Karşılaştır",
   "hero.title": "Disblock vs BotGhost",
@@ -23,7 +23,7 @@
   "rows.4.disblock": "Çevrimiçi kalır: HTTP etkileşimleri üzerinden yanıt verir ve açık bağlantı tutmaz",
   "rows.4.botghost": "7 gün hareketsiz kalınca kapatılır",
   "rows.5.topic": "Ücretsiz plandaki marka gösterimi",
-  "rows.5.disblock": "Bir mesajdaki son embed'in altında “Made with Disblock”",
+  "rows.5.disblock": "Bir mesajın son embed'inin altında “Made with Disblock”, botun biyografisinde “Made by Disblock”",
   "rows.5.botghost": "Botun durumu olarak “Made with BotGhost.com”",
   "rows.6.topic": "Tek bot için ücretli plan",
   "rows.6.disblock": "Pro: ayda {month} veya yılda {year}",

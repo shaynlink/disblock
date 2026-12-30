@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Блог",
   "author": "Disblock",
-  "index.seo.title": "Блог на Disblock — ръководства, уроци и хостинг за Discord ботове",
-  "index.seo.description": "Практически ръководства за създаване на Discord ботове без код: посрещане на нови членове, менюта за роли, нива, команди с наклонена черта, модериране, заявки за поддръжка и управляван хостинг.",
+  "index.seo.title": "Блог на Disblock — ръководства и хостинг за Discord ботове",
+  "index.seo.description": "Практически ръководства за Discord ботове без код: посрещане на членове, менюта за роли, нива, команди с наклонена черта, модериране, заявки и хостинг.",
   "index.hero.eyebrow": "Блог",
   "index.hero.title": "Как да създавате и хоствате Discord ботове",
   "index.hero.subtitle": "Екипът на Disblock обяснява всяка стъпка, разглежда плюсовете и минусите на различни архитектурни решения и сравнява работните процеси в плановете Free и Pro.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Хостинг",
   "tags.comparison": "Сравнения",
   "tags.moderation": "Модериране",
+  "tags.changelog": "Бележки към версиите",
   "tags.support": "Поддръжка",
   "docTitles.getting-started": "Създаване и хостване на първия ви бот",
   "docTitles.block-editor": "Запознаване с редактора на блокове",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Редактор на команди с наклонена черта",
   "pageTitles.pricing": "Планове и цени",
   "pageTitles.compare/botghost": "Сравнение на Disblock и BotGhost",
+  "changelogRss.title": "Бележки към версиите на Disblock",
+  "changelogRss.description": "Абонирайте се за RSS емисията, за да получавате пълните бележки към версиите веднага щом всяка нова версия бъде публикувана.",
+  "changelogRss.label": "RSS на бележките към версиите",
   "rss.title": "Блог на Disblock",
   "rss.description": "Практически ръководства за създаване на Discord ботове с визуални блокове и за хостването им."
 }

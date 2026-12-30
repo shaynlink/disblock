@@ -4,6 +4,7 @@
   "timestamp": "Dzisiaj o 12:00",
   "thumbnailAlt": "Miniatura embeda",
   "imageAlt": "Obraz embeda",
+  "layoutImageAlt": "Obraz",
   "buttonFallback": "Przycisk",
   "previewOnly(label)": "{label}, tylko podgląd",
   "simulateClick(customId)": "Symuluj kliknięcie przycisku „{customId}”",
@@ -24,6 +25,7 @@
   "userTypesHere": "Użytkownik pisze tutaj…",
   "submitModal(modalId)": "Wyślij formularz ({modalId})",
   "submitUnnamedModal": "Wyślij formularz (formularz)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Kliknij, aby odsłonić spoiler",
   "hideSpoiler": "Kliknij, aby ukryć spoiler"
 }

@@ -46,6 +46,7 @@
   "tags.hosting": "호스팅",
   "tags.comparison": "비교",
   "tags.moderation": "서버 관리",
+  "tags.changelog": "릴리스 노트",
   "tags.support": "지원",
   "docTitles.getting-started": "첫 봇 만들기 및 호스팅",
   "docTitles.block-editor": "블록 편집기 둘러보기",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "슬래시 명령어 빌더",
   "pageTitles.pricing": "요금제 및 가격",
   "pageTitles.compare/botghost": "Disblock과 BotGhost 비교",
+  "changelogRss.title": "Disblock 릴리스 노트",
+  "changelogRss.description": "RSS 피드를 구독하면 새 버전이 공개될 때마다 전체 릴리스 노트를 바로 받아볼 수 있습니다.",
+  "changelogRss.label": "릴리스 노트 RSS",
   "rss.title": "Disblock 블로그",
   "rss.description": "시각적 블록으로 Discord 봇을 만들고 호스팅하는 방법을 알려 주는 실전 가이드입니다."
 }

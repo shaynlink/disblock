@@ -1,8 +1,8 @@
 {
   "title": "Referência de blocos",
-  "seo.indexTitle": "Referência de blocos – todos os blocos do Disblock, por categoria",
-  "seo.indexDescription": "Todos os blocos do editor do Disblock: gatilhos, opções, lógica, valores, variáveis, mensagens, embeds, componentes, ações do servidor, moderação e fluxo, com o plano e os intents do Discord que cada um precisa.",
-  "seo.categoryTitle(category)": "Blocos de {category} – referência de blocos do Disblock",
+  "seo.indexTitle": "Referência de blocos – todos os blocos do Disblock",
+  "seo.indexDescription": "Todos os blocos do Disblock: gatilhos, lógica, variáveis, mensagens, embeds, moderação e fluxo, com o plano e as intenções do Discord que cada um exige.",
+  "seo.categoryTitle(category)": "Blocos de {category} – Disblock",
   "seo.categoryDescription(category,count)": "Os {count} blocos de {category} do editor do Disblock: o que cada um faz, o plano que exige e seus intents e permissões do Discord.",
   "hero.eyebrow": "Documentação",
   "hero.title": "Referência de blocos",

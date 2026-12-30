@@ -1,8 +1,8 @@
 {
   "breadcrumb": "Blogi",
   "author": "Disblock",
-  "index.seo.title": "Disblockin blogi – Discord-bottien oppaat, ohjeet ja ylläpito",
-  "index.seo.description": "Käytännön ohjeita Discord-bottien luomiseen ilman koodausta: tervetuloviestit, roolivalikot, tasot, kauttaviivakomennot, moderointi, tukipyynnöt ja hallittu ylläpito.",
+  "index.seo.title": "Disblockin blogi – Discord-bottien oppaat ja ylläpito",
+  "index.seo.description": "Käytännön ohjeita Discord-bottien luomiseen ilman koodausta: tervetuloviestit, roolivalikot, tasot, kauttaviivakomennot, moderointi, tukipyynnöt ja ylläpito.",
   "index.hero.eyebrow": "Blogi",
   "index.hero.title": "Oppaita Discord-bottien rakentamiseen ja ylläpitoon",
   "index.hero.subtitle": "Disblockin tiimi opastaa vaihe vaiheelta, punnitsee arkkitehtuuriratkaisuja ja vertailee Free- ja Pro-tilausten työnkulkuja.",
@@ -46,6 +46,7 @@
   "tags.hosting": "Ylläpito",
   "tags.comparison": "Vertailut",
   "tags.moderation": "Moderointi",
+  "tags.changelog": "Julkaisutiedot",
   "tags.support": "Tuki",
   "docTitles.getting-started": "Ensimmäisen botin luominen ja ylläpito",
   "docTitles.block-editor": "Lohkoeditorin esittely",
@@ -67,6 +68,9 @@
   "toolTitles.discord-slash-command-builder": "Kauttaviivakomentojen luonti",
   "pageTitles.pricing": "Tilaukset ja hinnat",
   "pageTitles.compare/botghost": "Disblockin ja BotGhostin vertailu",
+  "changelogRss.title": "Disblockin julkaisutiedot",
+  "changelogRss.description": "Tilaa RSS-syöte saadaksesi täydelliset julkaisutiedot heti, kun jokainen uusi versio julkaistaan.",
+  "changelogRss.label": "Julkaisutietojen RSS",
   "rss.title": "Disblockin blogi",
   "rss.description": "Käytännön oppaita Discord-bottien rakentamiseen visuaalisilla lohkoilla ja bottien ylläpitoon."
 }

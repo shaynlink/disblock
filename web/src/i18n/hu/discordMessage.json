@@ -4,6 +4,7 @@
   "timestamp": "Ma 12:00",
   "thumbnailAlt": "Embed bélyegkép",
   "imageAlt": "Embed kép",
+  "layoutImageAlt": "Kép",
   "buttonFallback": "Gomb",
   "previewOnly(label)": "{label}, csak előnézet",
   "simulateClick(customId)": "Kattintás szimulálása a(z) „{customId}” gombon",
@@ -24,6 +25,7 @@
   "userTypesHere": "A felhasználó itt ír…",
   "submitModal(modalId)": "Űrlap elküldése ({modalId})",
   "submitUnnamedModal": "Űrlap elküldése (űrlap)",
+  "spoiler": "Spoiler",
   "revealSpoiler": "Kattints a spoiler megjelenítéséhez",
   "hideSpoiler": "Kattints a spoiler elrejtéséhez"
 }
