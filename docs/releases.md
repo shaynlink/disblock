@@ -83,8 +83,10 @@ article before the GitHub tag is created.
 
 The first embed uses the English title, summary and change list. The second
 links to the same article in every language. When adding a locale or changing
-a route prefix, update that embed in the bot editor to match
-[`LOCALE_META`](../web/src/i18n/locales.ts). Use lowercase variable names in
+a route prefix, run `node scripts/release.mjs discord-links` and paste the
+result into the second embed in the bot editor. The release check validates
+the English text and all links against Discord's embed limits.
+Use lowercase variable names in
 both the imported blocks and their placeholders. Simulate with a real English
 RSS item and check both embeds before saving. Keep the existing verification
 handlers and grant the bot Send Messages and Embed Links in this channel.

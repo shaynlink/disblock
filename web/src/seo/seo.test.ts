@@ -486,8 +486,9 @@ describe("sitemap", () => {
     const urls = [...xml.matchAll(/<url>[\s\S]*?<\/url>/g)].map((match) => match[0]);
     const indexable = publicPageEntries().filter(({ page }) => isIndexablePage(page));
     expect(urls).toHaveLength(indexable.length);
+    const byLocation = new Map(urls.map((url) => [url.match(/<loc>(.*?)<\/loc>/)?.[1], url]));
     for (const { page, locale } of indexable) {
-      const entry = urls.find((url) => url.includes(`<loc>${localeUrl(SITE, locale, page)}</loc>`));
+      const entry = byLocation.get(localeUrl(SITE, locale, page));
       expect(entry, `${page} (${locale})`).toBeDefined();
       expect(entry).toContain(`<lastmod>${publicPageLastModified(page)}</lastmod>`);
       expect(publicPageLastModified(page)).toMatch(/^\d{4}-\d{2}-\d{2}$/);

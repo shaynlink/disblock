@@ -1,9 +1,36 @@
 import assert from "node:assert/strict";
+import { LOCALE_META, SUPPORTED_LOCALES } from "../web/src/i18n/locales.ts";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const compare = (a, b) => a.localeCompare(b, "en", { numeric: true });
+
+// The second embed of the Disblock bot's RSS handler. Keep the slug dynamic in the editor.
+export function discordLinks(slug = "{var:releaseslug}") {
+  const shortNames = {
+    id: "Indonesia",
+    "es-ES": "Español",
+    "es-419": "Español LATAM",
+    "pt-BR": "Português BR",
+  };
+  return SUPPORTED_LOCALES.map((locale, index) => {
+    const { label, routePrefix } = LOCALE_META[locale];
+    const separator = index === 0 ? "" : index % 4 === 0 ? "\n" : " · ";
+    return `${separator}[${shortNames[locale] ?? label}](https://disblock.org${routePrefix}/blog/${slug}/)`;
+  }).join("");
+}
+
+export function checkAnnouncement({ version, en }) {
+  const title = `Disblock v${version} · ${en.title}`;
+  const body = `${en.summary}\n\n• ${en.changes.join("\n• ")}`;
+  const links = discordLinks(`release-${version.replaceAll(".", "-")}`);
+  const total = title.length + body.length + "Read the release notes".length + links.length;
+  assert(title.length <= 256, "Discord release title exceeds 256 characters");
+  assert(body.length <= 4096, "Discord release notes exceed 4096 characters");
+  assert(links.length <= 4096, "Discord article links exceed 4096 characters");
+  assert(total <= 6000, "Discord announcement exceeds 6000 characters across both embeds");
+}
 
 export function validate(entries) {
   assert(Array.isArray(entries) && entries.length, "Missing release notes");
@@ -107,6 +134,8 @@ function main(command) {
     entries.unshift({ version, en, fr });
     validate(entries);
   }
+  if (command === "discord-links") return console.log(discordLinks());
+  checkAnnouncement(entries[0]);
   const source = readFileSync("CHANGELOG.md", "utf8");
   const next = changelog(source, entries);
   if (command === "prepare") {

@@ -1,7 +1,7 @@
-import { localeOfSegment } from "../web/src/i18n/locales.ts";
+import { LOCALE_META, SUPPORTED_LOCALES, localeOfSegment } from "../web/src/i18n/locales.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bump, changelog, plan, validate } from "./release.mjs";
+import { bump, changelog, checkAnnouncement, discordLinks, plan, validate } from "./release.mjs";
 import { notifyChangelog } from "./notify-changelog.mjs";
 import { verify } from "./verify-deploy.mjs";
 
@@ -35,6 +35,18 @@ test("only complete, translated stable versions in descending order", () => {
   ]) {
     assert.throws(() => validate(entries));
   }
+});
+
+test("Discord embeds link to each language once and fit the message limits", () => {
+  const urls = [...discordLinks().matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]);
+  assert.deepEqual(urls, SUPPORTED_LOCALES.map((locale) =>
+    `https://disblock.org${LOCALE_META[locale].routePrefix}/blog/{var:releaseslug}/`
+  ));
+  checkAnnouncement(first);
+  const check = (en) => checkAnnouncement({ ...first, en: { ...notes, ...en } });
+  assert.throws(() => check({ title: "x".repeat(256) }), /title/);
+  assert.throws(() => check({ changes: ["x".repeat(4096)] }), /notes/);
+  assert.throws(() => check({ title: "x".repeat(210), changes: ["x".repeat(4050)] }), /both embeds/);
 });
 
 test("sync preserves pending and historical notes and is idempotent", () => {
