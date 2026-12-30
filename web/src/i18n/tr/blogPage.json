@@ -1,7 +1,7 @@
 {
   "breadcrumb": "Blog",
   "author": "Disblock",
-  "index.seo.title": "Disblock Blog — Discord bot rehberleri, eğitimleri ve barındırma",
+  "index.seo.title": "Disblock Blogu — Discord bot rehberleri, eğitimleri ve barındırma",
   "index.seo.description": "Kod yazmadan Discord botu oluşturmak için uygulamalı rehberler: karşılama akışları, rol menüleri, seviyeler, eğik çizgi komutları, moderasyon, destek talepleri ve yönetilen barındırma.",
   "index.hero.eyebrow": "Blog",
   "index.hero.title": "Discord botu oluşturma ve barındırma rehberleri",
@@ -14,7 +14,7 @@
   "tagPage.eyebrow": "Blog · Konu",
   "tagPage.title(tagName)": "{tagName} etiketli makaleler",
   "tagPage.subtitle(tagName,count)": "{tagName} etiketli {count, plural, other {# makale}}",
-  "tagPage.seoTitle(tagName)": "{tagName} — Disblock Blog",
+  "tagPage.seoTitle(tagName)": "{tagName} — Disblock Blogu",
   "tagPage.seoDescription(tagName)": "Disblock ekibinin hazırladığı {tagName} etiketli Discord bot rehberleri ve eğitimleri.",
   "tagPage.allPosts": "Tüm makalelere dön",
   "post.byline(author)": "Yazar: {author} ekibi",
@@ -67,6 +67,6 @@
   "toolTitles.discord-slash-command-builder": "Eğik çizgi komutu oluşturucu",
   "pageTitles.pricing": "Planlar ve fiyatlar",
   "pageTitles.compare/botghost": "Disblock ve BotGhost karşılaştırması",
-  "rss.title": "Disblock Blog",
+  "rss.title": "Disblock Blogu",
   "rss.description": "Görsel bloklarla Discord botları oluşturmaya ve barındırmaya yönelik uygulamalı rehberler."
 }
