@@ -6,7 +6,10 @@ use std::sync::{Arc, LazyLock};
 use disblock_program::CanvasFont;
 use resvg::usvg::FontdbResolver;
 use resvg::usvg::fontdb::{Database, Source};
-use ttf_parser::Face;
+use skrifa::charmap::Charmap;
+use skrifa::instance::{LocationRef, Size};
+use skrifa::metrics::GlyphMetrics;
+use skrifa::{FontRef, MetadataProvider};
 
 /// Fonts for the scripts and emojis the embedded ones lack: the Docker image
 /// installs them.
@@ -14,13 +17,21 @@ const FALLBACK_FONTS: &str = "/usr/share/fonts";
 
 struct Font {
     data: &'static [u8],
-    face: Face<'static>,
+    charmap: Charmap<'static>,
+    glyphs: GlyphMetrics<'static>,
+    units_per_em: f32,
 }
 
 impl Font {
     fn new(data: &'static [u8]) -> Self {
-        let face = Face::parse(data, 0).expect("embedded fonts are valid");
-        Self { data, face }
+        let font = FontRef::new(data).expect("embedded fonts are valid");
+        let (size, location) = (Size::unscaled(), LocationRef::default());
+        Self {
+            data,
+            charmap: font.charmap(),
+            glyphs: font.glyph_metrics(size, location),
+            units_per_em: f32::from(font.metrics(size, location).units_per_em),
+        }
     }
 }
 
@@ -96,15 +107,14 @@ pub(super) fn text_width(text: &str, font: CanvasFont, bold: bool) -> f32 {
         CanvasFont::InstrumentSans => &fonts.instrument_sans,
         CanvasFont::JetbrainsMono => &fonts.jetbrains_mono,
     };
-    let face = &styles[usize::from(bold)].face;
+    let style = &styles[usize::from(bold)];
     text.chars()
         .map(|c| {
-            face.glyph_index(c)
-                .and_then(|glyph| face.glyph_hor_advance(glyph))
-                .map_or_else(
-                    || fallback_width(c),
-                    |advance| f32::from(advance) / f32::from(face.units_per_em()),
-                )
+            style
+                .charmap
+                .map(c)
+                .and_then(|glyph| style.glyphs.advance_width(glyph))
+                .map_or_else(|| fallback_width(c), |advance| advance / style.units_per_em)
         })
         .sum()
 }
