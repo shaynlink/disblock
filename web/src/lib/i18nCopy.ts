@@ -14,6 +14,7 @@ export interface AppCopy {
     overview: string;
     blocks: string;
     activity: string;
+    analytics: string;
     environments: string;
     servers: string;
     billing: string;
@@ -1049,6 +1050,50 @@ export interface AppCopy {
       registeredDescription: string;
       historyDescription: string;
     };
+    analytics: {
+      title: string;
+      description: string;
+      tabsLabel: string;
+      logs: string;
+      traces: string;
+      monitoring: string;
+      lastDay: string;
+      rangeKept: (days: string) => string;
+      loadFailed: string;
+      compared: string;
+      median: string;
+      runsChart: string;
+      durationChart: string;
+      showTable: string;
+      time: string;
+      errorsTitle: string;
+      errorsEmpty: string;
+      lastSeen: (date: string) => string;
+      actionsTitle: string;
+      actionsDescription: string;
+      actionsEmpty: string;
+      countersTitle: string;
+      countersDescription: string;
+      logsDescription: string;
+      logsEmpty: string;
+      logsSearch: string;
+      tracesDescription: string;
+      sortLabel: string;
+      newest: string;
+      slowest: string;
+      noTrace: string;
+      loadMore: string;
+      status: string;
+      lastRun: string;
+      lastFailure: string;
+      never: string;
+      lastHour: string;
+      runsAndFailed: (runs: string, failed: string) => string;
+      connections: string;
+      lastEvent: string;
+      pendingTasks: string;
+      historyKept: string;
+    };
     servers: {
       title: string;
       description: string;
@@ -1131,6 +1176,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       overview: "Overview",
       blocks: "Editor",
       activity: "Activity",
+      analytics: "Analytics",
       environments: "Deployments",
       servers: "Servers",
       billing: "Plan & usage",
@@ -2485,6 +2531,52 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         registeredDescription: "What Discord has for this environment right now.",
         historyDescription: "The last deployments of this environment.",
       },
+      analytics: {
+        title: "Analytics",
+        description: "How much your bot is used, how fast it answers, and what fails.",
+        tabsLabel: "Analytics sections",
+        logs: "Logs",
+        traces: "Traces",
+        monitoring: "Monitoring",
+        lastDay: "24 hours",
+        rangeKept: message.en("Your plan keeps {days} days of history.", "days"),
+        loadFailed: "Could not load these figures.",
+        compared: "Changes are measured against the period before.",
+        median: "Median duration",
+        runsChart: "Runs over time",
+        durationChart: "Duration over time",
+        showTable: "Show as a table",
+        time: "Time",
+        errorsTitle: "Most frequent errors",
+        errorsEmpty: "No error over this period.",
+        lastSeen: message.en("Last seen {date}", "date"),
+        actionsTitle: "Slowest actions",
+        actionsDescription: "P95 duration over the latest runs.",
+        actionsEmpty: "The duration of each action shows up here after your bot's next runs.",
+        countersTitle: "Counters",
+        countersDescription: "Totals of your counter blocks since they were first used.",
+        logsDescription:
+          "What your log, trace and duration blocks wrote, and every run that failed.",
+        logsEmpty: "Nothing in the log yet. Add a log block in the editor to write here.",
+        logsSearch: "Search the log…",
+        tracesDescription:
+          "Open a run to see each of its actions, how long it took and where it failed.",
+        sortLabel: "Sort runs",
+        newest: "Newest",
+        slowest: "Slowest",
+        noTrace: "No action recorded: this run did none, or it is older than traces.",
+        loadMore: "Show more",
+        status: "Status",
+        lastRun: "Last run",
+        lastFailure: "Last failure",
+        never: "Never",
+        lastHour: "Last hour",
+        runsAndFailed: message.en("{runs} runs, {failed} failed", "runs", "failed"),
+        connections: "Discord gateway connections",
+        lastEvent: "Last event received",
+        pendingTasks: "Waiting tasks",
+        historyKept: "History kept",
+      },
       servers: {
         title: "Servers",
         description: "Every Discord server your bot is in. Open one to see its details.",
@@ -2567,6 +2659,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       overview: "Aperçu",
       blocks: "Éditeur",
       activity: "Activité",
+      analytics: "Statistiques",
       environments: "Déploiements",
       servers: "Serveurs",
       billing: "Offre & usage",
@@ -3965,6 +4058,55 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         registeredTitle: "Enregistrées sur Discord",
         registeredDescription: "Ce que Discord connaît pour cet environnement en ce moment.",
         historyDescription: "Les derniers déploiements de cet environnement.",
+      },
+      analytics: {
+        title: "Statistiques",
+        description: "L'utilisation de votre bot, sa rapidité et ce qui échoue.",
+        tabsLabel: "Sections des statistiques",
+        logs: "Journaux",
+        traces: "Traces",
+        monitoring: "Surveillance",
+        lastDay: "24 heures",
+        rangeKept: message.fr("Votre offre garde {days} jours d'historique.", "days"),
+        loadFailed: "Impossible de charger ces chiffres.",
+        compared: "Les variations se mesurent par rapport à la période précédente.",
+        median: "Durée médiane",
+        runsChart: "Exécutions dans le temps",
+        durationChart: "Durée dans le temps",
+        showTable: "Afficher en tableau",
+        time: "Date",
+        errorsTitle: "Erreurs les plus fréquentes",
+        errorsEmpty: "Aucune erreur sur cette période.",
+        lastSeen: message.fr("Vue pour la dernière fois : {date}", "date"),
+        actionsTitle: "Actions les plus lentes",
+        actionsDescription: "Durée P95 sur les dernières exécutions.",
+        actionsEmpty:
+          "La durée de chaque action apparaîtra ici après les prochaines exécutions du bot.",
+        countersTitle: "Compteurs",
+        countersDescription: "Totaux de vos blocs compteur depuis leur première utilisation.",
+        logsDescription:
+          "Ce que vos blocs de journal, de trace et de durée ont écrit, et chaque exécution échouée.",
+        logsEmpty:
+          "Rien dans le journal pour l'instant. Ajoutez un bloc de journal dans l'éditeur pour écrire ici.",
+        logsSearch: "Rechercher dans le journal…",
+        tracesDescription:
+          "Ouvrez une exécution pour voir chaque action, sa durée et l'endroit de l'échec.",
+        sortLabel: "Trier les exécutions",
+        newest: "Récentes",
+        slowest: "Lentes",
+        noTrace:
+          "Aucune action enregistrée : cette exécution n'en a fait aucune, ou elle est antérieure aux traces.",
+        loadMore: "Afficher plus",
+        status: "Statut",
+        lastRun: "Dernière exécution",
+        lastFailure: "Dernier échec",
+        never: "Jamais",
+        lastHour: "Dernière heure",
+        runsAndFailed: message.fr("{runs} exécutions, {failed} en échec", "runs", "failed"),
+        connections: "Connexions à la gateway Discord",
+        lastEvent: "Dernier événement reçu",
+        pendingTasks: "Tâches en attente",
+        historyKept: "Historique conservé",
       },
       servers: {
         title: "Serveurs",

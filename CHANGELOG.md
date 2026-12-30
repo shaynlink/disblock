@@ -13,6 +13,13 @@ record which versions passed production checks.
   the “Made with Disblock” footer. Starter (€3.99 a month or €40 a year) adds
   Gateway events, scheduled tasks and a custom status, with 10,000 runs a month,
   250 servers, 100 saved variables and 14 days of history.
+- Each bot has an Analytics page: runs, failures and durations over up to 90
+  days compared with the period before, busiest triggers, most frequent errors,
+  slowest actions and the bot's counters, within the history its plan keeps.
+- Its log shows what the log, trace and duration blocks write, next to failed
+  runs. Each run has a trace of its actions with their durations and the one
+  that failed, recorded from this version on. Monitoring shows the connection,
+  the last run and failure, waiting tasks and deployments.
 
 ### Changed
 

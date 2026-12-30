@@ -41,6 +41,7 @@ use self::notices::Notice;
 use super::interaction_ack::{self, AckReceiver, DeferKind, InteractionAck};
 use super::log::Record;
 use super::schedules::Timer;
+use super::trace::{Trace, Tracer};
 use super::voice::VoiceChange;
 use super::{BotContext, metrics, tasks, variables};
 
@@ -86,6 +87,9 @@ mod payloads;
 mod reply;
 mod secrets;
 pub(crate) mod temporary_voice;
+
+/// The most characters a step's detail keeps: as long as a log line may be.
+const MAX_STEP_DETAIL_LEN: usize = 1_000;
 
 /// Randomness for the `random` block.
 struct ThreadRandom;
@@ -206,6 +210,7 @@ fn record_failure(bot: &BotContext, guild_id: Option<u64>, trigger: &str, error:
         trigger: trigger.to_owned(),
         error: Some(error),
         duration: Duration::ZERO,
+        steps: Vec::new(),
     });
 }
 
@@ -1083,6 +1088,7 @@ async fn execute(
     }: RunStart,
 ) -> Option<Bilingual> {
     let started = Instant::now();
+    let trace = Trace::new(started);
     let mut error = save_writes(bot, &execution, target).await.err();
     let secrets = if error.is_none() {
         match SecretResolver::for_effects(bot, &execution.effects).await {
@@ -1106,7 +1112,16 @@ async fn execute(
         };
         created.webhook_tx = tx;
         for effect in &execution.effects {
-            if let Err(message) = perform(bot, effect, target, reply, &mut created, &secrets).await
+            if let Err(message) = perform(
+                bot,
+                effect,
+                target,
+                reply,
+                &mut created,
+                &secrets,
+                trace.root(),
+            )
+            .await
             {
                 error = Some(secrets.redact(&message));
                 break;
@@ -1148,6 +1163,7 @@ async fn execute(
         trigger: execution.trigger,
         error: error.clone(),
         duration: started.elapsed(),
+        steps: trace.into_steps(),
     });
     error
 }
@@ -1217,6 +1233,37 @@ fn without_token<S: serde::Serializer>(
         .serialize(serializer)
 }
 
+/// What an action's step shows besides its name: the line it writes for the owner, or whom it
+/// calls. Only the host of an address, whose path and query may hold what members typed.
+fn step_detail(
+    effect: &Effect,
+    created: &RunCreatedState,
+    secrets: &SecretResolver,
+) -> Option<String> {
+    let line = |text: &str| {
+        truncate_str_chars(
+            &secrets.redact_text(&replace_created_placeholders(text, created)),
+            MAX_STEP_DETAIL_LEN,
+        )
+    };
+    let host = |url: &str| {
+        reqwest::Url::parse(url)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_owned))
+    };
+    match effect {
+        Effect::DebugLog { message } => Some(line(message)),
+        Effect::TraceBranch { label } | Effect::MeasureDuration { label, .. } => Some(line(label)),
+        Effect::IncrementMetric { name, by } => Some(format!("{name} +{by}")),
+        Effect::HttpRequest { url, .. }
+        | Effect::RssRead { url, .. }
+        | Effect::RssSubscription { url, .. }
+        | Effect::WebsubPublish { hub: url, .. } => host(url),
+        _ => None,
+    }
+}
+
+/// Perform an action, and write it in the run's trace.
 async fn perform(
     bot: &BotContext,
     effect: &Effect,
@@ -1224,6 +1271,31 @@ async fn perform(
     reply: &mut Reply<'_>,
     created_state: &mut RunCreatedState,
     secrets: &SecretResolver,
+    tracer: Tracer<'_>,
+) -> Result<(), Bilingual> {
+    let step = tracer.start(effect.name(), step_detail(effect, created_state, secrets));
+    let result = perform_effect(
+        bot,
+        effect,
+        target,
+        reply,
+        created_state,
+        secrets,
+        step.inside(),
+    )
+    .await;
+    step.finish(result.is_ok());
+    result
+}
+
+async fn perform_effect(
+    bot: &BotContext,
+    effect: &Effect,
+    target: Target,
+    reply: &mut Reply<'_>,
+    created_state: &mut RunCreatedState,
+    secrets: &SecretResolver,
+    tracer: Tracer<'_>,
 ) -> Result<(), Bilingual> {
     let http = &bot.http;
     let guild_id = || {
@@ -1428,8 +1500,16 @@ async fn perform(
             let started = Instant::now();
             let mut result = Ok(());
             for nested in effects {
-                if let Err(error) =
-                    Box::pin(perform(bot, nested, target, reply, created_state, secrets)).await
+                if let Err(error) = Box::pin(perform(
+                    bot,
+                    nested,
+                    target,
+                    reply,
+                    created_state,
+                    secrets,
+                    tracer,
+                ))
+                .await
                 {
                     result = Err(error);
                     break;
@@ -1445,7 +1525,9 @@ async fn perform(
             );
             result
         }
-        Effect::Parallel { effects } => perform_parallel(bot, effects, target, secrets).await,
+        Effect::Parallel { effects } => {
+            perform_parallel(bot, effects, target, secrets, tracer).await
+        }
         Effect::Retry {
             attempts,
             backoff_seconds,
@@ -1453,7 +1535,17 @@ async fn perform(
         } => {
             let mut last_error = None;
             for attempt in 0..*attempts {
-                match Box::pin(perform(bot, effect, target, reply, created_state, secrets)).await {
+                match Box::pin(perform(
+                    bot,
+                    effect,
+                    target,
+                    reply,
+                    created_state,
+                    secrets,
+                    tracer,
+                ))
+                .await
+                {
                     Ok(()) => return Ok(()),
                     Err(error) => last_error = Some(error),
                 }
@@ -1472,7 +1564,15 @@ async fn perform(
         Effect::ActionTimeout { seconds, effect } => {
             match tokio::time::timeout(
                 Duration::from_secs(u64::from(*seconds)),
-                Box::pin(perform(bot, effect, target, reply, created_state, secrets)),
+                Box::pin(perform(
+                    bot,
+                    effect,
+                    target,
+                    reply,
+                    created_state,
+                    secrets,
+                    tracer,
+                )),
             )
             .await
             {
@@ -2775,6 +2875,7 @@ async fn perform_parallel(
     effects: &[Effect],
     target: Target,
     secrets: &SecretResolver,
+    tracer: Tracer<'_>,
 ) -> Result<(), Bilingual> {
     match effects {
         [first, second] => {
@@ -2789,7 +2890,8 @@ async fn perform_parallel(
                     target,
                     &mut first_reply,
                     &mut first_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
                 Box::pin(perform(
                     bot,
@@ -2797,7 +2899,8 @@ async fn perform_parallel(
                     target,
                     &mut second_reply,
                     &mut second_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
             );
             first_result?;
@@ -2817,7 +2920,8 @@ async fn perform_parallel(
                     target,
                     &mut first_reply,
                     &mut first_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
                 Box::pin(perform(
                     bot,
@@ -2825,7 +2929,8 @@ async fn perform_parallel(
                     target,
                     &mut second_reply,
                     &mut second_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
                 Box::pin(perform(
                     bot,
@@ -2833,7 +2938,8 @@ async fn perform_parallel(
                     target,
                     &mut third_reply,
                     &mut third_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
             );
             first_result?;
@@ -2856,7 +2962,8 @@ async fn perform_parallel(
                     target,
                     &mut first_reply,
                     &mut first_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
                 Box::pin(perform(
                     bot,
@@ -2864,7 +2971,8 @@ async fn perform_parallel(
                     target,
                     &mut second_reply,
                     &mut second_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
                 Box::pin(perform(
                     bot,
@@ -2872,7 +2980,8 @@ async fn perform_parallel(
                     target,
                     &mut third_reply,
                     &mut third_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
                 Box::pin(perform(
                     bot,
@@ -2880,7 +2989,8 @@ async fn perform_parallel(
                     target,
                     &mut fourth_reply,
                     &mut fourth_state,
-                    secrets
+                    secrets,
+                    tracer
                 )),
             );
             first_result?;
@@ -3149,6 +3259,8 @@ mod layout_tests;
 mod on_error_tests;
 #[cfg(test)]
 mod temporary_voice_tests;
+#[cfg(test)]
+mod trace_tests;
 #[cfg(test)]
 mod voice_tests;
 #[cfg(test)]

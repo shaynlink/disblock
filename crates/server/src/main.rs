@@ -6,6 +6,7 @@ mod analytics;
 mod assistant;
 mod auth;
 mod billing;
+mod bot_analytics;
 mod bot_servers;
 mod bots;
 mod config;
@@ -285,6 +286,7 @@ fn build_public_app(state: AppState) -> Router {
         .merge(referrals::routes())
         .merge(bot_servers::routes())
         .merge(bots::routes())
+        .merge(bot_analytics::routes())
         .merge(drafts::routes())
         .merge(assistant::routes())
         .merge(personal_tokens::routes())

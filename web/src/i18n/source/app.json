@@ -19,6 +19,10 @@
     "en": "Activity",
     "fr": "Activité"
   },
+  "nav.analytics": {
+    "en": "Analytics",
+    "fr": "Statistiques"
+  },
   "nav.environments": {
     "en": "Deployments",
     "fr": "Déploiements"
@@ -3774,6 +3778,174 @@
   "botPages.deployments.historyDescription": {
     "en": "The last deployments of this environment.",
     "fr": "Les derniers déploiements de cet environnement."
+  },
+  "botPages.analytics.title": {
+    "en": "Analytics",
+    "fr": "Statistiques"
+  },
+  "botPages.analytics.description": {
+    "en": "How much your bot is used, how fast it answers, and what fails.",
+    "fr": "L'utilisation de votre bot, sa rapidité et ce qui échoue."
+  },
+  "botPages.analytics.tabsLabel": {
+    "en": "Analytics sections",
+    "fr": "Sections des statistiques"
+  },
+  "botPages.analytics.logs": {
+    "en": "Logs",
+    "fr": "Journaux"
+  },
+  "botPages.analytics.traces": {
+    "en": "Traces",
+    "fr": "Traces"
+  },
+  "botPages.analytics.monitoring": {
+    "en": "Monitoring",
+    "fr": "Surveillance"
+  },
+  "botPages.analytics.lastDay": {
+    "en": "24 hours",
+    "fr": "24 heures"
+  },
+  "botPages.analytics.rangeKept(days)": {
+    "en": "Your plan keeps {days} days of history.",
+    "fr": "Votre offre garde {days} jours d'historique."
+  },
+  "botPages.analytics.loadFailed": {
+    "en": "Could not load these figures.",
+    "fr": "Impossible de charger ces chiffres."
+  },
+  "botPages.analytics.compared": {
+    "en": "Changes are measured against the period before.",
+    "fr": "Les variations se mesurent par rapport à la période précédente."
+  },
+  "botPages.analytics.median": {
+    "en": "Median duration",
+    "fr": "Durée médiane"
+  },
+  "botPages.analytics.runsChart": {
+    "en": "Runs over time",
+    "fr": "Exécutions dans le temps"
+  },
+  "botPages.analytics.durationChart": {
+    "en": "Duration over time",
+    "fr": "Durée dans le temps"
+  },
+  "botPages.analytics.showTable": {
+    "en": "Show as a table",
+    "fr": "Afficher en tableau"
+  },
+  "botPages.analytics.time": {
+    "en": "Time",
+    "fr": "Date"
+  },
+  "botPages.analytics.errorsTitle": {
+    "en": "Most frequent errors",
+    "fr": "Erreurs les plus fréquentes"
+  },
+  "botPages.analytics.errorsEmpty": {
+    "en": "No error over this period.",
+    "fr": "Aucune erreur sur cette période."
+  },
+  "botPages.analytics.lastSeen(date)": {
+    "en": "Last seen {date}",
+    "fr": "Vue pour la dernière fois : {date}"
+  },
+  "botPages.analytics.actionsTitle": {
+    "en": "Slowest actions",
+    "fr": "Actions les plus lentes"
+  },
+  "botPages.analytics.actionsDescription": {
+    "en": "P95 duration over the latest runs.",
+    "fr": "Durée P95 sur les dernières exécutions."
+  },
+  "botPages.analytics.actionsEmpty": {
+    "en": "The duration of each action shows up here after your bot's next runs.",
+    "fr": "La durée de chaque action apparaîtra ici après les prochaines exécutions du bot."
+  },
+  "botPages.analytics.countersTitle": {
+    "en": "Counters",
+    "fr": "Compteurs"
+  },
+  "botPages.analytics.countersDescription": {
+    "en": "Totals of your counter blocks since they were first used.",
+    "fr": "Totaux de vos blocs compteur depuis leur première utilisation."
+  },
+  "botPages.analytics.logsDescription": {
+    "en": "What your log, trace and duration blocks wrote, and every run that failed.",
+    "fr": "Ce que vos blocs de journal, de trace et de durée ont écrit, et chaque exécution échouée."
+  },
+  "botPages.analytics.logsEmpty": {
+    "en": "Nothing in the log yet. Add a log block in the editor to write here.",
+    "fr": "Rien dans le journal pour l'instant. Ajoutez un bloc de journal dans l'éditeur pour écrire ici."
+  },
+  "botPages.analytics.logsSearch": {
+    "en": "Search the log…",
+    "fr": "Rechercher dans le journal…"
+  },
+  "botPages.analytics.tracesDescription": {
+    "en": "Open a run to see each of its actions, how long it took and where it failed.",
+    "fr": "Ouvrez une exécution pour voir chaque action, sa durée et l'endroit de l'échec."
+  },
+  "botPages.analytics.sortLabel": {
+    "en": "Sort runs",
+    "fr": "Trier les exécutions"
+  },
+  "botPages.analytics.newest": {
+    "en": "Newest",
+    "fr": "Récentes"
+  },
+  "botPages.analytics.slowest": {
+    "en": "Slowest",
+    "fr": "Lentes"
+  },
+  "botPages.analytics.noTrace": {
+    "en": "No action recorded: this run did none, or it is older than traces.",
+    "fr": "Aucune action enregistrée : cette exécution n'en a fait aucune, ou elle est antérieure aux traces."
+  },
+  "botPages.analytics.loadMore": {
+    "en": "Show more",
+    "fr": "Afficher plus"
+  },
+  "botPages.analytics.status": {
+    "en": "Status",
+    "fr": "Statut"
+  },
+  "botPages.analytics.lastRun": {
+    "en": "Last run",
+    "fr": "Dernière exécution"
+  },
+  "botPages.analytics.lastFailure": {
+    "en": "Last failure",
+    "fr": "Dernier échec"
+  },
+  "botPages.analytics.never": {
+    "en": "Never",
+    "fr": "Jamais"
+  },
+  "botPages.analytics.lastHour": {
+    "en": "Last hour",
+    "fr": "Dernière heure"
+  },
+  "botPages.analytics.runsAndFailed(runs,failed)": {
+    "en": "{runs} runs, {failed} failed",
+    "fr": "{runs} exécutions, {failed} en échec"
+  },
+  "botPages.analytics.connections": {
+    "en": "Discord gateway connections",
+    "fr": "Connexions à la gateway Discord"
+  },
+  "botPages.analytics.lastEvent": {
+    "en": "Last event received",
+    "fr": "Dernier événement reçu"
+  },
+  "botPages.analytics.pendingTasks": {
+    "en": "Waiting tasks",
+    "fr": "Tâches en attente"
+  },
+  "botPages.analytics.historyKept": {
+    "en": "History kept",
+    "fr": "Historique conservé"
   },
   "botPages.servers.title": {
     "en": "Servers",

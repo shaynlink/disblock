@@ -5,14 +5,17 @@ import { readStoredLocale } from "./lib/uiLocale.ts";
 import { sayIn } from "./lib/say.ts";
 import type { RemoteDraftState } from "./lib/drafts.ts";
 import type {
+  AnalyticsRange,
   AppConnection,
   AuthorizationDecision,
   AuthorizationReview,
   Bot,
+  BotAnalytics,
   BotCapabilities,
   BotDeployment,
   BotDetail,
   BotEnvironment,
+  BotHealth,
   CommandTarget,
   CommandTargetInput,
   CreatedPersonalToken,
@@ -38,6 +41,10 @@ import type {
   PersonalToken,
   Program,
   RestoredProgram,
+  RunFilters,
+  RunLogEntry,
+  RunPage,
+  RunTrace,
   SavedProgram,
   SetWebhookSecretResponse,
   User,
@@ -457,6 +464,39 @@ export const api = {
     request<ExecutionEntry[]>("GET", inEnvironment(`/bots/${id}/executions`, environment)),
   botStats: (id: string, environment: string, days = 14) =>
     request<BotUsageStats>("GET", inEnvironment(`/bots/${id}/stats?days=${days}`, environment)),
+  botAnalytics: (id: string, environment: string, range: AnalyticsRange) =>
+    request<BotAnalytics>(
+      "GET",
+      inEnvironment(`/bots/${id}/analytics?range=${range}`, environment),
+    ),
+  botHealth: (id: string, environment: string) =>
+    request<BotHealth>("GET", inEnvironment(`/bots/${id}/analytics/health`, environment)),
+  /** A page of runs; `before` is the last run of the page before. */
+  botRuns: (id: string, environment: string, filters: RunFilters, before: number | null) => {
+    const query = new URLSearchParams({ status: filters.status, sort: filters.sort });
+    if (filters.q) query.set("q", filters.q);
+    if (before !== null) query.set("before", String(before));
+    return request<RunPage<ExecutionEntry>>(
+      "GET",
+      inEnvironment(`/bots/${id}/analytics/runs?${query}`, environment),
+    );
+  },
+  botLogs: (
+    id: string,
+    environment: string,
+    filters: { errors: boolean; q: string },
+    before: number | null,
+  ) => {
+    const query = new URLSearchParams({ errors: String(filters.errors) });
+    if (filters.q) query.set("q", filters.q);
+    if (before !== null) query.set("before", String(before));
+    return request<RunPage<RunLogEntry>>(
+      "GET",
+      inEnvironment(`/bots/${id}/analytics/logs?${query}`, environment),
+    );
+  },
+  botRun: (id: string, runId: number) =>
+    request<RunTrace>("GET", `/bots/${id}/analytics/runs/${runId}`),
   /** What a program may contain, or the exact schema of what is named. */
   programFormat: (names: readonly string[]) =>
     request<ProgramFormat>(

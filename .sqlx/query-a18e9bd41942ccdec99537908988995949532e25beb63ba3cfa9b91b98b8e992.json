@@ -1,0 +1,120 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.status, e.status_detail, e.status_detail_fr,\n                  e.token_rejected_at IS NOT NULL AS \"token_rejected!\",\n                  v.version AS \"deployed_version?\",\n                  g.connections AS \"gateway_connections!\", g.event_at AS gateway_event_at,\n                  (SELECT max(created_at) FROM executions\n                   WHERE environment_id = e.id) AS last_run_at,\n                  (SELECT max(created_at) FROM executions\n                   WHERE environment_id = e.id AND NOT success) AS last_failure_at,\n                  h.runs AS \"hour_runs!\", h.failed AS \"hour_failed!\",\n                  (SELECT count(*) FROM bot_scheduled_tasks\n                   WHERE environment_id = e.id AND cancelled_at IS NULL\n                     AND executed_at IS NULL) AS \"pending_tasks!\"\n           FROM bot_environments e\n           LEFT JOIN bot_versions v ON v.id = e.deployed_version_id\n           CROSS JOIN LATERAL (SELECT count(*) AS connections, max(updated_at) AS event_at\n                               FROM gateway_sessions WHERE environment_id = e.id) g\n           CROSS JOIN LATERAL (SELECT count(*) AS runs,\n                                      count(*) FILTER (WHERE NOT success) AS failed\n                               FROM executions\n                               WHERE environment_id = e.id\n                                 AND created_at >= now() - interval '1 hour') h\n           WHERE e.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status_detail",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "status_detail"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status_detail_fr",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_environments",
+            "name": "status_detail_fr"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "token_rejected!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "deployed_version?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bot_versions",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "gateway_connections!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "gateway_event_at",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "last_run_at",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "last_failure_at",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "hour_runs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "hour_failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "pending_tasks!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      null,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a18e9bd41942ccdec99537908988995949532e25beb63ba3cfa9b91b98b8e992"
+}

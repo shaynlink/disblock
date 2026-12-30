@@ -21,6 +21,7 @@ pub mod sessions;
 mod tasks;
 #[cfg(test)]
 mod test_support;
+pub mod trace;
 mod variables;
 mod voice;
 
