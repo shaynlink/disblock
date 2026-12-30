@@ -63,6 +63,7 @@ export interface BlogCopy {
   toolTitles: Record<ToolSlug, string>;
   pageTitles: Record<BlogRelatedPage, string>;
   rss: { title: string; description: string };
+  changelogRss: { title: string; description: string; label: string };
 }
 
 export const BLOG_COPY: Record<Locale, BlogCopy> = {
@@ -160,6 +161,12 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
     pageTitles: {
       pricing: "Plans and pricing",
       "compare/botghost": "Disblock vs BotGhost",
+    },
+    changelogRss: {
+      title: "Disblock release notes",
+      description:
+        "Subscribe to the RSS feed to get the full release notes as soon as each new version goes live.",
+      label: "Release notes RSS",
     },
     rss: {
       title: "Disblock Blog",
@@ -260,6 +267,12 @@ export const BLOG_COPY: Record<Locale, BlogCopy> = {
     pageTitles: {
       pricing: "Tarifs et offres",
       "compare/botghost": "Disblock vs BotGhost",
+    },
+    changelogRss: {
+      title: "Notes de version de Disblock",
+      description:
+        "Abonnez-vous au flux RSS pour recevoir la liste complète des changements dès la mise en ligne de chaque version.",
+      label: "Flux RSS des versions",
     },
     rss: {
       title: "Blog Disblock",

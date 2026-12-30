@@ -5,7 +5,7 @@ export type ReleaseSlug = `release-${string}`;
 export interface ReleaseMeta {
   version: string;
   slug: ReleaseSlug;
-  published: string;
+  publishedAt: string;
 }
 
 export interface ReleaseNotes {

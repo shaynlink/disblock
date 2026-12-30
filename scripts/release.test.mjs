@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bump, changelog, plan, validate } from "./release.mjs";
+import { notifyChangelog } from "./notify-changelog.mjs";
 import { verify } from "./verify-deploy.mjs";
 
 const notes = {
@@ -52,7 +53,7 @@ test("the first deploy excludes pending notes until verified", () => {
     () => [first],
   );
   assert.equal(result.pending, true);
-  assert.deepEqual(result.dates, { "0.9.0": "2026-12-29" });
+  assert.deepEqual(result.dates, { "0.9.0": published.published_at });
 });
 
 test("reject a tag collision, an unpublished gap and a rewrite of history", () => {
@@ -100,6 +101,17 @@ function mockSite(broken = "") {
       });
     }
     if (path === broken) return new Response("fallback");
+    if (path.endsWith("/changelog/rss.xml")) {
+      return new Response(
+        `<rss><channel>
+        <atom:link href="${site}${path}" rel="self"/>
+        <atom:link href="https://pubsubhubbub.appspot.com/" rel="hub"/>
+        ${broken === "stale" ? "<item><link>old</link></item>" : ""}
+        <item><link>${site}${article}</link></item>
+      </channel></rss>`,
+        { headers: { "content-type": "application/rss+xml; charset=utf-8" } },
+      );
+    }
     if (path.endsWith("rss.xml")) return new Response(`<link>${site}${article}</link>`);
     return new Response(`<link rel="canonical" href="${site}${path}">
       <meta name="disblock-revision" content="${broken === "web" ? "old" : sha}">
@@ -113,7 +125,32 @@ test("both production checks pass on the expected revision", async () => {
 });
 
 test("a stale service, a fallback page or a missing translated feed blocks publication", async () => {
-  for (const broken of ["api", "web", "/fr/blog/", "/blog/release-0-9-0/", "/fr/blog/rss.xml"]) {
+  for (const broken of [
+    "api",
+    "web",
+    "/fr/blog/",
+    "/blog/release-0-9-0/",
+    "/fr/blog/rss.xml",
+    "/fr/blog/changelog/rss.xml",
+    "stale",
+  ]) {
     await assert.rejects(verify(site, sha, "0.9.0", mockSite(broken)));
   }
+});
+
+test("WebSub receives the two public changelog URLs and reports delivery errors", async () => {
+  await notifyChangelog(site + "/", (url, { method, body }) => {
+    assert.equal(url, "https://pubsubhubbub.appspot.com/");
+    assert.equal(method, "POST");
+    assert.equal(body.get("hub.mode"), "publish");
+    assert.deepEqual(body.getAll("hub.url"), [
+      site + "/blog/changelog/rss.xml",
+      site + "/fr/blog/changelog/rss.xml",
+    ]);
+    return new Response(null, { status: 204 });
+  });
+  await assert.rejects(
+    notifyChangelog(site, () => new Response(null, { status: 503 })),
+    /503/,
+  );
 });

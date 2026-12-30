@@ -18,6 +18,7 @@ Let members open their own voice channels, track warnings and ask for confirmati
 - Use the Moderation template to record warnings with /warn, review them with /warnings and remove one with /unwarn. A third warning triggers a timeout.
 - Ask the person who ran a command to confirm or cancel it. Only that person can answer, and the buttons expire after 15 minutes.
 - Open the bell on the site or in your workspace to read the latest release notes.
+- Subscribe to the release notes RSS feed in English or French to follow product updates separately from blog guides.
 
 <!-- releases:end -->
 

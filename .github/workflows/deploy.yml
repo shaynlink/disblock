@@ -305,3 +305,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs publish
+      - name: Notify WebSub subscribers of the verified release
+        if: hashFiles('scripts/notify-changelog.mjs') != ''
+        run: node scripts/notify-changelog.mjs

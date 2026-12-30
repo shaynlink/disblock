@@ -16,7 +16,7 @@ const releaseDefines = {
     visible.map(({ version }) => ({
       version,
       slug: `release-${version.replaceAll(".", "-")}`,
-      published: dates[version] ?? new Date().toISOString().slice(0, 10),
+      publishedAt: dates[version] ?? new Date().toISOString(),
     })),
   ),
   __RELEASES_EN__: JSON.stringify(visible.map((entry) => entry.en)),
@@ -48,8 +48,8 @@ interface SeoModules {
     },
   ) => Promise<string>;
   sitemapXml: (siteUrl: string) => string;
-  rssFilePath: (locale: string) => string;
-  rssXml: (siteUrl: string, locale: string) => string;
+  rssFilePath: (locale: string, feed?: "changelog") => string;
+  rssXml: (siteUrl: string, locale: string, feed?: "changelog") => string;
   robotsTxt: (siteUrl: string) => string;
   llmsTxt: (siteUrl: string) => string;
   llmsFullTxt: (siteUrl: string) => string;
@@ -157,6 +157,21 @@ function disblockSeoPlugin(): Plugin {
           assetFiles.push(output.fileName);
         }
       }
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const match = /^\/(fr\/)?blog\/(changelog\/)?rss\.xml$/.exec(
+          request.url?.split("?")[0] ?? "",
+        );
+        if (!match) return next();
+        server
+          .ssrLoadModule("/src/seo/rss.ts")
+          .then(({ rssXml }) => {
+            response.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
+            response.end(rssXml(siteUrl, match[1] ? "fr" : "en", match[2] ? "changelog" : "blog"));
+          })
+          .catch(next);
+      });
     },
     // `vp preview` answers `.txt` files without a charset, like Cloudflare's static
     // assets: say they are UTF-8, as the Worker does in production. It also sends the
@@ -295,6 +310,10 @@ function disblockSeoPlugin(): Plugin {
             await seo.notFoundDocument(indexHtml, locale, { chunksOf, fontUrl }),
           );
           await write(seo.rssFilePath(locale), seo.rssXml(siteUrl, locale));
+          await write(
+            seo.rssFilePath(locale, "changelog"),
+            seo.rssXml(siteUrl, locale, "changelog"),
+          );
           await write(
             seo.siteSearchIndexPath(locale),
             seo.siteSearchIndex(

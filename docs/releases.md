@@ -50,6 +50,24 @@ previews the articles in the web tests. Preview URLs include
    creates `vX.Y.Z` at the deployed SHA with bilingual GitHub Release notes.
    Allow this job to create release tags in repository rules.
 
+## Follow the changelog
+
+Subscribe to [English release notes](https://disblock.org/blog/changelog/rss.xml)
+or [French release notes](https://disblock.org/fr/blog/changelog/rss.xml).
+Both RSS 2.0 feeds include the full change list, newest version first, and
+keep a stable permalink per version. The same addresses serve an empty
+channel before the first release. The general blog feeds still include guides.
+
+The production check requires the deployed version at the top of each feed.
+After the GitHub Release is published, the workflow sends only the two public
+feed URLs to [Google’s WebSub hub](https://pubsubhubbub.appspot.com/).
+Compatible subscribers can receive updates immediately. Other readers choose
+their own polling schedule. The feeds suggest one minute and support ETags.
+
+If the hub fails three times, the publish job fails visibly. Retry that job for
+the same deployment to resend the notification. The release already exists
+and the RSS feeds remain available. No hub request runs on preview or staging.
+
 ## Retry or roll back
 
 A failed initial check leaves the new article hidden. If publication fails

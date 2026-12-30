@@ -14,6 +14,8 @@ const PAGES = [
 
 const FILES: Record<string, { type: string; body: string }> = {
   "/": { type: "text/html", body: "the app" },
+  "/blog/changelog/rss.xml": { type: "application/xml", body: "<rss/>" },
+  "/fr/blog/changelog/rss.xml": { type: "application/xml", body: "<rss/>" },
   "/index.md": { type: "text/markdown", body: "# Home" },
   "/pricing/": { type: "text/html", body: "<h1>Pricing</h1>" },
   "/pricing/index.md": { type: "text/markdown", body: "# Pricing" },
@@ -50,6 +52,19 @@ async function get(
     { ASSETS, API_ORIGIN: "https://api.test" } as unknown as Env,
   );
 }
+
+it.each(["/blog/changelog/rss.xml", "/fr/blog/changelog/rss.xml"])(
+  "revalidates %s and advertises the canonical subscription",
+  async (path) => {
+    const response = await get(path + "?check=abc", { accept: "text/markdown" });
+    expect(response.headers.get("content-type")).toBe("application/rss+xml; charset=utf-8");
+    expect(response.headers.get("cache-control")).toContain("no-cache");
+    expect(response.headers.get("link")).toBe(
+      `<https://disblock.org${path}>; rel="self", <https://pubsubhubbub.appspot.com/>; rel="hub"`,
+    );
+    expect(await response.text()).toBe("<rss/>");
+  },
+);
 
 describe("paths without a file", () => {
   it("answers a client-side route with the app", async () => {
