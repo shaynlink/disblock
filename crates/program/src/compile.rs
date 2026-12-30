@@ -428,6 +428,8 @@ pub enum HandlerError {
     InvalidRuleId(String),
     #[error("`{0}` is not a valid voice channel ID")]
     InvalidVoiceChannelId(String),
+    #[error("RSS subscriptions require a unique static public HTTPS feed URL")]
+    InvalidFeed,
     #[error("scheduled triggers must run every 1 minute to 30 days")]
     InvalidSchedule,
     #[error("a calendar trigger needs a time between 00:00 and 23:59")]
@@ -677,6 +679,8 @@ pub enum StepError {
     UnknownSubflow(String),
     #[error("no custom event named `{0}` is defined")]
     UnknownCustomEvent(String),
+    #[error("declare a new RSS item trigger for that feed first")]
+    UnknownFeed,
     #[error("`{0}` is not a valid custom event name")]
     InvalidCustomEventName(String),
     #[error("subflow `{name}` expects {expected} argument(s), got {actual}")]
@@ -912,6 +916,7 @@ pub struct CompiledProgram {
     pub(crate) schedules: Vec<ScheduleEntry>,
     pub(crate) at_times: Vec<AtTimeEntry>,
     pub(crate) calendars: Vec<CalendarEntry>,
+    pub(crate) feeds: HashMap<String, (bool, usize)>,
     pub(crate) custom_events: HashMap<String, Vec<usize>>,
     /// The handler to run after a failed run.
     pub(crate) on_error: Option<usize>,
@@ -1012,7 +1017,14 @@ impl CompiledProgram {
     }
 
     fn scheduled_triggers(&self) -> usize {
-        self.schedules.len() + self.at_times.len() + self.calendars.len()
+        self.schedules.len() + self.at_times.len() + self.calendars.len() + self.feeds.len()
+    }
+
+    /// Static subscriptions and whether to discover a WebSub hub.
+    pub fn feeds(&self) -> impl Iterator<Item = (&str, bool)> {
+        self.feeds
+            .iter()
+            .map(|(url, (websub, _))| (url.as_str(), *websub))
     }
 
     /// Whether the runtime must keep its durable-task scheduler alive.
@@ -1159,6 +1171,7 @@ enum TriggerKind {
     SelectMenu,
     Schedule,
     AtTime,
+    RssItem,
     CustomEvent,
     OnError,
     WebhookReceived,
@@ -1209,6 +1222,7 @@ impl TriggerKind {
             Self::SelectMenu => "select menu",
             Self::Schedule => "scheduled task",
             Self::AtTime => "scheduled task",
+            Self::RssItem => "RSS item",
             Self::CustomEvent => "custom event",
             Self::OnError => "failed run",
             Self::WebhookReceived => "incoming webhook",
@@ -1282,6 +1296,7 @@ impl TriggerKind {
                 | Self::WebhooksUpdate
                 | Self::GuildExpressionsUpdate
                 | Self::Schedule
+                | Self::RssItem
                 | Self::AtTime
                 | Self::WebhookReceived
         )
@@ -1295,6 +1310,7 @@ impl TriggerKind {
                 | Self::UserCommandWithoutGuild
                 | Self::MessageCommandWithoutGuild
                 | Self::Schedule
+                | Self::RssItem
                 | Self::AtTime
                 | Self::WebhookReceived
         )
@@ -1351,6 +1367,7 @@ struct Checker<'a> {
     steps: usize,
     loop_depth: usize,
     can_show_modal: bool,
+    feed_urls: &'a HashSet<&'a str>,
     custom_event_names: &'a HashSet<&'a str>,
     saved: BTreeSet<(Scope, String)>,
     warnings: bool,
@@ -3180,6 +3197,28 @@ impl Checker<'_> {
                     payload: self.check_expr(payload)?,
                 }
             }
+            Statement::RssSubscription { url, enabled } => {
+                if !self.feed_urls.contains(url.as_str()) {
+                    return Err(self.fail(StepError::UnknownFeed));
+                }
+                Step::RssSubscription {
+                    url: url.clone(),
+                    enabled: *enabled,
+                }
+            }
+            Statement::RssRead { url, event_name } => {
+                if !self.custom_event_names.contains(event_name.as_str()) {
+                    return Err(self.fail(StepError::UnknownCustomEvent(event_name.clone())));
+                }
+                Step::RssRead {
+                    url: self.feed_url(url)?,
+                    event_name: event_name.clone(),
+                }
+            }
+            Statement::WebsubPublish { hub, url } => Step::WebsubPublish {
+                hub: self.feed_url(hub)?,
+                url: self.feed_url(url)?,
+            },
             Statement::HttpRequest {
                 method,
                 url,
@@ -3590,6 +3629,15 @@ impl Checker<'_> {
             .optional_text(Some(reason), MAX_AUDIT_REASON_LEN, "moderation reason")
             .map_err(|err| self.fail(err))?;
         Ok((member_id, reason))
+    }
+
+    fn feed_url(&self, raw: &str) -> Result<String, CompileFailure> {
+        if raw.contains("{secret:") || raw.contains('#') {
+            return Err(self.fail(StepError::InvalidHttpUrl(
+                "feed URLs cannot contain secrets or fragments",
+            )));
+        }
+        validate_http_url_template(raw).map_err(|reason| self.fail(reason))
     }
 
     fn check_expr(&mut self, expr: &Expr) -> Result<Calc, CompileFailure> {

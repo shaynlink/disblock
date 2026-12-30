@@ -119,6 +119,8 @@ function formatTriggerBlockLabel(block: Blockly.Block): string {
       return `at timestamp ${field("TIMESTAMP") || "…"}`;
     case "calendar":
       return `calendar at ${field("HOUR")}:${field("MINUTE").padStart(2, "0")}`;
+    case "rss_item":
+      return `RSS item · ${field("URL")}`;
     case "custom_event":
       return `custom event “${field("NAME") || "…"}”`;
     case "autocomplete":

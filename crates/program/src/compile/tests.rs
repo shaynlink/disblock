@@ -3022,3 +3022,32 @@ fn a_temporary_voice_channel_needs_a_member_who_joins_voice() {
         assert!(error.contains("create temporary voice channel"), "{error}");
     }
 }
+
+#[test]
+fn subscriptions_need_a_static_unique_trigger_and_reader_needs_a_result_handler() {
+    use serde_json::json;
+    let feed = |url: &str| json!({"trigger":{"type":"rss_item","url":url,"websub":true},"actions":[{"type":"debug_log","message":"news"}]});
+    let action = |step| json!({"trigger":{"type":"member_join"},"actions":[step]});
+    let url = "https://example.org/news.xml";
+    for handlers in [
+        vec![feed("http://example.org")],
+        vec![feed("https://localhost/feed")],
+        vec![feed("https://example.org/{var:url}")],
+        vec![feed(url), feed(url)],
+        vec![action(
+            json!({"type":"rss_subscription","url":url,"enabled":false}),
+        )],
+        vec![action(
+            json!({"type":"rss_read","url":url,"event_name":"missing"}),
+        )],
+        vec![action(
+            json!({"type":"websub_publish","url":url,"hub":"https://example.org/{secret:key}"}),
+        )],
+        vec![action(
+            json!({"type":"set_variable","scope":"local","name":"title","value":{"type":"rss_field","path":"title"}}),
+        )],
+    ] {
+        let program: Program = serde_json::from_value(json!({"handlers":handlers})).unwrap();
+        assert!(program.compile().is_err(), "{handlers:?}");
+    }
+}

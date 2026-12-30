@@ -3,6 +3,13 @@
  * words overrides them under `<block type>.<FIELD>`.
  */
 export const OPTION_TEXT_FR: Readonly<Record<string, string>> = {
+  title: "titre",
+  link: "lien",
+  description: "description",
+  "publication date": "date de publication",
+  author: "auteur",
+  "item ID": "ID de l’article",
+  "feed URL": "URL du flux",
   Everyone: "Tout le monde",
   "Manage Messages": "Gérer les messages",
   "Kick Members": "Expulser des membres",

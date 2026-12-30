@@ -138,6 +138,8 @@ export function triggerLabel(trigger: Trigger): string {
       return `at <t:${trigger.timestamp}:F>`;
     case "calendar":
       return calendarLabel(trigger);
+    case "rss_item":
+      return `RSS item · ${trigger.url}`;
     case "custom_event":
       return `custom event “${trigger.name || "…"}”`;
     case "autocomplete":

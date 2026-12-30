@@ -34,7 +34,65 @@ const MAX_STORED_HEADER_LEN: usize = 2_000;
 const MAX_STORED_QUERY_PARAMS: usize = 50;
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/webhooks/{id}/{name}", routing::post(handle))
+    Router::new()
+        .route("/webhooks/{id}/{name}", routing::post(handle))
+        .route(
+            "/webhooks/websub/feed/{id}",
+            routing::get(verify_feed).post(deliver_feed).layer(
+                axum::extract::DefaultBodyLimit::max(disblock_program::feeds::MAX_BYTES),
+            ),
+        )
+}
+
+#[derive(serde::Deserialize)]
+struct HubChallenge {
+    #[serde(rename = "hub.topic")]
+    topic: String,
+    #[serde(rename = "hub.mode")]
+    mode: String,
+    #[serde(rename = "hub.challenge")]
+    challenge: String,
+    #[serde(rename = "hub.lease_seconds")]
+    seconds: Option<u64>,
+}
+
+async fn verify_feed(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    uri: Uri,
+    headers: HeaderMap,
+    axum::extract::Query(query): axum::extract::Query<HubChallenge>,
+) -> Result<String, StatusCode> {
+    if !is_webhook_host(&state.config.webhook.authority, &headers, &uri)
+        || query.challenge.is_empty()
+        || query.challenge.len() > 4096
+        || !state
+            .runtime
+            .verify_feed(id, &query.topic, &query.mode, query.seconds)
+            .await
+    {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    Ok(query.challenge)
+}
+
+async fn deliver_feed(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> StatusCode {
+    let signature = headers
+        .get("x-hub-signature")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default();
+    if !is_webhook_host(&state.config.webhook.authority, &headers, &uri)
+        || !state.runtime.wake_feed(id, signature, &body).await
+    {
+        return StatusCode::NOT_FOUND;
+    }
+    StatusCode::NO_CONTENT
 }
 
 async fn handle(

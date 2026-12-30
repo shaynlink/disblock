@@ -416,6 +416,37 @@ export const flowBlocks = [
     tooltip: "Runs a subflow with up to three arguments. Arguments are isolated local values.",
   },
   {
+    type: "rss_subscription",
+    args0: [
+      { type: "field_input", name: "URL", text: "https://disblock.org/blog/changelog/rss.xml" },
+    ],
+    args1: [{ type: "field_checkbox", name: "ENABLED", checked: true }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip:
+      "Enable or pause a feed declared by a new RSS item trigger. Resuming skips entries published during the pause.",
+  },
+  {
+    type: "rss_read",
+    args0: [
+      { type: "field_input", name: "URL", text: "https://disblock.org/blog/changelog/rss.xml" },
+    ],
+    args1: [{ type: "field_input", name: "NAME", text: "feed_loaded" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    extensions: [NAME_EXTENSION],
+    tooltip:
+      "Read an HTTPS RSS or Atom feed and send its object to a custom event. Read items.0.title from the event payload for the first title.",
+  },
+  {
+    type: "websub_publish",
+    args0: [{ type: "field_input", name: "URL", text: "https://example.org/feed.xml" }],
+    args1: [{ type: "field_input", name: "HUB", text: "https://pubsubhubbub.appspot.com/" }],
+    previousStatement: "action",
+    nextStatement: "action",
+    tooltip: "Ask a WebSub hub to fetch your public feed URL after publishing a change.",
+  },
+  {
     type: "emit_custom_event",
     args0: [
       { type: "field_input", name: "NAME", text: "member_verified" },

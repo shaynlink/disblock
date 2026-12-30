@@ -182,6 +182,10 @@ pub enum EventKind<'a> {
         timestamp: i64,
     },
     Calendar(&'a CalendarSpec),
+    RssItem {
+        url: &'a str,
+        payload: &'a Value,
+    },
     CustomEvent {
         name: &'a str,
         payload: &'a Value,
@@ -204,7 +208,9 @@ impl Event<'_> {
     #[must_use]
     pub const fn payload(&self) -> Option<&Value> {
         match self.kind {
-            EventKind::CustomEvent { payload, .. } => Some(payload),
+            EventKind::RssItem { payload, .. } | EventKind::CustomEvent { payload, .. } => {
+                Some(payload)
+            }
             _ => None,
         }
     }
@@ -958,6 +964,18 @@ pub enum Effect {
         event_name: String,
         payload: Value,
     },
+    RssSubscription {
+        url: String,
+        enabled: bool,
+    },
+    RssRead {
+        url: String,
+        event_name: String,
+    },
+    WebsubPublish {
+        hub: String,
+        url: String,
+    },
     HttpRequest {
         method: HttpMethod,
         url: String,
@@ -1008,6 +1026,10 @@ pub enum RunError {
     InvalidVariableName(String),
     #[error("invalid numeric operation")]
     InvalidNumericOperation,
+    #[error("invalid XML or XML size limit exceeded")]
+    InvalidXml,
+    #[error("expected RSS 2.0 or Atom")]
+    InvalidFeed,
     #[error("invalid JSON value")]
     InvalidJson,
     #[error("invalid Base64 text")]
@@ -1320,6 +1342,9 @@ impl CompiledProgram {
                 .filter(|entry| entry.spec == *spec)
                 .map(|entry| entry.handler)
                 .collect(),
+            EventKind::RssItem { url, .. } => {
+                self.feeds.get(url).map(|(_, i)| *i).into_iter().collect()
+            }
             EventKind::CustomEvent { name, .. } => {
                 self.custom_events.get(name).cloned().unwrap_or_default()
             }
@@ -3089,6 +3114,30 @@ impl<'a, R: Random> Runner<'a, R> {
                     payload,
                 })?;
             }
+            Step::RssSubscription { url, enabled } => self.emit(Effect::RssSubscription {
+                url: url.clone(),
+                enabled: *enabled,
+            })?,
+            Step::RssRead { url, event_name } => {
+                if self.http_requests >= MAX_HTTP_REQUESTS_PER_RUN {
+                    return Err(RunError::TooManyHttpRequests);
+                }
+                self.http_requests += 1;
+                self.emit(Effect::RssRead {
+                    url: self.render(url),
+                    event_name: event_name.clone(),
+                })?;
+            }
+            Step::WebsubPublish { hub, url } => {
+                if self.http_requests >= MAX_HTTP_REQUESTS_PER_RUN {
+                    return Err(RunError::TooManyHttpRequests);
+                }
+                self.http_requests += 1;
+                self.emit(Effect::WebsubPublish {
+                    hub: self.render(hub),
+                    url: self.render(url),
+                })?;
+            }
             Step::HttpRequest {
                 method,
                 url,
@@ -3828,6 +3877,13 @@ impl<'a, R: Random> Runner<'a, R> {
                 }
                 Value::List(items)
             }
+            Calc::XmlParse(v) => crate::feeds::parse_xml(&self.eval(v)?.to_string())?,
+            Calc::XmlStringify(v) => Value::Text(crate::feeds::stringify_xml(&self.eval(v)?)?),
+            Calc::RssParse(v) => crate::feeds::parse_feed(&self.eval(v)?.to_string())?.value(),
+            Calc::RssField(path) => self
+                .custom_event_payload
+                .as_ref()
+                .map_or(Value::Null(()), |v| json_path(v, path)),
             Calc::JsonParse(value) => serde_json::from_str(&self.eval(value)?.to_string())
                 .map_err(|_| RunError::InvalidJson)?,
             Calc::JsonStringify(value) => Value::Text(

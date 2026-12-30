@@ -61,7 +61,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Your own events", fr: "Vos propres événements" },
-          blocks: ["custom_event", "webhook_received", "on_error"],
+          blocks: ["rss_item", "custom_event", "webhook_received", "on_error"],
         },
         {
           name: { en: "Channels and threads", fr: "Salons et fils" },
@@ -404,6 +404,10 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           blocks: ["value_object_keys", "value_object_values", "value_object_entries"],
         },
         {
+          name: { en: "XML", fr: "XML" },
+          blocks: ["value_xml_parse", "value_xml_stringify"],
+        },
+        {
           name: { en: "JSON", fr: "JSON" },
           blocks: ["value_json_parse", "value_json_path", "value_json_stringify"],
         },
@@ -682,6 +686,16 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         {
           name: { en: "Call a service", fr: "Appeler un service" },
           blocks: ["flow_http_request", "flow_http_json_request"],
+        },
+        {
+          name: { en: "RSS, Atom and WebSub", fr: "RSS, Atom et WebSub" },
+          blocks: [
+            "rss_read",
+            "rss_subscription",
+            "value_rss_field",
+            "value_rss_parse",
+            "websub_publish",
+          ],
         },
         {
           name: { en: "Received webhook", fr: "Webhook reçu" },

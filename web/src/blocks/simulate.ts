@@ -1,3 +1,4 @@
+import { FeedError, SAMPLE_FEED, parseFeed, parseXml, stringifyXml } from "./feeds.ts";
 import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
 import type {
   ButtonSpec,
@@ -107,6 +108,7 @@ export interface SimulationInput {
   selected?: string;
   /** The bot's plan adds "Made with Disblock" to its embeds. */
   watermark?: Watermark | null;
+  feedXml?: string;
   httpResponse?: {
     status: number;
     ok?: boolean;
@@ -1358,6 +1360,14 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       if (index < list.length) list.splice(index, 1);
       return encodeNative(list);
     }
+    case "xml_parse":
+      return encodeNative(parseXml(String(evalExpr(expr.value, input, state))));
+    case "xml_stringify":
+      return stringifyXml(decodeNativeValue(evalExpr(expr.value, input, state)));
+    case "rss_parse":
+      return encodeNative(parseFeed(String(evalExpr(expr.value, input, state))));
+    case "rss_field":
+      return nativeItem(readNativeJsonPath(state.customEventPayload, expr.path));
     case "json_parse": {
       try {
         return encodeNative(JSON.parse(String(evalExpr(expr.value, input, state))));
@@ -2570,7 +2580,36 @@ export function simulateHandler(
           }
           break;
         }
+        case "rss_subscription": {
+          if (!trackEffect()) return "Reached simulated effect cap.";
+          const summary = `Simulated ${stmt.enabled ? "enabling" : "pausing"} RSS subscription to ${stmt.url}`;
+          actions.push({ type: stmt.type, summary });
+          pushTrace(blockId, stmt.type, "ran", summary);
+          break;
+        }
+        case "websub_publish":
+        case "rss_read":
         case "emit_custom_event": {
+          if (stmt.type !== "emit_custom_event") {
+            if (state.httpRequests++ >= 3)
+              return "At most 3 HTTP requests can run in a single trigger.";
+            if (!trackEffect()) return "Reached simulated effect cap.";
+            const url = renderSimText(stmt.url, input, state);
+            if (
+              !url.startsWith("https://") ||
+              (stmt.type === "websub_publish" &&
+                !renderSimText(stmt.hub, input, state).startsWith("https://"))
+            )
+              return "Expected HTTPS.";
+            const summary =
+              stmt.type === "websub_publish"
+                ? `Simulated WebSub publication of ${url}`
+                : `Simulated RSS read of ${url}`;
+            actions.push({ type: stmt.type, summary });
+            pushTrace(blockId, stmt.type, "ran", summary);
+            if (stmt.type === "websub_publish") break;
+          }
+          const name = stmt.type === "rss_read" ? stmt.event_name : stmt.name;
           if (state.customEventDepth >= MAX_CUSTOM_EVENT_DEPTH) {
             pushTrace(
               blockId,
@@ -2580,15 +2619,19 @@ export function simulateHandler(
             );
             return `Custom event recursion exceeded ${MAX_CUSTOM_EVENT_DEPTH} levels.`;
           }
-          const handlers = customEventHandlers.get(stmt.name);
+          const handlers = customEventHandlers.get(name);
           if (!handlers?.length) {
-            pushTrace(blockId, stmt.type, "error", `Unknown custom event "${stmt.name}"`);
-            return `No custom event named "${stmt.name}" is defined.`;
+            pushTrace(blockId, stmt.type, "error", `Unknown custom event "${name}"`);
+            return `No custom event named "${name}" is defined.`;
           }
           const previousPayload = state.customEventPayload;
-          state.customEventPayload = decodeNativeValue(evalExpr(stmt.payload, input, state));
+          if (stmt.type === "rss_read") {
+            const feed = parseFeed(input.feedXml ?? SAMPLE_FEED);
+            feed.topic ||= renderSimText(stmt.url, input, state);
+            state.customEventPayload = feed;
+          } else state.customEventPayload = decodeNativeValue(evalExpr(stmt.payload, input, state));
           state.customEventDepth += 1;
-          pushTrace(blockId, stmt.type, "subflow", `Emit custom event "${stmt.name}"`);
+          pushTrace(blockId, stmt.type, "subflow", `Emit custom event "${name}"`);
           for (const customHandler of handlers) {
             const err = runStatements(customHandler.actions, customHandler.nodes);
             if (err) {
@@ -3616,9 +3659,20 @@ export function simulateHandler(
     return null;
   };
 
-  const error = resumed
-    ? runStatements(resumed.statements, resumed.nodes)
-    : runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
+  let error: string | null;
+  try {
+    if (!resumed && handler.trigger.type === "rss_item") {
+      const item = parseFeed(input.feedXml ?? SAMPLE_FEED).items[0];
+      if (!item) throw new FeedError("Add one item to the simulated feed.");
+      state.customEventPayload = { ...item, feed: handler.trigger.url };
+    }
+    error = resumed
+      ? runStatements(resumed.statements, resumed.nodes)
+      : runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
+  } catch (reason) {
+    if (!(reason instanceof FeedError)) throw reason;
+    error = reason.message;
+  }
   if (completed) {
     const names = [...state.suggestions];
     actions.push({

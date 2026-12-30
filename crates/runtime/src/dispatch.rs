@@ -643,6 +643,30 @@ pub async fn on_at_time(bot: &BotContext, program: &CompiledProgram, spec: AtTim
     .await;
 }
 
+pub(crate) async fn on_rss_item(
+    bot: &BotContext,
+    program: &CompiledProgram,
+    url: &str,
+    payload: &Value,
+) {
+    let event = Event {
+        kind: EventKind::RssItem { url, payload },
+        context: Context::default(),
+    };
+    run_many(
+        bot,
+        program,
+        &event,
+        Target {
+            guild_id: None,
+            user_id: None,
+        },
+        || Reply::Unavailable,
+        "RSS item",
+    )
+    .await;
+}
+
 /// Execute a persistent dynamic task as a named custom event.
 pub async fn on_dynamic_task(
     bot: &BotContext,
@@ -2407,6 +2431,28 @@ async fn perform(
             perform_dm(http, *member_id, &content).await
         }
         Effect::React { emoji } => perform_react(http, reply, emoji).await,
+        Effect::RssSubscription { url, enabled } => {
+            crate::feeds::set_enabled(&bot.db, bot.environment_id, url, *enabled)
+                .await
+                .map_err(|_| "could not change the feed subscription")?;
+            bot.feed_wakeups.of(bot.environment_id).notify_one();
+            Ok(())
+        }
+        Effect::RssRead { url, event_name } => {
+            let feed = crate::feeds::read(&bot.outbound, url).await?;
+            tasks::schedule(
+                &bot.db,
+                bot.environment_id,
+                time::OffsetDateTime::now_utc().unix_timestamp(),
+                event_name,
+                feed.value(),
+            )
+            .await
+            .map_err(|_| "could not queue RSS result")?;
+            bot.task_wakeups.of(bot.environment_id).notify_one();
+            Ok(())
+        }
+        Effect::WebsubPublish { hub, url } => crate::feeds::publish(&bot.outbound, hub, url).await,
         Effect::HttpRequest {
             method,
             url,

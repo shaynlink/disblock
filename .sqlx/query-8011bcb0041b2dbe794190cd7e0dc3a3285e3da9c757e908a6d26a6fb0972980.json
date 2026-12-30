@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM bot_feed_cursors WHERE environment_id=$1 AND feed_key=$2 AND paused",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8011bcb0041b2dbe794190cd7e0dc3a3285e3da9c757e908a6d26a6fb0972980"
+}

@@ -266,6 +266,8 @@ pub enum Trigger {
         timezone: String,
         repeat: CalendarRepeat,
     },
+    /// Subscribe to a public RSS or Atom feed and run once for each new entry.
+    RssItem { url: String, websub: bool },
     /// Runs synchronously when another handler emits this named in-process event.
     CustomEvent { name: String },
     /// Runs after a run of another handler failed, with what that run knew about its event.
@@ -355,9 +357,10 @@ impl Trigger {
             | Self::VoiceJoin { .. }
             | Self::VoiceLeave { .. }
             | Self::VoiceMove { .. } => Transport::Gateway,
-            Self::Schedule { .. } | Self::AtTime { .. } | Self::Calendar { .. } => {
-                Transport::Schedule
-            }
+            Self::RssItem { .. }
+            | Self::Schedule { .. }
+            | Self::AtTime { .. }
+            | Self::Calendar { .. } => Transport::Schedule,
         }
     }
 }
@@ -1220,6 +1223,12 @@ pub enum Statement {
         participant: Expr,
         by: Expr,
     },
+    /// Enable or pause the feed declared by a new-item trigger.
+    RssSubscription { url: String, enabled: bool },
+    /// Read RSS or Atom and deliver the normalized feed to a named custom event.
+    RssRead { url: String, event_name: String },
+    /// Tell a WebSub hub to fetch a published topic.
+    WebsubPublish { hub: String, url: String },
     /// Queue a durable custom event for an exact Unix timestamp.
     /// The created task ID is available as the `created_task_id` expression.
     ScheduleTask {
@@ -1770,6 +1779,19 @@ pub enum MentionKind {
     Role,
 }
 
+/// Normalized fields shared by RSS and Atom entry events.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FeedField {
+    Title,
+    Link,
+    Description,
+    Published,
+    Author,
+    Id,
+    Feed,
+}
+
 /// A value computed when the handler runs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
@@ -2165,6 +2187,18 @@ pub enum Expr {
     ListRemoveAt {
         list: Box<Expr>,
         index: Box<Expr>,
+    },
+    XmlParse {
+        value: Box<Expr>,
+    },
+    XmlStringify {
+        value: Box<Expr>,
+    },
+    RssParse {
+        value: Box<Expr>,
+    },
+    RssField {
+        path: FeedField,
     },
     /// Parse JSON into a native null, boolean, number, text, list or object.
     JsonParse {

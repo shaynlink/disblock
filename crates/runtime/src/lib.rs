@@ -4,6 +4,7 @@
 mod attribution;
 pub mod commands;
 pub mod dispatch;
+mod feeds;
 mod gateway_events;
 pub mod interaction_ack;
 pub mod interaction_keys;
@@ -191,6 +192,7 @@ pub struct BotContext {
     /// interpolate encrypted HTTP secrets immediately before an outbound request.
     cipher: TokenCipher,
     log: ExecutionLog,
+    feed_wakeups: Arc<tasks::Wakeups>,
     task_wakeups: Arc<tasks::Wakeups>,
 }
 
@@ -416,10 +418,13 @@ struct GatewaySession {
 /// gateway events or scheduled tasks. Commands, components and modal
 /// submissions arrive through Discord's outgoing-interaction webhook.
 fn uses_gateway_features(program: &CompiledProgram) -> bool {
-    program.gateway_needs() != GatewayNeeds::default() || !Timer::of(program).is_empty()
+    program.gateway_needs() != GatewayNeeds::default()
+        || program.feeds().next().is_some()
+        || !Timer::of(program).is_empty()
 }
 
 struct Inner {
+    feeds: feeds::Subscriptions,
     db: PgPool,
     cipher: TokenCipher,
     log: ExecutionLog,
@@ -428,6 +433,7 @@ struct Inner {
     events: Arc<permits::EventPermits>,
     interaction_keys: interaction_keys::InteractionKeys,
     guards: Arc<GuardShared>,
+    feed_wakeups: Arc<tasks::Wakeups>,
     task_wakeups: Arc<tasks::Wakeups>,
     watermark_icon: Option<Arc<str>>,
     outbound: reqwest::Client,
@@ -541,6 +547,7 @@ impl Loaded {
         self.gateway_needs() != GatewayNeeds::default()
             || !Timer::of(&self.program).is_empty()
             || !self.program.at_times().is_empty()
+            || self.program.feeds().next().is_some()
             || self.program.uses_dynamic_tasks()
     }
 }
@@ -579,6 +586,8 @@ impl Runtime {
                     settings: RwLock::new(Settings::DEFAULT),
                     suspensions,
                 }),
+                feeds: Default::default(),
+                feed_wakeups: Arc::default(),
                 task_wakeups: Arc::default(),
                 watermark_icon: watermark_icon(public_url),
                 outbound,
@@ -778,6 +787,7 @@ impl Runtime {
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
+            feed_wakeups: Arc::clone(&self.inner.feed_wakeups),
             task_wakeups: Arc::clone(&self.inner.task_wakeups),
         });
         if !loaded.needs_gateway_worker() {
@@ -1235,6 +1245,7 @@ impl Runtime {
             db: self.inner.db.clone(),
             cipher: self.inner.cipher.clone(),
             log: self.inner.log.clone(),
+            feed_wakeups: Arc::clone(&self.inner.feed_wakeups),
             task_wakeups: Arc::clone(&self.inner.task_wakeups),
         });
         Ok((context, Arc::new(loaded.program)))
@@ -2133,6 +2144,12 @@ async fn run_bot(
         ));
     }
 
+    let feeds = tokio::spawn(feeds::manage(
+        runtime.clone(),
+        bot.clone(),
+        program.clone(),
+        cancel.clone(),
+    ));
     let scheduler = tokio::spawn(run_scheduler(bot.clone(), program, cancel.clone()));
 
     let mut failure = None;
@@ -2148,6 +2165,7 @@ async fn run_bot(
     }
 
     cancel.cancel();
+    let _ = feeds.await;
     let _ = scheduler.await;
 
     match failure {

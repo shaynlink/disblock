@@ -193,6 +193,8 @@ export function serverTriggerLabel(trigger: Trigger): string {
       return `at timestamp ${trigger.timestamp}`;
     case "calendar":
       return calendarLabel(trigger);
+    case "rss_item":
+      return `RSS item · ${trigger.url}`;
     case "custom_event":
       return `custom event ${trigger.name}`;
     case "autocomplete":
@@ -220,6 +222,7 @@ export function findHandlerIndexByTriggerLabel(
   for (let i = 0; i < program.handlers.length; i += 1) {
     const trigger = program.handlers[i]!.trigger;
     if (
+      (trigger.type === "rss_item" && target === `rss item #${i + 1}`) ||
       normalizeLabel(serverTriggerLabel(trigger)) === target ||
       normalizeLabel(triggerLabel(trigger)) === target
     ) {

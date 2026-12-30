@@ -397,6 +397,16 @@
       "trigger": true
     },
     {
+      "type": "rss_item",
+      "category": "gateway-events",
+      "label": {
+        "en": "when a new item appears in RSS or Atom …",
+        "fr": "quand un article paraît dans le flux RSS ou Atom …"
+      },
+      "description": "Subscribe to public RSS or Atom. After the first read, each new item starts a run. Check every minute and use WebSub when the feed advertises a hub.",
+      "trigger": true
+    },
+    {
       "type": "custom_event",
       "category": "gateway-events",
       "label": {
@@ -2157,6 +2167,26 @@
       "trigger": false
     },
     {
+      "type": "value_xml_parse",
+      "category": "objects",
+      "label": {
+        "en": "convert XML … to an object",
+        "fr": "convertir le XML … en objet"
+      },
+      "description": "Convert XML to an object. Each element has a name, attributes and an ordered children list containing text and elements.",
+      "trigger": false
+    },
+    {
+      "type": "value_xml_stringify",
+      "category": "objects",
+      "label": {
+        "en": "convert object … to XML",
+        "fr": "convertir l’objet … en XML"
+      },
+      "description": "Convert an object with name, attributes and children to XML, escaping text and attribute values.",
+      "trigger": false
+    },
+    {
       "type": "value_json_parse",
       "category": "objects",
       "label": {
@@ -3444,6 +3474,56 @@
         "fr": "requête HTTP avec JSON GET …"
       },
       "description": "Sends a object, list, or value as JSON. Content-Type is application/json unless you explicitly provide a Content-Type header. Retry, timeout, and pagination use the same bounded settings as the HTTP block.",
+      "trigger": false
+    },
+    {
+      "type": "rss_read",
+      "category": "network",
+      "label": {
+        "en": "read RSS or Atom feed …",
+        "fr": "lire le flux RSS ou Atom …"
+      },
+      "description": "Read an HTTPS RSS or Atom feed and send its object to a custom event. Read items.0.title from the event payload for the first title.",
+      "trigger": false
+    },
+    {
+      "type": "rss_subscription",
+      "category": "network",
+      "label": {
+        "en": "set RSS subscription …",
+        "fr": "abonnement au flux RSS …"
+      },
+      "description": "Enable or pause a feed declared by a new RSS item trigger. Resuming skips entries published during the pause.",
+      "trigger": false
+    },
+    {
+      "type": "value_rss_field",
+      "category": "network",
+      "label": {
+        "en": "new RSS item field title",
+        "fr": "champ titre du nouvel article RSS"
+      },
+      "description": "Read title, link, id, published, author, description or feed from the new RSS or Atom item.",
+      "trigger": false
+    },
+    {
+      "type": "value_rss_parse",
+      "category": "network",
+      "label": {
+        "en": "parse RSS or Atom …",
+        "fr": "analyser le flux RSS ou Atom …"
+      },
+      "description": "Parse RSS or Atom text into an object containing title, hub, topic and the items list.",
+      "trigger": false
+    },
+    {
+      "type": "websub_publish",
+      "category": "network",
+      "label": {
+        "en": "publish feed …",
+        "fr": "publier le flux …"
+      },
+      "description": "Ask a WebSub hub to fetch your public feed URL after publishing a change.",
       "trigger": false
     },
     {

@@ -49,6 +49,7 @@ mod tests {
             r#"{"type":"modal_submit","id":"a"}"#,
             r#"{"type":"button_click","id":"a"}"#,
             r#"{"type":"select_menu","id":"a"}"#,
+            r#"{"type":"rss_item","url":"https://disblock.org/blog/changelog/rss.xml","websub":true}"#,
             r#"{"type":"member_join"}"#,
             r#"{"type":"member_leave"}"#,
             r#"{"type":"member_update"}"#,

@@ -65,6 +65,7 @@ export function categorizeTrigger(trigger: Trigger): TriggerCategory {
     case "guild_expressions_update":
     case "automod_execution":
       return "server";
+    case "rss_item":
     case "schedule":
     case "at_time":
     case "calendar":
@@ -169,6 +170,8 @@ export function formatTriggerLabel(trigger: Trigger): string {
       return `at ${trigger.timestamp}`;
     case "calendar":
       return calendarLabel(trigger);
+    case "rss_item":
+      return `RSS item · ${trigger.url}`;
     case "custom_event":
       return `event: ${trigger.name}`;
     case "autocomplete":

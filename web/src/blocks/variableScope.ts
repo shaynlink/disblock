@@ -202,6 +202,7 @@ const TRIGGER_VARIABLES: Readonly<Record<string, VariableScope>> = {
     ["user.name", "user.tag", "user.avatar"],
   ),
   schedule: NOTHING,
+  rss_item: NOTHING,
   at_time: NOTHING,
   calendar: NOTHING,
   webhook_received: scopeOf([
@@ -424,7 +425,7 @@ export class VariableFlow {
         this.before(block),
       );
       const later =
-        this.named(["flow_schedule_task"], "NAME", name).length > 0 ||
+        this.named(["flow_schedule_task", "rss_read"], "NAME", name).length > 0 ||
         this.named(["flow_debounce"], "EVENT", name).length > 0;
       const runs = later ? [...emitters, scopeOf([...ALWAYS, "scope:bot"])] : emitters;
       return runs.length > 0 ? oneOf(runs) : ANYTHING;

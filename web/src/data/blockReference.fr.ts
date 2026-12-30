@@ -3,6 +3,21 @@
  * reference. `blockReference.test.ts` checks there is one entry per block.
  */
 export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
+  rss_item:
+    "Abonne le bot à un flux RSS ou Atom public. Après la première lecture, chaque nouvel article déclenche une exécution. WebSub accélère la réception si le flux annonce un hub. Le bot vérifie aussi le flux chaque minute.",
+  rss_subscription:
+    "Activez ou suspendez un abonnement défini par un déclencheur RSS. À la reprise, les articles publiés pendant la pause sont ignorés.",
+  rss_read:
+    "Lit un flux RSS ou Atom en HTTPS et envoie un objet à l’événement personnalisé choisi. Lisez par exemple items.0.title dans les données de cet événement.",
+  websub_publish: "Demande au hub WebSub de relire l’URL publique de votre flux après publication.",
+  value_rss_field:
+    "Lit un champ du nouvel article RSS ou Atom. Utilisez title, link, id, published, author, description ou feed.",
+  value_rss_parse:
+    "Transforme du texte RSS ou Atom en objet contenant title, hub, topic et la liste items.",
+  value_xml_parse:
+    "Convertit du XML en objet. Chaque élément contient name, attributes et une liste children qui conserve l’ordre du texte et des éléments.",
+  value_xml_stringify:
+    "Produit du XML à partir d’un objet avec name, attributes et children. Le texte et les valeurs des attributs sont échappés.",
   // Interactions
   slash_command:
     "Une commande slash que les membres tapent sur votre serveur. Limitez « qui peut l'utiliser » pour la cacher par défaut à ceux qui ne sont pas modérateurs.",

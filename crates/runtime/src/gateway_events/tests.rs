@@ -70,7 +70,8 @@ fn events_of(trigger: &str) -> Option<EventTypeFlags> {
         "voice_state_update" | "voice_join" | "voice_leave" | "voice_move" => {
             EventTypeFlags::VOICE_STATE_UPDATE
         }
-        "schedule" | "at_time" | "calendar" | "custom_event" | "on_error" | "webhook_received" => {
+        "schedule" | "at_time" | "calendar" | "rss_item" | "custom_event" | "on_error"
+        | "webhook_received" => {
             return None;
         }
         other => panic!("say which gateway event runs the trigger {other}"),

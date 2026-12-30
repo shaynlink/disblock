@@ -587,6 +587,18 @@ pub(crate) enum Step {
         event_name: String,
         payload: Calc,
     },
+    RssSubscription {
+        url: String,
+        enabled: bool,
+    },
+    RssRead {
+        url: String,
+        event_name: String,
+    },
+    WebsubPublish {
+        hub: String,
+        url: String,
+    },
     HttpRequest {
         method: HttpMethod,
         url: String,
@@ -895,6 +907,10 @@ pub(crate) enum Calc {
     ListConcat(Box<Calc>, Box<Calc>),
     ListRemoveValue(Box<Calc>, Box<Calc>),
     ListRemoveAt(Box<Calc>, Box<Calc>),
+    XmlParse(Box<Calc>),
+    XmlStringify(Box<Calc>),
+    RssParse(Box<Calc>),
+    RssField(&'static str),
     JsonParse(Box<Calc>),
     JsonStringify(Box<Calc>),
     JsonPath(Box<Calc>, Box<Calc>),
