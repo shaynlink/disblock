@@ -143,6 +143,7 @@
   "billing.active": "生效中",
   "billing.freeDescription": "Free 可响应斜杠命令、按钮、菜单和表单。升级此机器人，即可使用网关事件、定时任务、自定义状态和更高的限额。",
   "billing.paidDescription": "请在账单门户中更改或取消其套餐。",
+  "billing.planSetByTeam": "此机器人的套餐由 Disblock 团队设定，因此无法在此更改。",
   "billing.cancelNotice": "此套餐将于当前计费周期结束时取消。你可以在账单门户中恢复它。",
   "billing.pastDue": "需要付款：付款成功前，此机器人将以 Free 运行。",
   "billing.billingPeriod": "计费周期",

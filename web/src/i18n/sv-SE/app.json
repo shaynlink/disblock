@@ -143,6 +143,7 @@
   "billing.active": "Aktiv",
   "billing.freeDescription": "Free svarar på slash-kommandon, knappar, menyer och formulär. Uppgradera den här boten för gateway-händelser, schemalagda uppgifter, en anpassad status och högre gränser.",
   "billing.paidDescription": "Ändra eller avsluta dess abonnemang i faktureringsportalen.",
+  "billing.planSetByTeam": "Disblock-teamet har valt den här botens abonnemang, så det går inte att ändra här.",
   "billing.cancelNotice": "Det här abonnemanget avslutas vid slutet av den nuvarande faktureringsperioden. Du kan återuppta det i faktureringsportalen.",
   "billing.pastDue": "En betalning krävs: tills den går igenom körs den här boten på Free.",
   "billing.billingPeriod": "Faktureringsperiod",

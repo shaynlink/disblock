@@ -143,6 +143,7 @@
   "billing.active": "Aktiv",
   "billing.freeDescription": "Free beantwortet Slash-Befehle, Buttons, Menüs und Formulare. Upgrade diesen Bot für Gateway-Events, geplante Aufgaben, einen eigenen Status und höhere Limits.",
   "billing.paidDescription": "Ändere oder kündige seinen Tarif im Abrechnungsportal.",
+  "billing.planSetByTeam": "Das Disblock-Team hat den Tarif dieses Bots festgelegt, daher lässt er sich hier nicht ändern.",
   "billing.cancelNotice": "Dieser Tarif wird zum Ende des aktuellen Abrechnungszeitraums gekündigt. Du kannst ihn im Abrechnungsportal wieder aktivieren.",
   "billing.pastDue": "Eine Zahlung ist erforderlich: Bis sie abgeschlossen ist, läuft dieser Bot auf Free.",
   "billing.billingPeriod": "Abrechnungszeitraum",

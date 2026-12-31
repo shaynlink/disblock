@@ -143,6 +143,7 @@
   "billing.active": "Aktivno",
   "billing.freeDescription": "Free odgovara na slash naredbe, gumbe, izbornike i obrasce. Nadogradite ovog bota za gateway događaje, zakazane zadatke, prilagođeni status i veća ograničenja.",
   "billing.paidDescription": "Promijenite ili otkažite njegov plan u portalu za naplatu.",
+  "billing.planSetByTeam": "Plan ovog bota postavio je tim Disblock, pa se ovdje ne može promijeniti.",
   "billing.cancelNotice": "Ovaj plan bit će otkazan na kraju tekućeg obračunskog razdoblja. Možete ga nastaviti u portalu za naplatu.",
   "billing.pastDue": "Potrebna je uplata: dok ne prođe, ovaj bot radi na planu Free.",
   "billing.billingPeriod": "Obračunsko razdoblje",

@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft,
+  BadgeCheck,
   Ban,
   CheckCircle2,
   Coins,
@@ -14,7 +15,8 @@ import {
 import { adminApi, formatCount } from "../api.ts";
 import { discordAvatarUrl, formatDateTime, formatEuros } from "../format.ts";
 import { useI18n, useSay } from "../i18n.ts";
-import type { UserDossier } from "../types.ts";
+import type { UserBotDetail, UserDossier } from "../types.ts";
+import { BotPlanDialog } from "./BotPlanDialog.tsx";
 import {
   Button,
   Dialog,
@@ -56,6 +58,7 @@ export function UserDossierPage({
   const [creditOpen, setCreditOpen] = useState(false);
   const [creditDeltaCents, setCreditDeltaCents] = useState(500);
   const [creditNote, setCreditNote] = useState("");
+  const [planBot, setPlanBot] = useState<UserBotDetail | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "positive" | "danger"; message: string } | null>(
     null,
@@ -451,6 +454,13 @@ export function UserDossierPage({
                                 {serverWord(bot.status, locale)}
                               </Tag>
                             )}
+                            {bot.plan_override && (
+                              <span className="mt-1 block text-[11px] text-ink-muted">
+                                {text.planSetByAdmin}
+                                {bot.paid_plan !== "free" &&
+                                  ` · ${text.planPaid(copy.plans[bot.paid_plan])}`}
+                              </span>
+                            )}
                           </td>
                           <td className="py-2 text-right font-mono tabular-nums">
                             {formatCount(bot.runs_last_30d, locale)} /{" "}
@@ -459,40 +469,53 @@ export function UserDossierPage({
                           <td className="py-2 text-right font-mono tabular-nums">
                             {bot.approximate_guild_count ?? "—"}
                           </td>
-                          <td className="py-2 text-right">
-                            {bot.suspension ? (
+                          <td className="py-2">
+                            <div className="flex justify-end gap-1.5">
                               <Button
                                 variant="outline"
                                 size="sm"
                                 disabled={busy !== null}
-                                onClick={() =>
-                                  void runAction(`bot-${bot.id}`, () => adminApi.resumeBot(bot.id))
-                                }
+                                onClick={() => setPlanBot(bot)}
                               >
-                                <Play />
-                                {copy.admin.resume}
+                                <BadgeCheck />
+                                {text.changePlan}
                               </Button>
-                            ) : (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={busy !== null}
-                                onClick={() =>
-                                  void runAction(`bot-${bot.id}`, () =>
-                                    adminApi.suspendBot(
-                                      bot.id,
-                                      say(
-                                        "Suspended from user dossier",
-                                        "Suspendu depuis le dossier du compte",
+                              {bot.suspension ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={busy !== null}
+                                  onClick={() =>
+                                    void runAction(`bot-${bot.id}`, () =>
+                                      adminApi.resumeBot(bot.id),
+                                    )
+                                  }
+                                >
+                                  <Play />
+                                  {copy.admin.resume}
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={busy !== null}
+                                  onClick={() =>
+                                    void runAction(`bot-${bot.id}`, () =>
+                                      adminApi.suspendBot(
+                                        bot.id,
+                                        say(
+                                          "Suspended from user dossier",
+                                          "Suspendu depuis le dossier du compte",
+                                        ),
                                       ),
-                                    ),
-                                  )
-                                }
-                              >
-                                <OctagonPause />
-                                {copy.admin.suspend}
-                              </Button>
-                            )}
+                                    )
+                                  }
+                                >
+                                  <OctagonPause />
+                                  {copy.admin.suspend}
+                                </Button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -714,6 +737,18 @@ export function UserDossierPage({
           </div>
         </form>
       </Dialog>
+
+      {planBot && (
+        <BotPlanDialog
+          key={planBot.id}
+          bot={planBot}
+          onClose={() => setPlanBot(null)}
+          onChanged={() => {
+            setPlanBot(null);
+            void runAction("plan", async () => undefined, text.planChanged(planBot.name));
+          }}
+        />
+      )}
 
       <Dialog
         open={creditOpen}

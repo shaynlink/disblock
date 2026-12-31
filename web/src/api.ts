@@ -106,6 +106,8 @@ export interface BillingStatus {
   /** The Stripe subscription status, also when it no longer grants a plan. */
   status: string | null;
   cancel_at_period_end: boolean;
+  /** The Disblock team set the plan: neither checkout nor the portal changes it. */
+  plan_set_by_admin: boolean;
   executions_this_month: number;
   extra_executions: number;
   /** What `extra_executions` cost. */

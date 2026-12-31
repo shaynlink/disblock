@@ -143,6 +143,7 @@
   "billing.active": "Ativo",
   "billing.freeDescription": "O Free responde a comandos de barra, botões, menus e modais. Faça upgrade deste bot para eventos do gateway, tarefas agendadas, status personalizado e limites maiores.",
   "billing.paidDescription": "Altere ou cancele o plano no portal de faturamento.",
+  "billing.planSetByTeam": "A equipe do Disblock definiu o plano deste bot, por isso ele não pode ser alterado aqui.",
   "billing.cancelNotice": "Este plano está configurado para ser cancelado no fim do período de faturamento atual. Você pode retomá-lo no portal de faturamento.",
   "billing.pastDue": "É necessário um pagamento: até que ele seja concluído, este bot roda no Free.",
   "billing.billingPeriod": "Período de faturamento",

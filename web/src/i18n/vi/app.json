@@ -143,6 +143,7 @@
   "billing.active": "Đang hoạt động",
   "billing.freeDescription": "Gói Free trả lời lệnh slash, nút, menu và biểu mẫu. Nâng cấp bot này để dùng sự kiện gateway, tác vụ đã lên lịch, trạng thái tùy chỉnh và giới hạn cao hơn.",
   "billing.paidDescription": "Hãy thay đổi hoặc hủy gói của bot trong cổng thanh toán.",
+  "billing.planSetByTeam": "Đội ngũ Disblock đã đặt gói cho bot này nên không thể thay đổi tại đây.",
   "billing.cancelNotice": "Gói này được đặt hủy vào cuối kỳ thanh toán hiện tại. Bạn có thể tiếp tục gói trong cổng thanh toán.",
   "billing.pastDue": "Cần thanh toán: cho đến khi thanh toán thành công, bot này chạy trên gói Free.",
   "billing.billingPeriod": "Kỳ thanh toán",

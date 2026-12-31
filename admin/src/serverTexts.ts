@@ -28,6 +28,8 @@ const AUDIT_ACTIONS: Readonly<Record<string, readonly [en: string, fr: string]>>
   credit_adjustment: ["Credits adjusted", "Crédits ajustés"],
   suspend: ["Bot suspended", "Bot suspendu"],
   resume: ["Bot resumed", "Bot réactivé"],
+  set_bot_plan: ["Bot plan set", "Offre d'un bot fixée"],
+  remove_bot_plan: ["Bot plan back to its subscription", "Offre d'un bot rendue à son abonnement"],
   campaign_create: ["Campaign created", "Campagne créée"],
   campaign_update: ["Campaign changed", "Campagne modifiée"],
   referral_review: ["Referral reviewed", "Parrainage examiné"],

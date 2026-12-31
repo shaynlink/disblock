@@ -143,6 +143,7 @@
   "billing.active": "有効",
   "billing.freeDescription": "Freeでは、スラッシュコマンド、ボタン、メニュー、フォームに応答します。このボットをアップグレードすると、ゲートウェイイベント、スケジュールタスク、カスタムステータス、より高い上限を利用できます。",
   "billing.paidDescription": "プランの変更やキャンセルは、請求ポータルから行えます。",
+  "billing.planSetByTeam": "このボットのプランは Disblock チームが設定したため、ここでは変更できません。",
   "billing.cancelNotice": "このプランは、現在の請求期間の終了時にキャンセルされる設定になっています。請求ポータルから再開できます。",
   "billing.pastDue": "お支払いが必要です。決済が完了するまで、このボットは Freeで動作します。",
   "billing.billingPeriod": "請求期間",

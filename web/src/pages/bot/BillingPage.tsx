@@ -125,7 +125,13 @@ export function BillingPage() {
               </Tag>
             </span>
           }
-          description={paid ? copy.billing.paidDescription : copy.billing.freeDescription}
+          description={
+            billing.plan_set_by_admin
+              ? copy.billing.planSetByTeam
+              : paid
+                ? copy.billing.paidDescription
+                : copy.billing.freeDescription
+          }
           action={
             billing.status && (
               <Button
@@ -141,7 +147,7 @@ export function BillingPage() {
           }
         />
         <PanelBody className="space-y-4">
-          {billing.cancel_at_period_end && (
+          {billing.cancel_at_period_end && !billing.plan_set_by_admin && (
             <Notice tone="warning">{copy.billing.cancelNotice}</Notice>
           )}
           {billing.status === "past_due" && <Notice tone="danger">{copy.billing.pastDue}</Notice>}
@@ -258,7 +264,7 @@ export function BillingPage() {
                       <Button variant="outline" size="sm" className="w-full" disabled>
                         {copy.billing.currentPlan}
                       </Button>
-                    ) : paid ? (
+                    ) : billing.plan_set_by_admin ? null : paid ? (
                       <Button
                         variant="outline"
                         size="sm"

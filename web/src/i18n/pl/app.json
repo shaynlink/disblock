@@ -143,6 +143,7 @@
   "billing.active": "Aktywny",
   "billing.freeDescription": "Free odpowiada na polecenia slash, przyciski, menu i formularze. Ulepsz tego bota, aby uzyskać zdarzenia gateway, zaplanowane zadania, niestandardowy status i wyższe limity.",
   "billing.paidDescription": "Zmień lub anuluj plan w portalu rozliczeniowym.",
+  "billing.planSetByTeam": "Plan tego bota ustawił zespół Disblock, więc nie można go tutaj zmienić.",
   "billing.cancelNotice": "Ten plan zostanie anulowany z końcem bieżącego okresu rozliczeniowego. Możesz go wznowić w portalu rozliczeniowym.",
   "billing.pastDue": "Wymagana jest płatność: dopóki nie przejdzie, ten bot działa na planie Free.",
   "billing.billingPeriod": "Okres rozliczeniowy",

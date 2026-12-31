@@ -166,8 +166,7 @@ pub async fn active_free_bots(executor: impl PgExecutor<'_>) -> Result<i64, sqlx
            JOIN users u ON u.id = b.owner_id
            WHERE b.enabled AND b.suspended_at IS NULL AND u.admitted_at IS NOT NULL
              AND NOT EXISTS (
-               SELECT 1 FROM bot_subscriptions s
-               WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+               SELECT 1 FROM bot_plans s WHERE s.bot_id = b.id
              )"#,
     )
     .fetch_one(executor)
@@ -252,8 +251,7 @@ async fn admit_waiting_locked(
                          SELECT count(*) FROM bots b
                          WHERE b.owner_id = u.id AND b.enabled AND b.suspended_at IS NULL
                            AND NOT EXISTS (
-                             SELECT 1 FROM bot_subscriptions s
-                             WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+                             SELECT 1 FROM bot_plans s WHERE s.bot_id = b.id
                            )
                        ) AS "free_bots!"
                        FROM users u WHERE u.admitted_at IS NULL
@@ -298,8 +296,8 @@ pub async fn admit_user(db: &PgPool, user_id: Uuid) -> Result<bool, sqlx::Error>
         == 1)
 }
 
-/// Admit the owner of `bot_id` once it has a paid plan: paying accounts never
-/// wait. Returns the owner when this call admitted it.
+/// Admit the owner of `bot_id` once it is above Free, by paying or because an
+/// admin set its plan: such accounts never wait. Returns the owner when this call admitted it.
 pub async fn admit_paying_owner(
     conn: &mut PgConnection,
     bot_id: Uuid,
@@ -309,8 +307,7 @@ pub async fn admit_paying_owner(
          FROM bots b
          WHERE b.id = $1 AND u.id = b.owner_id AND u.admitted_at IS NULL
            AND EXISTS (
-             SELECT 1 FROM bot_subscriptions s
-             WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+             SELECT 1 FROM bot_plans s WHERE s.bot_id = b.id
            )
          RETURNING u.id",
         bot_id,
@@ -465,8 +462,7 @@ pub async fn run_block(db: &PgPool, bot_id: Uuid) -> Result<Option<RunBlock>, sq
         r#"SELECT b.suspension_reason, u.admitted_at IS NOT NULL AS "admitted!",
                   u.banned_at IS NOT NULL AS "banned!",
                   EXISTS (
-                    SELECT 1 FROM bot_subscriptions s
-                    WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+                    SELECT 1 FROM bot_plans s WHERE s.bot_id = b.id
                   ) AS "paid!"
            FROM bots b JOIN users u ON u.id = b.owner_id
            WHERE b.id = $1"#,

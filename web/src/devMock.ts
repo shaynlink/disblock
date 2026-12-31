@@ -1098,6 +1098,7 @@ export function createDevMockHandler(
           limits: gridLimits(plan),
           status: plan === "free" ? null : "active",
           cancel_at_period_end: false,
+          plan_set_by_admin: false,
           executions_this_month: executions.length,
           extra_executions: 1_000,
           credits_spent_cents: 50,

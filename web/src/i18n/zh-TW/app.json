@@ -143,6 +143,7 @@
   "billing.active": "使用中",
   "billing.freeDescription": "Free 可回應斜線指令、按鈕、選單和表單。升級此機器人即可使用閘道事件、排程任務、自訂狀態及更高的上限。",
   "billing.paidDescription": "請在帳單入口網站中變更或取消其方案。",
+  "billing.planSetByTeam": "此機器人的方案由 Disblock 團隊設定，因此無法在此變更。",
   "billing.cancelNotice": "此方案將於目前的計費週期結束時取消。你可以在帳單入口網站中恢復。",
   "billing.pastDue": "需要付款：付款完成前，此機器人將以 Free 運作。",
   "billing.billingPeriod": "計費週期",

@@ -143,6 +143,7 @@
   "billing.active": "Actief",
   "billing.freeDescription": "Free beantwoordt slash-commando's, knoppen, menu's en formulieren. Upgrade deze bot voor gateway-gebeurtenissen, geplande taken, een aangepaste status en hogere limieten.",
   "billing.paidDescription": "Wijzig of annuleer het abonnement in het factureringsportaal.",
+  "billing.planSetByTeam": "Het Disblock-team heeft het abonnement van deze bot ingesteld, dus je kunt het hier niet wijzigen.",
   "billing.cancelNotice": "Dit abonnement wordt aan het einde van de huidige factureringsperiode geannuleerd. Je kunt het hervatten in het factureringsportaal.",
   "billing.pastDue": "Er is een betaling vereist: totdat die is gelukt, draait deze bot op Free.",
   "billing.billingPeriod": "Factureringsperiode",

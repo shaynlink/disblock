@@ -143,6 +143,7 @@
   "billing.active": "Aktyvus",
   "billing.freeDescription": "Free atsako į slash komandas, mygtukus, meniu ir formas. Atnaujinkite šį botą, kad veiktų gateway įvykiai, suplanuotos užduotys, pasirinktinė būsena ir didesni limitai.",
   "billing.paidDescription": "Pakeiskite arba atšaukite jo planą atsiskaitymo portale.",
+  "billing.planSetByTeam": "Šio boto planą nustatė „Disblock“ komanda, todėl čia jo pakeisti negalima.",
   "billing.cancelNotice": "Šis planas bus atšauktas dabartinio atsiskaitymo laikotarpio pabaigoje. Galite jį atnaujinti atsiskaitymo portale.",
   "billing.pastDue": "Reikalingas mokėjimas: kol jis nebus atliktas, šis botas veikia su planu Free.",
   "billing.billingPeriod": "Atsiskaitymo laikotarpis",

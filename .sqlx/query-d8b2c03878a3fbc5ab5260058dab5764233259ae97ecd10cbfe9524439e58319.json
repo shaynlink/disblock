@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.gateway_grace_until, b.approximate_guild_count, b.monthly_credit_cap_cents,\n                  s.status AS \"status?\", s.plan AS \"plan?\",\n                  COALESCE(s.cancel_at_period_end, false) AS \"cancel_at_period_end!\",\n                  COALESCE(u.executions, 0) AS \"executions!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\",\n                  COALESCE(u.credits_spent_cents, 0) AS \"credits_spent_cents!\"\n           FROM bots b\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.id = $1 AND b.owner_id = $2",
+  "query": "SELECT b.gateway_grace_until, b.approximate_guild_count, b.monthly_credit_cap_cents,\n                  s.status AS \"status?\", p.plan AS \"plan?\",\n                  EXISTS (\n                    SELECT 1 FROM bot_plan_overrides o WHERE o.bot_id = b.id\n                  ) AS \"plan_set_by_admin!\",\n                  COALESCE(s.cancel_at_period_end, false) AS \"cancel_at_period_end!\",\n                  COALESCE(u.executions, 0) AS \"executions!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\",\n                  COALESCE(u.credits_spent_cents, 0) AS \"credits_spent_cents!\"\n           FROM bots b\n           LEFT JOIN bot_plans p ON p.bot_id = b.id\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.id = $1 AND b.owner_id = $2",
   "describe": {
     "columns": [
       {
@@ -53,31 +53,37 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bot_subscriptions",
+            "table": "bot_plans",
             "name": "plan"
           }
         }
       },
       {
         "ordinal": 5,
-        "name": "cancel_at_period_end!",
+        "name": "plan_set_by_admin!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
         "ordinal": 6,
+        "name": "cancel_at_period_end!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
         "name": "executions!",
         "type_info": "Int4",
         "origin": "Expression"
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "extra_executions!",
         "type_info": "Int4",
         "origin": "Expression"
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "credits_spent_cents!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -98,8 +104,9 @@
       null,
       null,
       null,
+      null,
       null
     ]
   },
-  "hash": "9e912b9148e1fb2214d3b7636c7a6502a41174261f01fbf2f65f429cd516c7af"
+  "hash": "d8b2c03878a3fbc5ab5260058dab5764233259ae97ecd10cbfe9524439e58319"
 }

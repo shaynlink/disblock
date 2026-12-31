@@ -143,6 +143,7 @@
   "billing.active": "Aktív",
   "billing.freeDescription": "A Free a perjeles parancsokra, gombokra, menükre és űrlapokra válaszol. Frissítsd ezt a botot a gateway-eseményekhez, az ütemezett feladatokhoz, az egyéni állapothoz és a magasabb korlátokhoz.",
   "billing.paidDescription": "A csomagját a számlázási portálon módosíthatod vagy lemondhatod.",
+  "billing.planSetByTeam": "Ennek a botnak a csomagját a Disblock csapata állította be, ezért itt nem módosítható.",
   "billing.cancelNotice": "Ez a csomag a jelenlegi számlázási időszak végén lemondásra kerül. A számlázási portálon folytathatod.",
   "billing.pastDue": "Fizetés szükséges: amíg az nem történik meg, ez a bot a Free csomagon fut.",
   "billing.billingPeriod": "Számlázási időszak",
