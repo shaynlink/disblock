@@ -14,6 +14,7 @@
     "admin": "node ./scripts/admin.mjs",
     "admin:oasys": "ADMIN_PORT=18081 node ./scripts/admin.mjs local",
     "admin:production:oasys": "oasys dev --file oasys.admin.hcl",
+    "runner:oasys": "oasys apply --file oasys.ci.hcl",
     "admin-token": "node ./scripts/admin-token.mjs",
     "production-readiness": "node ./scripts/production-readiness.mjs",
     "test:production-readiness": "node --test ./scripts/production-readiness.test.mjs"

@@ -69,5 +69,7 @@ describe("pages as Markdown", () => {
         expect(sections.length, path).toBeGreaterThan(0);
       }
     },
+    // Renders every public page of the language: over 5 seconds on the slowest runners of GitHub.
+    30_000,
   );
 });
