@@ -6,6 +6,13 @@ record which versions passed production checks.
 
 ## [Unreleased]
 
+### Added
+
+- The test bot can be removed from the Deployments page. It stops, its commands
+  leave Discord, and the data of the test environment is deleted. Saves in the
+  editor then go live in production, as the confirmation says
+  (`DELETE /bots/{id}/environments/test`).
+
 <!-- releases:start -->
 
 ## [0.4.0]

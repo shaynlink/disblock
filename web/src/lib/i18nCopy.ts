@@ -1048,6 +1048,10 @@ export interface AppCopy {
       promoteHint: string;
       testTitle: string;
       testBody: string;
+      removeTest: string;
+      removeTestDescription: string;
+      removeTestSaves: string;
+      removeTestFailed: string;
       detailsTitle: string;
       registeredTitle: string;
       registeredDescription: string;
@@ -2531,6 +2535,12 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         testTitle: "Test",
         testBody:
           "Try changes on a second Discord application before your members see them. It needs its own bot token.",
+        removeTest: "Remove the test bot",
+        removeTestDescription:
+          "It goes offline, its commands leave Discord, and its data is deleted: variables, secrets and history. Saved versions and production do not change. To take it out of a server, kick it in Discord.",
+        removeTestSaves:
+          "Without a test bot, each save in the editor goes live in production at once.",
+        removeTestFailed: "Could not remove the test bot.",
         detailsTitle: "Commands and history",
         registeredTitle: "Registered on Discord",
         registeredDescription: "What Discord has for this environment right now.",
@@ -4061,6 +4071,12 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         testTitle: "Test",
         testBody:
           "Essayez vos changements sur une seconde application Discord avant que vos membres ne les voient. Elle a besoin de son propre token de bot.",
+        removeTest: "Retirer le bot de test",
+        removeTestDescription:
+          "Il passe hors ligne, ses commandes disparaissent de Discord et ses données sont supprimées : variables, secrets et historique. Les versions enregistrées et la production ne changent pas. Pour le retirer d'un serveur, expulsez-le dans Discord.",
+        removeTestSaves:
+          "Sans bot de test, chaque enregistrement dans l'éditeur part aussitôt en production.",
+        removeTestFailed: "Impossible de retirer le bot de test.",
         detailsTitle: "Commandes et historique",
         registeredTitle: "Enregistrées sur Discord",
         registeredDescription: "Ce que Discord connaît pour cet environnement en ce moment.",

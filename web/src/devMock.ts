@@ -531,6 +531,8 @@ export function createDevMockHandler(
       created_at: new Date().toISOString(),
     });
   };
+  // The test application, once connected.
+  let testEnvironment: BotEnvironment | null = null;
   const productionEnvironment = (): BotEnvironment => ({
     id: bot.id,
     slug: "production",
@@ -913,7 +915,38 @@ export function createDevMockHandler(
       }
       const environmentsPath = `/bots/${bot.id}/environments`;
       if (method === "GET" && path === environmentsPath) {
-        return [productionEnvironment()] as T;
+        return [productionEnvironment(), ...(testEnvironment ? [testEnvironment] : [])] as T;
+      }
+      if (method === "PUT" && path === `${environmentsPath}/test/token`) {
+        testEnvironment = {
+          ...productionEnvironment(),
+          id: "00000000-0000-4000-8000-00000000007e",
+          slug: "test",
+          application_id: "100000000000000099",
+          deployed_version_id: null,
+          deployed_version: null,
+          status: "stopped",
+          updated_at: new Date().toISOString(),
+        };
+        return testEnvironment as T;
+      }
+      if (method === "DELETE" && path === `${environmentsPath}/test`) {
+        if (!testEnvironment) {
+          throw new Error("not found");
+        }
+        testEnvironment = null;
+        return undefined as T;
+      }
+      if (
+        method === "GET" &&
+        ["deployments", "commands", "targets"].some(
+          (part) => path === `${environmentsPath}/test/${part}`,
+        )
+      ) {
+        return [] as T;
+      }
+      if (method === "GET" && path === `${environmentsPath}/test/installation`) {
+        return productionInstallation() as T;
       }
       if (method === "GET" && path === `${environmentsPath}/production/deployments`) {
         return structuredClone(deployments) as T;

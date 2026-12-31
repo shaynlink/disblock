@@ -1,21 +1,10 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, application_id, token_nonce, token_ciphertext\n             FROM bot_environments WHERE bot_id = $1",
+  "query": "SELECT application_id, token_nonce, token_ciphertext\n             FROM bot_environments WHERE id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
-        "type_info": "Uuid",
-        "origin": {
-          "Table": {
-            "table": "bot_environments",
-            "name": "id"
-          }
-        }
-      },
-      {
-        "ordinal": 1,
         "name": "application_id",
         "type_info": "Text",
         "origin": {
@@ -26,7 +15,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 1,
         "name": "token_nonce",
         "type_info": "Bytea",
         "origin": {
@@ -37,7 +26,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 2,
         "name": "token_ciphertext",
         "type_info": "Bytea",
         "origin": {
@@ -56,9 +45,8 @@
     "nullable": [
       false,
       false,
-      false,
       false
     ]
   },
-  "hash": "cc64a11f3777bb5d3e59752683a05cc9da548e18efc8d0c9f260c41d5cf96c5d"
+  "hash": "c50f2f791cfc53d1cf38949a0d9b40ae2a4d247ff1790fe828a8c98dc5aa6a8b"
 }

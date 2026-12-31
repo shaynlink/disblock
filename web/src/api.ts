@@ -433,6 +433,7 @@ export const api = {
   botEnvironments: (id: string) => request<BotEnvironment[]>("GET", `/bots/${id}/environments`),
   configureTestEnvironment: (id: string, token: string) =>
     request<BotEnvironment>("PUT", `/bots/${id}/environments/test/token`, { token }),
+  removeTestEnvironment: (id: string) => request<void>("DELETE", `/bots/${id}/environments/test`),
   environmentDeployments: (id: string, slug: string) =>
     request<BotDeployment[]>(
       "GET",
