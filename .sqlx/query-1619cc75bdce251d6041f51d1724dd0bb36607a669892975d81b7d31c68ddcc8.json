@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_variables (environment_id, guild_id, user_id, scope, name, value)\n                 VALUES ($1, 0, 0, 'bot', 'coins', '1')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1619cc75bdce251d6041f51d1724dd0bb36607a669892975d81b7d31c68ddcc8"
+}

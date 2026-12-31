@@ -1,10 +1,11 @@
-import { ArrowRight, Check, Loader2, RefreshCw } from "lucide-react";
+import { ArrowRight, Check, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api.ts";
 import { InteractionsEndpoint } from "../../components/InteractionsEndpoint.tsx";
 import { Tag, type TagTone } from "../../components/Tag.tsx";
 import {
   Button,
+  Dialog,
   Input,
   Notice,
   PageHeader,
@@ -74,6 +75,7 @@ function EnvironmentCard({
   onDeploy,
   onRollback,
   onConfigureTest,
+  onRemoveTest,
 }: {
   environment: BotEnvironment;
   latest: BotVersionSummary | undefined;
@@ -82,6 +84,7 @@ function EnvironmentCard({
   onDeploy: (versionId: number) => void;
   onRollback: (deploymentId: number) => void;
   onConfigureTest: (token: string) => void;
+  onRemoveTest: () => void;
 }) {
   const { locale, copy: appCopy } = useI18n();
   const copy = appCopy.environments;
@@ -155,6 +158,12 @@ function EnvironmentCard({
               {text.rollBackTo(previous.version)}
             </Button>
           )}
+          {environment.slug === TEST && (
+            <Button variant="ghost" size="sm" onClick={onRemoveTest} disabled={busy}>
+              <Trash2 aria-hidden="true" />
+              {text.removeTest}
+            </Button>
+          )}
         </div>
       </PanelBody>
     </Panel>
@@ -221,6 +230,42 @@ function TestSetupCard({
       </div>
       <TestTokenForm busy={busy} onConfigure={onConfigure} />
     </section>
+  );
+}
+
+function RemoveTestDialog({
+  open,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const { copy } = useI18n();
+  const text = copy.botPages.deployments;
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={text.removeTest}
+      description={text.removeTestDescription}
+    >
+      <div className="grid gap-4">
+        <Notice tone="warning">{text.removeTestSaves}</Notice>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {copy.settings.cancel}
+          </Button>
+          <Button variant="destructive" onClick={onConfirm} disabled={busy}>
+            {busy && <Loader2 className="animate-spin" />}
+            {text.removeTest}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 
@@ -306,6 +351,7 @@ export function EnvironmentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [removingTest, setRemovingTest] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -362,6 +408,11 @@ export function EnvironmentsPage() {
   const configureTest = (token: string) =>
     void run(() => api.configureTestEnvironment(bot.id, token), copy.configureFailed);
 
+  const removeTest = async () => {
+    await run(() => api.removeTestEnvironment(bot.id), text.removeTestFailed);
+    setRemovingTest(false);
+  };
+
   const card = (environment: BotEnvironment) => (
     <EnvironmentCard
       environment={environment}
@@ -381,6 +432,7 @@ export function EnvironmentsPage() {
         )
       }
       onConfigureTest={configureTest}
+      onRemoveTest={() => setRemovingTest(true)}
     />
   );
 
@@ -484,6 +536,12 @@ export function EnvironmentsPage() {
           )}
         </>
       )}
+      <RemoveTestDialog
+        open={removingTest}
+        busy={busy}
+        onClose={() => !busy && setRemovingTest(false)}
+        onConfirm={() => void removeTest()}
+      />
     </div>
   );
 }

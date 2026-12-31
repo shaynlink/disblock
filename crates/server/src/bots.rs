@@ -49,6 +49,10 @@ pub fn routes() -> Router<AppState> {
         .route("/bots/{id}/program", routing::put(save_program))
         .route("/bots/{id}/environments", routing::get(list_environments))
         .route(
+            "/bots/{id}/environments/test",
+            routing::delete(remove_test_environment),
+        )
+        .route(
             "/bots/{id}/environments/test/token",
             routing::put(configure_test_environment),
         )
@@ -948,6 +952,46 @@ async fn configure_test_environment(
         state.runtime.stop(environment.id).await;
     }
     Ok(Json(environment))
+}
+
+/// Disconnect the test application and delete what the environment held. Saves
+/// go to production from then on.
+async fn remove_test_environment(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Path(bot_id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    remove_test(&state, user.id, bot_id).await
+}
+
+async fn remove_test(
+    state: &AppState,
+    owner_id: Uuid,
+    bot_id: Uuid,
+) -> Result<StatusCode, ApiError> {
+    let environment_id = environment_id(&state.db, bot_id, owner_id, "test").await?;
+    // A deployment under way ends first: it would start the bot again.
+    let mut locked = state.environments.lock(&state.db, environment_id).await?;
+    state.runtime.stop(environment_id).await;
+    // A token Discord refuses, or an application deleted there, must not keep
+    // the environment here.
+    if let Err(error) = state
+        .runtime
+        .clear_environment_commands(environment_id)
+        .await
+    {
+        tracing::warn!(bot = %bot_id, environment = %environment_id, %error, "could not remove the commands of a removed test environment");
+    }
+    let removed = sqlx::query!("DELETE FROM bot_environments WHERE id = $1", environment_id)
+        .execute(&mut *locked.tx)
+        .await?
+        .rows_affected();
+    locked.tx.commit().await?;
+    state.runtime.interaction_keys().invalidate();
+    if removed == 0 {
+        return Err(ApiError::NotFound);
+    }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Serialize)]
@@ -3287,6 +3331,69 @@ mod tests {
         assert_eq!(deployments[0].version_id, Some(next.id));
         assert_eq!(deployments[0].outcome, "failed");
         assert!(deployments[0].detail.is_some());
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn removes_the_test_environment_and_what_it_held(db: PgPool) {
+        let (state, _log_writer) = crate::tests::test_state(db.clone());
+        let fixture = disblock_core::test_support::bot_with_environments(&db).await;
+        let owner = sqlx::query_scalar!("SELECT owner_id FROM bots WHERE id = $1", fixture.bot)
+            .fetch_one(&db)
+            .await
+            .expect("owner");
+        for environment in [fixture.production, fixture.test] {
+            sqlx::query!(
+                "INSERT INTO bot_variables (environment_id, guild_id, user_id, scope, name, value)
+                 VALUES ($1, 0, 0, 'bot', 'coins', '1')",
+                environment,
+            )
+            .execute(&db)
+            .await
+            .expect("variable");
+            sqlx::query!(
+                "INSERT INTO executions (bot_id, environment_id, trigger, success, duration_ms)
+                 VALUES ($1, $2, '/top', true, 1)",
+                fixture.bot,
+                environment,
+            )
+            .execute(&db)
+            .await
+            .expect("run");
+        }
+        assert_eq!(save_target(&db, fixture.bot).await.expect("target"), "test");
+
+        assert!(matches!(
+            remove_test(&state, Uuid::new_v4(), fixture.bot).await,
+            Err(ApiError::NotFound)
+        ));
+        // Its token opens nothing: the environment leaves all the same.
+        remove_test(&state, owner, fixture.bot)
+            .await
+            .expect("removed");
+
+        let left = sqlx::query_scalar!("SELECT id FROM bot_environments")
+            .fetch_all(&db)
+            .await
+            .expect("environments");
+        assert_eq!(left, vec![fixture.production]);
+        let variables = sqlx::query_scalar!("SELECT environment_id FROM bot_variables")
+            .fetch_all(&db)
+            .await
+            .expect("variables");
+        assert_eq!(variables, vec![fixture.production]);
+        let runs = sqlx::query_scalar!("SELECT environment_id FROM executions")
+            .fetch_all(&db)
+            .await
+            .expect("runs");
+        assert_eq!(runs, vec![fixture.production]);
+        assert_eq!(
+            save_target(&db, fixture.bot).await.expect("target"),
+            "production"
+        );
+        assert!(matches!(
+            remove_test(&state, owner, fixture.bot).await,
+            Err(ApiError::NotFound)
+        ));
     }
 
     #[test]

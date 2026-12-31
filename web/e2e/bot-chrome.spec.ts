@@ -23,4 +23,24 @@ test.describe("Around a bot (mock mode)", () => {
     await page.getByRole("link", { name: "Replace the token" }).first().click();
     await expect(page).toHaveURL(/\/settings\/discord/);
   });
+
+  test("the test bot is removed after a confirmation", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await page.goto(`/bots/${DEMO_BOT_ID}/environments?mock=1`);
+    await page.getByLabel("Test application bot token").fill("test-token");
+    await page.getByRole("button", { name: "Configure test" }).click();
+    const remove = page.getByRole("button", { name: "Remove the test bot" });
+    await remove.click();
+    const dialog = page.getByRole("dialog", { name: "Remove the test bot" });
+    await expect(dialog.getByText(/goes live in production at once/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+
+    await remove.click();
+    await dialog.getByRole("button", { name: "Remove the test bot" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(remove).toHaveCount(0);
+    await expect(page.getByLabel("Test application bot token")).toBeVisible();
+    errors.assertClean();
+  });
 });

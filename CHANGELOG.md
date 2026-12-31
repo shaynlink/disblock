@@ -8,6 +8,10 @@ record which versions passed production checks.
 
 ### Added
 
+- The test bot can be removed from the Deployments page. It stops, its commands
+  leave Discord, and the data of the test environment is deleted. Saves in the
+  editor then go live in production, as the confirmation says
+  (`DELETE /bots/{id}/environments/test`).
 - An admin can set the plan of a bot without a payment, up or down, from the
   account's page in the admin app, and give it back its subscription's plan.
   Each change is in the audit log. The bot's Plan & usage page says that the

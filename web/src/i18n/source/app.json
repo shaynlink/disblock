@@ -3775,6 +3775,22 @@
     "en": "Try changes on a second Discord application before your members see them. It needs its own bot token.",
     "fr": "Essayez vos changements sur une seconde application Discord avant que vos membres ne les voient. Elle a besoin de son propre token de bot."
   },
+  "botPages.deployments.removeTest": {
+    "en": "Remove the test bot",
+    "fr": "Retirer le bot de test"
+  },
+  "botPages.deployments.removeTestDescription": {
+    "en": "It goes offline, its commands leave Discord, and its data is deleted: variables, secrets and history. Saved versions and production do not change. To take it out of a server, kick it in Discord.",
+    "fr": "Il passe hors ligne, ses commandes disparaissent de Discord et ses données sont supprimées : variables, secrets et historique. Les versions enregistrées et la production ne changent pas. Pour le retirer d'un serveur, expulsez-le dans Discord."
+  },
+  "botPages.deployments.removeTestSaves": {
+    "en": "Without a test bot, each save in the editor goes live in production at once.",
+    "fr": "Sans bot de test, chaque enregistrement dans l'éditeur part aussitôt en production."
+  },
+  "botPages.deployments.removeTestFailed": {
+    "en": "Could not remove the test bot.",
+    "fr": "Impossible de retirer le bot de test."
+  },
   "botPages.deployments.detailsTitle": {
     "en": "Commands and history",
     "fr": "Commandes et historique"

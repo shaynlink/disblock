@@ -1159,53 +1159,57 @@ impl Runtime {
     /// and "Made by Disblock" from its bio, once it leaves Disblock. Every
     /// environment is tried; the first failure to remove commands is returned.
     pub async fn clear_commands(&self, bot_id: Uuid) -> Result<(), RuntimeError> {
-        let environments = sqlx::query!(
-            "SELECT id, application_id, token_nonce, token_ciphertext
-             FROM bot_environments WHERE bot_id = $1",
-            bot_id,
-        )
-        .fetch_all(&self.inner.db)
-        .await?;
         let mut first_error = None;
-        for environment in environments {
-            let cleared = async {
-                let token = self.inner.cipher.open(
-                    environment.id,
-                    &environment.token_nonce,
-                    &environment.token_ciphertext,
-                )?;
-                let http = bot_client(&token);
-                if let Err(error) = follow_plan_in_bio(&http, false).await {
-                    tracing::warn!(environment = %environment.id, %error, "could not restore the bot's bio");
-                }
-                let interaction =
-                    http.interaction(parse_application_id(&environment.application_id)?);
-                interaction
-                    .set_global_commands(&[])
-                    .await
-                    .map_err(|error| commands_refused(&error, None))?;
-                let mut unchanged = Vec::new();
-                for guild_id in registered_guilds(&self.inner.db, environment.id).await? {
-                    if let Err(error) = interaction.set_guild_commands(guild_id, &[]).await
-                        && !is_missing_access(&error)
-                    {
-                        tracing::warn!(guild = %guild_id, %error, "could not remove a server's commands");
-                        unchanged.push(guild_id);
-                    }
-                }
-                record_commands(&self.inner.db, environment.id, &[], &unchanged).await?;
-                match unchanged.first() {
-                    Some(guild_id) => Err(RuntimeError::Discord(Bilingual::new(format!("Discord kept the commands of server {guild_id}"), format!("Discord a gardé les commandes du serveur {guild_id}")))),
-                    None => Ok::<(), RuntimeError>(()),
-                }
-            }
-            .await;
-            if let Err(error) = cleared {
-                tracing::warn!(bot = %bot_id, environment = %environment.id, %error, "could not remove the environment's commands");
+        for id in self.environments_of(bot_id).await? {
+            if let Err(error) = self.clear_environment_commands(id).await {
+                tracing::warn!(bot = %bot_id, environment = %id, %error, "could not remove the environment's commands");
                 first_error.get_or_insert(error);
             }
         }
         first_error.map_or(Ok(()), Err)
+    }
+
+    /// Remove the slash commands of one environment from Discord, and "Made by
+    /// Disblock" from the bio of its application.
+    pub async fn clear_environment_commands(&self, id: Uuid) -> Result<(), RuntimeError> {
+        let environment = sqlx::query!(
+            "SELECT application_id, token_nonce, token_ciphertext
+             FROM bot_environments WHERE id = $1",
+            id,
+        )
+        .fetch_optional(&self.inner.db)
+        .await?
+        .ok_or(RuntimeError::NotFound)?;
+        let token =
+            self.inner
+                .cipher
+                .open(id, &environment.token_nonce, &environment.token_ciphertext)?;
+        let http = bot_client(&token);
+        if let Err(error) = follow_plan_in_bio(&http, false).await {
+            tracing::warn!(environment = %id, %error, "could not restore the bot's bio");
+        }
+        let interaction = http.interaction(parse_application_id(&environment.application_id)?);
+        interaction
+            .set_global_commands(&[])
+            .await
+            .map_err(|error| commands_refused(&error, None))?;
+        let mut unchanged = Vec::new();
+        for guild_id in registered_guilds(&self.inner.db, id).await? {
+            if let Err(error) = interaction.set_guild_commands(guild_id, &[]).await
+                && !is_missing_access(&error)
+            {
+                tracing::warn!(guild = %guild_id, %error, "could not remove a server's commands");
+                unchanged.push(guild_id);
+            }
+        }
+        record_commands(&self.inner.db, id, &[], &unchanged).await?;
+        match unchanged.first() {
+            Some(guild_id) => Err(RuntimeError::Discord(Bilingual::new(
+                format!("Discord kept the commands of server {guild_id}"),
+                format!("Discord a gardé les commandes du serveur {guild_id}"),
+            ))),
+            None => Ok(()),
+        }
     }
 
     /// Return live in-memory gateway worker counters without exposing bot tokens.
