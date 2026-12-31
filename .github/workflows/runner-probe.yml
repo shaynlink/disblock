@@ -1,0 +1,16 @@
+name: Runner probe
+
+# Started by scripts/choose-runner.sh, from the CI workflow: it succeeds when Oasys takes jobs, and
+# is cancelled when no machine picks it up in time.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    name: Oasys takes jobs
+    runs-on: oasys-ci
+    timeout-minutes: 2
+    steps:
+      - run: echo "$RUNNER_NAME is ready on $(uname -s)/$(uname -m)"
