@@ -964,8 +964,19 @@ struct StripeSubscription {
     metadata: HashMap<String, String>,
     #[serde(default)]
     cancel_at_period_end: bool,
+    /// When a scheduled cancellation takes effect.
+    cancel_at: Option<i64>,
     #[serde(default)]
     items: StripeSubscriptionItems,
+}
+
+impl StripeSubscription {
+    /// Whether the subscription still runs but will end on its own. The
+    /// customer portal schedules a cancellation with `cancel_at` alone on
+    /// subscriptions in flexible billing mode, `cancel_at_period_end` on others.
+    fn cancellation_scheduled(&self) -> bool {
+        self.status != "canceled" && (self.cancel_at_period_end || self.cancel_at.is_some())
+    }
 }
 
 #[derive(Default, Deserialize)]
@@ -1091,7 +1102,7 @@ async fn upsert_subscription(
         subscription.customer,
         subscription.status,
         period_end,
-        subscription.cancel_at_period_end,
+        subscription.cancellation_scheduled(),
         created_at,
         plan_value,
     )
@@ -1525,6 +1536,67 @@ mod status_tests {
                 .expect("query")
                 .expect("owned");
             assert_eq!(status.plan, plan);
+        }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn a_scheduled_cancellation_shows_until_it_is_undone_or_done(db: PgPool) {
+        let (owner, bot) = bot(&db).await;
+        let stripe = super::pricing_tests::stripe();
+        let ends_at = 1_900_000_000;
+        for (kind, status, at_period_end, cancel_at, plan, scheduled) in [
+            // The portal, in flexible then in classic billing mode.
+            (
+                "updated",
+                "active",
+                false,
+                Some(ends_at),
+                Plan::Starter,
+                true,
+            ),
+            ("updated", "active", false, None, Plan::Starter, false),
+            (
+                "updated",
+                "active",
+                true,
+                Some(ends_at),
+                Plan::Starter,
+                true,
+            ),
+            // Stripe keeps the date on the subscription that ended.
+            (
+                "deleted",
+                "canceled",
+                false,
+                Some(ends_at),
+                Plan::Free,
+                false,
+            ),
+        ] {
+            let subscription = serde_json::json!({
+                "id": "sub_1", "customer": "cus_1", "status": status,
+                "cancel_at_period_end": at_period_end, "cancel_at": cancel_at,
+                "metadata": { "bot_id": bot.to_string() },
+                "items": { "data": [{ "current_period_end": ends_at, "price": { "id": "price_starter_month" } }] },
+            });
+            let mut transaction = db.begin().await.expect("transaction");
+            super::apply_event(
+                &mut transaction,
+                &stripe,
+                &event(&format!("customer.subscription.{kind}"), subscription),
+            )
+            .await
+            .expect("apply");
+            transaction.commit().await.expect("commit");
+            let billing = load_status(&db, bot, owner)
+                .await
+                .expect("query")
+                .expect("owned");
+            assert_eq!(billing.plan, plan, "{kind} {status}");
+            assert_eq!(
+                billing.cancel_at_period_end, scheduled,
+                "{kind} {status} {at_period_end} {cancel_at:?}"
+            );
         }
     }
 
