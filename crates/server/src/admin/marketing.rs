@@ -374,7 +374,7 @@ async fn overview(
     .await?;
 
     let plans = plan_bots(&state.db).await?;
-    let estimated_mrr_cents = estimate_mrr_cents(&plans);
+    let estimated_mrr_cents = estimate_mrr_cents(&state.db).await?;
 
     let ledger_agg = sqlx::query!(
         r#"SELECT

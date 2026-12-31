@@ -28,7 +28,7 @@ use disblock_core::error::ApiError;
 use disblock_core::guards;
 use disblock_core::plans::{
     BotPlan, CREDIT_BLOCK_CENTS, CREDIT_BLOCK_EXECUTIONS, CREDIT_TOP_UPS_CENTS, Limits,
-    MAX_CREDIT_CAP_CENTS, Plan,
+    MAX_CREDIT_CAP_CENTS, Plan, plan_set_by_admin,
 };
 
 const STRIPE_API: &str = "https://api.stripe.com/v1";
@@ -161,6 +161,8 @@ struct BillingStatus {
     /// The Stripe subscription status, also when it no longer grants a plan.
     status: Option<String>,
     cancel_at_period_end: bool,
+    /// An admin set the plan: neither checkout nor the portal changes it.
+    plan_set_by_admin: bool,
     executions_this_month: i32,
     extra_executions: i32,
     /// What the bot spent in credits this month.
@@ -255,12 +257,16 @@ async fn load_status(
 ) -> Result<Option<BillingStatus>, sqlx::Error> {
     let row = sqlx::query!(
         r#"SELECT b.gateway_grace_until, b.approximate_guild_count, b.monthly_credit_cap_cents,
-                  s.status AS "status?", s.plan AS "plan?",
+                  s.status AS "status?", p.plan AS "plan?",
+                  EXISTS (
+                    SELECT 1 FROM bot_plan_overrides o WHERE o.bot_id = b.id
+                  ) AS "plan_set_by_admin!",
                   COALESCE(s.cancel_at_period_end, false) AS "cancel_at_period_end!",
                   COALESCE(u.executions, 0) AS "executions!",
                   COALESCE(u.extra_executions, 0) AS "extra_executions!",
                   COALESCE(u.credits_spent_cents, 0) AS "credits_spent_cents!"
            FROM bots b
+           LEFT JOIN bot_plans p ON p.bot_id = b.id
            LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
            LEFT JOIN bot_execution_usage u
              ON u.bot_id = b.id
@@ -275,7 +281,6 @@ async fn load_status(
         let plan = row
             .plan
             .as_deref()
-            .filter(|_| row.status.as_deref().is_some_and(grants_plan))
             .and_then(Plan::from_subscription)
             .unwrap_or(Plan::Free);
         BillingStatus {
@@ -283,6 +288,7 @@ async fn load_status(
             limits: plan.limits(),
             status: row.status,
             cancel_at_period_end: row.cancel_at_period_end,
+            plan_set_by_admin: row.plan_set_by_admin,
             executions_this_month: row.executions,
             extra_executions: row.extra_executions,
             credits_spent_cents: row.credits_spent_cents,
@@ -316,6 +322,12 @@ async fn checkout(
     let bot_plan = BotPlan::load(&state.db, body.bot_id, Some(user.id))
         .await?
         .ok_or(ApiError::NotFound)?;
+    if plan_set_by_admin(&state.db, body.bot_id).await? {
+        return Err(ApiError::Conflict(Bilingual::new(
+            "the Disblock team set this bot's plan: a subscription would not change it",
+            "l'équipe Disblock a fixé l'offre de ce bot : un abonnement ne la changerait pas",
+        )));
+    }
     if bot_plan.plan != Plan::Free {
         return Err(ApiError::Conflict(Bilingual::new(
             format!(
@@ -507,8 +519,7 @@ async fn load_account(db: &PgPool, user_id: Uuid) -> Result<AccountBilling, sqlx
                   COALESCE(u.executions, 0) AS "executions!",
                   COALESCE(u.extra_executions, 0) AS "extra_executions!"
            FROM bots b
-           LEFT JOIN bot_subscriptions s
-             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+           LEFT JOIN bot_plans s ON s.bot_id = b.id
            LEFT JOIN bot_execution_usage u
              ON u.bot_id = b.id
             AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date
@@ -1731,6 +1742,22 @@ mod status_tests {
             .expect("owned");
         assert_eq!(past_due.plan, Plan::Free);
         assert_eq!(past_due.status.as_deref(), Some("past_due"));
+        assert!(!past_due.plan_set_by_admin);
+
+        sqlx::query!(
+            "INSERT INTO bot_plan_overrides (bot_id, plan, note) VALUES ($1, 'max', 'Support')",
+            bot,
+        )
+        .execute(&db)
+        .await
+        .expect("override");
+        let given = load_status(&db, bot, owner)
+            .await
+            .expect("query")
+            .expect("owned");
+        assert_eq!(given.plan, Plan::Max);
+        assert!(given.plan_set_by_admin);
+        assert_eq!(given.status.as_deref(), Some("past_due"));
 
         assert!(
             load_status(&db, bot, Uuid::new_v4())

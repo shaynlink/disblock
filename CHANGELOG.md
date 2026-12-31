@@ -32,6 +32,10 @@ record which versions passed production checks.
   (Starter), 5 GB (Pro), 20 GB (Ultra) or 50 GB (Max). The account export links
   to them, and deleting the bot or the account erases them (`media`,
   `media_deletions`, `R2_*` settings).
+- An admin can set the plan of a bot without a payment, up or down, from the
+  account's page in the admin app, and give it back its subscription's plan.
+  Each change is in the audit log. The bot's Plan & usage page says that the
+  Disblock team set the plan (`bot_plan_overrides`).
 
 ### Changed
 

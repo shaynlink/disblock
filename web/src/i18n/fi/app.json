@@ -143,6 +143,7 @@
   "billing.active": "Aktiivinen",
   "billing.freeDescription": "Free vastaa slash-komentoihin, painikkeisiin, valikoihin ja lomakkeisiin. Päivitä tämä botti gateway-tapahtumiin, ajastettuihin tehtäviin, mukautettuun tilaan ja korkeampiin rajoihin.",
   "billing.paidDescription": "Muuta tai peruuta paketti laskutusportaalissa.",
+  "billing.planSetByTeam": "Disblock-tiimi on määrittänyt tämän botin paketin, joten sitä ei voi vaihtaa täällä.",
   "billing.cancelNotice": "Tämä paketti peruutetaan nykyisen laskutuskauden lopussa. Voit jatkaa sitä laskutusportaalissa.",
   "billing.pastDue": "Maksu vaaditaan: ennen kuin se menee läpi, tämä botti toimii Free-paketilla.",
   "billing.billingPeriod": "Laskutuskausi",

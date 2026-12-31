@@ -11,6 +11,7 @@ import type {
   CreateCampaignRequest,
   MarketingOverview,
   MonitoringOverview,
+  Plan,
   ProviderReport,
   UpdateCampaignRequest,
   UserDossier,
@@ -142,6 +143,8 @@ export function createAdminMockHandler(): AdminMockHandler {
             status_detail: null,
             status_detail_fr: null,
             plan: "free",
+            plan_override: null,
+            paid_plan: "free",
             subscription_status: null,
             cancel_at_period_end: false,
             current_period_end: null,
@@ -232,6 +235,8 @@ export function createAdminMockHandler(): AdminMockHandler {
             status_detail: null,
             status_detail_fr: null,
             plan: "pro",
+            plan_override: null,
+            paid_plan: "pro",
             subscription_status: "active",
             cancel_at_period_end: false,
             current_period_end: daysAgo(-18),
@@ -631,6 +636,32 @@ export function createAdminMockHandler(): AdminMockHandler {
         settings = body as AdminSettings;
         pushAudit("update_settings", null, settings);
         return settings as T;
+      }
+
+      const botPlan = /^\/bots\/([^/]+)\/plan$/.exec(pathname);
+      if (botPlan && (method === "PUT" || method === "DELETE")) {
+        const [, id] = botPlan;
+        const target = [...userRecords.values()].flatMap((d) => d.bots).find((b) => b.id === id);
+        if (!target) {
+          throw new Error("Bot not found");
+        }
+        const from = target.plan;
+        if (method === "PUT") {
+          const { plan, note } = body as { plan: Plan; note: string };
+          target.plan = plan;
+          target.plan_override = {
+            note,
+            admin_username: "DevTester",
+            created_at: new Date().toISOString(),
+          };
+          pushAudit("set_bot_plan", id, { from, to: plan, note });
+        } else {
+          target.plan = target.paid_plan;
+          target.plan_override = null;
+          pushAudit("remove_bot_plan", id, { from, to: target.plan });
+        }
+        bots = bots.map((item) => (item.id === id ? { ...item, plan: target.plan } : item));
+        return undefined as T;
       }
 
       const botAction = /^\/bots\/([^/]+)\/(suspend|resume)$/.exec(pathname);

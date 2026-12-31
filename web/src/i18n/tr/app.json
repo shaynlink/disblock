@@ -143,6 +143,7 @@
   "billing.active": "Etkin",
   "billing.freeDescription": "Free planı slash komutlarına, düğmelere, menülere ve formlara yanıt verir. Gateway olayları, zamanlanmış görevler, özel durum ve daha yüksek limitler için bu botu yükselt.",
   "billing.paidDescription": "Planını faturalandırma portalından değiştir veya iptal et.",
+  "billing.planSetByTeam": "Bu botun planını Disblock ekibi belirledi, bu yüzden buradan değiştirilemez.",
   "billing.cancelNotice": "Bu plan, mevcut fatura döneminin sonunda iptal edilecek şekilde ayarlandı. Faturalandırma portalından yeniden başlatabilirsin.",
   "billing.pastDue": "Ödeme gerekli: ödeme tamamlanana kadar bu bot Free planında çalışır.",
   "billing.billingPeriod": "Fatura dönemi",

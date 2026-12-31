@@ -205,6 +205,15 @@ impl Plan {
         }
     }
 
+    /// The plan in the database, Free included.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self.subscription_value() {
+            Some(value) => value,
+            None => "free",
+        }
+    }
+
     /// The plan stored on a subscription row.
     #[must_use]
     pub fn from_subscription(plan: &str) -> Option<Self> {
@@ -274,8 +283,7 @@ impl BotPlan {
         let row = sqlx::query!(
             r#"SELECT b.gateway_grace_until, s.plan AS "plan?"
                FROM bots b
-               LEFT JOIN bot_subscriptions s
-                 ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+               LEFT JOIN bot_plans s ON s.bot_id = b.id
                WHERE b.id = $1 AND ($2::uuid IS NULL OR b.owner_id = $2)"#,
             bot_id,
             owner_id,
@@ -396,14 +404,23 @@ impl BotPlan {
     }
 }
 
+/// Whether an admin set the plan of `bot_id`, in place of its subscription.
+pub async fn plan_set_by_admin(db: &PgPool, bot_id: Uuid) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM bot_plan_overrides WHERE bot_id = $1) AS "exists!""#,
+        bot_id,
+    )
+    .fetch_one(db)
+    .await
+}
+
 /// The best plan among the bots of `owner_id`, for the limits that count for a
 /// whole account.
 pub async fn best_plan(db: &PgPool, owner_id: Uuid) -> Result<Plan, sqlx::Error> {
     let plans = sqlx::query_scalar!(
-        "SELECT DISTINCT s.plan
-         FROM bots b
-         JOIN bot_subscriptions s ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
-         WHERE b.owner_id = $1",
+        r#"SELECT DISTINCT s.plan AS "plan!"
+         FROM bots b JOIN bot_plans s ON s.bot_id = b.id
+         WHERE b.owner_id = $1"#,
         owner_id,
     )
     .fetch_all(db)
@@ -415,14 +432,13 @@ pub async fn best_plan(db: &PgPool, owner_id: Uuid) -> Result<Plan, sqlx::Error>
         .unwrap_or(Plan::Free))
 }
 
-/// Bots of `owner_id` without an active subscription.
+/// Bots of `owner_id` on the Free plan.
 pub async fn free_bot_count(db: &PgPool, owner_id: Uuid) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar!(
         r#"SELECT count(*) AS "count!" FROM bots b
            WHERE b.owner_id = $1
              AND NOT EXISTS (
-               SELECT 1 FROM bot_subscriptions s
-               WHERE s.bot_id = b.id AND s.status IN ('active', 'trialing')
+               SELECT 1 FROM bot_plans s WHERE s.bot_id = b.id
              )"#,
         owner_id,
     )
@@ -435,8 +451,7 @@ pub async fn delete_expired_executions(db: &PgPool) -> Result<u64, sqlx::Error> 
     let result = sqlx::query!(
         "DELETE FROM executions e
          USING bots b
-         LEFT JOIN bot_subscriptions s
-           ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+         LEFT JOIN bot_plans s ON s.bot_id = b.id
          WHERE e.bot_id = b.id
            AND e.created_at < now() - make_interval(days => CASE s.plan
              WHEN 'nano' THEN $2::int4

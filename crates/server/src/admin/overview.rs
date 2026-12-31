@@ -115,8 +115,7 @@ async fn suspended_bots(db: &PgPool) -> Result<Vec<AdminBot>, sqlx::Error> {
                   b.suspended_at, b.suspension_reason, b.suspension_note
            FROM bots b
            JOIN users u ON u.id = b.owner_id
-           LEFT JOIN bot_subscriptions s
-             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+           LEFT JOIN bot_plans s ON s.bot_id = b.id
            WHERE b.suspended_at IS NOT NULL
            ORDER BY b.suspended_at DESC
            LIMIT $1"#,
@@ -140,8 +139,7 @@ async fn busiest_bots(db: &PgPool) -> Result<Vec<AdminBot>, sqlx::Error> {
            ) runs
            JOIN bots b ON b.id = runs.bot_id
            JOIN users u ON u.id = b.owner_id
-           LEFT JOIN bot_subscriptions s
-             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+           LEFT JOIN bot_plans s ON s.bot_id = b.id
            ORDER BY runs.count DESC"#,
         ADMIN_LIST_LENGTH,
     )
@@ -185,7 +183,7 @@ async fn overview(
     .await?;
 
     let plans = plan_bots(&state.db).await?;
-    let estimated_mrr_cents = estimate_mrr_cents(&plans);
+    let estimated_mrr_cents = estimate_mrr_cents(&state.db).await?;
     let provider_badges = sqlx::query_as!(
         ProviderBadge,
         "SELECT provider, configured, status, latency_ms, fetched_at
@@ -224,11 +222,20 @@ pub(crate) fn paid_plan_prices() -> (Vec<String>, Vec<i64>) {
         .unzip()
 }
 
-pub(crate) fn estimate_mrr_cents(plans: &[PlanBots]) -> i64 {
-    plans
-        .iter()
-        .map(|entry| i64::from(entry.plan.limits().price_month_cents) * entry.bots)
-        .sum()
+/// What the paid subscriptions bring in a month, at the monthly price. A plan
+/// an admin set brings nothing.
+pub(crate) async fn estimate_mrr_cents(db: &PgPool) -> Result<i64, sqlx::Error> {
+    let (plans, prices) = paid_plan_prices();
+    sqlx::query_scalar!(
+        r#"SELECT COALESCE(sum(price.cents), 0)::int8 AS "cents!"
+           FROM bot_subscriptions s
+           JOIN unnest($1::text[], $2::int8[]) AS price (plan, cents) ON price.plan = s.plan
+           WHERE s.status IN ('active', 'trialing')"#,
+        &plans,
+        &prices,
+    )
+    .fetch_one(db)
+    .await
 }
 
 /// Bots per plan, every plan listed.
@@ -237,8 +244,7 @@ pub(crate) async fn plan_bots(db: &PgPool) -> Result<Vec<PlanBots>, sqlx::Error>
         r#"SELECT s.plan AS "plan?", count(*) AS "bots!",
                   count(*) FILTER (WHERE b.enabled AND b.suspended_at IS NULL) AS "enabled!"
            FROM bots b
-           LEFT JOIN bot_subscriptions s
-             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+           LEFT JOIN bot_plans s ON s.bot_id = b.id
            GROUP BY s.plan"#,
     )
     .fetch_all(db)

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users u SET admitted_at = now(), updated_at = now()\n         FROM bots b\n         WHERE b.id = $1 AND u.id = b.owner_id AND u.admitted_at IS NULL\n           AND EXISTS (\n             SELECT 1 FROM bot_plans s WHERE s.bot_id = b.id\n           )\n         RETURNING u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "33705e92c26d597ffcf4d5dc65eb7fd23602f63b09eaee7f72738fc557a32c78"
+}

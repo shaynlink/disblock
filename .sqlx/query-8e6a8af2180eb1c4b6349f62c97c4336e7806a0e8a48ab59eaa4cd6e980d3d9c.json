@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(sum(price.cents), 0)::int8 AS \"cents!\"\n           FROM bot_subscriptions s\n           JOIN unnest($1::text[], $2::int8[]) AS price (plan, cents) ON price.plan = s.plan\n           WHERE s.status IN ('active', 'trialing')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8e6a8af2180eb1c4b6349f62c97c4336e7806a0e8a48ab59eaa4cd6e980d3d9c"
+}

@@ -7,6 +7,7 @@
 pub mod marketing;
 pub mod monitoring;
 pub mod overview;
+pub mod plan;
 pub mod users;
 
 use axum::Router;
@@ -24,6 +25,7 @@ use disblock_core::error::ApiError;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .merge(overview::routes())
+        .merge(plan::routes())
         .merge(users::routes())
         .merge(marketing::routes())
         .merge(monitoring::routes())

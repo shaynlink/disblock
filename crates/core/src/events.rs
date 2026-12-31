@@ -78,19 +78,11 @@ impl EventKind {
 /// The event of a test delivery: a webhook cannot ask for it.
 pub const TEST_EVENT: &str = "webhook.test";
 
-/// The value `plan_limits` gives to bots without a subscription.
-const FREE: &str = "free";
-
-/// How many webhooks each plan sends to, by the value its subscriptions hold.
+/// How many webhooks each plan sends to, by its value in the database.
 fn plan_limits() -> (Vec<String>, Vec<i64>) {
     Plan::ALL
         .into_iter()
-        .map(|plan| {
-            (
-                plan.subscription_value().unwrap_or(FREE).to_owned(),
-                plan.limits().outgoing_webhooks,
-            )
-        })
+        .map(|plan| (plan.as_str().to_owned(), plan.limits().outgoing_webhooks))
         .unzip()
 }
 
@@ -124,8 +116,7 @@ async fn emit(
                 jsonb_set($3, '{data,bot}', jsonb_build_object('id', b.id, 'name', b.name))
          FROM outgoing_webhooks w
          JOIN bots b ON b.id = w.bot_id
-         LEFT JOIN bot_subscriptions s
-           ON s.bot_id = b.id AND s.status IN ('active', 'trialing')
+         LEFT JOIN bot_plans s ON s.bot_id = b.id
          JOIN unnest($4::text[], $5::int8[]) AS allowed(plan, webhooks)
            ON allowed.plan = COALESCE(s.plan, $6)
          WHERE w.bot_id = $1 AND w.enabled AND $2 = ANY(w.events)
@@ -137,7 +128,7 @@ async fn emit(
         payload(event.as_str(), &data),
         &plans,
         &limits,
-        FREE,
+        Plan::Free.as_str(),
     )
     .execute(conn)
     .await?;
@@ -249,8 +240,7 @@ async fn gather_batch(db: &PgPool, until: OffsetDateTime) -> Result<usize, sqlx:
         r#"SELECT w.id, w.bot_id,
                   greatest(w.runs_seen_until, $1::timestamptz - make_interval(mins => $2)) AS "since!"
            FROM outgoing_webhooks w
-           LEFT JOIN bot_subscriptions s
-             ON s.bot_id = w.bot_id AND s.status IN ('active', 'trialing')
+           LEFT JOIN bot_plans s ON s.bot_id = w.bot_id
            JOIN unnest($4::text[], $5::int8[]) AS allowed(plan, webhooks)
              ON allowed.plan = COALESCE(s.plan, $6)
            WHERE w.enabled AND 'runs.failed' = ANY(w.events)
@@ -266,7 +256,7 @@ async fn gather_batch(db: &PgPool, until: OffsetDateTime) -> Result<usize, sqlx:
         RUNS_BATCH as i64,
         &plans,
         &limits,
-        FREE,
+        Plan::Free.as_str(),
     )
     .fetch_all(&mut *tx)
     .await?;

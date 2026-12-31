@@ -92,8 +92,7 @@ pub async fn reserve_many(
 /// The monthly executions of the bot's current plan.
 async fn monthly_executions(conn: &mut PgConnection, bot_id: Uuid) -> Result<i32, sqlx::Error> {
     let plan = sqlx::query_scalar!(
-        "SELECT plan FROM bot_subscriptions
-         WHERE bot_id = $1 AND status IN ('active', 'trialing')",
+        r#"SELECT plan AS "plan!" FROM bot_plans WHERE bot_id = $1"#,
         bot_id,
     )
     .fetch_optional(conn)
@@ -116,8 +115,7 @@ async fn try_reserve<'e>(
     sqlx::query_scalar!(
         r#"WITH plan AS (
              SELECT CASE (
-                 SELECT s.plan FROM bot_subscriptions s
-                 WHERE s.bot_id = $1 AND s.status IN ('active', 'trialing')
+                 SELECT s.plan FROM bot_plans s WHERE s.bot_id = $1
              )
                WHEN 'nano' THEN $3::int4
                WHEN 'starter' THEN $4::int4

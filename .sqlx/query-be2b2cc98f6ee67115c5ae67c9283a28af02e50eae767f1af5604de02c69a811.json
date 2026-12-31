@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_plan_overrides (bot_id, plan, note, admin_id)\n         VALUES ($1, $2, $3, $4)\n         ON CONFLICT (bot_id) DO UPDATE\n         SET plan = EXCLUDED.plan, note = EXCLUDED.note, admin_id = EXCLUDED.admin_id,\n             created_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be2b2cc98f6ee67115c5ae67c9283a28af02e50eae767f1af5604de02c69a811"
+}

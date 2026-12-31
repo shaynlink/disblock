@@ -26,6 +26,7 @@ function status(plan: Plan, overrides: Partial<BillingStatus> = {}): BillingStat
     limits: gridLimits(plan),
     status: null,
     cancel_at_period_end: false,
+    plan_set_by_admin: false,
     executions_this_month: 0,
     extra_executions: 0,
     credits_spent_cents: 0,
