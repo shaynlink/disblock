@@ -48,6 +48,9 @@ record which versions passed production checks.
 
 - The Free plan card always shows how many free bots an account can have. In 29
   languages, the pricing page could show `{freeBots}` instead of the number.
+- After you cancel a subscription in the billing portal, the bot's Plan & usage
+  page says that its plan ends with the paid period. It showed the plan as
+  active, without a word about the cancellation.
 - The daily backup of the production database works: it had never succeeded.
   Encrypted backups are stored in Cloudflare R2, where they cannot be deleted or
   overwritten for 35 days, and for a year for the first one of each month. The
