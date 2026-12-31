@@ -4,6 +4,8 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+    # Without this, the CI of every pull request starts a run that deploys nothing.
+    branches: [main]
   workflow_dispatch:
     inputs:
       target:
@@ -21,9 +23,16 @@ permissions:
   # The server image CI built.
   packages: read
 
+# A newer staging deployment cancels the one in progress. Production deployments wait for each
+# other: stopping one halfway could leave the API, the site and the release notes on different
+# versions. A CI run that did not succeed deploys nothing, so it gets a group of its own: in the
+# staging one, it would cancel a real deployment.
 concurrency:
-  group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target || 'staging' }}
-  cancel-in-progress: false
+  group: >-
+    deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target ||
+    (github.event.workflow_run.conclusion == 'success' &&
+    github.event.workflow_run.event == 'push' && 'staging' || github.run_id) }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || inputs.target != 'production' }}
 
 jobs:
   deploy:
