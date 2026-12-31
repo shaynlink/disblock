@@ -1,5 +1,6 @@
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -22,6 +23,7 @@ use crate::compile::{
     MAX_WARNINGS_PER_MEMBER, MAX_WEBHOOK_NAME_LEN, OptionPath, Step, VoiceMatcher,
     validate_choice_value,
 };
+use crate::media::media_id;
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CompareOp, DiscordReadKind,
     EntitySelectKind, ExpressionEventKind, GuildChannelKind, HttpAuth, HttpMethod, HttpPagination,
@@ -265,6 +267,28 @@ impl MessagePayload {
             ..Self::default()
         }
     }
+
+    /// The addresses of the images of the Cloud it shows, `media:<id>`. The
+    /// same image can come several times.
+    #[must_use]
+    pub fn cloud_images(&self) -> Vec<&str> {
+        let mut images: Vec<&str> = self
+            .embeds
+            .iter()
+            .flat_map(RenderedEmbed::images)
+            .filter(|url| media_id(url).is_some())
+            .collect();
+        for component in &self.components {
+            component.collect_cloud_images(&mut images);
+        }
+        images
+    }
+
+    /// Whether it is sent with files: its own, or images of the Cloud.
+    #[must_use]
+    pub fn has_files(&self) -> bool {
+        !self.attachments.is_empty() || !self.cloud_images().is_empty()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -318,6 +342,20 @@ pub struct RenderedEmbed {
     pub image_url: Option<String>,
     pub fields: Vec<RenderedEmbedField>,
     pub timestamp: bool,
+}
+
+impl RenderedEmbed {
+    /// The addresses of the images it shows.
+    pub fn images(&self) -> impl Iterator<Item = &str> {
+        [
+            self.image_url.as_deref(),
+            self.thumbnail_url.as_deref(),
+            self.author.as_ref().and_then(|it| it.icon_url.as_deref()),
+            self.footer.as_ref().and_then(|it| it.icon_url.as_deref()),
+        ]
+        .into_iter()
+        .flatten()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -402,6 +440,24 @@ impl RenderedComponentRow {
         }
     }
 
+    fn collect_cloud_images<'a>(&'a self, images: &mut Vec<&'a str>) {
+        match self {
+            Self::Section {
+                accessory: RenderedAccessory::Image(image),
+                ..
+            } => images.extend(image.cloud_image()),
+            Self::Gallery(gallery) => {
+                images.extend(gallery.iter().filter_map(RenderedImage::cloud_image));
+            }
+            Self::Container { components, .. } => {
+                for component in components {
+                    component.collect_cloud_images(images);
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// Change each text and image it holds, containers included.
     pub fn for_each_text(&mut self, change: &mut impl FnMut(&mut String)) {
         match self {
@@ -434,11 +490,21 @@ impl RenderedComponentRow {
 pub struct RenderedImage {
     /// Empty when its variables are: the image is then left out.
     pub url: String,
+    /// The images of the Cloud the program names: the only ones shown.
+    pub media: Arc<BTreeSet<String>>,
     pub description: Option<String>,
     pub spoiler: bool,
 }
 
 impl RenderedImage {
+    /// Its address, when it is an image of the Cloud that the program names.
+    #[must_use]
+    pub fn cloud_image(&self) -> Option<&str> {
+        media_id(&self.url)
+            .is_some_and(|id| self.media.contains(id))
+            .then_some(self.url.as_str())
+    }
+
     fn for_each_text(&mut self, change: &mut impl FnMut(&mut String)) {
         change(&mut self.url);
         if let Some(description) = &mut self.description {

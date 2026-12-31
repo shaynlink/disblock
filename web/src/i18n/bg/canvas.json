@@ -136,7 +136,7 @@
   "verticalAligns.center": "Среда",
   "verticalAligns.end": "Отдолу",
   "url": "Адрес на снимката",
-  "urlHint": "HTTPS връзка към файл PNG, JPEG, GIF или WebP, или аргумент тип снимка.",
+  "urlHint": "HTTPS връзка към файл PNG, JPEG, GIF или WebP, или аргумент тип снимка. Може и изображение от вашия Cloud.",
   "fit": "Побиране",
   "fits.cover": "Запълване",
   "fits.contain": "Показване на цялото",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Стойността по подразбиране на „{name}“ е твърде дълга.",
   "elementProblems.formula(source,problem)": "в „{source}“, {problem}",
   "elementProblems.color(value)": "„{value}“ не е цвят като #5865F2.",
-  "elementProblems.image(value)": "„{value}“ не е адрес на снимка, който започва с https://.",
+  "elementProblems.image(value)": "„{value}“ не е нито адрес, който започва с https://, нито изображение от вашия Cloud.",
   "elementProblems.textTooLong": "текстът му е по-дълъг от {maxCanvasTextLength} знака.",
   "elementProblems.path": "рисунката трябва да има между 2 и {maxCanvasPathPoints} точки.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {формулата е празна.} tooLong {формулата е по-дълга от {max} знака.} tooDeep {има твърде много вложени скоби.} unexpected {„{what}“ не се очаква тук.} unexpectedEnd {формулата спира твърде рано.} unknownName {„{what}“ не е аргумент на това изображение.} unknownFunction {„{what}“ не е функция.} other {„{what}“ не приема {count, plural, one {# стойност} other {# стойности}}.}}"

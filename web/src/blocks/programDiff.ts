@@ -9,6 +9,7 @@ import type {
   Trigger,
 } from "../types.ts";
 import type { Locale } from "../i18n/locales.ts";
+import { messageMediaIds } from "./messageMedia.ts";
 import { nestedStatements } from "./nestedStatements.ts";
 import { commandPermissionLabel } from "./simulate.ts";
 import { triggerName } from "./triggerNames.ts";
@@ -379,7 +380,7 @@ export function programRequiredPermissions(program: Program): RequiredPermission
           if (stmt.embeds && stmt.embeds.length > 0) {
             grant("EMBED_LINKS");
           }
-          if (stmt.attachments && stmt.attachments.length > 0) {
+          if (stmt.attachments?.length || messageMediaIds(stmt).size > 0) {
             grant("ATTACH_FILES");
           }
           break;
@@ -390,6 +391,9 @@ export function programRequiredPermissions(program: Program): RequiredPermission
         case "update_message":
           if (stmt.embeds && stmt.embeds.length > 0) {
             grant("EMBED_LINKS");
+          }
+          if (messageMediaIds(stmt).size > 0) {
+            grant("ATTACH_FILES");
           }
           break;
         case "create_thread":

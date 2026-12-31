@@ -1,6 +1,7 @@
 //! The checked program the runner executes: steps, expressions, compiled
 //! messages and the matchers of each handler.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::canvas::Canvas;
@@ -678,6 +679,7 @@ pub(crate) enum CompiledAttachmentContent {
     Canvas {
         canvas: Arc<Canvas>,
         args: Vec<(String, Calc)>,
+        media: Arc<BTreeSet<String>>,
         in_embed: bool,
     },
 }
@@ -768,6 +770,8 @@ pub(crate) enum CompiledComponentRow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CompiledImage {
     pub(crate) url: String,
+    /// The images of the Cloud the program names: the only ones shown.
+    pub(crate) media: Arc<BTreeSet<String>>,
     pub(crate) description: Option<String>,
     pub(crate) spoiler: bool,
 }

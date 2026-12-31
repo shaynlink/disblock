@@ -136,7 +136,7 @@
   "verticalAligns.center": "Mitte",
   "verticalAligns.end": "Unten",
   "url": "Adresse des Bildes",
-  "urlHint": "Ein https://-Link zu einer PNG-, JPEG-, GIF- oder WebP-Datei oder ein Bildargument.",
+  "urlHint": "Ein https://-Link zu einer PNG-, JPEG-, GIF- oder WebP-Datei oder ein Bildargument. Ein Bild aus deiner Cloud geht auch.",
   "fit": "Anpassung",
   "fits.cover": "Füllen",
   "fits.contain": "Ganz zeigen",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Der Standardwert von „{name}“ ist zu lang.",
   "elementProblems.formula(source,problem)": "in „{source}“, {problem}",
   "elementProblems.color(value)": "„{value}“ ist keine Farbe wie #5865F2.",
-  "elementProblems.image(value)": "„{value}“ ist keine Bildadresse, die mit https:// beginnt.",
+  "elementProblems.image(value)": "„{value}“ ist weder eine Adresse, die mit https:// beginnt, noch ein Bild aus deiner Cloud.",
   "elementProblems.textTooLong": "sein Text ist länger als {maxCanvasTextLength} Zeichen.",
   "elementProblems.path": "eine Zeichnung hat zwischen 2 und {maxCanvasPathPoints} Punkte.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {die Formel ist leer.} tooLong {die Formel ist länger als {max} Zeichen.} tooDeep {es gibt zu viele verschachtelte Klammern.} unexpected {„{what}“ wird hier nicht erwartet.} unexpectedEnd {die Formel endet zu früh.} unknownName {„{what}“ ist kein Argument dieses Bildes.} unknownFunction {„{what}“ ist keine Funktion.} other {„{what}“ akzeptiert nicht {count, plural, one {# Wert} other {# Werte}}.}}"

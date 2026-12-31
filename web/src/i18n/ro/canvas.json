@@ -136,7 +136,7 @@
   "verticalAligns.center": "Mijloc",
   "verticalAligns.end": "Jos",
   "url": "Adresa imaginii",
-  "urlHint": "Un link https:// către un fișier PNG, JPEG, GIF sau WebP, sau un argument de imagine.",
+  "urlHint": "Un link https:// către un fișier PNG, JPEG, GIF sau WebP, sau un argument de imagine. Merge și o imagine din Cloudul tău.",
   "fit": "Potrivire",
   "fits.cover": "Umple",
   "fits.contain": "Arată întregul",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Valoarea implicită a „{name}” este prea lungă.",
   "elementProblems.formula(source,problem)": "în „{source}”, {problem}",
   "elementProblems.color(value)": "„{value}” nu este o culoare, cum ar fi #5865F2.",
-  "elementProblems.image(value)": "„{value}” nu este o adresă de imagine care începe cu https://.",
+  "elementProblems.image(value)": "„{value}” nu este nici o adresă care începe cu https://, nici o imagine din Cloudul tău.",
   "elementProblems.textTooLong": "textul său are mai mult de {maxCanvasTextLength} caractere.",
   "elementProblems.path": "un desen are între 2 și {maxCanvasPathPoints} puncte.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formula este goală.} tooLong {formula are mai mult de {max} caractere.} tooDeep {sunt prea multe paranteze imbricate.} unexpected {„{what}” nu este așteptat aici.} unexpectedEnd {formula se oprește prea devreme.} unknownName {„{what}” nu este un argument al acestei imagini.} unknownFunction {„{what}” nu este o funcție.} other {„{what}” nu acceptă {count, plural, one {# valoare} few {# valori} other {# de valori}}.}}"

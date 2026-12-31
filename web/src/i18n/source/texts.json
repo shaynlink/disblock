@@ -475,6 +475,10 @@
     "en": "A named helper ready to adapt for a score list and message format.",
     "fr": "Un sous-flux prêt à adapter pour une liste de scores et son message."
   },
+  "Cloud image": {
+    "en": "Cloud image",
+    "fr": "image du Cloud"
+  },
   "Options of a command": {
     "en": "Options of a command",
     "fr": "Options d'une commande"
@@ -3863,6 +3867,10 @@
     "en": "{what} must be 1–100 characters.",
     "fr": "{what} : l'ID doit faire 1 à 100 caractères."
   },
+  "Choose an image of your Cloud, or type an address starting with http:// or https://.": {
+    "en": "Choose an image of your Cloud, or type an address starting with http:// or https://.",
+    "fr": "Choisissez une image de votre Cloud, ou tapez une adresse qui commence par http:// ou https://."
+  },
   "{field} cannot be empty.": {
     "en": "{field} cannot be empty.",
     "fr": "{field} : ce champ ne peut pas être vide."
@@ -4011,14 +4019,6 @@
     "en": "Embed title URL must start with http:// or https://.",
     "fr": "L'URL du titre de l'embed doit commencer par http:// ou https://."
   },
-  "Thumbnail URL must start with http:// or https://.": {
-    "en": "Thumbnail URL must start with http:// or https://.",
-    "fr": "L'URL de la petite image doit commencer par http:// ou https://."
-  },
-  "Image URL must start with http:// or https://.": {
-    "en": "Image URL must start with http:// or https://.",
-    "fr": "L'URL de l'image doit commencer par http:// ou https://."
-  },
   "Embed author name": {
     "en": "Embed author name",
     "fr": "Nom de l'auteur de l'embed"
@@ -4027,17 +4027,9 @@
     "en": "Author link URL must start with http:// or https://.",
     "fr": "L'URL du lien de l'auteur doit commencer par http:// ou https://."
   },
-  "Author icon URL must start with http:// or https://.": {
-    "en": "Author icon URL must start with http:// or https://.",
-    "fr": "L'URL de l'icône de l'auteur doit commencer par http:// ou https://."
-  },
   "Embed footer text": {
     "en": "Embed footer text",
     "fr": "Pied de page de l'embed"
-  },
-  "Footer icon URL must start with http:// or https://.": {
-    "en": "Footer icon URL must start with http:// or https://.",
-    "fr": "L'URL de l'icône du pied de page doit commencer par http:// ou https://."
   },
   "An embed can have at most {max_embed_fields} fields.": {
     "en": "An embed can have at most {max_embed_fields} fields.",
@@ -4082,10 +4074,6 @@
   "Link button URL must start with http:// or https:// (max 512 chars).": {
     "en": "Link button URL must start with http:// or https:// (max 512 chars).",
     "fr": "L'URL du bouton lien doit commencer par http:// ou https:// (512 caractères au maximum)."
-  },
-  "An image needs a URL starting with http:// or https://.": {
-    "en": "An image needs a URL starting with http:// or https://.",
-    "fr": "Une image a besoin d'une URL qui commence par http:// ou https://."
   },
   "Image URL": {
     "en": "Image URL",
@@ -4194,6 +4182,10 @@
   "Poll answer": {
     "en": "Poll answer",
     "fr": "Réponse du sondage"
+  },
+  "A message can have at most {max_attachments} files, the images of your Cloud included.": {
+    "en": "A message can have at most {max_attachments} files, the images of your Cloud included.",
+    "fr": "Un message peut avoir au plus {max_attachments} fichiers, images de votre Cloud comprises."
   },
   "A message can have at most {max_attachments} attachments.": {
     "en": "A message can have at most {max_attachments} attachments.",
@@ -6451,9 +6443,9 @@
     "en": "To be completed before launch",
     "fr": "À compléter avant mise en production"
   },
-  "Cloudflare, Inc. — web delivery": {
-    "en": "Cloudflare, Inc. — web delivery",
-    "fr": "Cloudflare, Inc. — diffusion du site"
+  "Cloudflare, Inc. — web delivery and image storage": {
+    "en": "Cloudflare, Inc. — web delivery and image storage",
+    "fr": "Cloudflare, Inc. — diffusion du site et stockage des images"
   },
   "Fly.io, Inc. — API and bot runtime": {
     "en": "Fly.io, Inc. — API and bot runtime",

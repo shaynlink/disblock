@@ -136,7 +136,7 @@
   "verticalAligns.center": "Środek",
   "verticalAligns.end": "Dół",
   "url": "Adres obrazu",
-  "urlHint": "Link https:// do pliku PNG, JPEG, GIF lub WebP albo argument obrazu.",
+  "urlHint": "Link https:// do pliku PNG, JPEG, GIF lub WebP albo argument obrazu. Może to być też obraz z Twojego Cloud.",
   "fit": "Dopasowanie",
   "fits.cover": "Wypełnij",
   "fits.contain": "Pokaż całość",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Wartość domyślna „{name}” jest za długa.",
   "elementProblems.formula(source,problem)": "w „{source}”, {problem}",
   "elementProblems.color(value)": "„{value}” nie jest kolorem, na przykład #5865F2.",
-  "elementProblems.image(value)": "„{value}” nie jest adresem obrazu zaczynającym się od https://.",
+  "elementProblems.image(value)": "„{value}” nie jest ani adresem zaczynającym się od https://, ani obrazem z Twojego Cloud.",
   "elementProblems.textTooLong": "jego tekst jest dłuższy niż {maxCanvasTextLength} znaków.",
   "elementProblems.path": "rysunek ma od 2 do {maxCanvasPathPoints} punktów.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formuła jest pusta.} tooLong {formuła jest dłuższa niż {max} znaków.} tooDeep {jest zbyt wiele zagnieżdżonych nawiasów.} unexpected {„{what}” nie jest tu oczekiwane.} unexpectedEnd {formuła urywa się zbyt wcześnie.} unknownName {„{what}” nie jest argumentem tego obrazu.} unknownFunction {„{what}” nie jest funkcją.} other {„{what}” nie przyjmuje {count, plural, one {jednej wartości} few {# wartości} many {# wartości} other {# wartości}}.}}"

@@ -5,13 +5,17 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use crate::canvas::{CANVAS_EXTENSION, MAX_MESSAGE_CANVASES};
+use crate::media::media_id;
 use crate::model::{
     AttachmentSpec, ButtonSpec, CanvasUse, ChannelFilter, ComponentRow, EmbedFieldSpec, EmbedSpec,
     EntitySelectKind, Expr, ImageSpec, PollSpec, Scope, SectionAccessory, SelectOptionSpec,
 };
 use crate::template::MAX_MESSAGE_LEN;
 
-use super::parse::{check_filename, optional_url, parse_color, parse_emoji, parse_id, parse_url};
+use super::parse::{
+    check_filename, optional_image, optional_url, parse_color, parse_emoji, parse_id, parse_image,
+    parse_url,
+};
 use super::{
     Calc, Checker, CompiledAccessory, CompiledAttachment, CompiledAttachmentContent,
     CompiledButton, CompiledComponentRow, CompiledEmbed, CompiledEmbedAuthor, CompiledEmbedField,
@@ -27,6 +31,51 @@ use super::{
     MAX_SELECT_OPTION_DESCRIPTION_LEN, MAX_SELECT_OPTION_LABEL_LEN, MAX_SELECT_OPTION_VALUE_LEN,
     MAX_SELECT_OPTIONS, MAX_SELECT_PLACEHOLDER_LEN, MAX_URL_LEN, RESERVED_ID_PREFIX, StepError,
 };
+
+/// The images of the Cloud that a message shows: each is a file of the message.
+fn shown_media<'a>(
+    embeds: &'a [CompiledEmbed],
+    components: &'a [CompiledComponentRow],
+) -> HashSet<&'a str> {
+    let mut shown = HashSet::new();
+    collect_layout_media(components, &mut shown);
+    shown.extend(embed_media(embeds));
+    shown
+}
+
+fn collect_layout_media<'a>(components: &'a [CompiledComponentRow], shown: &mut HashSet<&'a str>) {
+    for component in components {
+        match component {
+            CompiledComponentRow::Section {
+                accessory: CompiledAccessory::Image(image),
+                ..
+            } => shown.extend(media_id(&image.url)),
+            CompiledComponentRow::Gallery(images) => {
+                shown.extend(images.iter().filter_map(|image| media_id(&image.url)));
+            }
+            CompiledComponentRow::Container { components, .. } => {
+                collect_layout_media(components, shown);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn embed_media(embeds: &[CompiledEmbed]) -> HashSet<&str> {
+    embeds
+        .iter()
+        .flat_map(|embed| {
+            [
+                embed.image_url.as_deref(),
+                embed.thumbnail_url.as_deref(),
+                embed.author.as_ref().and_then(|it| it.icon_url.as_deref()),
+                embed.footer.as_ref().and_then(|it| it.icon_url.as_deref()),
+            ]
+        })
+        .flatten()
+        .filter_map(media_id)
+        .collect()
+}
 
 impl Checker<'_> {
     pub(super) fn compile_embeds(
@@ -55,6 +104,9 @@ impl Checker<'_> {
             compiled_embeds.push(embed);
         }
         self.embed_loc = None;
+        if embed_media(&compiled_embeds).len() > MAX_ATTACHMENTS {
+            return Err(StepError::TooManyMessageFiles);
+        }
         Ok(compiled_embeds)
     }
 
@@ -86,6 +138,10 @@ impl Checker<'_> {
             .count();
         if in_embed > 1 || (in_embed == 1 && compiled_embeds.is_empty()) {
             return Err(StepError::InvalidCanvasEmbed);
+        }
+        let media = shown_media(&compiled_embeds, &compiled_components).len();
+        if media + compiled_attachments.len() > MAX_ATTACHMENTS {
+            return Err(StepError::TooManyMessageFiles);
         }
 
         if require_body
@@ -172,6 +228,7 @@ impl Checker<'_> {
         filename: &str,
     ) -> Result<CompiledAttachmentContent, StepError> {
         let canvas = self
+            .declared
             .canvases
             .get(used.id.as_str())
             .ok_or_else(|| StepError::UnknownCanvas(used.id.clone()))?;
@@ -197,6 +254,7 @@ impl Checker<'_> {
         Ok(CompiledAttachmentContent::Canvas {
             canvas,
             args,
+            media: Arc::clone(self.declared.media),
             in_embed: used.in_embed,
         })
     }
@@ -317,7 +375,7 @@ impl Checker<'_> {
                     "embed author",
                 )?,
                 url: optional_url(author.url.as_deref(), MAX_URL_LEN)?,
-                icon_url: optional_url(author.icon_url.as_deref(), MAX_URL_LEN)?,
+                icon_url: optional_image(author.icon_url.as_deref(), MAX_URL_LEN)?,
             }),
             None => None,
         };
@@ -329,7 +387,7 @@ impl Checker<'_> {
                     MAX_EMBED_FOOTER_TEXT_LEN,
                     "embed footer",
                 )?,
-                icon_url: optional_url(footer.icon_url.as_deref(), MAX_URL_LEN)?,
+                icon_url: optional_image(footer.icon_url.as_deref(), MAX_URL_LEN)?,
             }),
             None => None,
         };
@@ -337,13 +395,13 @@ impl Checker<'_> {
         let thumbnail_url = spec
             .thumbnail_url
             .as_deref()
-            .map(|raw| parse_url(raw, MAX_URL_LEN))
+            .map(|raw| parse_image(raw, MAX_URL_LEN))
             .transpose()?;
         self.set_embed_part(embed_idx, Some(EmbedPart::Image));
         let image_url = spec
             .image_url
             .as_deref()
-            .map(|raw| parse_url(raw, MAX_URL_LEN))
+            .map(|raw| parse_image(raw, MAX_URL_LEN))
             .transpose()?;
 
         let fields = self.embed_fields(embed_idx, &spec.fields)?;
@@ -563,10 +621,11 @@ impl Checker<'_> {
         let url = if spec.url.contains('{') {
             self.required_text(spec.url.trim(), MAX_URL_LEN, "image address")?
         } else {
-            parse_url(&spec.url, MAX_URL_LEN)?
+            parse_image(&spec.url, MAX_URL_LEN)?
         };
         Ok(CompiledImage {
             url,
+            media: Arc::clone(self.declared.media),
             description: self.optional_text(
                 spec.description.as_deref(),
                 MAX_IMAGE_DESCRIPTION_LEN,

@@ -649,6 +649,28 @@ export const DOCS_EN: DocArticles = {
         ],
       },
       {
+        id: "cloud",
+        heading: "Images from your Cloud",
+        blocks: [
+          {
+            type: "p",
+            text: "Open **Cloud** in the sidebar to import your images once and show them in the messages of any of your bots. PNG, JPEG, WebP and the other formats your browser reads are accepted, except SVG; they are reduced to 2048 pixels, and an animated image keeps its first frame only.",
+          },
+          {
+            type: "list",
+            items: [
+              "In an embed's image, thumbnail, author or footer icon, click the field, then **Choose from my Cloud**. The Embed Builder and the image editor have the same button.",
+              "The bot sends the image as a file with its message: no public link to it exists, and nobody else's bot can use it.",
+              "Deleting an image tells you which bots show it. Their next messages are sent without it.",
+            ],
+          },
+          {
+            type: "p",
+            text: "The space of your account depends on its bots' [plans](plans-and-billing#plans).",
+          },
+        ],
+      },
+      {
         id: "placeholders",
         heading: "Placeholders",
         blocks: [
@@ -926,6 +948,7 @@ export const DOCS_EN: DocArticles = {
                 "180 days",
               ],
               ["Program versions", "Last 10", "Last 20", "Last 30", "Last 50", "All", "All"],
+              ["Cloud images", "20 MB", "+ 100 MB", "+ 500 MB", "+ 5 GB", "+ 20 GB", "+ 50 GB"],
               ["Custom status", "—", "—", "Included", "Included", "Included", "Included"],
               ["“Made with Disblock” footer", "Yes", "—", "—", "—", "—", "—"],
               ["Outgoing webhooks", "1", "1", "2", "3", "10", "25"],
@@ -948,6 +971,7 @@ export const DOCS_EN: DocArticles = {
               "Each time a trigger runs counts as **one run**, whatever it does.",
               "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, or past the monthly credit cap you set on the bot, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
               "Saving a program that needs a higher plan (an event trigger or a schedule below Starter, or more saved variables than the plan keeps) is refused: the editor selects the block and offers **Upgrade this bot**.",
+              "The Cloud belongs to your account: 20 MB and 50 images, to which each bot on a paid plan adds its own space (Nano 100 MB, Starter 500 MB, Pro 5 GB, Ultra 20 GB, Max 50 GB). When a plan ends, your images are kept and still shown; only new imports wait until there is room.",
               "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
               "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
               "A Free bot adds **Made with Disblock** as the footer of the last embed of each message, unless you give that embed a footer, and as a small last line of a message made with layout blocks; plain text messages are unchanged. The editor's preview and simulator show it.",
@@ -1061,9 +1085,9 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history, saved variables, outgoing webhooks and API access. Tokens and secrets are never included.",
+              "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history, saved variables, outgoing webhooks and API access. Tokens and secrets are never included. It also links to your Cloud images for 7 days.",
               "**Settings → Remove the bot** stops hosting one bot and deletes its slash commands from Discord. The application stays yours in the Developer Portal.",
-              "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone.",
+              "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone. Your Cloud images are deleted too.",
             ],
           },
           {

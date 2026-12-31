@@ -13,6 +13,7 @@ import { registerDiscordPickerField } from "./discordPicker.ts";
 import { sayIn } from "../lib/say.ts";
 import { symbolOf } from "./discordSymbols.ts";
 import { fieldHint } from "./fieldHints.ts";
+import { registerImageField } from "./imageField.ts";
 import { registerTextFields } from "./multilineField.ts";
 import { registerOptionKinds } from "./optionKinds.ts";
 import { registerTypedFields } from "./typedFields.ts";
@@ -28,7 +29,7 @@ import { flowBlocks } from "./definitions/flow.ts";
 import { NAME_EXTENSION, SUBCOMMAND_EXTENSION, VARIABLE_EXTENSION } from "./definitions/shared.ts";
 import { type BlockArg, blockLines, blocklyMessage, optionLabel } from "./language/index.ts";
 import { BLOCK_PLACES } from "./palette.ts";
-import { textUse } from "./textFields.ts";
+import { isImageField, textUse } from "./textFields.ts";
 import { VALUE_SIGNATURES, slotCheck, slotType } from "./valueTypes.ts";
 import { blockLocale, setBlockLocale } from "./wording.ts";
 import { blocklyMessages, loadBlocklyMessages } from "./blocklyMessages.ts";
@@ -102,6 +103,14 @@ function typedField(blockType: string, arg: BlockArg, locale: Locale): object {
     case "field_translations":
       return { ...arg, locale };
     case "field_input": {
+      if (isImageField(blockType, name)) {
+        return {
+          ...arg,
+          type: "field_image_address",
+          hint: fieldHint(blockType, arg.type, name, locale),
+          locale,
+        };
+      }
       const use = textUse(blockType, name);
       return {
         ...arg,
@@ -236,6 +245,7 @@ function registerParts(): void {
   registerColorField();
   registerTypedFields();
   registerTextFields();
+  registerImageField();
   registerChoicesField();
   registerOptionKinds();
   registerCalendar();

@@ -215,8 +215,59 @@ describe("layout blocks", () => {
         ]),
       ),
     ).toEqual([
-      ["bad", "Image URL must start with http:// or https://."],
-      ["none", "An image needs a URL starting with http:// or https://."],
+      [
+        "bad",
+        "Choose an image of your Cloud, or type an address starting with http:// or https://.",
+      ],
+      [
+        "none",
+        "Choose an image of your Cloud, or type an address starting with http:// or https://.",
+      ],
+    ]);
+  });
+
+  it("count the images of the Cloud as files, in a changed message too", () => {
+    const changing = (images: number): object => ({
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "button_click",
+            fields: { ID: "next" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "update_message",
+                  id: "update",
+                  fields: { CONTENT: "Next page" },
+                  inputs: {
+                    COMPONENTS: stackOf(
+                      ...["first", "second"].map((id, gallery) => ({
+                        type: "layout_gallery",
+                        id,
+                        inputs: {
+                          IMAGES: stackOf(
+                            ...Array.from({ length: gallery ? images - 6 : 6 }, (_, index) =>
+                              image(
+                                `${id}_${index}`,
+                                `media:00000000-0000-4000-8000-00000000000${(gallery * 6 + index).toString(16)}`,
+                              ),
+                            ),
+                          ),
+                        },
+                      })),
+                    ),
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    expect(errorsOf(changing(10))).toEqual([]);
+    expect(errorsOf(changing(11))).toEqual([
+      ["update", "A message can have at most 10 files, the images of your Cloud included."],
     ]);
   });
 

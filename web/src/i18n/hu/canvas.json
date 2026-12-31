@@ -136,7 +136,7 @@
   "verticalAligns.center": "Közép",
   "verticalAligns.end": "Alsó",
   "url": "A kép címe",
-  "urlHint": "Egy https:// hivatkozás PNG, JPEG, GIF vagy WebP fájlra, vagy egy képargumentum.",
+  "urlHint": "Egy https:// hivatkozás PNG, JPEG, GIF vagy WebP fájlra, vagy egy képargumentum. A Cloudodban lévő kép is megfelel.",
   "fit": "Illesztés",
   "fits.cover": "Kitöltés",
   "fits.contain": "Teljes megjelenítése",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "A(z) „{name}” alapértéke túl hosszú.",
   "elementProblems.formula(source,problem)": "a(z) „{source}” képletben: {problem}",
   "elementProblems.color(value)": "A(z) „{value}” nem szín, például #5865F2.",
-  "elementProblems.image(value)": "A(z) „{value}” nem https:// kezdetű képcím.",
+  "elementProblems.image(value)": "„{value}” nem https:// kezdetű cím, és nem is a Cloudodban lévő kép.",
   "elementProblems.textTooLong": "a szövege hosszabb, mint {maxCanvasTextLength} karakter.",
   "elementProblems.path": "a rajznak 2 és {maxCanvasPathPoints} közötti pontja van.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {a képlet üres.} tooLong {a képlet hosszabb, mint {max} karakter.} tooDeep {túl sok egymásba ágyazott zárójel van.} unexpected {„{what}” itt nem várt.} unexpectedEnd {a képlet túl korán véget ér.} unknownName {„{what}” nem argumentuma ennek a képnek.} unknownFunction {„{what}” nem függvény.} other {„{what}” nem fogad el {count, plural, one {# értéket} other {# értéket}}.}}"

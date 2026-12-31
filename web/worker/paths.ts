@@ -45,7 +45,7 @@ export function isFileOnlyPath(pathname: string): boolean {
  * path without a file names nothing. `workerRoutes.test.ts` checks them against the routes.
  */
 export function isAppPath(pathname: string): boolean {
-  return /^\/(?:account|bots\/[^/]+|oauth\/authorize)(?:\/|$)/.test(pathname);
+  return /^\/(?:account|cloud|bots\/[^/]+|oauth\/authorize)(?:\/|$)/.test(pathname);
 }
 
 /** The first segment of a path when it names a language, such as `/fr`; empty for English. */

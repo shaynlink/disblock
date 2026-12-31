@@ -136,7 +136,7 @@
   "verticalAligns.center": "가운데",
   "verticalAligns.end": "아래",
   "url": "이미지 주소",
-  "urlHint": "PNG, JPEG, GIF 또는 WebP 파일을 가리키는 https:// 링크, 또는 이미지 인수.",
+  "urlHint": "PNG, JPEG, GIF 또는 WebP 파일을 가리키는 https:// 링크, 또는 이미지 인수. Cloud에 있는 이미지도 사용할 수 있습니다.",
   "fit": "맞춤 방식",
   "fits.cover": "채우기",
   "fits.contain": "전체 표시",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "“{name}”의 기본값이 너무 깁니다.",
   "elementProblems.formula(source,problem)": "“{source}”에서 {problem}",
   "elementProblems.color(value)": "“{value}”은(는) #5865F2 같은 색상이 아닙니다.",
-  "elementProblems.image(value)": "“{value}”은(는) https://로 시작하는 이미지 주소가 아닙니다.",
+  "elementProblems.image(value)": "“{value}”은(는) https://로 시작하는 주소도, Cloud에 있는 이미지도 아닙니다.",
   "elementProblems.textTooLong": "텍스트가 {maxCanvasTextLength}자를 넘습니다.",
   "elementProblems.path": "드로잉은 점이 2개에서 {maxCanvasPathPoints}개 사이여야 합니다.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {수식이 비어 있습니다.} tooLong {수식이 {max}자를 넘습니다.} tooDeep {괄호가 너무 많이 중첩되어 있습니다.} unexpected {여기에서는 “{what}”을(를) 쓸 수 없습니다.} unexpectedEnd {수식이 너무 일찍 끝났습니다.} unknownName {“{what}”은(는) 이 이미지의 인수가 아닙니다.} unknownFunction {“{what}”은(는) 함수가 아닙니다.} other {“{what}”은(는) {count, plural, other {값 #개}}를 받을 수 없습니다.}}"

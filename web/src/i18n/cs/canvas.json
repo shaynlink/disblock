@@ -136,7 +136,7 @@
   "verticalAligns.center": "Střed",
   "verticalAligns.end": "Dole",
   "url": "Adresa obrázku",
-  "urlHint": "Odkaz https:// na soubor PNG, JPEG, GIF nebo WebP, nebo argument obrázku.",
+  "urlHint": "Odkaz https:// na soubor PNG, JPEG, GIF nebo WebP, nebo argument obrázku. Lze použít i obrázek z vašeho Cloudu.",
   "fit": "Přizpůsobení",
   "fits.cover": "Vyplnit",
   "fits.contain": "Zobrazit celé",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Výchozí hodnota „{name}“ je příliš dlouhá.",
   "elementProblems.formula(source,problem)": "v „{source}“, {problem}",
   "elementProblems.color(value)": "„{value}“ není barva jako #5865F2.",
-  "elementProblems.image(value)": "„{value}“ není adresa obrázku začínající na https://.",
+  "elementProblems.image(value)": "„{value}“ není adresa začínající na https:// ani obrázek z vašeho Cloudu.",
   "elementProblems.textTooLong": "jeho text je delší než {maxCanvasTextLength} znaků.",
   "elementProblems.path": "kresba má mezi 2 a {maxCanvasPathPoints} body.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {vzorec je prázdný.} tooLong {vzorec je delší než {max} znaků.} tooDeep {je tu příliš mnoho vnořených závorek.} unexpected {„{what}“ zde není očekáváno.} unexpectedEnd {vzorec končí příliš brzy.} unknownName {„{what}“ není argumentem tohoto obrázku.} unknownFunction {„{what}“ není funkce.} other {„{what}“ nepřijímá {count, plural, one {# hodnotu} few {# hodnoty} other {# hodnot}}.}}"

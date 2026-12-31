@@ -22,7 +22,7 @@ use super::parse::{
 use super::{
     AtTimeEntry, AtTimeSpec, AutoModMatcher, AutocompleteEntry, CalendarEntry, CalendarSpec,
     Checker, CompileError, CompileFailure, CompiledHandler, CompiledProgram, ContextCommandKind,
-    ContextCommandSpec, ErrorLocation, HandlerError, MAX_COMMAND_TOTAL_LEN, MAX_COMMANDS,
+    ContextCommandSpec, Declared, ErrorLocation, HandlerError, MAX_COMMAND_TOTAL_LEN, MAX_COMMANDS,
     MAX_CONTEXT_COMMANDS, MAX_HANDLERS, MAX_NAME_LEN, MAX_OPTIONS, MAX_PATTERN_LEN,
     MAX_SCHEDULE_SECONDS, MAX_SCHEDULES, MAX_SUBFLOWS, MAX_WEBHOOKS, MessageMatcher, OptionPath,
     ReactionMatcher, ScheduleEntry, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec,
@@ -82,6 +82,7 @@ impl Program {
         }
 
         let canvases = self.check_canvases()?;
+        let media = Arc::new(self.media_ids());
 
         let feed_urls: HashSet<&str> = self
             .handlers
@@ -101,6 +102,14 @@ impl Program {
             })
             .collect();
 
+        let declared = Declared {
+            subflows: &subflows,
+            feed_urls: &feed_urls,
+            custom_event_names: &custom_event_names,
+            canvases: &canvases,
+            media: &media,
+        };
+
         for (index, subflow) in self.subflows.iter().enumerate() {
             let mut checker = Checker {
                 handler: 0,
@@ -108,14 +117,11 @@ impl Program {
                 subflow: Some(index),
                 trigger: TriggerKind::SubflowStandalone,
                 options: &[],
-                subflows: &subflows,
+                declared,
                 subflow_stack: vec![index],
                 steps: 0,
                 loop_depth: 0,
                 can_show_modal: true,
-                feed_urls: &feed_urls,
-                custom_event_names: &custom_event_names,
-                canvases: &canvases,
                 saved: BTreeSet::new(),
                 warnings: false,
                 warned_members: BTreeSet::new(),
@@ -142,15 +148,7 @@ impl Program {
             {
                 overflow_schedule = Some(index);
             }
-            compile_handler(
-                &mut compiled,
-                index,
-                &self.handlers,
-                &subflows,
-                &feed_urls,
-                &custom_event_names,
-                &canvases,
-            )?;
+            compile_handler(&mut compiled, index, &self.handlers, declared)?;
         }
 
         mark_suggested_options(&mut compiled);
@@ -266,10 +264,7 @@ pub(super) fn compile_handler(
     compiled: &mut CompiledProgram,
     index: usize,
     handlers: &[Handler],
-    subflows: &HashMap<&str, (usize, &Subflow)>,
-    feed_urls: &HashSet<&str>,
-    custom_event_names: &HashSet<&str>,
-    canvases: &HashMap<&str, Arc<Canvas>>,
+    declared: Declared<'_>,
 ) -> Result<(), CompileFailure> {
     let handler = &handlers[index];
     let (kind, label, options) = compile_trigger(compiled, index, handlers)?;
@@ -282,14 +277,11 @@ pub(super) fn compile_handler(
         subflow: None,
         trigger: kind,
         options,
-        subflows,
+        declared,
         subflow_stack: Vec::new(),
         steps: 0,
         loop_depth: 0,
         can_show_modal: kind.can_open_modal(),
-        feed_urls,
-        custom_event_names,
-        canvases,
         saved: BTreeSet::new(),
         warnings: false,
         warned_members: BTreeSet::new(),

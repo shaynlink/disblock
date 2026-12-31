@@ -34,6 +34,42 @@ pub enum Plan {
     Max,
 }
 
+/// What the images of an account can take in its Cloud.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct CloudQuota {
+    pub bytes: i64,
+    pub files: i64,
+}
+
+impl CloudQuota {
+    const fn new(megabytes: i64, files: i64) -> Self {
+        Self {
+            bytes: megabytes * 1_000_000,
+            files,
+        }
+    }
+
+    /// The quota of `owner_id`. Plans are per bot but the Cloud belongs to the
+    /// account: it has the Free quota, and each paid bot adds its plan's.
+    pub async fn load(db: impl sqlx::PgExecutor<'_>, owner_id: Uuid) -> Result<Self, sqlx::Error> {
+        let plans = sqlx::query_scalar!(
+            "SELECT s.plan FROM bot_subscriptions s JOIN bots b ON b.id = s.bot_id
+             WHERE b.owner_id = $1 AND s.status IN ('active', 'trialing')",
+            owner_id,
+        )
+        .fetch_all(db)
+        .await?;
+        Ok(plans
+            .iter()
+            .filter_map(|plan| Plan::from_subscription(plan))
+            .map(|plan| plan.limits().cloud)
+            .fold(Plan::Free.limits().cloud, |total, added| Self {
+                bytes: total.bytes + added.bytes,
+                files: total.files + added.files,
+            }))
+    }
+}
+
 /// What a plan costs and allows. `None` means unlimited.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Limits {
@@ -44,6 +80,8 @@ pub struct Limits {
     pub saved_variables: Option<usize>,
     pub history_days: i32,
     pub versions: Option<i64>,
+    /// What every account has on Free, and what each paid bot adds to it.
+    pub cloud: CloudQuota,
     /// Gateway events and scheduled tasks.
     pub gateway: bool,
     pub presence: bool,
@@ -84,6 +122,7 @@ impl Plan {
                 saved_variables: Some(5),
                 history_days: 7,
                 versions: Some(10),
+                cloud: CloudQuota::new(20, 50),
                 gateway: false,
                 presence: false,
                 watermark: true,
@@ -99,6 +138,7 @@ impl Plan {
                 saved_variables: Some(25),
                 history_days: 7,
                 versions: Some(20),
+                cloud: CloudQuota::new(100, 200),
                 gateway: false,
                 presence: false,
                 watermark: false,
@@ -114,6 +154,7 @@ impl Plan {
                 saved_variables: Some(100),
                 history_days: 14,
                 versions: Some(30),
+                cloud: CloudQuota::new(500, 1_000),
                 gateway: true,
                 presence: true,
                 watermark: false,
@@ -129,6 +170,7 @@ impl Plan {
                 saved_variables: None,
                 history_days: 30,
                 versions: Some(50),
+                cloud: CloudQuota::new(5_000, 10_000),
                 gateway: true,
                 presence: true,
                 watermark: false,
@@ -144,6 +186,7 @@ impl Plan {
                 saved_variables: None,
                 history_days: 90,
                 versions: None,
+                cloud: CloudQuota::new(20_000, 40_000),
                 gateway: true,
                 presence: true,
                 watermark: false,
@@ -159,6 +202,7 @@ impl Plan {
                 saved_variables: None,
                 history_days: 180,
                 versions: None,
+                cloud: CloudQuota::new(50_000, 100_000),
                 gateway: true,
                 presence: true,
                 watermark: false,
@@ -618,6 +662,22 @@ mod tests {
         assert_eq!(
             Plan::ALL.map(|plan| plan.limits().outgoing_webhooks),
             [1, 1, 2, 3, 10, 25]
+        );
+
+        let cloud = Plan::ALL.map(|plan| {
+            let cloud = plan.limits().cloud;
+            (cloud.bytes, cloud.files)
+        });
+        assert_eq!(
+            cloud,
+            [
+                (20_000_000, 50),
+                (100_000_000, 200),
+                (500_000_000, 1_000),
+                (5_000_000_000, 10_000),
+                (20_000_000_000, 40_000),
+                (50_000_000_000, 100_000),
+            ]
         );
 
         assert_eq!(FREE_BOTS_PER_ACCOUNT, 3);

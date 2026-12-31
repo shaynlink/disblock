@@ -136,7 +136,7 @@
   "verticalAligns.center": "Keski",
   "verticalAligns.end": "Ala",
   "url": "Kuvan osoite",
-  "urlHint": "https://-linkki PNG-, JPEG-, GIF- tai WebP-tiedostoon tai kuva-argumentti.",
+  "urlHint": "https://-linkki PNG-, JPEG-, GIF- tai WebP-tiedostoon tai kuva-argumentti. Myös Cloudissasi oleva kuva käy.",
   "fit": "Sovitus",
   "fits.cover": "Täytä",
   "fits.contain": "Näytä kokonaan",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Argumentin ”{name}” oletusarvo on liian pitkä.",
   "elementProblems.formula(source,problem)": "kohteessa ”{source}”, {problem}",
   "elementProblems.color(value)": "”{value}” ei ole väri, kuten #5865F2.",
-  "elementProblems.image(value)": "”{value}” ei ole kuvan osoite, joka alkaa https://-alkuisesti.",
+  "elementProblems.image(value)": "”{value}” ei ole https://-alkuinen osoite eikä Cloudissasi oleva kuva.",
   "elementProblems.textTooLong": "sen teksti on pidempi kuin {maxCanvasTextLength} merkkiä.",
   "elementProblems.path": "piirroksessa on 2 ja {maxCanvasPathPoints} pisteen välillä.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {kaava on tyhjä.} tooLong {kaava on pidempi kuin {max} merkkiä.} tooDeep {sulkeita on liian monta sisäkkäin.} unexpected {”{what}” ei ole odotettu tässä kohdassa.} unexpectedEnd {kaava loppuu liian aikaisin.} unknownName {”{what}” ei ole tämän kuvan argumentti.} unknownFunction {”{what}” ei ole funktio.} other {”{what}” ei hyväksy {count, plural, one {# arvoa} other {# arvoa}}.}}"

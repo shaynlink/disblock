@@ -136,7 +136,7 @@
   "verticalAligns.center": "Midt",
   "verticalAligns.end": "Bunn",
   "url": "Adresse til bildet",
-  "urlHint": "En https://-lenke til en PNG-, JPEG-, GIF- eller WebP-fil, eller et bildeargument.",
+  "urlHint": "En https://-lenke til en PNG-, JPEG-, GIF- eller WebP-fil, eller et bildeargument. Et bilde fra Cloud fungerer også.",
   "fit": "Tilpasning",
   "fits.cover": "Fyll",
   "fits.contain": "Vis hele",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Standardverdien for «{name}» er for lang.",
   "elementProblems.formula(source,problem)": "i «{source}», {problem}",
   "elementProblems.color(value)": "«{value}» er ikke en farge, for eksempel #5865F2.",
-  "elementProblems.image(value)": "«{value}» er ikke en bildeadresse som begynner med https://.",
+  "elementProblems.image(value)": "«{value}» er verken en adresse som starter med https:// eller et bilde fra Cloud.",
   "elementProblems.textTooLong": "teksten er lenger enn {maxCanvasTextLength} tegn.",
   "elementProblems.path": "en tegning har mellom 2 og {maxCanvasPathPoints} punkter.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formelen er tom.} tooLong {formelen er lenger enn {max} tegn.} tooDeep {det er for mange nøstede parenteser.} unexpected {«{what}» forventes ikke her.} unexpectedEnd {formelen stopper for tidlig.} unknownName {«{what}» er ikke et argument for dette bildet.} unknownFunction {«{what}» er ikke en funksjon.} other {«{what}» tar {count, plural, one {# verdi} other {# verdier}}.}}"

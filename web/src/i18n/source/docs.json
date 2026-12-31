@@ -1032,118 +1032,142 @@
     "fr": "Les ID de composants qui commencent par `disblock:` sont réservés à ces boutons."
   },
   "messages-and-placeholders.sections.4.heading": {
+    "en": "Images from your Cloud",
+    "fr": "Les images de votre Cloud"
+  },
+  "messages-and-placeholders.sections.4.blocks.0.text": {
+    "en": "Open **Cloud** in the sidebar to import your images once and show them in the messages of any of your bots. PNG, JPEG, WebP and the other formats your browser reads are accepted, except SVG; they are reduced to 2048 pixels, and an animated image keeps its first frame only.",
+    "fr": "Ouvrez **Cloud** dans la barre latérale pour importer vos images une seule fois et les afficher dans les messages de tous vos bots. Les formats PNG, JPEG, WebP et les autres que lit votre navigateur sont acceptés, sauf le SVG ; elles sont réduites à 2048 pixels, et une image animée ne garde que sa première image."
+  },
+  "messages-and-placeholders.sections.4.blocks.1.items.0": {
+    "en": "In an embed's image, thumbnail, author or footer icon, click the field, then **Choose from my Cloud**. The Embed Builder and the image editor have the same button.",
+    "fr": "Pour l'image, la miniature, l'icône de l'auteur ou du pied d'un embed, cliquez sur le champ, puis sur **Choisir dans mon Cloud**. L'Embed Builder et l'éditeur d'images ont le même bouton."
+  },
+  "messages-and-placeholders.sections.4.blocks.1.items.1": {
+    "en": "The bot sends the image as a file with its message: no public link to it exists, and nobody else's bot can use it.",
+    "fr": "Le bot envoie l'image en fichier avec son message : aucun lien public n'y mène, et le bot d'un autre compte ne peut pas l'utiliser."
+  },
+  "messages-and-placeholders.sections.4.blocks.1.items.2": {
+    "en": "Deleting an image tells you which bots show it. Their next messages are sent without it.",
+    "fr": "Supprimer une image vous indique quels bots l'affichent. Leurs prochains messages partent sans elle."
+  },
+  "messages-and-placeholders.sections.4.blocks.2.text": {
+    "en": "The space of your account depends on its bots' [plans](plans-and-billing#plans).",
+    "fr": "L'espace de votre compte dépend des [offres](plans-and-billing#plans) de ses bots."
+  },
+  "messages-and-placeholders.sections.5.heading": {
     "en": "Placeholders",
     "fr": "Placeholders"
   },
-  "messages-and-placeholders.sections.4.blocks.0.text": {
+  "messages-and-placeholders.sections.5.blocks.0.text": {
     "en": "Any text field accepts placeholders between braces, replaced when the block runs. Type `{` and the editor suggests those that exist at this point of the flow: the command's options, your variables, what an earlier block created. Arrow keys and **Enter** insert one. The most used are:",
     "fr": "Tous les champs de texte acceptent des placeholders entre accolades, remplacés à l'exécution du bloc. Tapez `{` et l'éditeur propose ceux qui existent à cet endroit du flux : les options de la commande, vos variables, ce qu'un bloc précédent a créé. Les flèches et **Entrée** en insèrent un. Les plus utilisés sont :"
   },
-  "messages-and-placeholders.sections.4.blocks.1.head.0": {
+  "messages-and-placeholders.sections.5.blocks.1.head.0": {
     "en": "Placeholder",
     "fr": "Placeholder"
   },
-  "messages-and-placeholders.sections.4.blocks.1.head.1": {
+  "messages-and-placeholders.sections.5.blocks.1.head.1": {
     "en": "Becomes",
     "fr": "Devient"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.0.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.0.0": {
     "en": "`{user}`",
     "fr": "`{user}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.0.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.0.1": {
     "en": "A mention of the member who started the flow",
     "fr": "Une mention du membre qui a lancé le flux"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.1.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.1.0": {
     "en": "`{user.name}`, `{user.id}`",
     "fr": "`{user.name}`, `{user.id}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.1.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.1.1": {
     "en": "Their name, their ID",
     "fr": "Son nom, son ID"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.2.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.2.0": {
     "en": "`{target}`",
     "fr": "`{target}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.2.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.2.1": {
     "en": "The user targeted by a menu or a member event",
     "fr": "L'utilisateur ciblé par un menu ou un événement de membre"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.3.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.3.0": {
     "en": "`{channel}`, `{channel.name}`",
     "fr": "`{channel}`, `{channel.name}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.3.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.3.1": {
     "en": "The current channel, as a link or a name",
     "fr": "Le salon courant, en lien ou en nom"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.4.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.4.0": {
     "en": "`{message.content}`",
     "fr": "`{message.content}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.4.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.4.1": {
     "en": "The text of the triggering message",
     "fr": "Le texte du message déclencheur"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.5.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.5.0": {
     "en": "`{option.NAME}`",
     "fr": "`{option.NOM}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.5.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.5.1": {
     "en": "The value of a command option",
     "fr": "La valeur d'une option de commande"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.6.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.6.0": {
     "en": "`{selected}`, `{modal.ID}`",
     "fr": "`{selected}`, `{modal.ID}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.6.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.6.1": {
     "en": "A select menu choice, a modal field",
     "fr": "Le choix d'un menu, un champ de modale"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.7.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.7.0": {
     "en": "`{var:NAME}`, `{member:NAME}`, `{guild:NAME}`",
     "fr": "`{var:NOM}`, `{member:NOM}`, `{guild:NOM}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.7.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.7.1": {
     "en": "A variable's value",
     "fr": "La valeur d'une variable"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.8.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.8.0": {
     "en": "`{created.channel}`, `{created.role}`",
     "fr": "`{created.channel}`, `{created.role}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.8.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.8.1": {
     "en": "A channel or role created earlier in the flow",
     "fr": "Un salon ou un rôle créé plus tôt dans le flux"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.9.0": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.9.0": {
     "en": "`{now.unix}`",
     "fr": "`{now.unix}`"
   },
-  "messages-and-placeholders.sections.4.blocks.1.rows.9.1": {
+  "messages-and-placeholders.sections.5.blocks.1.rows.9.1": {
     "en": "The time, for Discord timestamps like `<t:{now.unix}:R>`",
     "fr": "L'heure, pour les horodatages Discord comme `<t:{now.unix}:R>`"
   },
-  "messages-and-placeholders.sections.4.blocks.2.text": {
+  "messages-and-placeholders.sections.5.blocks.2.text": {
     "en": "The editor underlines a placeholder that cannot work and says why: a misspelt name, an option the command does not have, a value created by a block placed later. **Sometimes empty** marks the ones a run may not have, such as `{member:NAME}` in a direct message. Nothing stops you from saving: these are warnings.",
     "fr": "L'éditeur souligne un placeholder qui ne peut pas fonctionner et dit pourquoi : un nom mal écrit, une option que la commande n'a pas, une valeur créée par un bloc placé plus loin. **Parfois vide** signale ceux qui peuvent manquer, comme `{member:NOM}` en message privé. Rien n'empêche d'enregistrer : ce sont des avertissements."
   },
-  "messages-and-placeholders.sections.4.blocks.3.text": {
+  "messages-and-placeholders.sections.5.blocks.3.text": {
     "en": "The free [timestamp generator](tools/discord-timestamp-generator) shows the seven `<t:…>` styles and how members see each one.",
     "fr": "Le [générateur de timestamps](tools/discord-timestamp-generator) gratuit montre les sept styles `<t:…>` et ce que les membres voient pour chacun."
   },
-  "messages-and-placeholders.sections.5.heading": {
+  "messages-and-placeholders.sections.6.heading": {
     "en": "Safe mentions",
     "fr": "Des mentions sûres"
   },
-  "messages-and-placeholders.sections.5.blocks.0.title": {
+  "messages-and-placeholders.sections.6.blocks.0.title": {
     "en": "No surprise pings",
     "fr": "Pas de ping surprise"
   },
-  "messages-and-placeholders.sections.5.blocks.0.text": {
+  "messages-and-placeholders.sections.6.blocks.0.text": {
     "en": "Values that come from members (options, message content, modal fields) can mention users but never `@everyone`, `@here` or a role. Someone typing `@everyone` into your command cannot make your bot ping the whole server.",
     "fr": "Les valeurs venant des membres (options, contenu de message, champs de modale) peuvent mentionner des utilisateurs, mais jamais `@everyone`, `@here` ni un rôle. Quelqu'un qui tape `@everyone` dans votre commande ne peut pas faire pinger tout le serveur à votre bot."
   },
@@ -1580,46 +1604,74 @@
     "fr": "Toutes"
   },
   "plans-and-billing.sections.0.blocks.1.rows.8.0": {
+    "en": "Cloud images",
+    "fr": "Images Cloud"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.1": {
+    "en": "20 MB",
+    "fr": "20 Mo"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.2": {
+    "en": "+ 100 MB",
+    "fr": "+ 100 Mo"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.3": {
+    "en": "+ 500 MB",
+    "fr": "+ 500 Mo"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.4": {
+    "en": "+ 5 GB",
+    "fr": "+ 5 Go"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.5": {
+    "en": "+ 20 GB",
+    "fr": "+ 20 Go"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.8.6": {
+    "en": "+ 50 GB",
+    "fr": "+ 50 Go"
+  },
+  "plans-and-billing.sections.0.blocks.1.rows.9.0": {
     "en": "Custom status",
     "fr": "Statut personnalisé"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.8.3": {
+  "plans-and-billing.sections.0.blocks.1.rows.9.3": {
     "en": "Included",
     "fr": "Inclus"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.8.4": {
+  "plans-and-billing.sections.0.blocks.1.rows.9.4": {
     "en": "Included",
     "fr": "Inclus"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.8.5": {
+  "plans-and-billing.sections.0.blocks.1.rows.9.5": {
     "en": "Included",
     "fr": "Inclus"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.8.6": {
+  "plans-and-billing.sections.0.blocks.1.rows.9.6": {
     "en": "Included",
     "fr": "Inclus"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.9.0": {
+  "plans-and-billing.sections.0.blocks.1.rows.10.0": {
     "en": "“Made with Disblock” footer",
     "fr": "Pied « Made with Disblock »"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.9.1": {
+  "plans-and-billing.sections.0.blocks.1.rows.10.1": {
     "en": "Yes",
     "fr": "Oui"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.10.0": {
+  "plans-and-billing.sections.0.blocks.1.rows.11.0": {
     "en": "Outgoing webhooks",
     "fr": "Webhooks sortants"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.11.0": {
+  "plans-and-billing.sections.0.blocks.1.rows.12.0": {
     "en": "Priority support",
     "fr": "Support prioritaire"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.11.5": {
+  "plans-and-billing.sections.0.blocks.1.rows.12.5": {
     "en": "Included",
     "fr": "Inclus"
   },
-  "plans-and-billing.sections.0.blocks.1.rows.11.6": {
+  "plans-and-billing.sections.0.blocks.1.rows.12.6": {
     "en": "Included",
     "fr": "Inclus"
   },
@@ -1644,18 +1696,22 @@
     "fr": "Enregistrer un programme qui exige une offre supérieure (un déclencheur d'événement ou une planification en dessous de Starter, ou plus de variables sauvegardées que l'offre n'en garde) est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**."
   },
   "plans-and-billing.sections.1.blocks.0.items.3": {
+    "en": "The Cloud belongs to your account: 20 MB and 50 images, to which each bot on a paid plan adds its own space (Nano 100 MB, Starter 500 MB, Pro 5 GB, Ultra 20 GB, Max 50 GB). When a plan ends, your images are kept and still shown; only new imports wait until there is room.",
+    "fr": "Le Cloud appartient à votre compte : 20 Mo et 50 images, auxquels chaque bot payant ajoute son espace (Nano 100 Mo, Starter 500 Mo, Pro 5 Go, Ultra 20 Go, Max 50 Go). À la fin d'une offre, vos images sont gardées et restent affichées ; seuls les nouveaux imports attendent qu'il y ait de la place."
+  },
+  "plans-and-billing.sections.1.blocks.0.items.4": {
     "en": "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
     "fr": "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures."
   },
-  "plans-and-billing.sections.1.blocks.0.items.4": {
+  "plans-and-billing.sections.1.blocks.0.items.5": {
     "en": "Bots created before plans existed keep their event triggers on Free for 30 days; the bot's overview shows the date.",
     "fr": "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date."
   },
-  "plans-and-billing.sections.1.blocks.0.items.5": {
+  "plans-and-billing.sections.1.blocks.0.items.6": {
     "en": "A Free bot adds **Made with Disblock** as the footer of the last embed of each message, unless you give that embed a footer, and as a small last line of a message made with layout blocks; plain text messages are unchanged. The editor's preview and simulator show it.",
     "fr": "Un bot Free ajoute **Made with Disblock** en pied du dernier embed de chaque message, sauf si vous donnez un pied à cet embed, et en petite dernière ligne d'un message fait avec des blocs de mise en page ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent."
   },
-  "plans-and-billing.sections.1.blocks.0.items.6": {
+  "plans-and-billing.sections.1.blocks.0.items.7": {
     "en": "A Free bot also shows **Made by Disblock** at the end of its bio, after your own text, and as its status when it has one. Upgrading the bot removes every mention.",
     "fr": "Un bot Free affiche aussi **Made by Disblock** à la fin de sa bio, après votre propre texte, et comme statut quand il en a un. Passer le bot à une offre payante retire toutes les mentions."
   },
@@ -1772,16 +1828,16 @@
     "fr": "Exporter ou supprimer vos données"
   },
   "security-and-data.sections.3.blocks.0.items.0": {
-    "en": "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history, saved variables, outgoing webhooks and API access. Tokens and secrets are never included.",
-    "fr": "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions, variables sauvegardées, webhooks sortants et accès à l'API. Les tokens et les secrets ne sont jamais inclus."
+    "en": "**Account → Export your data** downloads a JSON copy of your account, bots, programs, run history, saved variables, outgoing webhooks and API access. Tokens and secrets are never included. It also links to your Cloud images for 7 days.",
+    "fr": "**Compte → Exporter vos données** télécharge une copie JSON de votre compte, bots, programmes, historique d'exécutions, variables sauvegardées, webhooks sortants et accès à l'API. Les tokens et les secrets ne sont jamais inclus. Elle contient aussi des liens vers vos images Cloud, valables 7 jours."
   },
   "security-and-data.sections.3.blocks.0.items.1": {
     "en": "**Settings → Remove the bot** stops hosting one bot and deletes its slash commands from Discord. The application stays yours in the Developer Portal.",
     "fr": "**Paramètres → Retirer le bot** arrête l'hébergement d'un bot et supprime ses commandes slash de Discord. L'application reste à vous dans le Developer Portal."
   },
   "security-and-data.sections.3.blocks.0.items.2": {
-    "en": "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone.",
-    "fr": "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux et variables, et résilie d'abord tout abonnement. C'est irréversible."
+    "en": "**Account → Delete account** permanently removes your account, bots, programs, logs and variables, and cancels any subscription first. This cannot be undone. Your Cloud images are deleted too.",
+    "fr": "**Compte → Supprimer le compte** efface définitivement votre compte, vos bots, programmes, journaux et variables, et résilie d'abord tout abonnement. C'est irréversible. Vos images Cloud sont supprimées aussi."
   },
   "security-and-data.sections.3.blocks.1.text": {
     "en": "The [privacy policy](privacy) details what is collected, where it is hosted and your rights.",

@@ -3,6 +3,10 @@
     "en": "Bots",
     "fr": "Bots"
   },
+  "nav.cloud": {
+    "en": "Cloud",
+    "fr": "Cloud"
+  },
   "nav.account": {
     "en": "Account",
     "fr": "Compte"
@@ -320,8 +324,8 @@
     "fr": "Exporter vos données"
   },
   "accountPage.exportDescription": {
-    "en": "Download a machine-readable JSON copy of your account, bot configuration, execution history, and saved variables. Bot tokens are never included.",
-    "fr": "Téléchargez une copie JSON de votre compte, de la configuration de vos bots, de l'historique d'exécution et des variables enregistrées. Les tokens ne sont jamais inclus."
+    "en": "Download a machine-readable JSON copy of your account, bot configuration, execution history, and saved variables. Bot tokens are never included. It also links to your Cloud images for 7 days.",
+    "fr": "Téléchargez une copie JSON de votre compte, de la configuration de vos bots, de l'historique d'exécution et des variables enregistrées. Les tokens ne sont jamais inclus. Elle contient aussi des liens vers vos images Cloud, valables 7 jours."
   },
   "accountPage.downloadExport": {
     "en": "Download export",
@@ -332,8 +336,8 @@
     "fr": "Supprimer le compte"
   },
   "accountPage.deleteDescription": {
-    "en": "This permanently removes your Disblock account and all hosted bots, programs, logs, and variables. Active Stripe subscriptions are cancelled before deletion.",
-    "fr": "Supprime définitivement votre compte Disblock, tous vos bots hébergés, programmes, journaux et variables. Les abonnements Stripe actifs sont résiliés avant suppression."
+    "en": "This permanently removes your Disblock account and all hosted bots, programs, logs, and variables. Active Stripe subscriptions are cancelled before deletion. Your Cloud images are deleted too.",
+    "fr": "Supprime définitivement votre compte Disblock, tous vos bots hébergés, programmes, journaux et variables. Les abonnements Stripe actifs sont résiliés avant suppression. Vos images Cloud sont supprimées aussi."
   },
   "accountPage.deleteAccount": {
     "en": "Delete account",
@@ -726,6 +730,10 @@
   "billing.features.versions(count)": {
     "en": "Last {count} program versions",
     "fr": "{count} dernières versions du programme"
+  },
+  "billing.features.cloud(space)": {
+    "en": "{space} of images in your Cloud",
+    "fr": "{space} d'images dans votre Cloud"
   },
   "billing.features.unlimitedVersions": {
     "en": "Every program version",

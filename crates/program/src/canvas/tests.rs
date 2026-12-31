@@ -1,5 +1,8 @@
 use super::*;
 
+/// The one image of the Cloud these programs name.
+const CHOSEN: &str = "0b9a3c52-7d4e-4f7a-9c1d-2e5f60718293";
+
 fn canvas(element: serde_json::Value) -> Canvas {
     serde_json::from_value(serde_json::json!({
         "id": "rank",
@@ -32,6 +35,7 @@ fn call(canvas: Canvas, args: &[(&str, &str)]) -> Canvas {
             .iter()
             .map(|&(name, value)| (name.to_owned(), value.to_owned()))
             .collect(),
+        media: Arc::new(BTreeSet::from([CHOSEN.to_owned()])),
     }
     .resolve()
 }
@@ -154,5 +158,34 @@ fn refuses_what_could_not_be_drawn() {
     assert_eq!(
         refuse(&|it| it.elements = vec![it.elements[0].clone(); 101]),
         CanvasError::TooManyElements
+    );
+}
+
+fn picture(url: &str) -> serde_json::Value {
+    serde_json::json!({
+        "x": 0, "y": 0, "width": 100, "height": 100,
+        "shape": { "type": "image", "url": url }
+    })
+}
+
+#[test]
+fn shows_only_the_images_of_the_cloud_the_program_names() {
+    let chosen = format!("media:{CHOSEN}");
+    let guessed = format!("media:{}", CHOSEN.replace('0', "1"));
+    canvas(picture(&chosen)).check().expect("a valid canvas");
+    assert!(matches!(
+        element_error(picture("media:anything")),
+        ElementError::InvalidImage(_)
+    ));
+
+    let shown = |value: &str| {
+        let drawn = call(canvas(picture("{name}")), &[("name", value)]);
+        drawn.image_urls().collect::<String>()
+    };
+    assert_eq!(shown(&chosen), chosen);
+    assert_eq!(shown(&guessed), "");
+    assert_eq!(
+        shown("https://example.com/a.png"),
+        "https://example.com/a.png"
     );
 }

@@ -136,7 +136,7 @@
   "verticalAligns.center": "Giữa",
   "verticalAligns.end": "Dưới",
   "url": "Địa chỉ của ảnh",
-  "urlHint": "Liên kết https:// tới tệp PNG, JPEG, GIF hoặc WebP, hoặc một đối số ảnh.",
+  "urlHint": "Liên kết https:// tới tệp PNG, JPEG, GIF hoặc WebP, hoặc một đối số ảnh. Cũng có thể dùng hình ảnh trong Cloud của bạn.",
   "fit": "Vừa khung",
   "fits.cover": "Lấp đầy",
   "fits.contain": "Hiện toàn bộ",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Giá trị mặc định của “{name}” quá dài.",
   "elementProblems.formula(source,problem)": "trong “{source}”, {problem}",
   "elementProblems.color(value)": "“{value}” không phải là màu như #5865F2.",
-  "elementProblems.image(value)": "“{value}” không phải là địa chỉ ảnh bắt đầu bằng https://.",
+  "elementProblems.image(value)": "“{value}” không phải là địa chỉ bắt đầu bằng https://, cũng không phải hình ảnh trong Cloud của bạn.",
   "elementProblems.textTooLong": "văn bản của nó dài hơn {maxCanvasTextLength} ký tự.",
   "elementProblems.path": "một nét vẽ có từ 2 đến {maxCanvasPathPoints} điểm.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {công thức trống.} tooLong {công thức dài hơn {max} ký tự.} tooDeep {có quá nhiều cặp ngoặc lồng nhau.} unexpected {“{what}” không được phép ở đây.} unexpectedEnd {công thức dừng quá sớm.} unknownName {“{what}” không phải là đối số của hình ảnh này.} unknownFunction {“{what}” không phải là hàm.} other {“{what}” không nhận {count, plural, other {# giá trị}}.}}"

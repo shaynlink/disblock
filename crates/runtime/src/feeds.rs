@@ -674,8 +674,14 @@ mod delivery_tests {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let db = PgPool::connect_lazy("postgres://localhost/unused").unwrap();
         let (log, _writer) = ExecutionLog::spawn(db.clone());
-        let runtime =
-            Runtime::new(db, TokenCipher::new(&[7; 32]), log, "https://disblock.org").unwrap();
+        let runtime = Runtime::new(
+            db,
+            TokenCipher::new(&[7; 32]),
+            log,
+            "https://disblock.org",
+            None,
+        )
+        .unwrap();
         let id = Uuid::new_v4();
         let topic = "https://example.org/news.xml";
         let wake = Arc::new(Notify::new());

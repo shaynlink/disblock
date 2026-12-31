@@ -136,7 +136,7 @@
   "verticalAligns.center": "中央",
   "verticalAligns.end": "下",
   "url": "画像のアドレス",
-  "urlHint": "PNG、JPEG、GIF、WebP ファイルへの https:// リンク、または画像の引数です。",
+  "urlHint": "PNG、JPEG、GIF、WebP ファイルへの https:// リンク、または画像の引数です。Cloud の画像も使えます。",
   "fit": "フィット方法",
   "fits.cover": "塗りつぶし",
   "fits.contain": "全体を表示",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "「{name}」の既定値が長すぎます。",
   "elementProblems.formula(source,problem)": "「{source}」内：{problem}",
   "elementProblems.color(value)": "「{value}」は色の指定ではありません（例：#5865F2）。",
-  "elementProblems.image(value)": "「{value}」は https:// で始まる画像のアドレスではありません。",
+  "elementProblems.image(value)": "「{value}」は https:// で始まるアドレスでも、Cloud の画像でもありません。",
   "elementProblems.textTooLong": "テキストが {maxCanvasTextLength} 文字を超えています。",
   "elementProblems.path": "描画の点は 2 から {maxCanvasPathPoints} 個の間でなければなりません。",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {数式が空です。} tooLong {数式は {max} 文字を超えています。} tooDeep {括弧の入れ子が多すぎます。} unexpected {ここでは「{what}」は使えません。} unexpectedEnd {数式が途中で終わっています。} unknownName {「{what}」はこの画像の引数ではありません。} unknownFunction {「{what}」は関数ではありません。} other {「{what}」は {count, plural, other {# 個の値}} を取れません。}}"

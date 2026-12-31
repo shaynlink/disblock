@@ -17,6 +17,7 @@ mod capabilities;
 mod compile;
 pub mod feeds;
 mod french;
+mod media;
 mod model;
 mod resume;
 mod run;
@@ -34,11 +35,12 @@ pub use capabilities::{CAPABILITY_REGISTRY_JSON, PROGRAM_VERSION};
 pub use compile::{
     AtTimeSpec, Branch, CalendarSpec, CompileError, CompileFailure, CompiledProgram,
     ComponentLocation, ContextCommandKind, ContextCommandSpec, EmbedLocation, EmbedPart,
-    ErrorLocation, GatewayNeeds, HandlerError, OptionPath, RESERVED_ID_PREFIX,
+    ErrorLocation, GatewayNeeds, HandlerError, MAX_ATTACHMENTS, OptionPath, RESERVED_ID_PREFIX,
     RESERVED_WEBHOOK_RESPONSE_HEADERS, ScheduleSpec, SlashCommandSpec, SlashSubcommandGroupSpec,
     SlashSubcommandSpec, StepError, StepRef, WebhookSpec,
 };
 pub use french::{Bilingual, French};
+pub use media::{MEDIA_SCHEME, media_id};
 pub use model::{
     AttachmentSpec, ButtonSpec, ButtonStyle, CalendarRepeat, CanvasUse, ChannelFilter,
     ChannelPermissionPreset, CommandAvailability, CommandContext, CommandIntegrationType,

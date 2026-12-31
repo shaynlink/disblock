@@ -3095,7 +3095,7 @@
         "fr": "grande image URL …"
       },
       "choices": {},
-      "description": "Large image shown at the bottom of the embed (http:// or https://).",
+      "description": "Large image shown at the bottom of the embed (http:// or https://). An image of your Cloud works too.",
       "trigger": false
     },
     {
@@ -3106,7 +3106,7 @@
         "fr": "petite image URL …"
       },
       "choices": {},
-      "description": "Small image shown at the top-right of the embed (http:// or https://).",
+      "description": "Small image shown at the top-right of the embed (http:// or https://). An image of your Cloud works too.",
       "trigger": false
     },
     {
@@ -3242,7 +3242,7 @@
         "fr": "image URL …"
       },
       "choices": {},
-      "description": "An image for a gallery or a section (http:// or https://). The URL can hold variables such as {user.avatar}; an image whose URL is empty when the message is sent is left out.",
+      "description": "An image for a gallery or a section (http:// or https://). The URL can hold variables such as {user.avatar}; an image whose URL is empty when the message is sent is left out. An image of your Cloud works too.",
       "trigger": false
     },
     {

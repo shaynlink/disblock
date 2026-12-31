@@ -136,7 +136,7 @@
   "verticalAligns.center": "Sredina",
   "verticalAligns.end": "Dno",
   "url": "Adresa slike",
-  "urlHint": "Poveznica https:// na PNG, JPEG, GIF ili WebP datoteku ili argument slike.",
+  "urlHint": "Poveznica https:// na PNG, JPEG, GIF ili WebP datoteku ili argument slike. Može i slika iz vašeg Clouda.",
   "fit": "Prilagodba",
   "fits.cover": "Ispuni",
   "fits.contain": "Prikaži cijelo",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Zadana vrijednost za „{name}“ predugačka je.",
   "elementProblems.formula(source,problem)": "u „{source}“, {problem}",
   "elementProblems.color(value)": "„{value}“ nije boja poput #5865F2.",
-  "elementProblems.image(value)": "„{value}“ nije adresa slike koja počinje s https://.",
+  "elementProblems.image(value)": "„{value}” nije ni adresa koja počinje s https:// ni slika iz vašeg Clouda.",
   "elementProblems.textTooLong": "njegov tekst dulji je od {maxCanvasTextLength} znakova.",
   "elementProblems.path": "crtež ima između 2 i {maxCanvasPathPoints} točaka.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formula je prazna.} tooLong {formula je dulja od {max} znakova.} tooDeep {ima previše ugniježđenih zagrada.} unexpected {„{what}“ ovdje nije očekivano.} unexpectedEnd {formula prestaje prerano.} unknownName {„{what}“ nije argument ove slike.} unknownFunction {„{what}“ nije funkcija.} other {„{what}“ ne prima {count, plural, one {# vrijednost} few {# vrijednosti} other {# vrijednosti}}.}}"

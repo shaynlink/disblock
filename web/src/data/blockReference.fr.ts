@@ -195,8 +195,10 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   embed_field: "Ajoute un champ à l'embed (25 au maximum).",
   embed_author: "Définit l'en-tête auteur de l'embed.",
   embed_footer: "Définit le texte de pied de l'embed.",
-  embed_image: "Grande image affichée en bas de l'embed (http:// ou https://).",
-  embed_thumbnail: "Petite image affichée en haut à droite de l'embed (http:// ou https://).",
+  embed_image:
+    "Grande image affichée en bas de l'embed (http:// ou https://). Une image de votre Cloud convient aussi.",
+  embed_thumbnail:
+    "Petite image affichée en haut à droite de l'embed (http:// ou https://). Une image de votre Cloud convient aussi.",
   embed_url: "Rend le titre de l'embed cliquable (http:// ou https://).",
 
   // Interactions · Components
@@ -213,7 +215,7 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Un texte placé parmi les autres composants, avec la mise en forme de Discord (# pour un titre). Comme tous les blocs de mise en page, il transforme le message : ses éléments s'affichent dans l'ordre, sans embed ni sondage.",
   layout_section: "Un texte avec une image ou un bouton à sa droite.",
   layout_image:
-    "Une image pour une galerie ou une section (http:// ou https://). L'URL accepte des variables comme {user.avatar} ; une image dont l'URL est vide à l'envoi est laissée de côté.",
+    "Une image pour une galerie ou une section (http:// ou https://). L'URL accepte des variables comme {user.avatar} ; une image dont l'URL est vide à l'envoi est laissée de côté. Une image de votre Cloud convient aussi.",
   layout_gallery: "Affiche de 1 à 10 images ensemble.",
   layout_separator: "Un espace entre deux composants, avec ou sans trait.",
   layout_container:

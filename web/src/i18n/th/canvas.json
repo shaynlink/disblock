@@ -136,7 +136,7 @@
   "verticalAligns.center": "กลาง",
   "verticalAligns.end": "ล่าง",
   "url": "ที่อยู่ของรูปภาพ",
-  "urlHint": "ลิงก์ https:// ไปยังไฟล์ PNG, JPEG, GIF หรือ WebP หรืออาร์กิวเมนต์ที่เป็นรูปภาพ",
+  "urlHint": "ลิงก์ https:// ไปยังไฟล์ PNG, JPEG, GIF หรือ WebP หรืออาร์กิวเมนต์ที่เป็นรูปภาพ ใช้รูปภาพจาก Cloud ของคุณได้เช่นกัน",
   "fit": "การปรับขนาด",
   "fits.cover": "เติมเต็ม",
   "fits.contain": "แสดงทั้งหมด",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "ค่าเริ่มต้นของ “{name}” ยาวเกินไป",
   "elementProblems.formula(source,problem)": "ใน “{source}” {problem}",
   "elementProblems.color(value)": "“{value}” ไม่ใช่สีในรูปแบบ เช่น #5865F2",
-  "elementProblems.image(value)": "“{value}” ไม่ใช่ที่อยู่รูปภาพที่ขึ้นต้นด้วย https://",
+  "elementProblems.image(value)": "“{value}” ไม่ใช่ที่อยู่ที่ขึ้นต้นด้วย https:// และไม่ใช่รูปภาพจาก Cloud ของคุณ",
   "elementProblems.textTooLong": "ข้อความของมียาวเกิน {maxCanvasTextLength} ตัวอักษร",
   "elementProblems.path": "ภาพวาดต้องมีจุดระหว่าง 2 ถึง {maxCanvasPathPoints} จุด",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {สูตรว่างเปล่า.} tooLong {สูตรยาวเกิน {max} ตัวอักษร.} tooDeep {มีวงเล็บซ้อนกันมากเกินไป.} unexpected {“{what}” ไม่คาดหวังตรงนี้.} unexpectedEnd {สูตรจบเร็วเกินไป.} unknownName {“{what}” ไม่ใช่อาร์กิวเมนต์ของรูปภาพนี้.} unknownFunction {“{what}” ไม่ใช่ฟังก์ชัน.} other {“{what}” ไม่รับ {count, plural, other {# ค่า}}.}}"

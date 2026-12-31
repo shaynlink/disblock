@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 use crate::commands::GuildTargets;
 use crate::log::ExecutionLog;
+use crate::pictures::Pictures;
 use crate::{BotContext, BotPresence, GuardShared, Loaded, outbound};
 
 /// What the bot sent to Discord: `METHOD /path` and the JSON body.
@@ -172,6 +173,7 @@ impl Harness {
                     .build(),
             ),
             outbound: outbound::client().expect("client"),
+            pictures: Arc::new(Pictures::new(reqwest::Client::new(), db.clone(), None)),
             over_server_limit: AtomicBool::new(false),
             held: AtomicBool::new(false),
             paid: AtomicBool::new(false),

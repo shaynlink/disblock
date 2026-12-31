@@ -136,7 +136,7 @@
   "verticalAligns.center": "По середине",
   "verticalAligns.end": "Снизу",
   "url": "Адрес изображения",
-  "urlHint": "Ссылка https:// на файл PNG, JPEG, GIF или WebP либо аргумент-изображение.",
+  "urlHint": "Ссылка https:// на файл PNG, JPEG, GIF или WebP либо аргумент-изображение. Подойдёт и изображение из вашего Cloud.",
   "fit": "Подгонка",
   "fits.cover": "Заполнить",
   "fits.contain": "Показать целиком",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Значение по умолчанию у «{name}» слишком длинное.",
   "elementProblems.formula(source,problem)": "в «{source}»: {problem}",
   "elementProblems.color(value)": "«{value}» — не цвет вида #5865F2.",
-  "elementProblems.image(value)": "«{value}» — не адрес изображения, начинающийся с https://.",
+  "elementProblems.image(value)": "«{value}» — это не адрес, начинающийся с https://, и не изображение из вашего Cloud.",
   "elementProblems.textTooLong": "его текст длиннее {maxCanvasTextLength} символов.",
   "elementProblems.path": "рисунок должен иметь от 2 до {maxCanvasPathPoints} точек.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {формула пуста.} tooLong {формула длиннее {max} символов.} tooDeep {слишком много вложенных скобок.} unexpected {«{what}» здесь не ожидается.} unexpectedEnd {формула обрывается слишком рано.} unknownName {«{what}» — не аргумент этого изображения.} unknownFunction {«{what}» — не функция.} other {«{what}» не принимает {count, plural, one {# значение} few {# значения} many {# значений} other {# значения}}.}}"

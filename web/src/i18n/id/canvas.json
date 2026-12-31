@@ -136,7 +136,7 @@
   "verticalAligns.center": "Tengah",
   "verticalAligns.end": "Bawah",
   "url": "Alamat gambar",
-  "urlHint": "Tautan https:// ke file PNG, JPEG, GIF, atau WebP, atau argumen gambar.",
+  "urlHint": "Tautan https:// ke file PNG, JPEG, GIF, atau WebP, atau argumen gambar. Gambar dari Cloud-mu juga bisa dipakai.",
   "fit": "Penyesuaian",
   "fits.cover": "Isi",
   "fits.contain": "Tampilkan utuh",
@@ -184,7 +184,7 @@
   "canvasProblems.defaultTooLong(name)": "Nilai default “{name}” terlalu panjang.",
   "elementProblems.formula(source,problem)": "dalam “{source}”, {problem}",
   "elementProblems.color(value)": "“{value}” bukan warna seperti #5865F2.",
-  "elementProblems.image(value)": "“{value}” bukan alamat gambar yang diawali dengan https://.",
+  "elementProblems.image(value)": "“{value}” bukan alamat yang diawali https:// dan bukan pula gambar dari Cloud-mu.",
   "elementProblems.textTooLong": "teksnya lebih dari {maxCanvasTextLength} karakter.",
   "elementProblems.path": "sebuah gambar memiliki 2 hingga {maxCanvasPathPoints} titik.",
   "formulaProblem(kind,what,count,max)": "{kind, select, empty {formula kosong.} tooLong {formula lebih dari {max} karakter.} tooDeep {terlalu banyak tanda kurung bersarang.} unexpected {“{what}” tidak diharapkan di sini.} unexpectedEnd {formula berhenti terlalu cepat.} unknownName {“{what}” bukan argumen gambar ini.} unknownFunction {“{what}” bukan fungsi.} other {“{what}” tidak menerima {count, plural, other {# nilai}}.}}"

@@ -9,9 +9,9 @@ use std::time::{Duration, Instant};
 use crate::quota::Refusal;
 use disblock_program::{
     AtTimeSpec, Bilingual, ChannelTarget, CompiledProgram, Context, Effect, EmojiTarget, Event,
-    EventEmoji, EventKind, Execution, ExpressionEventKind, French, InviteTarget, PausedRun, Random,
-    RoleTarget, RunError, SavedVariables, ScheduledEventKind, ScheduledEventTarget, StageEventKind,
-    StickerTarget, TaskTarget, Value, VariableWrite,
+    EventEmoji, EventKind, Execution, ExpressionEventKind, French, InviteTarget, MessagePayload,
+    PausedRun, Random, RoleTarget, RunError, SavedVariables, ScheduledEventKind,
+    ScheduledEventTarget, StageEventKind, StickerTarget, TaskTarget, Value, VariableWrite,
 };
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -71,7 +71,7 @@ use self::http_request::{
     truncate_str_chars,
 };
 use self::interactions::on_interaction;
-use self::payloads::{MessageFiles, build_embed};
+use self::payloads::{MessageFiles, build_embeds};
 use self::reply::Reply;
 use self::secrets::SecretResolver;
 
@@ -1623,7 +1623,7 @@ async fn perform_effect(
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message = finish_message(bot, message, created_state);
-            let files = MessageFiles::build(&bot.outbound, &message).await?;
+            let files = MessageFiles::of(bot, &message).await?;
             send_channel_message(http, channel_id, &message, &files, *reply_to_message_id).await
         }
         Effect::SendTemporaryMessage {
@@ -1633,8 +1633,15 @@ async fn perform_effect(
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
             let message = finish_message(bot, message, created_state);
-            send_temporary_channel_message(&bot.http, channel_id, &message, *delete_after_seconds)
-                .await
+            let files = MessageFiles::of(bot, &message).await?;
+            send_temporary_channel_message(
+                &bot.http,
+                channel_id,
+                &message,
+                &files,
+                *delete_after_seconds,
+            )
+            .await
         }
         Effect::TransferMessage {
             kind,
@@ -1789,20 +1796,24 @@ async fn perform_effect(
             embeds,
         } => {
             let channel_id = resolve_channel_target(*channel_id, created_channel)?;
-            let mut embeds = Cow::Borrowed(embeds.as_slice());
-            if bot.watermarks() && !embeds.is_empty() {
-                bot.watermark(embeds.to_mut());
+            let mut message = MessagePayload {
+                embeds: embeds.clone(),
+                ..MessagePayload::default()
+            };
+            if bot.watermarks() && !message.embeds.is_empty() {
+                bot.watermark(&mut message.embeds);
             }
-            let built_embeds = embeds
-                .iter()
-                .map(build_embed)
-                .collect::<Result<Vec<_>, _>>()?;
+            let files = MessageFiles::of(bot, &message).await?;
+            let built_embeds = build_embeds(&message.embeds, &files)?;
             let mut msg = http.create_forum_thread(channel_id, title).message();
             if let Some(content) = content.as_deref() {
                 msg = msg.content(content);
             }
             if !built_embeds.is_empty() {
                 msg = msg.embeds(&built_embeds);
+            }
+            if !files.attachments.is_empty() {
+                msg = msg.attachments(&files.attachments);
             }
             msg.await.map(drop).map_err(|error| {
                 describe(&error, ("create the forum post", "créer le post de forum"))
@@ -2440,7 +2451,8 @@ async fn perform_effect(
             let message_id = Id::new_checked(*message_id)
                 .ok_or_else(|| Bilingual::new("invalid message ID", "ID de message non valide"))?;
             let message = finish_message(bot, message, created_state);
-            perform_edit_message(http, channel_id, message_id, &message).await
+            let files = MessageFiles::of(bot, &message).await?;
+            perform_edit_message(http, channel_id, message_id, &message, &files).await
         }
         Effect::ClearReactions {
             channel_id,
@@ -2608,6 +2620,7 @@ async fn perform_effect(
                 .map(|target| resolve_channel_target(target, created_channel))
                 .transpose()?;
             let message = finish_message(bot, message, created_state);
+            let files = MessageFiles::of(bot, &message).await?;
             perform_execute_webhook(
                 http,
                 guild_id()?,
@@ -2618,6 +2631,7 @@ async fn perform_effect(
                     username: username.as_deref(),
                     avatar_url: avatar_url.as_deref(),
                     message: &message,
+                    files: &files,
                 },
             )
             .await

@@ -9,6 +9,7 @@ import { parseSync } from "vite-plus";
 import { type SourceCopy, child, filledSource, messageSource, wordTables } from "./catalog.ts";
 import type { SourceLocale } from "./locales.ts";
 import { APP_COPY } from "../lib/i18nCopy.ts";
+import { CLOUD_COPY } from "../components/cloud/copy.ts";
 import { CANVAS_COPY } from "../canvas/copy.ts";
 import { DISCORD_MESSAGE_COPY } from "../discord/discordMessageCopy.ts";
 import { PLANS_COPY } from "../data/plansCopy.ts";
@@ -55,6 +56,7 @@ export type Sources = Record<string, SourceText>;
  */
 export const COPY_DOMAINS: Readonly<Record<string, SourceCopy<unknown>>> = {
   app: APP_COPY,
+  cloud: CLOUD_COPY,
   canvas: CANVAS_COPY,
   discordMessage: DISCORD_MESSAGE_COPY,
   plans: PLANS_COPY,

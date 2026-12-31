@@ -22,7 +22,10 @@ export const LEGAL_ENTITY = {
 } as const;
 
 export const LEGAL_HOSTS: readonly Pair[] = [
-  { en: "Cloudflare, Inc. — web delivery", fr: "Cloudflare, Inc. — diffusion du site" },
+  {
+    en: "Cloudflare, Inc. — web delivery and image storage",
+    fr: "Cloudflare, Inc. — diffusion du site et stockage des images",
+  },
   { en: "Fly.io, Inc. — API and bot runtime", fr: "Fly.io, Inc. — API et exécution des bots" },
   { en: "Neon, Inc. — PostgreSQL database", fr: "Neon, Inc. — base de données PostgreSQL" },
 ];

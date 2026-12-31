@@ -1,12 +1,12 @@
 import type { PlanLimits } from "../api.ts";
 import type { FaqItem } from "./landingData.ts";
 import { LOCALE_META, type Locale } from "../i18n/locales.ts";
-import { formatCount, formatEuros } from "../lib/plan.ts";
+import { cloudSpace, formatCount, formatEuros } from "../lib/plan.ts";
 import { PLAN_GRID } from "./planGrid.ts";
 import { filled, message, type SourceCopy } from "../i18n/catalog.ts";
 
 /** When the plans or this page last changed: the sitemap's `lastmod`. */
-export const PRICING_UPDATED = "2026-12-30";
+export const PRICING_UPDATED = "2026-12-31";
 
 /** What a row of the plan comparison table shows of each plan. */
 export type PricingValue =
@@ -21,6 +21,7 @@ export type PricingValue =
   | "apiRequests"
   | "outgoingWebhooks"
   | "versions"
+  | "cloud"
   | "presence"
   | "watermark"
   | "support";
@@ -79,6 +80,8 @@ export function pricingValue(
       return words.days(limits.history_days);
     case "versions":
       return limits.versions === null ? words.allVersions : words.lastVersions(limits.versions);
+    case "cloud":
+      return cloudSpace(limits, locale);
     case "presence":
       return limits.presence ? words.included : "—";
     case "watermark":
@@ -161,6 +164,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         { label: "API requests per minute", value: "apiRequests" },
         { label: "Outgoing webhooks", value: "outgoingWebhooks" },
         { label: "Program versions kept", value: "versions" },
+        { label: "Cloud images", value: "cloud" },
         { label: "Custom status", value: "presence" },
         { label: "“Made with Disblock” footer", value: "watermark" },
         { label: "Support", value: "support" },
@@ -266,6 +270,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         { label: "Requêtes API par minute", value: "apiRequests" },
         { label: "Webhooks sortants", value: "outgoingWebhooks" },
         { label: "Versions du programme conservées", value: "versions" },
+        { label: "Images du Cloud", value: "cloud" },
         { label: "Statut personnalisé", value: "presence" },
         { label: "Pied « Made with Disblock »", value: "watermark" },
         { label: "Support", value: "support" },
