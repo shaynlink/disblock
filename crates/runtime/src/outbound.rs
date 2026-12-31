@@ -244,7 +244,7 @@ mod tests {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let error = client()
             .expect("client")
-            .get("https://localhost.:9/")
+            .get("https://localhost:9/")
             .send()
             .await
             .expect_err("localhost resolves to a loopback address");

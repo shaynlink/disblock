@@ -19,6 +19,39 @@ env:
   ON_MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
 jobs:
+  # Linux checks run on Oasys, on the Mac of the maintainer, while it takes jobs, and on GitHub
+  # otherwise: see "Runners" in docs/operations.md. What goes into the deployed image stays on
+  # GitHub, as does the code of forks and Dependabot. So does a re-run, whatever the first attempt
+  # chose: re-running is the way out when the Mac goes away in the middle of a job.
+  runner:
+    name: Choose the runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      # Starts the probe, and cancels it.
+      actions: write
+    outputs:
+      label: ${{ steps.choose.outputs.label }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: choose
+        if: >-
+          github.run_attempt == 1 &&
+          (github.event_name == 'push' ||
+           (github.event.pull_request.head.repo.full_name == github.repository &&
+            github.event.pull_request.user.login != 'dependabot[bot]'))
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        # `exec`: a cancelled run interrupts this process, which must be the one that withdraws the probe.
+        run: |
+          printf 'label=' >> "$GITHUB_OUTPUT"
+          exec scripts/choose-runner.sh "$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
+
   migrations:
     name: Append-only migrations
     runs-on: ubuntu-24.04
@@ -47,15 +80,19 @@ jobs:
           node-version: 26
           package-manager-cache: false
       - run: node scripts/release.mjs check
-      - run: node --test scripts/production-readiness.test.mjs scripts/release.test.mjs
+      - run: node --test scripts/production-readiness.test.mjs scripts/release.test.mjs scripts/choose-runner.test.mjs
 
   lint:
     name: Rust lints
-    runs-on: ubuntu-24.04
+    needs: runner
+    runs-on: ${{ github.run_attempt == 1 && needs.runner.outputs.label || 'ubuntu-24.04' }}
     env:
       SQLX_OFFLINE: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build tools the runner image of Oasys lacks
+        if: runner.environment == 'self-hosted'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends build-essential zstd
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: rustfmt, clippy
@@ -65,7 +102,8 @@ jobs:
 
   test:
     name: Rust tests
-    runs-on: ubuntu-24.04
+    needs: runner
+    runs-on: ${{ github.run_attempt == 1 && needs.runner.outputs.label || 'ubuntu-24.04' }}
     services:
       postgres:
         image: postgres:17-alpine
@@ -83,6 +121,9 @@ jobs:
       SQLX_OFFLINE: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build tools the runner image of Oasys lacks
+        if: runner.environment == 'self-hosted'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends build-essential zstd
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo test --workspace
@@ -134,9 +175,13 @@ jobs:
 
   audit:
     name: Dependency advisories
-    runs-on: ubuntu-24.04
+    needs: runner
+    runs-on: ${{ github.run_attempt == 1 && needs.runner.outputs.label || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build tools the runner image of Oasys lacks
+        if: runner.environment == 'self-hosted'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends build-essential zstd
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo install --locked cargo-audit
@@ -159,12 +204,19 @@ jobs:
     name: Web application
     env:
       DISBLOCK_PREVIEW_RELEASES: "1"
-    runs-on: ubuntu-24.04
+      # The heap Node.js takes by itself on GitHub: its default follows the memory of the machine,
+      # and the hydration tests need more than the one of Oasys gets.
+      NODE_OPTIONS: --max-old-space-size=4096
+    needs: runner
+    runs-on: ${{ github.run_attempt == 1 && needs.runner.outputs.label || 'ubuntu-24.04' }}
     defaults:
       run:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Library Node.js needs, which the runner image of Oasys lacks
+        if: runner.environment == 'self-hosted'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libatomic1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.29.0
@@ -182,12 +234,16 @@ jobs:
 
   admin:
     name: Admin application (local-only)
-    runs-on: ubuntu-24.04
+    needs: runner
+    runs-on: ${{ github.run_attempt == 1 && needs.runner.outputs.label || 'ubuntu-24.04' }}
     defaults:
       run:
         working-directory: admin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Library Node.js needs, which the runner image of Oasys lacks
+        if: runner.environment == 'self-hosted'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libatomic1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.29.0
@@ -202,12 +258,16 @@ jobs:
 
   alerts:
     name: Alerts worker
-    runs-on: ubuntu-24.04
+    needs: runner
+    runs-on: ${{ github.run_attempt == 1 && needs.runner.outputs.label || 'ubuntu-24.04' }}
     defaults:
       run:
         working-directory: alerts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Library Node.js needs, which the runner image of Oasys lacks
+        if: runner.environment == 'self-hosted'
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends libatomic1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.29.0

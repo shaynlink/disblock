@@ -1,6 +1,6 @@
 # Operations runbook
 
-This repository has four operational workflows. They are intentionally
+This repository has five operational workflows. They are intentionally
 configuration-only until the required GitHub environments, credentials and
 external accounts are configured; no production service is touched by merging
 these files.
@@ -8,9 +8,42 @@ these files.
 | Capability | Implementation | Trigger |
 | --- | --- | --- |
 | Verification | `.github/workflows/ci.yml` | Pull requests and `main` |
+| Runner probe | `.github/workflows/runner-probe.yml` | Started by the CI workflow |
 | Staging and promotion | `.github/workflows/deploy.yml` | Successful `main` CI; manual production promotion |
 | Availability alerts | `.github/workflows/health.yml` | Every 15 minutes |
 | Backup and restoration | `.github/workflows/database-backup.yml`, `restore-drill.yml` | Daily 03:17 UTC; manual restore drill |
+
+## Runners
+
+The Rust, web, admin, alerts and advisory jobs of CI run on
+[Oasys](https://github.com/shaynlink/oasys), on the maintainer's Mac, when it is
+available. Each job gets an ephemeral arm64 Linux VM with 4 CPUs and 8 GiB of
+memory, two at a time. Declare the runner once with `pnpm runner:oasys`; it
+reads the keys of the GitHub App from `../../oasys/.env`, and the App must be
+installed on this repository. `oasys native status` then shows
+`disblock-ci/oasys-ci`, and `oasys native remove disblock-ci` removes it.
+
+GitHub cannot fall back from a self-hosted runner by itself, so the first job of
+CI starts the **Runner probe** workflow on Oasys
+([`choose-runner.sh`](../scripts/choose-runner.sh)). If it does not succeed within
+60 seconds, because the Mac is off or both VMs are busy, the probe is cancelled
+and every job runs on GitHub. The probe is started from `main`.
+
+The choice is made once per run. If the Mac goes away afterwards, cancel the run
+if needed and re-run it: a re-run always uses GitHub.
+
+These never run on Oasys:
+
+- the server image, its release and every deployment, which hold production
+  credentials or need amd64;
+- pull requests from forks and from Dependabot.
+
+The repository is public and a fork can edit the workflow it runs, so the
+condition in `ci.yml` does not stop a hostile one: the approval required in
+**Settings → Actions → General → Approval for running fork pull request
+workflows** does. Set it to **Require approval for all external contributors**,
+and read the workflow changes of a fork before approving. A VM can reach the Mac
+and the Internet, but not the applications Oasys runs.
 
 ## Server image
 
