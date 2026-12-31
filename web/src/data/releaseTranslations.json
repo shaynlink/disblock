@@ -1,4 +1,383 @@
 {
+  "0.4.0": {
+    "id": {
+      "title": "Cloud, analitik dan paket baru",
+      "summary": "Simpan gambar per bot, periksa server Discord dan temukan penyebab kegagalan.",
+      "changes": [
+        "Gunakan kembali gambar pribadi di blok, sematan dan editor. (Free 20 MB – Max 50 GB)",
+        "Cari server dan periksa peran, izin yang kurang serta aktivitas bot.",
+        "Bandingkan eksekusi, galat dan durasi setiap tindakan.",
+        "Per bulan · Nano €1.99 (tanpa teks kaki) · Starter €3.99 (event Gateway, tugas terjadwal dan status khusus)",
+        "Per bulan · Pro €7.99 · Ultra €15.99 · Max €31.99. Kredit rujukan (Pro, Ultra, Max) €5.",
+        "Per eksekusi · 1 DCU. Per gambar · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Biaya terlihat di editor gambar.",
+        "Batas bot gratis dan tanggal berakhirnya langganan kini jelas. Bio bot Free tetap tersimpan setelah penyiapan Discord."
+      ]
+    },
+    "da": {
+      "title": "Cloud, statistik og nye abonnementer",
+      "summary": "Gem billeder for hver bot, gennemgå Discord-servere og find årsagen til fejl.",
+      "changes": [
+        "Genbrug private billeder i blokke, embeds og editoren. (Free 20 MB – Max 50 GB)",
+        "Søg efter servere og se bottens roller, manglende tilladelser og aktivitet.",
+        "Sammenlign kørsler, fejl og varigheden af hver handling.",
+        "Pr. måned · Nano €1.99 (uden sidefod) · Starter €3.99 (Gateway-hændelser, planlagte opgaver og brugerdefineret status)",
+        "Pr. måned · Pro €7.99 · Ultra €15.99 · Max €31.99. Henvisningskredit (Pro, Ultra, Max) €5.",
+        "Pr. kørsel · 1 DCU. Pr. billede · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Billededitoren viser prisen.",
+        "Grænsen for gratis bots og slutdatoen efter opsigelse vises nu. Free-bots beholder deres bio efter opsætning i Discord."
+      ]
+    },
+    "de": {
+      "title": "Cloud, Statistiken und neue Tarife",
+      "summary": "Speichere Bilder pro Bot, prüfe Discord-Server und finde die Ursache fehlgeschlagener Abläufe.",
+      "changes": [
+        "Verwende private Bilder in Blöcken, Embeds und im Editor wieder. (Free 20 MB – Max 50 GB)",
+        "Suche Server und prüfe Rollen, fehlende Berechtigungen und Aktivitäten des Bots.",
+        "Vergleiche Ausführungen, Fehler und die Dauer einzelner Aktionen.",
+        "Pro Monat · Nano €1.99 (ohne Fußzeile) · Starter €3.99 (Gateway-Ereignisse, geplante Aufgaben und eigener Status)",
+        "Pro Monat · Pro €7.99 · Ultra €15.99 · Max €31.99. Empfehlungsguthaben (Pro, Ultra, Max) €5.",
+        "Pro Ausführung · 1 DCU. Pro Bild · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Der Bildeditor zeigt die Kosten an.",
+        "Das Limit für kostenlose Bots und das Vertragsende nach Kündigung sind sichtbar. Free-Bots behalten ihre Bio nach der Discord-Einrichtung."
+      ]
+    },
+    "es-ES": {
+      "title": "Cloud, estadísticas y nuevos planes",
+      "summary": "Guarda imágenes por bot, revisa tus servidores de Discord y localiza los fallos.",
+      "changes": [
+        "Reutiliza imágenes privadas en bloques, mensajes enriquecidos y el editor. (Free 20 MB – Max 50 GB)",
+        "Busca servidores y consulta roles, permisos que faltan y actividad del bot.",
+        "Compara ejecuciones, errores y la duración de cada acción.",
+        "Al mes · Nano €1.99 (sin pie de mensaje) · Starter €3.99 (eventos de Gateway, tareas programadas y estado personalizado)",
+        "Al mes · Pro €7.99 · Ultra €15.99 · Max €31.99. Crédito por recomendación (Pro, Ultra, Max) €5.",
+        "Por ejecución · 1 DCU. Por imagen · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). El editor de imágenes muestra el coste.",
+        "Ya se muestran el límite de bots gratuitos y la fecha de fin tras cancelar. Los bots Free conservan su biografía al configurar Discord."
+      ]
+    },
+    "es-419": {
+      "title": "Cloud, estadísticas y nuevos planes",
+      "summary": "Guarda imágenes para cada bot, revisa tus servidores de Discord y encuentra las fallas.",
+      "changes": [
+        "Reutiliza imágenes privadas en bloques, mensajes enriquecidos y el editor. (Free 20 MB – Max 50 GB)",
+        "Busca servidores y consulta roles, permisos que faltan y actividad del bot.",
+        "Compara ejecuciones, errores y la duración de cada acción.",
+        "Al mes · Nano €1.99 (sin pie de mensaje) · Starter €3.99 (eventos de Gateway, tareas programadas y estado personalizado)",
+        "Al mes · Pro €7.99 · Ultra €15.99 · Max €31.99. Crédito por recomendación (Pro, Ultra, Max) €5.",
+        "Por ejecución · 1 DCU. Por imagen · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). El editor de imágenes muestra el costo.",
+        "Ya se muestran el límite de bots gratuitos y la fecha de fin al cancelar la suscripción. Los bots Free conservan su biografía al configurar Discord."
+      ]
+    },
+    "hr": {
+      "title": "Cloud, statistika i novi paketi",
+      "summary": "Spremite slike za svakog bota, provjerite Discord poslužitelje i pronađite uzrok pogrešaka.",
+      "changes": [
+        "Ponovno koristite privatne slike u blokovima, ugrađenim porukama i uređivaču. (Free 20 MB – Max 50 GB)",
+        "Pretražite poslužitelje i provjerite uloge, dozvole koje nedostaju i aktivnost bota.",
+        "Usporedite izvršavanja, pogreške i trajanje svake radnje.",
+        "Mjesečno · Nano €1.99 (bez podnožja) · Starter €3.99 (Gateway događaji, zakazani zadaci i prilagođeni status)",
+        "Mjesečno · Pro €7.99 · Ultra €15.99 · Max €31.99. Kredit za preporuku (Pro, Ultra, Max) €5.",
+        "Po izvršavanju · 1 DCU. Po slici · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Uređivač slika prikazuje trošak.",
+        "Vidljivi su ograničenje besplatnih botova i datum isteka nakon otkazivanja. Free botovi zadržavaju opis nakon postavljanja Discorda."
+      ]
+    },
+    "it": {
+      "title": "Cloud, statistiche e nuovi piani",
+      "summary": "Salva immagini per ogni bot, controlla i server Discord e individua le cause degli errori.",
+      "changes": [
+        "Riutilizza le immagini private nei blocchi, negli embed e nell’editor. (Free 20 MB – Max 50 GB)",
+        "Cerca i server e verifica ruoli, permessi mancanti e attività del bot.",
+        "Confronta esecuzioni, errori e durata delle singole azioni.",
+        "Al mese · Nano €1.99 (senza piè di pagina) · Starter €3.99 (eventi Gateway, attività programmate e stato personalizzato)",
+        "Al mese · Pro €7.99 · Ultra €15.99 · Max €31.99. Credito per invito (Pro, Ultra, Max) €5.",
+        "Per esecuzione · 1 DCU. Per immagine · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). L’editor di immagini mostra il costo.",
+        "Ora vedi il limite di bot gratuiti e la scadenza dopo la disdetta. I bot Free mantengono la bio dopo la configurazione di Discord."
+      ]
+    },
+    "lt": {
+      "title": "Cloud, statistika ir nauji planai",
+      "summary": "Saugokite kiekvieno boto vaizdus, tikrinkite „Discord“ serverius ir raskite klaidų priežastis.",
+      "changes": [
+        "Naudokite privačius vaizdus blokuose, įterptuose pranešimuose ir redaktoriuje. (Free 20 MB – Max 50 GB)",
+        "Ieškokite serverių ir tikrinkite boto vaidmenis, trūkstamus leidimus bei veiklą.",
+        "Palyginkite vykdymus, klaidas ir veiksmų trukmę.",
+        "Per mėnesį · Nano €1.99 (be poraštės) · Starter €3.99 („Gateway“ įvykiai, suplanuotos užduotys ir pasirinktinė būsena)",
+        "Per mėnesį · Pro €7.99 · Ultra €15.99 · Max €31.99. Kreditas už rekomendaciją (Pro, Ultra, Max) €5.",
+        "Už vykdymą · 1 DCU. Už vaizdą · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Vaizdų redaktorius rodo kainą.",
+        "Matomas nemokamų botų limitas ir atšauktos prenumeratos pabaiga. Sukonfigūravus „Discord“, Free botų aprašai išlieka."
+      ]
+    },
+    "hu": {
+      "title": "Cloud, statisztikák és új csomagok",
+      "summary": "Ments képeket botonként, ellenőrizd a Discord-szervereket és keresd meg a hibák okát.",
+      "changes": [
+        "Használd újra a privát képeket blokkokban, beágyazásokban és a szerkesztőben. (Free 20 MB – Max 50 GB)",
+        "Keress szervereket, nézd meg a bot szerepköreit, hiányzó jogosultságait és aktivitását.",
+        "Hasonlítsd össze a futásokat, a hibákat és a műveletek időtartamát.",
+        "Havonta · Nano €1.99 (lábléc nélkül) · Starter €3.99 (Gateway-események, ütemezett feladatok és egyéni állapot)",
+        "Havonta · Pro €7.99 · Ultra €15.99 · Max €31.99. Ajánlási jóváírás (Pro, Ultra, Max) €5.",
+        "Futásonként · 1 DCU. Képenként · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). A képszerkesztő mutatja a költséget.",
+        "Látható az ingyenes botok korlátja és a lemondott előfizetés lejárata. A Free botok bemutatkozása megmarad a Discord beállítása után."
+      ]
+    },
+    "nl": {
+      "title": "Cloud, statistieken en nieuwe abonnementen",
+      "summary": "Bewaar afbeeldingen per bot, controleer Discord-servers en achterhaal waarom acties mislukken.",
+      "changes": [
+        "Hergebruik privéafbeeldingen in blokken, embeds en de editor. (Free 20 MB – Max 50 GB)",
+        "Zoek servers en bekijk rollen, ontbrekende rechten en activiteit van de bot.",
+        "Vergelijk uitvoeringen, fouten en de duur van elke actie.",
+        "Per maand · Nano €1.99 (zonder voettekst) · Starter €3.99 (Gateway-gebeurtenissen, geplande taken en eigen status)",
+        "Per maand · Pro €7.99 · Ultra €15.99 · Max €31.99. Tegoed per doorverwijzing (Pro, Ultra, Max) €5.",
+        "Per uitvoering · 1 DCU. Per afbeelding · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). De afbeeldingseditor toont de kosten.",
+        "De limiet voor gratis bots en de einddatum na opzegging zijn zichtbaar. Free-bots behouden hun bio na het instellen van Discord."
+      ]
+    },
+    "no": {
+      "title": "Cloud, statistikk og nye abonnementer",
+      "summary": "Lagre bilder for hver bot, sjekk Discord-servere og finn årsaken til feil.",
+      "changes": [
+        "Bruk private bilder på nytt i blokker, innebygde meldinger og redigeringsverktøyet. (Free 20 MB – Max 50 GB)",
+        "Søk etter servere og sjekk botens roller, manglende tillatelser og aktivitet.",
+        "Sammenlign kjøringer, feil og varighet for hver handling.",
+        "Per måned · Nano €1.99 (uten bunntekst) · Starter €3.99 (Gateway-hendelser, planlagte oppgaver og egendefinert status)",
+        "Per måned · Pro €7.99 · Ultra €15.99 · Max €31.99. Vervekreditt (Pro, Ultra, Max) €5.",
+        "Per kjøring · 1 DCU. Per bilde · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Bilderedigeringen viser kostnaden.",
+        "Grensen for gratis boter og sluttdatoen etter oppsigelse vises nå. Free-boter beholder biografien etter Discord-oppsettet."
+      ]
+    },
+    "pl": {
+      "title": "Cloud, statystyki i nowe plany",
+      "summary": "Zapisuj obrazy osobno dla każdego bota, sprawdzaj serwery Discorda i znajduj przyczyny błędów.",
+      "changes": [
+        "Używaj prywatnych obrazów w blokach, osadzonych wiadomościach i edytorze. (Free 20 MB – Max 50 GB)",
+        "Wyszukaj serwer i sprawdź role, brakujące uprawnienia oraz aktywność bota.",
+        "Porównaj uruchomienia, błędy i czas trwania poszczególnych działań.",
+        "Miesięcznie · Nano €1.99 (bez stopki) · Starter €3.99 (zdarzenia Gateway, zaplanowane zadania i własny status)",
+        "Miesięcznie · Pro €7.99 · Ultra €15.99 · Max €31.99. Środki za polecenie (Pro, Ultra, Max) €5.",
+        "Za uruchomienie · 1 DCU. Za obraz · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Edytor obrazów pokazuje koszt.",
+        "Widać limit darmowych botów i datę wygaśnięcia po anulowaniu. Boty Free zachowują opis po konfiguracji Discorda."
+      ]
+    },
+    "pt-BR": {
+      "title": "Cloud, estatísticas e novos planos",
+      "summary": "Salve imagens por bot, confira os servidores do Discord e descubra a causa das falhas.",
+      "changes": [
+        "Reutilize imagens privadas em blocos, mensagens incorporadas e no editor. (Free 20 MB – Max 50 GB)",
+        "Busque servidores e veja cargos, permissões ausentes e atividade do bot.",
+        "Compare execuções, erros e a duração de cada ação.",
+        "Por mês · Nano €1.99 (sem rodapé) · Starter €3.99 (eventos do Gateway, tarefas agendadas e status personalizado)",
+        "Por mês · Pro €7.99 · Ultra €15.99 · Max €31.99. Crédito por indicação (Pro, Ultra, Max) €5.",
+        "Por execução · 1 DCU. Por imagem · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). O editor de imagens mostra o custo.",
+        "Agora você vê o limite de bots gratuitos e a data de término após o cancelamento. Bots Free mantêm a bio após a configuração do Discord."
+      ]
+    },
+    "ro": {
+      "title": "Cloud, statistici și planuri noi",
+      "summary": "Salvează imagini pentru fiecare bot, verifică serverele Discord și află cauza erorilor.",
+      "changes": [
+        "Refolosește imaginile private în blocuri, mesaje încorporate și editor. (Free 20 MB – Max 50 GB)",
+        "Caută servere și verifică rolurile, permisiunile lipsă și activitatea botului.",
+        "Compară rulările, erorile și durata fiecărei acțiuni.",
+        "Pe lună · Nano €1.99 (fără subsol) · Starter €3.99 (evenimente Gateway, sarcini programate și stare personalizată)",
+        "Pe lună · Pro €7.99 · Ultra €15.99 · Max €31.99. Credit pentru recomandare (Pro, Ultra, Max) €5.",
+        "Pe rulare · 1 DCU. Pe imagine · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Editorul de imagini arată costul.",
+        "Sunt vizibile limita de boți gratuiți și data expirării după anulare. Boții Free își păstrează descrierea după configurarea Discord."
+      ]
+    },
+    "fi": {
+      "title": "Cloud, tilastot ja uudet tilaukset",
+      "summary": "Tallenna kuvia bottikohtaisesti, tarkista Discord-palvelimet ja selvitä virheiden syyt.",
+      "changes": [
+        "Käytä yksityisiä kuvia uudelleen lohkoissa, upotuksissa ja editorissa. (Free 20 MB – Max 50 GB)",
+        "Etsi palvelimia ja tarkista botin roolit, puuttuvat oikeudet ja toiminta.",
+        "Vertaa suorituksia, virheitä ja toimintojen kestoa.",
+        "Kuukaudessa · Nano €1.99 (ei alatunnistetta) · Starter €3.99 (Gateway-tapahtumat, ajastetut tehtävät ja mukautettu tila)",
+        "Kuukaudessa · Pro €7.99 · Ultra €15.99 · Max €31.99. Suositteluhyvitys (Pro, Ultra, Max) €5.",
+        "Suoritusta kohti · 1 DCU. Kuvaa kohti · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Kuvankäsittelyohjelma näyttää hinnan.",
+        "Näet ilmaisten bottien enimmäismäärän ja perutun tilauksen päättymispäivän. Free-bottien kuvaus säilyy Discordin määrityksen jälkeen."
+      ]
+    },
+    "sv-SE": {
+      "title": "Cloud, statistik och nya abonnemang",
+      "summary": "Spara bilder per bot, granska Discord-servrar och ta reda på varför körningar misslyckas.",
+      "changes": [
+        "Återanvänd privata bilder i block, inbäddningar och redigeraren. (Free 20 MB – Max 50 GB)",
+        "Sök efter servrar och kontrollera bottens roller, saknade behörigheter och aktivitet.",
+        "Jämför körningar, fel och tidsåtgång för varje åtgärd.",
+        "Per månad · Nano €1.99 (utan sidfot) · Starter €3.99 (Gateway-händelser, schemalagda uppgifter och anpassad status)",
+        "Per månad · Pro €7.99 · Ultra €15.99 · Max €31.99. Värvningskredit (Pro, Ultra, Max) €5.",
+        "Per körning · 1 DCU. Per bild · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Bildredigeraren visar kostnaden.",
+        "Gränsen för gratisbotar och slutdatum efter uppsägning visas nu. Free-botar behåller sin profiltext efter Discord-konfigurationen."
+      ]
+    },
+    "vi": {
+      "title": "Cloud, thống kê và các gói mới",
+      "summary": "Lưu ảnh riêng cho từng bot, kiểm tra máy chủ Discord và tìm nguyên nhân gây lỗi.",
+      "changes": [
+        "Dùng lại ảnh riêng tư trong các khối, tin nhắn nhúng và trình chỉnh sửa. (Free 20 MB – Max 50 GB)",
+        "Tìm máy chủ và xem vai trò, quyền còn thiếu cùng hoạt động của bot.",
+        "So sánh lượt chạy, lỗi và thời gian của từng thao tác.",
+        "Mỗi tháng · Nano €1.99 (bỏ chân tin nhắn) · Starter €3.99 (sự kiện Gateway, tác vụ theo lịch và trạng thái tùy chỉnh)",
+        "Mỗi tháng · Pro €7.99 · Ultra €15.99 · Max €31.99. Tín dụng giới thiệu (Pro, Ultra, Max) €5.",
+        "Mỗi lượt chạy · 1 DCU. Mỗi ảnh · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Trình chỉnh sửa ảnh hiển thị chi phí.",
+        "Đã hiển thị giới hạn bot miễn phí và ngày hết hạn sau khi hủy. Bot Free giữ phần giới thiệu sau khi thiết lập Discord."
+      ]
+    },
+    "tr": {
+      "title": "Cloud, istatistikler ve yeni planlar",
+      "summary": "Her bot için ayrı görsel kaydedin, Discord sunucularını inceleyin ve hataların nedenini bulun.",
+      "changes": [
+        "Özel görselleri bloklarda, gömülü mesajlarda ve düzenleyicide tekrar kullanın. (Free 20 MB – Max 50 GB)",
+        "Sunucuları arayın, botun rollerini, eksik izinlerini ve etkinliğini inceleyin.",
+        "Çalıştırmaları, hataları ve her işlemin süresini karşılaştırın.",
+        "Aylık · Nano €1.99 (alt bilgi yok) · Starter €3.99 (Gateway olayları, zamanlanmış görevler ve özel durum)",
+        "Aylık · Pro €7.99 · Ultra €15.99 · Max €31.99. Davet kredisi (Pro, Ultra, Max) €5.",
+        "Çalıştırma başına · 1 DCU. Görsel başına · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Görsel düzenleyici maliyeti gösterir.",
+        "Ücretsiz bot sınırı ve iptal sonrası bitiş tarihi artık görünüyor. Free botlarının biyografisi Discord kurulumundan sonra korunuyor."
+      ]
+    },
+    "cs": {
+      "title": "Cloud, statistiky a nové tarify",
+      "summary": "Ukládejte obrázky zvlášť pro každého bota, kontrolujte servery Discordu a zjistěte příčiny chyb.",
+      "changes": [
+        "Používejte soukromé obrázky opakovaně v blocích, vložených zprávách a editoru. (Free 20 MB – Max 50 GB)",
+        "Vyhledejte server a zkontrolujte role, chybějící oprávnění a aktivitu bota.",
+        "Porovnejte spuštění, chyby a dobu jednotlivých akcí.",
+        "Měsíčně · Nano €1.99 (bez zápatí) · Starter €3.99 (události Gateway, plánované úlohy a vlastní stav)",
+        "Měsíčně · Pro €7.99 · Ultra €15.99 · Max €31.99. Kredit za doporučení (Pro, Ultra, Max) €5.",
+        "Za spuštění · 1 DCU. Za obrázek · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Editor obrázků zobrazuje cenu.",
+        "Vidíte limit bezplatných botů i datum konce zrušeného předplatného. Botům Free zůstává popis po nastavení Discordu."
+      ]
+    },
+    "el": {
+      "title": "Cloud, στατιστικά και νέα πακέτα",
+      "summary": "Αποθηκεύστε εικόνες ανά bot, ελέγξτε τους διακομιστές Discord και βρείτε την αιτία των σφαλμάτων.",
+      "changes": [
+        "Χρησιμοποιήστε ξανά ιδιωτικές εικόνες σε μπλοκ, ενσωματώσεις και στο πρόγραμμα επεξεργασίας. (Free 20 MB – Max 50 GB)",
+        "Αναζητήστε διακομιστές και δείτε ρόλους, δικαιώματα που λείπουν και δραστηριότητα του bot.",
+        "Συγκρίνετε εκτελέσεις, σφάλματα και διάρκεια κάθε ενέργειας.",
+        "Τον μήνα · Nano €1.99 (χωρίς υποσέλιδο) · Starter €3.99 (συμβάντα Gateway, προγραμματισμένες εργασίες και προσαρμοσμένη κατάσταση)",
+        "Τον μήνα · Pro €7.99 · Ultra €15.99 · Max €31.99. Πίστωση σύστασης (Pro, Ultra, Max) €5.",
+        "Ανά εκτέλεση · 1 DCU. Ανά εικόνα · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Το κόστος εμφανίζεται στο πρόγραμμα επεξεργασίας εικόνων.",
+        "Εμφανίζονται το όριο δωρεάν bot και η ημερομηνία λήξης μετά την ακύρωση. Τα bot Free διατηρούν το βιογραφικό τους μετά τη ρύθμιση του Discord."
+      ]
+    },
+    "bg": {
+      "title": "Cloud, статистика и нови планове",
+      "summary": "Запазвайте изображения за всеки бот, проверявайте сървърите в Discord и откривайте причините за грешките.",
+      "changes": [
+        "Използвайте личните изображения в блокове, вградени съобщения и редактора. (Free 20 MB – Max 50 GB)",
+        "Търсете сървъри и проверявайте ролите, липсващите разрешения и активността на бота.",
+        "Сравнявайте изпълненията, грешките и продължителността на действията.",
+        "Месечно · Nano €1.99 (без долен колонтитул) · Starter €3.99 (събития от Gateway, планирани задачи и персонализиран статус)",
+        "Месечно · Pro €7.99 · Ultra €15.99 · Max €31.99. Кредит за препоръка (Pro, Ultra, Max) €5.",
+        "На изпълнение · 1 DCU. На изображение · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Редакторът на изображения показва цената.",
+        "Виждате лимита за безплатни ботове и крайната дата след отказ. Ботовете Free запазват описанието си след настройката на Discord."
+      ]
+    },
+    "ru": {
+      "title": "Cloud, статистика и новые тарифы",
+      "summary": "Храните изображения отдельно для каждого бота, проверяйте серверы Discord и находите причины сбоев.",
+      "changes": [
+        "Используйте личные изображения в блоках, встроенных сообщениях и редакторе. (Free 20 MB – Max 50 GB)",
+        "Находите серверы и проверяйте роли, недостающие разрешения и активность бота.",
+        "Сравнивайте запуски, ошибки и длительность действий.",
+        "В месяц · Nano €1.99 (без подписи) · Starter €3.99 (события Gateway, задачи по расписанию и свой статус)",
+        "В месяц · Pro €7.99 · Ultra €15.99 · Max €31.99. Бонус за приглашение (Pro, Ultra, Max) €5.",
+        "За запуск · 1 DCU. За изображение · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Редактор изображений показывает стоимость.",
+        "Видны лимит бесплатных ботов и дата окончания отменённой подписки. Боты Free сохраняют описание после настройки Discord."
+      ]
+    },
+    "uk": {
+      "title": "Cloud, статистика й нові тарифи",
+      "summary": "Зберігайте зображення окремо для кожного бота, перевіряйте сервери Discord і знаходьте причини збоїв.",
+      "changes": [
+        "Використовуйте приватні зображення в блоках, вбудованих повідомленнях і редакторі. (Free 20 MB – Max 50 GB)",
+        "Шукайте сервери й перевіряйте ролі, відсутні дозволи та активність бота.",
+        "Порівнюйте запуски, помилки й тривалість дій.",
+        "На місяць · Nano €1.99 (без підпису) · Starter €3.99 (події Gateway, завдання за розкладом і власний статус)",
+        "На місяць · Pro €7.99 · Ultra €15.99 · Max €31.99. Бонус за запрошення (Pro, Ultra, Max) €5.",
+        "За запуск · 1 DCU. За зображення · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). Редактор зображень показує вартість.",
+        "Видно ліміт безкоштовних ботів і дату завершення скасованої передплати. Боти Free зберігають опис після налаштування Discord."
+      ]
+    },
+    "hi": {
+      "title": "Cloud, आँकड़े और नए प्लान",
+      "summary": "हर बॉट के लिए अलग तस्वीरें सहेजें, Discord सर्वर जाँचें और गड़बड़ी की वजह जानें।",
+      "changes": [
+        "निजी तस्वीरों को ब्लॉक, एम्बेड और एडिटर में दोबारा इस्तेमाल करें। (Free 20 MB – Max 50 GB)",
+        "सर्वर खोजें और बॉट की भूमिकाएँ, ज़रूरी अनुमतियों की कमी और गतिविधि देखें।",
+        "रन, त्रुटियों और हर कार्रवाई में लगे समय की तुलना करें।",
+        "प्रति माह · Nano €1.99 (बिना फ़ुटर) · Starter €3.99 (Gateway इवेंट, तय समय पर काम और कस्टम स्टेटस)",
+        "प्रति माह · Pro €7.99 · Ultra €15.99 · Max €31.99. रेफ़रल क्रेडिट (Pro, Ultra, Max) €5.",
+        "प्रति रन · 1 DCU. प्रति तस्वीर · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). इमेज एडिटर में लागत दिखती है।",
+        "अब मुफ़्त बॉट की सीमा और रद्द किए गए प्लान की अंतिम तारीख दिखती है। Discord सेटअप के बाद Free बॉट का परिचय बना रहता है।"
+      ]
+    },
+    "th": {
+      "title": "Cloud สถิติและแพ็กเกจใหม่",
+      "summary": "เก็บรูปแยกตามบอต ตรวจสอบเซิร์ฟเวอร์ Discord และหาสาเหตุที่การทำงานล้มเหลว",
+      "changes": [
+        "ใช้รูปส่วนตัวซ้ำในบล็อก ข้อความฝัง และเครื่องมือแก้ไข (Free 20 MB – Max 50 GB)",
+        "ค้นหาเซิร์ฟเวอร์เพื่อดูบทบาท สิทธิ์ที่ขาด และกิจกรรมของบอต",
+        "เปรียบเทียบการทำงาน ข้อผิดพลาด และเวลาที่ใช้ในแต่ละขั้นตอน",
+        "ต่อเดือน · Nano €1.99 (ไม่มีข้อความท้าย) · Starter €3.99 (เหตุการณ์ Gateway งานตามกำหนดเวลา และสถานะที่กำหนดเอง)",
+        "ต่อเดือน · Pro €7.99 · Ultra €15.99 · Max €31.99. เครดิตแนะนำเพื่อน (Pro, Ultra, Max) €5.",
+        "ต่อการทำงานหนึ่งครั้ง · 1 DCU. ต่อรูป · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). เครื่องมือแก้ไขรูปภาพแสดงค่าใช้จ่าย",
+        "ตอนนี้ดูจำนวนบอตฟรีสูงสุดและวันสิ้นสุดหลังยกเลิกได้แล้ว บอต Free ยังคงมีคำแนะนำตัวหลังตั้งค่า Discord"
+      ]
+    },
+    "zh-CN": {
+      "title": "云存储、数据分析和新套餐",
+      "summary": "为每个机器人单独保存图片，查看 Discord 服务器并排查运行失败的原因。",
+      "changes": [
+        "在积木、嵌入消息和编辑器中重复使用私有图片。 (Free 20 MB – Max 50 GB)",
+        "搜索服务器，查看机器人的身份组、缺少的权限和活动。",
+        "对比运行次数、错误和每个操作的耗时。",
+        "每月 · Nano €1.99 (移除消息页脚) · Starter €3.99 (网关事件、定时任务和自定义状态)",
+        "每月 · Pro €7.99 · Ultra €15.99 · Max €31.99. 邀请奖励 (Pro, Ultra, Max) €5.",
+        "每次运行 · 1 DCU. 每张图片 · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). 图片编辑器会显示费用。",
+        "现已显示免费机器人数量上限和取消订阅后的到期日。设置 Discord 后，Free 机器人会保留简介。"
+      ]
+    },
+    "ja": {
+      "title": "クラウド、分析機能、新プラン",
+      "summary": "ボットごとに画像を保存し、Discord サーバーの状況や実行に失敗した原因を確認できます。",
+      "changes": [
+        "非公開の画像をブロック、埋め込み、エディターで再利用できます。 (Free 20 MB – Max 50 GB)",
+        "サーバーを検索して、ボットのロール、不足している権限、アクティビティを確認できます。",
+        "実行回数、エラー、各操作の所要時間を比較できます。",
+        "月額 · Nano €1.99 (フッターなし) · Starter €3.99 (Gateway イベント、定期タスク、カスタムステータス)",
+        "月額 · Pro €7.99 · Ultra €15.99 · Max €31.99. 紹介特典 (Pro, Ultra, Max) €5.",
+        "実行ごと · 1 DCU. 画像ごと · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). 画像エディターでコストを確認できます。",
+        "無料ボットの上限と解約後の終了日が表示されます。Discord の設定後も Free ボットの自己紹介が残ります。"
+      ]
+    },
+    "zh-TW": {
+      "title": "雲端儲存、數據分析與新方案",
+      "summary": "為每個機器人分別儲存圖片，查看 Discord 伺服器並找出執行失敗的原因。",
+      "changes": [
+        "在積木、嵌入訊息和編輯器中重複使用私人圖片。 (Free 20 MB – Max 50 GB)",
+        "搜尋伺服器，查看機器人的身分組、缺少的權限與活動。",
+        "比較執行次數、錯誤及各項操作所需的時間。",
+        "每月 · Nano €1.99 (移除訊息頁尾) · Starter €3.99 (閘道事件、排程任務與自訂狀態)",
+        "每月 · Pro €7.99 · Ultra €15.99 · Max €31.99. 推薦獎勵 (Pro, Ultra, Max) €5.",
+        "每次執行 · 1 DCU. 每張圖片 · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). 圖片編輯器會顯示費用。",
+        "現在會顯示免費機器人數量上限和取消訂閱後的到期日。設定 Discord 後，Free 機器人會保留簡介。"
+      ]
+    },
+    "ko": {
+      "title": "클라우드, 통계 및 신규 요금제",
+      "summary": "봇별로 이미지를 저장하고 Discord 서버를 살펴보며 실행 실패 원인을 확인하세요.",
+      "changes": [
+        "비공개 이미지를 블록, 임베드, 편집기에서 다시 사용하세요. (Free 20 MB – Max 50 GB)",
+        "서버를 검색해 봇의 역할, 부족한 권한과 활동을 확인하세요.",
+        "실행 횟수, 오류와 각 작업의 소요 시간을 비교하세요.",
+        "월 요금 · Nano €1.99 (바닥글 제거) · Starter €3.99 (Gateway 이벤트, 예약 작업 및 사용자 지정 상태)",
+        "월 요금 · Pro €7.99 · Ultra €15.99 · Max €31.99. 추천 적립금 (Pro, Ultra, Max) €5.",
+        "실행당 · 1 DCU. 이미지당 · >500 000 px (+1 DCU), >2 000 000 px (+2 DCU). 이미지 편집기에 비용이 표시됩니다.",
+        "무료 봇 한도와 구독 취소 후 종료일이 표시됩니다. Discord 설정 후에도 Free 봇의 소개가 유지됩니다."
+      ]
+    }
+  },
   "0.3.1": {
     "id": {
       "title": "Status kustom untuk bot berbayar khusus perintah",
