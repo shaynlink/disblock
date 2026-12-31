@@ -21,6 +21,12 @@ tests, and pushes it to `ghcr.io/shaynlink/disblock-server` as
 same manifest to the target app's Fly registry and deploys it: staging and
 production run the same binary, and Fly compiles nothing.
 
+Only the latest commit of `main` matters: a push cancels the CI still running for
+the previous commit, and a new staging deployment cancels the one in progress.
+Production deployments are never cancelled halfway. A commit whose CI was
+cancelled has no image, so it cannot be deployed: deploy a later one, or re-run
+its CI once the newer run is over. That re-run also deploys it to staging.
+
 ## Production releases
 
 Follow [the release guide](releases.md) to prepare a stable version, check the
