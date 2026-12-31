@@ -80,7 +80,7 @@ jobs:
           node-version: 26
           package-manager-cache: false
       - run: node scripts/release.mjs check
-      - run: node --test scripts/production-readiness.test.mjs scripts/release.test.mjs scripts/choose-runner.test.mjs
+      - run: node --test scripts/production-readiness.test.mjs scripts/release.test.mjs scripts/choose-runner.test.mjs scripts/check-migrations.test.mjs
 
   lint:
     name: Rust lints
