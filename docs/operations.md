@@ -712,7 +712,11 @@ Fly) exposes five sections:
   review (`STRIPE_REFERRAL_COUPON_ID`), and unit-economics Free capacity simulator.
 - **Users & Dossiers ("Relevé")**: Searchable/filterable user directory, CSV
   directory export, per-user JSON/CSV dossier export, internal notes, waitlist
-  admission, account ban/unban, and audited credit adjustments.
+  admission, account ban/unban, and audited credit adjustments. **Change plan**
+  on a bot sets its plan without a payment, up or down, until an admin removes
+  it (`bot_plan_overrides`). It takes precedence over the bot's Stripe
+  subscription, which stays active and billed. Limits read the `bot_plans`
+  view; revenue and paying accounts only count `bot_subscriptions`.
 - **Audit Log**: Searchable global `admin_audit` history.
 
 For the web client (`web`), set `POSTHOG_PROJECT_API_KEY` (and optionally

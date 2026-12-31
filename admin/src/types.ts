@@ -442,6 +442,12 @@ export interface UserBillingSummary {
   ledger: UserLedgerEntry[];
 }
 
+export interface PlanOverride {
+  note: string;
+  admin_username: string | null;
+  created_at: string;
+}
+
 export interface UserBotDetail {
   id: string;
   application_id: string;
@@ -451,6 +457,10 @@ export interface UserBotDetail {
   status_detail: string | null;
   status_detail_fr: string | null;
   plan: Plan;
+  /** The plan an admin set, which replaces the one of the subscription. */
+  plan_override: PlanOverride | null;
+  /** The plan the subscription pays for, whether or not it applies. */
+  paid_plan: Plan;
   subscription_status: string | null;
   cancel_at_period_end: boolean;
   current_period_end: string | null;

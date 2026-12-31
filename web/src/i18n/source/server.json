@@ -1951,6 +1951,10 @@
     "en": "choose a paid plan: Free needs no checkout",
     "fr": "choisissez une offre payante : Free ne demande aucun paiement"
   },
+  "the Disblock team set this bot's plan: a subscription would not change it": {
+    "en": "the Disblock team set this bot's plan: a subscription would not change it",
+    "fr": "l'équipe Disblock a fixé l'offre de ce bot : un abonnement ne la changerait pas"
+  },
   "this bot already has {0}; change or cancel it from the billing portal": {
     "en": "this bot already has {0}; change or cancel it from the billing portal",
     "fr": "ce bot a déjà {0} ; changez ou résiliez l'offre depuis le portail de facturation"
@@ -2577,6 +2581,14 @@
     "en": "keep the note under {MAX_NOTE_CHARS} characters",
     "fr": "gardez la note sous {MAX_NOTE_CHARS} caractères"
   },
+  "provide an audit note between 1 and 240 characters": {
+    "en": "provide an audit note between 1 and 240 characters",
+    "fr": "donnez une note d'audit de 1 à 240 caractères"
+  },
+  "this bot already follows its subscription": {
+    "en": "this bot already follows its subscription",
+    "fr": "ce bot suit déjà son abonnement"
+  },
   "this user is already admitted": {
     "en": "this user is already admitted",
     "fr": "cet utilisateur est déjà admis"
@@ -2604,10 +2616,6 @@
   "adjustment must be non-zero and within ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} cents": {
     "en": "adjustment must be non-zero and within ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} cents",
     "fr": "l'ajustement doit être différent de zéro et rester entre ±{MAX_ADMIN_CREDIT_ADJUSTMENT_CENTS} centimes"
-  },
-  "provide an audit note between 1 and 240 characters": {
-    "en": "provide an audit note between 1 and 240 characters",
-    "fr": "donnez une note d'audit de 1 à 240 caractères"
   },
   "user wallet balance cannot drop below zero": {
     "en": "user wallet balance cannot drop below zero",

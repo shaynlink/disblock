@@ -575,6 +575,10 @@
     "en": "Change or cancel its plan in the billing portal.",
     "fr": "Changez ou résiliez son offre depuis le portail de facturation."
   },
+  "billing.planSetByTeam": {
+    "en": "The Disblock team set this bot's plan, so it can't be changed here.",
+    "fr": "L'équipe Disblock a fixé l'offre de ce bot : elle ne peut pas être changée ici."
+  },
   "billing.cancelNotice": {
     "en": "This plan is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
     "fr": "Cette offre sera résiliée à la fin de la période en cours. Vous pouvez la reprendre depuis le portail de facturation."

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.owner_id, b.name, u.username AS owner, s.plan AS \"plan?\",\n                  runs.count AS \"runs_last_hour!\",\n                  b.suspended_at, b.suspension_reason, b.suspension_note\n           FROM (\n             SELECT bot_id, count(*) AS count FROM executions\n             WHERE created_at > now() - interval '1 hour'\n             GROUP BY bot_id ORDER BY count DESC LIMIT $1\n           ) runs\n           JOIN bots b ON b.id = runs.bot_id\n           JOIN users u ON u.id = b.owner_id\n           LEFT JOIN bot_subscriptions s\n             ON s.bot_id = b.id AND s.status IN ('active', 'trialing')\n           ORDER BY runs.count DESC",
+  "query": "SELECT b.id, b.owner_id, b.name, u.username AS owner, s.plan AS \"plan?\",\n                  runs.count AS \"runs_last_hour!\",\n                  b.suspended_at, b.suspension_reason, b.suspension_note\n           FROM (\n             SELECT bot_id, count(*) AS count FROM executions\n             WHERE created_at > now() - interval '1 hour'\n             GROUP BY bot_id ORDER BY count DESC LIMIT $1\n           ) runs\n           JOIN bots b ON b.id = runs.bot_id\n           JOIN users u ON u.id = b.owner_id\n           LEFT JOIN bot_plans s ON s.bot_id = b.id\n           ORDER BY runs.count DESC",
   "describe": {
     "columns": [
       {
@@ -53,7 +53,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bot_subscriptions",
+            "table": "bot_plans",
             "name": "plan"
           }
         }
@@ -108,12 +108,12 @@
       false,
       false,
       false,
-      false,
+      true,
       null,
       true,
       true,
       true
     ]
   },
-  "hash": "a73a8fbf2f781b5b6016c5cce715e762c13f57d7d7c8259e0b1b5ca1092ba0ea"
+  "hash": "d8e801d409a5dc457483c08e5098f43dc15d30e83983b4bae3047071beed8428"
 }

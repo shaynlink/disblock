@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.id, b.application_id, b.name, b.enabled, pe.status, pe.status_detail,\n                  pe.status_detail_fr,\n                  b.approximate_guild_count, b.interactions_verified_at, b.source_template,\n                  b.suspended_at, b.suspension_reason, b.suspension_note, b.created_at,\n                  s.plan AS \"sub_plan?\", s.status AS \"sub_status?\",\n                  COALESCE(s.cancel_at_period_end, false) AS \"cancel_at_period_end!\",\n                  s.current_period_end,\n                  COALESCE(u.executions, 0) AS \"executions_this_month!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '1 hour'), 0) AS \"runs_1h!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days'), 0) AS \"runs_30d!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days' AND NOT e.success), 0) AS \"errors_30d!\"\n           FROM bots b\n           JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.owner_id = $1\n           ORDER BY b.created_at DESC",
+  "query": "SELECT b.id, b.application_id, b.name, b.enabled, pe.status, pe.status_detail,\n                  pe.status_detail_fr,\n                  b.approximate_guild_count, b.interactions_verified_at, b.source_template,\n                  b.suspended_at, b.suspension_reason, b.suspension_note, b.created_at,\n                  p.plan AS \"plan?\", s.plan AS \"sub_plan?\", s.status AS \"sub_status?\",\n                  o.note AS \"override_note?\", o.created_at AS \"override_created_at?\",\n                  oa.username AS \"override_admin?\",\n                  COALESCE(s.cancel_at_period_end, false) AS \"cancel_at_period_end!\",\n                  s.current_period_end,\n                  COALESCE(u.executions, 0) AS \"executions_this_month!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '1 hour'), 0) AS \"runs_1h!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days'), 0) AS \"runs_30d!\",\n                  COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days' AND NOT e.success), 0) AS \"errors_30d!\"\n           FROM bots b\n           JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'\n           LEFT JOIN bot_plans p ON p.bot_id = b.id\n           LEFT JOIN bot_subscriptions s ON s.bot_id = b.id\n           LEFT JOIN bot_plan_overrides o ON o.bot_id = b.id\n           LEFT JOIN users oa ON oa.id = o.admin_id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.owner_id = $1\n           ORDER BY b.created_at DESC",
   "describe": {
     "columns": [
       {
@@ -159,6 +159,17 @@
       },
       {
         "ordinal": 14,
+        "name": "plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_plans",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
         "name": "sub_plan?",
         "type_info": "Text",
         "origin": {
@@ -169,7 +180,7 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 16,
         "name": "sub_status?",
         "type_info": "Text",
         "origin": {
@@ -180,13 +191,46 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 17,
+        "name": "override_note?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bot_plan_overrides",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "override_created_at?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bot_plan_overrides",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "override_admin?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "username"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
         "name": "cancel_at_period_end!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 17,
+        "ordinal": 21,
         "name": "current_period_end",
         "type_info": "Timestamptz",
         "origin": {
@@ -197,31 +241,31 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 22,
         "name": "executions_this_month!",
         "type_info": "Int4",
         "origin": "Expression"
       },
       {
-        "ordinal": 19,
+        "ordinal": 23,
         "name": "extra_executions!",
         "type_info": "Int4",
         "origin": "Expression"
       },
       {
-        "ordinal": 20,
+        "ordinal": 24,
         "name": "runs_1h!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 21,
+        "ordinal": 25,
         "name": "runs_30d!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 22,
+        "ordinal": 26,
         "name": "errors_30d!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -247,6 +291,10 @@
       true,
       true,
       false,
+      true,
+      false,
+      false,
+      false,
       false,
       false,
       null,
@@ -258,5 +306,5 @@
       null
     ]
   },
-  "hash": "4405db97a6fdf62adb1a5279b479124745ddd8c106fd70dd52ef55f5d8db0b13"
+  "hash": "b0b081c95f1daf08a7cf846326e9aeb64241872c09936d1e4f8c819b9c648b1e"
 }

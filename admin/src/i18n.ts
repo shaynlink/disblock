@@ -302,6 +302,17 @@ export interface AdminCopy {
     banReasonTitle: string;
     banReasonLabel: string;
     banReasonHint: string;
+    changePlan: string;
+    planModalTitle: (bot: string) => string;
+    planModalHint: string;
+    planLabel: string;
+    planNoteLabel: string;
+    planSetByAdmin: string;
+    planSetBy: (admin: string, date: string, note: string) => string;
+    planPaid: (plan: string) => string;
+    planStillBilled: (plan: string) => string;
+    planFollowSubscription: string;
+    planChanged: (bot: string) => string;
     creditModalTitle: string;
     creditDeltaLabel: string;
     creditDeltaHint: string;
@@ -660,6 +671,19 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
       banReasonLabel: "Ban reason",
       banReasonHint:
         "Revokes all active sessions, disables and suspends all bots, and records an admin_audit entry.",
+      changePlan: "Change plan",
+      planModalTitle: (bot) => `Plan of ${bot}`,
+      planModalHint:
+        "Applies at once, without a payment, until you remove it. It replaces the plan of the subscription, up or down.",
+      planLabel: "Plan",
+      planNoteLabel: "Audit note (admins only)",
+      planSetByAdmin: "Set by an admin",
+      planSetBy: (admin, date, note) => `Set by ${admin} on ${date}: ${note}`,
+      planPaid: (plan) => `Subscription: ${plan}`,
+      planStillBilled: (plan) =>
+        `This bot has a paid ${plan} subscription. It stays active and billed: cancel it in Stripe if it should stop.`,
+      planFollowSubscription: "Remove this plan",
+      planChanged: (bot) => `Plan of ${bot} changed.`,
       creditModalTitle: "Adjust prepaid credits",
       creditDeltaLabel: "Delta (euro cents, +/-)",
       creditDeltaHint:
@@ -1021,6 +1045,19 @@ export const ADMIN_COPY: Record<AdminLocale, AdminCopy> = {
       banReasonLabel: "Motif du bannissement",
       banReasonHint:
         "Révoque les sessions actives, arrête et suspend tous ses bots, et journalise dans admin_audit.",
+      changePlan: "Changer l'offre",
+      planModalTitle: (bot) => `Offre de ${bot}`,
+      planModalHint:
+        "S'applique tout de suite, sans paiement, jusqu'à ce que vous la retiriez. Elle remplace l'offre de l'abonnement, à la hausse ou à la baisse.",
+      planLabel: "Offre",
+      planNoteLabel: "Note d'audit (visible des admins seulement)",
+      planSetByAdmin: "Fixée par un admin",
+      planSetBy: (admin, date, note) => `Fixée par ${admin} le ${date} : ${note}`,
+      planPaid: (plan) => `Abonnement : ${plan}`,
+      planStillBilled: (plan) =>
+        `Ce bot a un abonnement ${plan} payant. Il reste actif et facturé : résiliez-le dans Stripe s'il doit s'arrêter.`,
+      planFollowSubscription: "Retirer cette offre",
+      planChanged: (bot) => `Offre de ${bot} modifiée.`,
       creditModalTitle: "Ajuster les crédits prépayés",
       creditDeltaLabel: "Variation (centimes d'euro, +/-)",
       creditDeltaHint: "Positif ajoute des crédits ; négatif déduit (solde minimum 0).",

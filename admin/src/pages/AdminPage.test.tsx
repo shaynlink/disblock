@@ -167,6 +167,16 @@ describe("Admin Console", () => {
     const creditRes = await adminApi.adjustUserCredits(userId, 500, "Goodwill bonus");
     expect(creditRes.balance_cents).toBe(950);
 
+    const bot = dossier.bots[0]!;
+    await adminApi.setBotPlan(bot.id, "max", "Community bot");
+    const given = (await adminApi.userDossier(userId)).bots[0]!;
+    expect(given.plan).toBe("max");
+    expect(given.plan_override?.note).toBe("Community bot");
+    await adminApi.followBotSubscription(bot.id);
+    const back = (await adminApi.userDossier(userId)).bots[0]!;
+    expect(back.plan).toBe(bot.paid_plan);
+    expect(back.plan_override).toBeNull();
+
     await adminApi.banUser(userId, "Spamming interactions");
     expect((await adminApi.userDossier(userId)).banned_at).toBeTruthy();
     await adminApi.unbanUser(userId);

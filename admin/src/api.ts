@@ -9,6 +9,7 @@ import type {
   CreateCampaignRequest,
   MarketingOverview,
   MonitoringOverview,
+  Plan,
   UpdateCampaignRequest,
   UserDossier,
   AdminUsersPage,
@@ -108,6 +109,9 @@ export const adminApi = {
     request<{ admitted: number }>("POST", "/waitlist/admit", { count }),
   suspendBot: (id: string, note: string) => request<void>("POST", `/bots/${id}/suspend`, { note }),
   resumeBot: (id: string) => request<void>("POST", `/bots/${id}/resume`),
+  setBotPlan: (id: string, plan: Plan, note: string) =>
+    request<void>("PUT", `/bots/${id}/plan`, { plan, note }),
+  followBotSubscription: (id: string) => request<void>("DELETE", `/bots/${id}/plan`),
 
   audit: (params?: { action?: string; q?: string; limit?: number; offset?: number }) =>
     request<AuditPage>(

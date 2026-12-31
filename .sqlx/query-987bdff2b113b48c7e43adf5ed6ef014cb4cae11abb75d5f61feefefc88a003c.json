@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO bot_plan_overrides (bot_id, plan, note) VALUES ($1, 'max', 'Support')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "987bdff2b113b48c7e43adf5ed6ef014cb4cae11abb75d5f61feefefc88a003c"
+}

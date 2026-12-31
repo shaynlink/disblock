@@ -143,6 +143,7 @@
   "billing.active": "활성",
   "billing.freeDescription": "Free는 슬래시 명령어, 버튼, 선택 메뉴, 양식에 응답합니다. 이 봇을 업그레이드하면 게이트웨이 이벤트, 예약 작업, 사용자 지정 상태, 더 높은 한도를 사용할 수 있습니다.",
   "billing.paidDescription": "결제 포털에서 요금제를 변경하거나 취소하세요.",
+  "billing.planSetByTeam": "이 봇의 요금제는 Disblock 팀이 설정했으므로 여기에서 변경할 수 없습니다.",
   "billing.cancelNotice": "이 요금제는 현재 결제 기간이 끝나면 취소되도록 설정되어 있습니다. 결제 포털에서 다시 시작할 수 있습니다.",
   "billing.pastDue": "결제가 필요합니다. 결제가 완료될 때까지 이 봇은 Free로 실행됩니다.",
   "billing.billingPeriod": "결제 주기",

@@ -143,6 +143,7 @@
   "billing.active": "Activ",
   "billing.freeDescription": "Free răspunde la comenzile slash, butoanele, meniurile și formularele. Fă upgrade la acest bot pentru evenimente gateway, sarcini programate, statut personalizat și limite mai mari.",
   "billing.paidDescription": "Schimbă sau anulează planul în portalul de facturare.",
+  "billing.planSetByTeam": "Echipa Disblock a stabilit planul acestui bot, așa că nu poate fi schimbat aici.",
   "billing.cancelNotice": "Acest plan este setat să se anuleze la sfârșitul perioadei de facturare curente. Îl poți relua din portalul de facturare.",
   "billing.pastDue": "Este necesară o plată: până trece, acest bot rulează pe Free.",
   "billing.billingPeriod": "Perioadă de facturare",

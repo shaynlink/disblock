@@ -139,15 +139,16 @@ async fn query_users(
                     count(*) FILTER (WHERE s.status IN ('active', 'trialing')) AS paid_bots_count,
                     count(*) FILTER (WHERE b.suspended_at IS NOT NULL) AS suspended_bots_count,
                     CASE
-                      WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'max') THEN 'max'
-                      WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'ultra') THEN 'ultra'
-                      WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'pro') THEN 'pro'
-                      WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'starter') THEN 'starter'
-                      WHEN bool_or(s.status IN ('active', 'trialing') AND s.plan = 'nano') THEN 'nano'
+                      WHEN bool_or(p.plan = 'max') THEN 'max'
+                      WHEN bool_or(p.plan = 'ultra') THEN 'ultra'
+                      WHEN bool_or(p.plan = 'pro') THEN 'pro'
+                      WHEN bool_or(p.plan = 'starter') THEN 'starter'
+                      WHEN bool_or(p.plan = 'nano') THEN 'nano'
                       ELSE 'free'
                     END AS highest_plan
              FROM bots b
              LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
+             LEFT JOIN bot_plans p ON p.bot_id = b.id
              WHERE b.owner_id = u.id
          ) bs ON true
          LEFT JOIN LATERAL (
@@ -240,14 +241,14 @@ fn push_user_filters(
     match plan {
         "nano" | "starter" | "pro" | "ultra" | "max" => {
             qb.push(
-                " AND EXISTS (SELECT 1 FROM bots pb2 JOIN bot_subscriptions ps2 ON ps2.bot_id = pb2.id WHERE pb2.owner_id = u.id AND ps2.status IN ('active', 'trialing') AND ps2.plan = ",
+                " AND EXISTS (SELECT 1 FROM bots pb2 JOIN bot_plans ps2 ON ps2.bot_id = pb2.id WHERE pb2.owner_id = u.id AND ps2.plan = ",
             );
             qb.push_bind(plan.to_owned());
             qb.push(")");
         }
         "free" => {
             qb.push(
-                " AND NOT EXISTS (SELECT 1 FROM bots pb2 JOIN bot_subscriptions ps2 ON ps2.bot_id = pb2.id WHERE pb2.owner_id = u.id AND ps2.status IN ('active', 'trialing'))",
+                " AND NOT EXISTS (SELECT 1 FROM bots pb2 JOIN bot_plans ps2 ON ps2.bot_id = pb2.id WHERE pb2.owner_id = u.id)",
             );
         }
         _ => {}
@@ -411,6 +412,14 @@ struct UserLedgerEntry {
 }
 
 #[derive(Debug, Serialize)]
+struct PlanOverride {
+    note: String,
+    admin_username: Option<String>,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+#[derive(Debug, Serialize)]
 struct UserBotDetail {
     id: Uuid,
     application_id: String,
@@ -420,6 +429,10 @@ struct UserBotDetail {
     status_detail: Option<String>,
     status_detail_fr: Option<String>,
     plan: Plan,
+    /// The plan an admin set, which replaces the one of the subscription.
+    plan_override: Option<PlanOverride>,
+    /// The plan the subscription pays for, whether or not it applies.
+    paid_plan: Plan,
     subscription_status: Option<String>,
     cancel_at_period_end: bool,
     #[serde(with = "time::serde::rfc3339::option")]
@@ -558,7 +571,9 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
                   pe.status_detail_fr,
                   b.approximate_guild_count, b.interactions_verified_at, b.source_template,
                   b.suspended_at, b.suspension_reason, b.suspension_note, b.created_at,
-                  s.plan AS "sub_plan?", s.status AS "sub_status?",
+                  p.plan AS "plan?", s.plan AS "sub_plan?", s.status AS "sub_status?",
+                  o.note AS "override_note?", o.created_at AS "override_created_at?",
+                  oa.username AS "override_admin?",
                   COALESCE(s.cancel_at_period_end, false) AS "cancel_at_period_end!",
                   s.current_period_end,
                   COALESCE(u.executions, 0) AS "executions_this_month!",
@@ -568,7 +583,10 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
                   COALESCE((SELECT count(*) FROM executions e WHERE e.bot_id = b.id AND e.created_at > now() - interval '30 days' AND NOT e.success), 0) AS "errors_30d!"
            FROM bots b
            JOIN bot_environments pe ON pe.bot_id = b.id AND pe.slug = 'production'
+           LEFT JOIN bot_plans p ON p.bot_id = b.id
            LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
+           LEFT JOIN bot_plan_overrides o ON o.bot_id = b.id
+           LEFT JOIN users oa ON oa.id = o.admin_id
            LEFT JOIN bot_execution_usage u
              ON u.bot_id = b.id
             AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date
@@ -583,6 +601,11 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
         .into_iter()
         .map(|row| {
             let plan = row
+                .plan
+                .as_deref()
+                .and_then(Plan::from_subscription)
+                .unwrap_or(Plan::Free);
+            let paid_plan = row
                 .sub_plan
                 .as_deref()
                 .filter(|_| matches!(row.sub_status.as_deref(), Some("active" | "trialing")))
@@ -597,6 +620,14 @@ async fn load_user_dossier(db: &PgPool, user_id: Uuid) -> Result<Option<UserDoss
                 status_detail: row.status_detail,
                 status_detail_fr: row.status_detail_fr,
                 plan,
+                plan_override: row.override_note.zip(row.override_created_at).map(
+                    |(note, created_at)| PlanOverride {
+                        note,
+                        admin_username: row.override_admin,
+                        created_at,
+                    },
+                ),
+                paid_plan,
                 subscription_status: row.sub_status,
                 cancel_at_period_end: row.cancel_at_period_end,
                 current_period_end: row.current_period_end,

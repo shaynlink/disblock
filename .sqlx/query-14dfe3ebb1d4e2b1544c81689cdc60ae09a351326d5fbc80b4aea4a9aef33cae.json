@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM executions e\n         USING bots b\n         LEFT JOIN bot_plans s ON s.bot_id = b.id\n         WHERE e.bot_id = b.id\n           AND e.created_at < now() - make_interval(days => CASE s.plan\n             WHEN 'nano' THEN $2::int4\n             WHEN 'starter' THEN $3::int4\n             WHEN 'pro' THEN $4::int4\n             WHEN 'ultra' THEN $5::int4\n             WHEN 'max' THEN $6::int4\n             ELSE $1::int4\n           END)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "14dfe3ebb1d4e2b1544c81689cdc60ae09a351326d5fbc80b4aea4a9aef33cae"
+}

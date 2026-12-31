@@ -143,6 +143,7 @@
   "billing.active": "Aktif",
   "billing.freeDescription": "Free menjawab perintah slash, tombol, menu, dan formulir. Tingkatkan bot ini untuk event gateway, tugas terjadwal, status kustom, dan batas yang lebih tinggi.",
   "billing.paidDescription": "Ubah atau batalkan paketnya di portal penagihan.",
+  "billing.planSetByTeam": "Tim Disblock menetapkan paket bot ini, jadi paketnya tidak bisa diubah di sini.",
   "billing.cancelNotice": "Paket ini diatur untuk dibatalkan di akhir periode penagihan saat ini. Kamu dapat melanjutkannya di portal penagihan.",
   "billing.pastDue": "Pembayaran diperlukan: sampai pembayaran berhasil, bot ini berjalan di Free.",
   "billing.billingPeriod": "Periode penagihan",

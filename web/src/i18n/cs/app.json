@@ -143,6 +143,7 @@
   "billing.active": "Aktivní",
   "billing.freeDescription": "Free odpovídá na slash příkazy, tlačítka, menu a formuláře. Pro události brány, naplánované úlohy, vlastní stav a vyšší limity tento bot vylepšete.",
   "billing.paidDescription": "Tarif změňte nebo zrušte v portálu pro fakturaci.",
+  "billing.planSetByTeam": "Tarif tohoto bota nastavil tým Disblock, proto ho tady nelze změnit.",
   "billing.cancelNotice": "Tento tarif se zruší ke konci aktuálního fakturačního období. Obnovit ho můžete v portálu pro fakturaci.",
   "billing.pastDue": "Je potřeba platba: dokud neproběhne, běží tento bot na tarifu Free.",
   "billing.billingPeriod": "Fakturační období",

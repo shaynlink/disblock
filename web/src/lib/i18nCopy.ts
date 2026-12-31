@@ -166,6 +166,7 @@ export interface AppCopy {
     active: string;
     freeDescription: string;
     paidDescription: string;
+    planSetByTeam: string;
     cancelNotice: string;
     pastDue: string;
     billingPeriod: string;
@@ -1365,6 +1366,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       freeDescription:
         "Free answers slash commands, buttons, menus and modals. Upgrade this bot for gateway events, scheduled tasks, a custom status and higher limits.",
       paidDescription: "Change or cancel its plan in the billing portal.",
+      planSetByTeam: "The Disblock team set this bot's plan, so it can't be changed here.",
       cancelNotice:
         "This plan is set to cancel at the end of the current billing period. You can resume it in the billing portal.",
       pastDue: "A payment is required: until it goes through, this bot runs on Free.",
@@ -2850,6 +2852,8 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       freeDescription:
         "Free répond aux commandes slash, boutons, menus et modales. Passez ce bot à une offre payante pour les événements gateway, les tâches planifiées, un statut personnalisé et des limites plus hautes.",
       paidDescription: "Changez ou résiliez son offre depuis le portail de facturation.",
+      planSetByTeam:
+        "L'équipe Disblock a fixé l'offre de ce bot : elle ne peut pas être changée ici.",
       cancelNotice:
         "Cette offre sera résiliée à la fin de la période en cours. Vous pouvez la reprendre depuis le portail de facturation.",
       pastDue: "Un paiement est requis : en attendant, ce bot fonctionne en Free.",

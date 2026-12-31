@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT b.gateway_grace_until, s.plan AS \"plan?\"\n               FROM bots b\n               LEFT JOIN bot_subscriptions s\n                 ON s.bot_id = b.id AND s.status IN ('active', 'trialing')\n               WHERE b.id = $1 AND ($2::uuid IS NULL OR b.owner_id = $2)",
+  "query": "SELECT b.gateway_grace_until, s.plan AS \"plan?\"\n               FROM bots b\n               LEFT JOIN bot_plans s ON s.bot_id = b.id\n               WHERE b.id = $1 AND ($2::uuid IS NULL OR b.owner_id = $2)",
   "describe": {
     "columns": [
       {
@@ -20,7 +20,7 @@
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "bot_subscriptions",
+            "table": "bot_plans",
             "name": "plan"
           }
         }
@@ -37,5 +37,5 @@
       true
     ]
   },
-  "hash": "bbf12c563e70dfd99a2af3d1cf835b42a30fcd42f1cbca31c55959d1da3f9a37"
+  "hash": "723d2f4114727b1d97c198c84f3ae441a07f77008f574c9508a02e362e464498"
 }

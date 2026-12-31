@@ -6,6 +6,13 @@ record which versions passed production checks.
 
 ## [Unreleased]
 
+### Added
+
+- An admin can set the plan of a bot without a payment, up or down, from the
+  account's page in the admin app, and give it back its subscription's plan.
+  Each change is in the audit log. The bot's Plan & usage page says that the
+  Disblock team set the plan (`bot_plan_overrides`).
+
 <!-- releases:start -->
 
 ## [0.4.0]
