@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash-kommandoer, knapper, menyer og skjemaer, uten grense i Disblock på antallet; hendelsesutløsere krever Starter, Pro, Ultra eller Max",
   "rows.2.botghost": "3 egendefinerte kommandoer og 3 egendefinerte hendelser aktive samtidig, pluss 31 ferdiglagde moduler",
   "rows.3.topic": "Månedlige grenser på gratisabonnementet",
-  "rows.3.disblock": "{runs, number} kjøringer per bot",
+  "rows.3.disblock": "{runs, number} DCU for hver bot",
   "rows.3.botghost": "500 knapper og menyalternativer, 500 datalagringer",
   "rows.4.topic": "En gratisbot ingen bruker",
   "rows.4.disblock": "Forblir på nett: den svarer via HTTP-interaksjoner og holder ingen forbindelse",

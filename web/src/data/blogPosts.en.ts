@@ -252,7 +252,7 @@ export const BLOG_POSTS_EN: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Every Free bot includes **5 saved variables** and **1,000 monthly runs**, which is enough for a full command-based leveling system (`xp` and `level` per member). Starter (€3.99/month) raises monthly runs to **10,000** and saved variables to **100**, and adds gateway triggers such as [[trigger:when reaction … is added]] and [[trigger:when a message is posted]].",
+            text: "Every Free bot includes **5 saved variables** and **1,000 DCU a month** (a command or a click uses one), which is enough for a full command-based leveling system (`xp` and `level` per member). Starter (€3.99/month) raises it to **10,000 DCU a month** and saved variables to **100**, and adds gateway triggers such as [[trigger:when reaction … is added]] and [[trigger:when a message is posted]].",
           },
           {
             type: "callout",
@@ -382,7 +382,7 @@ export const BLOG_POSTS_EN: BlogArticles = {
           },
           {
             type: "p",
-            text: "That is why Disblock Free bots host up to **1,000 runs/month** across **50 servers** without ever going to sleep. See [Intents, permissions and HTTP interactions](discord-setup) and [Triggers](triggers) for setup details, or inspect the Free [Moderation Commands](templates/moderation-commands) template to see slash commands with role checks in action.",
+            text: "That is why Disblock Free bots host up to **1,000 DCU a month** (a command or a click uses one) across **50 servers** without ever going to sleep. See [Intents, permissions and HTTP interactions](discord-setup) and [Triggers](triggers) for setup details, or inspect the Free [Moderation Commands](templates/moderation-commands) template to see slash commands with role checks in action.",
           },
         ],
       },
@@ -480,11 +480,11 @@ export const BLOG_POSTS_EN: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Instead of charging for gateway idle time on small bots, Disblock separates HTTP interactions from gateway hosting. Every account gets up to **3 Free bots** (€0, 1,000 runs/month, 50 servers, 5 saved variables, 7-day history). When one bot needs gateway events, scheduled tasks, or a custom status, you upgrade only that bot to **Starter (€3.99/month or €40/year)** for 10,000 runs/month and 250 servers.",
+            text: "Instead of charging for gateway idle time on small bots, Disblock separates HTTP interactions from gateway hosting. Every account gets up to **3 Free bots** (€0, 1,000 DCU a month, one per command or click, 50 servers, 5 saved variables, 7-day history). When one bot needs gateway events, scheduled tasks, or a custom status, you upgrade only that bot to **Starter (€3.99/month or €40/year)** for 10,000 DCU a month and 250 servers.",
           },
           {
             type: "p",
-            text: "Busiest communities can step up per bot to **Pro (€7.99/month or €80/year, 25,000 runs/month)**, **Ultra (€15.99/month or €160/year, 60,000 runs/month)** or **Max (€31.99/month or €320/year, 150,000 runs/month)**. Optional prepaid credits (**€5, €10, €20** top-ups; **€0.50 per 1,000 extra runs**) prevent surprise bills. Check the full breakdown on [Disblock pricing](pricing), [Plans, limits and billing](plans-and-billing), and [Disblock vs BotGhost](compare/botghost).",
+            text: "Busiest communities can step up per bot to **Pro (€7.99/month or €80/year, 25,000 DCU a month)**, **Ultra (€15.99/month or €160/year, 60,000 DCU a month)** or **Max (€31.99/month or €320/year, 150,000 DCU a month)**. Optional prepaid credits (**€5, €10, €20** top-ups; **€0.50 per 1,000 extra DCU**) prevent surprise bills. Check the full breakdown on [Disblock pricing](pricing), [Plans, limits and billing](plans-and-billing), and [Disblock vs BotGhost](compare/botghost).",
           },
         ],
       },
@@ -499,7 +499,7 @@ export const BLOG_POSTS_EN: BlogArticles = {
                 id: "surprise-bills",
                 question: "Can a traffic spike create a surprise bill on Disblock?",
                 answer: [
-                  "No. Disblock never bills overages after the fact. If a bot reaches its monthly runs and your account has no prepaid credits, it simply pauses until the next month.",
+                  "No. Disblock never bills overages after the fact. If a bot reaches its monthly DCU and your account has no prepaid credits, it simply pauses until the next month.",
                 ],
               },
               {
@@ -608,9 +608,9 @@ export const BLOG_POSTS_EN: BlogArticles = {
               },
               {
                 id: "disblock-credits",
-                question: "What if a bot exceeds 1,000 or 25,000 monthly runs?",
+                question: "What if a bot exceeds 1,000 or 25,000 DCU a month?",
                 answer: [
-                  "You can buy prepaid credits (€5, €10 or €20 top-ups) shared across your account at €0.50 per 1,000 extra runs, or move the bot up to Ultra (€15.99/month) or Max (€31.99/month).",
+                  "You can buy prepaid credits (€5, €10 or €20 top-ups) shared across your account at €0.50 per 1,000 extra DCU, or move the bot up to Ultra (€15.99/month) or Max (€31.99/month).",
                 ],
               },
             ],
@@ -844,7 +844,7 @@ export const BLOG_POSTS_EN: BlogArticles = {
                 id: "tickets-on-free",
                 question: "How many tickets can a Free bot handle per month?",
                 answer: [
-                  "A Free bot includes 1,000 runs per month—each command, menu selection, or button click counts as one run. If you grow past 1,000, add €5 prepaid credits (€0.50 per 1,000 runs) or upgrade that bot to Nano (€1.99/month, 5,000 runs).",
+                  "A Free bot includes 1,000 DCU a month—each command, menu selection, or button click uses one. If you grow past 1,000, add €5 prepaid credits (€0.50 per 1,000 DCU) or upgrade that bot to Nano (€1.99/month, 5,000 DCU).",
                 ],
               },
               {
@@ -882,7 +882,7 @@ export const BLOG_POSTS_EN: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "To make a Discord bot without coding, create an application in the Discord Developer Portal, connect its token to a no-code builder such as Disblock, assemble a command from blocks, save, and invite the bot to your server. Disblock then hosts it: a Free bot (€0) answers slash commands, buttons and menus around the clock, with 1,000 runs a month.",
+            text: "To make a Discord bot without coding, create an application in the Discord Developer Portal, connect its token to a no-code builder such as Disblock, assemble a command from blocks, save, and invite the bot to your server. Disblock then hosts it: a Free bot (€0) answers slash commands, buttons and menus around the clock, with 1,000 DCU a month (a command or a click uses one).",
           },
         ],
       },
@@ -1003,7 +1003,7 @@ export const BLOG_POSTS_EN: BlogArticles = {
                 id: "really-free",
                 question: "Can I make a Discord bot for free?",
                 answer: [
-                  "Yes. Creating the application on Discord costs nothing, and Disblock hosts up to 3 Free bots per account, with 1,000 runs a month each. A Free bot shows a small “Made with Disblock” mention.",
+                  "Yes. Creating the application on Discord costs nothing, and Disblock hosts up to 3 Free bots per account, with 1,000 DCU a month each (a command or a click uses one). A Free bot shows a small “Made with Disblock” mention.",
                 ],
               },
               {
@@ -1167,7 +1167,7 @@ export const BLOG_POSTS_EN: BlogArticles = {
                 id: "is-it-free",
                 question: "Is a block-based Discord bot free to run?",
                 answer: [
-                  "With Disblock, yes, for commands, buttons and menus: up to 3 Free bots per account, with 1,000 runs a month each. With Scratch For Discord, the editor is free, and you provide the computer or the server the bot runs on.",
+                  "With Disblock, yes, for commands, buttons and menus: up to 3 Free bots per account, with 1,000 DCU a month each (a command or a click uses one). With Scratch For Discord, the editor is free, and you provide the computer or the server the bot runs on.",
                 ],
               },
             ],

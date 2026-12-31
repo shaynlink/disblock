@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Waar vindt het gesprek plaats?",
   "tickets.faq.0.answer": "Dit sjabloon is een wachtrij: staff ziet het verzoek en neemt contact op met het lid. Voor een kanaal per ticket gebruik je [Dynamische tickets (Auto-Channel)](templates/dynamic-tickets). De [ticketgids](blog/discord-ticket-bot-setup) vergelijkt beide.",
   "tickets.faq.1.question": "Hoeveel tickets kan een gratis bot aan?",
-  "tickets.faq.1.answer": "Elk commando, menukeuze en knopklik is één uitvoering, en een Free-bot heeft er 1.000 per maand. Een ticket dat wordt geopend, overgenomen en gesloten gebruikt er drie.",
+  "tickets.faq.1.answer": "Elke opdracht, menukeuze en knopklik kost 1 DCU, en een Free-bot heeft er 1.000 per maand. Een ticket dat wordt geopend, overgenomen en gesloten gebruikt er drie.",
   "tickets.name": "Supporttickets",
   "tickets.fields.staffChannelId.label": "ID van het wachtrijkanaal voor staff",
   "tickets.fields.staffChannelId.hint": "Ontvangt ticketkaarten met de knoppen Overnemen en Sluiten.",

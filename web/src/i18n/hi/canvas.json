@@ -35,6 +35,8 @@
   "sizes.portrait": "पोर्ट्रेट",
   "sizes.icon": "आइकन",
   "customSize": "कस्टम आकार",
+  "includedSize": "यह साइज़ एक रन के 1 DCU में कुछ नहीं जोड़ता।",
+  "extraUnits(units)": "यह इमेज बनाने वाला हर रन {units} DCU और लेता है।",
   "toolsLabel": "टूल",
   "select": "चुनें",
   "tools.text": "टेक्स्ट",

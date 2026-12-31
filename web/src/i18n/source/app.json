@@ -632,12 +632,12 @@
     "fr": "Ce mois-ci"
   },
   "billing.runsUsed(used,limit)": {
-    "en": "{used} of {limit} runs",
-    "fr": "{used} exécutions sur {limit}"
+    "en": "{used} of {limit} DCU",
+    "fr": "{used} DCU sur {limit}"
   },
   "billing.extraRuns(extra)": {
     "en": "including {extra} bought with credits",
-    "fr": "dont {extra} achetées avec des crédits"
+    "fr": "dont {extra} achetés avec des crédits"
   },
   "billing.serversTitle": {
     "en": "Servers",
@@ -656,8 +656,8 @@
     "fr": "Nombre de serveurs pas encore vérifié"
   },
   "billing.creditsHint": {
-    "en": "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits, or once it spent its cap, it pauses until next month.",
-    "fr": "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, ou une fois son plafond dépensé, il s'arrête jusqu'au mois suivant."
+    "en": "A run costs 1 DCU, plus 1 or 2 for each large image it draws. Past its monthly DCU, a bot spends your account's credits, 1,000 DCU at a time. Without credits, or once it spent its cap, it pauses until next month.",
+    "fr": "Une exécution coûte 1 DCU, plus 1 ou 2 par grande image dessinée. Au-delà de ses DCU du mois, un bot utilise les crédits de votre compte, par tranches de 1 000 DCU. Sans crédits, ou une fois son plafond dépensé, il s'arrête jusqu'au mois suivant."
   },
   "billing.openCredits": {
     "en": "Credits and usage",
@@ -672,8 +672,8 @@
     "fr": "Le maximum de crédits que ce bot peut dépenser par mois. Une fois le plafond atteint, il s'arrête jusqu'au mois suivant, même s'il reste des crédits sur votre compte."
   },
   "billing.creditCap.reached": {
-    "en": "This bot is stopped: it used its runs, and buying more would pass its cap. Raise the cap to start it again now, or wait for next month.",
-    "fr": "Ce bot est arrêté : il a utilisé ses exécutions, et en acheter d'autres dépasserait son plafond. Relevez le plafond pour le relancer tout de suite, ou attendez le mois suivant."
+    "en": "This bot is stopped: it used its DCU, and buying more would pass its cap. Raise the cap to start it again now, or wait for next month.",
+    "fr": "Ce bot est arrêté : il a utilisé ses DCU, et en acheter d'autres dépasserait son plafond. Relevez le plafond pour le relancer tout de suite, ou attendez le mois suivant."
   },
   "billing.creditCap.label": {
     "en": "Cap in euros",
@@ -704,8 +704,8 @@
     "fr": "Paiement annulé : rien n'a été débité."
   },
   "billing.features.runs(count)": {
-    "en": "{count} runs a month",
-    "fr": "{count} exécutions par mois"
+    "en": "{count} DCU a month",
+    "fr": "{count} DCU par mois"
   },
   "billing.features.servers(count)": {
     "en": "Up to {count} servers",
@@ -1064,12 +1064,12 @@
     "fr": "Discord n'accepte plus le token du bot."
   },
   "outgoingWebhooks.events.quota.reached.label": {
-    "en": "Run limit reached",
-    "fr": "Limite d'exécutions atteinte"
+    "en": "DCU limit reached",
+    "fr": "Limite de DCU atteinte"
   },
   "outgoingWebhooks.events.quota.reached.hint": {
-    "en": "The bot used all its runs this month, and its credits.",
-    "fr": "Le bot a utilisé toutes ses exécutions du mois, et ses crédits."
+    "en": "The bot used all its DCU this month, and its credits.",
+    "fr": "Le bot a utilisé tous ses DCU du mois, et ses crédits."
   },
   "outgoingWebhooks.events.bot.suspended.label": {
     "en": "Bot suspended",
@@ -1276,8 +1276,8 @@
     "fr": "Crédits et consommation"
   },
   "accountBilling.description": {
-    "en": "Prepaid credits shared by all your bots, and each bot's plan and runs this month.",
-    "fr": "Des crédits prépayés partagés par tous vos bots, et l'offre et les exécutions de chaque bot ce mois-ci."
+    "en": "Prepaid credits shared by all your bots, and each bot's plan and DCU this month.",
+    "fr": "Des crédits prépayés partagés par tous vos bots, et l'offre et les DCU de chaque bot ce mois-ci."
   },
   "accountBilling.open": {
     "en": "Credits and usage",
@@ -1288,8 +1288,8 @@
     "fr": "Crédits"
   },
   "accountBilling.balanceDescription(runs,price)": {
-    "en": "Spent only when a bot passes its monthly runs: {runs} runs for {price}. Never billed after the fact.",
-    "fr": "Utilisés seulement quand un bot dépasse ses exécutions mensuelles : {runs} exécutions pour {price}. Jamais facturés après coup."
+    "en": "Spent only when a bot passes its monthly DCU: {runs} DCU for {price}. Never billed after the fact.",
+    "fr": "Utilisés seulement quand un bot dépasse ses DCU du mois : {runs} DCU pour {price}. Jamais facturés après coup."
   },
   "accountBilling.topUp(amount)": {
     "en": "Add {amount}",
@@ -1320,8 +1320,8 @@
     "fr": "Ajustement de crédits"
   },
   "accountBilling.ledgerExecutions(runs,bot)": {
-    "en": "{runs} runs for {bot}",
-    "fr": "{runs} exécutions pour {bot}"
+    "en": "{runs} DCU for {bot}",
+    "fr": "{runs} DCU pour {bot}"
   },
   "accountBilling.deletedBot": {
     "en": "a deleted bot",
@@ -1332,8 +1332,8 @@
     "fr": "Bots ce mois-ci"
   },
   "accountBilling.botsDescription": {
-    "en": "Runs used against each bot's plan, credits included.",
-    "fr": "Exécutions utilisées par rapport à l'offre de chaque bot, crédits compris."
+    "en": "DCU used against each bot's plan, credits included.",
+    "fr": "DCU utilisés par rapport à l'offre de chaque bot, crédits compris."
   },
   "accountBilling.botsEmpty": {
     "en": "No bots yet.",
@@ -3668,8 +3668,8 @@
     "fr": "Ce mois-ci"
   },
   "botPages.overview.runsThisMonth": {
-    "en": "Runs",
-    "fr": "Exécutions"
+    "en": "DCU",
+    "fr": "DCU"
   },
   "botPages.overview.servers": {
     "en": "Servers",

@@ -148,8 +148,8 @@
     "fr": "CGU et CGV"
   },
   "terms.updatedLabel": {
-    "en": "Beta notice — Last updated December 28, 2026",
-    "fr": "Version bêta — Dernière mise à jour le 28 décembre 2026"
+    "en": "Beta notice — Last updated December 31, 2026",
+    "fr": "Version bêta — Dernière mise à jour le 31 décembre 2026"
   },
   "terms.intro": {
     "en": "By signing in to Disblock and connecting a Discord bot, you agree to the terms below covering the beta service.",
@@ -204,12 +204,12 @@
     "fr": "Les offres Nano, Starter, Pro, Ultra et Max sont souscrites par bot via Stripe Checkout, au mois ou à l'année. Le prix applicable, les taxes, la périodicité de renouvellement et les modalités de paiement sont affichés avant la commande puis dans le portail client Stripe. Le changement d'offre, la gestion et la résiliation de l'abonnement sont disponibles depuis la page Facturation du bot ; un abonnement résilié reste actif jusqu'à la fin de la période payée."
   },
   "terms.sections.4.paragraphs.1": {
-    "en": "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, as the footer of the last embed of each message they send, unless that embed has a footer of its own, and as a last line of small text, without the icon, in each message made with layout blocks; other messages are not changed. Disblock also adds “Made by Disblock”, with a link to disblock.org, to the description of their Discord application, which Discord shows as the bot's bio, and sets it as their status. Pro, Ultra and Max remove these mentions for as long as the bot's subscription is active.",
-    "fr": "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, en pied du dernier embed de chaque message qu'ils envoient, sauf si cet embed a son propre pied, et en dernière ligne en petit texte, sans l'icône, de chaque message fait avec des blocs de mise en page ; les autres messages ne sont pas modifiés. Disblock ajoute aussi « Made by Disblock », avec un lien vers disblock.org, à la description de leur application Discord, que Discord affiche comme bio du bot, et en fait leur statut. Pro, Ultra et Max retirent ces mentions tant que l'abonnement du bot est actif."
+    "en": "Bots on the Free plan add “Made with Disblock”, with the Disblock icon, as the footer of the last embed of each message they send, unless that embed has a footer of its own, and as a last line of small text, without the icon, in each message made with layout blocks; other messages are not changed. Disblock also adds “Made by Disblock”, with a link to disblock.org, to the description of their Discord application, which Discord shows as the bot's bio, and sets it as their status. Nano, Starter, Pro, Ultra and Max remove these mentions for as long as the bot's subscription is active.",
+    "fr": "Les bots de l'offre Free ajoutent « Made with Disblock », avec l'icône Disblock, en pied du dernier embed de chaque message qu'ils envoient, sauf si cet embed a son propre pied, et en dernière ligne en petit texte, sans l'icône, de chaque message fait avec des blocs de mise en page ; les autres messages ne sont pas modifiés. Disblock ajoute aussi « Made by Disblock », avec un lien vers disblock.org, à la description de leur application Discord, que Discord affiche comme bio du bot, et en fait leur statut. Nano, Starter, Pro, Ultra et Max retirent ces mentions tant que l'abonnement du bot est actif."
   },
   "terms.sections.4.paragraphs.2": {
-    "en": "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes its monthly runs, 1,000 runs at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",
-    "fr": "Les crédits sont des recharges prépayées de 5 €, 10 € ou 20 € achetées via Stripe Checkout pour votre compte. Ils ne sont utilisés que lorsqu'un de vos bots dépasse ses exécutions mensuelles, par tranches de 1 000 exécutions, au prix affiché sur la page des tarifs. Rien n'est facturé après coup : sans crédits, un bot s'arrête à sa limite jusqu'au mois suivant."
+    "en": "Credits are prepaid top-ups of €5, €10 or €20 bought through Stripe Checkout for your account. They are spent only when one of your bots passes the DCU its plan includes for the month, 1,000 DCU at a time, at the price shown on the pricing page. Nothing is billed after the fact: without credits, a bot stops at its limit until the next month.",
+    "fr": "Les crédits sont des recharges prépayées de 5 €, 10 € ou 20 € achetées via Stripe Checkout pour votre compte. Ils ne sont utilisés que lorsqu'un de vos bots dépasse les DCU que son offre inclut pour le mois, par tranches de 1 000 DCU, au prix affiché sur la page des tarifs. Rien n'est facturé après coup : sans crédits, un bot s'arrête à sa limite jusqu'au mois suivant."
   },
   "terms.sections.4.paragraphs.3": {
     "en": "Consumer rights, including withdrawal rights where applicable, are not limited by these terms.",

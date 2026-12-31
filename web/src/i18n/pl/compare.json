@@ -17,7 +17,7 @@
   "rows.2.disblock": "Polecenia slash, przyciski, menu i formularze, bez limitu liczby w Disblock; wyzwalacze zdarzeń wymagają planu Starter, Pro, Ultra lub Max",
   "rows.2.botghost": "3 własne polecenia i 3 własne zdarzenia działające jednocześnie, plus 31 gotowych modułów",
   "rows.3.topic": "Miesięczne limity w planie darmowym",
-  "rows.3.disblock": "{runs, number} wykonań na bota",
+  "rows.3.disblock": "{runs, number} DCU na bota",
   "rows.3.botghost": "500 przycisków i opcji menu, 500 zapisów danych",
   "rows.4.topic": "Darmowy bot, którego nikt nie używa",
   "rows.4.disblock": "Pozostaje online: odpowiada przez interakcje HTTP i nie utrzymuje połączenia",

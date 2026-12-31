@@ -832,8 +832,8 @@
     "fr": "Combien de tickets un bot gratuit peut-il traiter ?"
   },
   "tickets.faq.1.answer": {
-    "en": "Each command, menu choice and button click is one run, and a Free bot has 1,000 runs a month. A ticket that is opened, claimed and closed uses three.",
-    "fr": "Chaque commande, choix de menu et clic compte pour une exécution, et un bot Free en a 1 000 par mois. Un ticket ouvert, pris en charge et fermé en utilise trois."
+    "en": "Each command, menu choice and button click uses 1 DCU, and a Free bot has 1,000 a month. A ticket that is opened, claimed and closed uses three.",
+    "fr": "Chaque commande, choix de menu et clic utilise 1 DCU, et un bot Free en a 1 000 par mois. Un ticket ouvert, pris en charge et fermé en utilise trois."
   },
   "tickets.name": {
     "en": "Support Tickets",

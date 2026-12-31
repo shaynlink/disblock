@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Unde are loc conversația?",
   "tickets.faq.0.answer": "Acest șablon este o coadă: staff-ul vede cererea și contactează membrul. Pentru un canal per tichet, folosește [Tichete dinamice](templates/dynamic-tickets). [Ghidul despre tichete](blog/discord-ticket-bot-setup) compară cele două.",
   "tickets.faq.1.question": "Câte tichete poate gestiona un bot gratuit?",
-  "tickets.faq.1.answer": "Fiecare comandă, alegere din meniu și clic pe buton este o execuție, iar un bot Free are 1.000 de execuții pe lună. Un tichet deschis, preluat și închis folosește trei.",
+  "tickets.faq.1.answer": "Fiecare comandă, alegere din meniu și clic pe buton folosește 1 DCU, iar un bot Free are 1.000 pe lună. Un tichet deschis, preluat și închis folosește trei.",
   "tickets.name": "Tichete de suport",
   "tickets.fields.staffChannelId.label": "ID-ul canalului de coadă al staff-ului",
   "tickets.fields.staffChannelId.hint": "Primește cardurile de tichet cu butoanele Preia și Închide.",

@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash naredbe, gumbi, izbornici i obrasci, bez Disblockova ograničenja broja; okidači za događaje zahtijevaju Starter, Pro, Ultra ili Max",
   "rows.2.botghost": "3 vlastite naredbe i 3 vlastita događaja aktivna istovremeno, plus 31 gotov modul",
   "rows.3.topic": "Mjesečna ograničenja na besplatnom planu",
-  "rows.3.disblock": "{runs, number} izvršavanja po botu",
+  "rows.3.disblock": "{runs, number} DCU po botu",
   "rows.3.botghost": "500 gumba i opcija izbornika, 500 spremanja podataka",
   "rows.4.topic": "Besplatni bot koji nitko ne koristi",
   "rows.4.disblock": "Ostaje online: odgovara putem HTTP interakcija i ne održava vezu",

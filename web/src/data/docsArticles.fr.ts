@@ -786,7 +786,7 @@ export const DOCS_FR: DocArticles = {
             items: [
               "**Missing Permissions** ou **403** : il manque une permission au bot dans ce salon, ou son rôle est sous celui qu'il gère. Voir [les permissions](discord-setup#permissions).",
               "**Unknown Channel / Role / Message** : un ID dans un bloc désigne quelque chose de supprimé, ou d'un autre serveur.",
-              "**monthly execution limit reached** : le bot a utilisé ses exécutions du mois. Voir [les offres](plans-and-billing#limits).",
+              "**monthly DCU limit reached** : le bot a utilisé ses DCU du mois. Voir [les offres](plans-and-billing#limits).",
             ],
           },
         ],
@@ -797,7 +797,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "**Paramètres → Webhooks sortants** liste les adresses que Disblock appelle quand quelque chose arrive au bot : un déploiement réussi ou échoué, les erreurs regroupées toutes les 5 minutes, un token refusé par Discord, la limite d'exécutions du mois ou une suspension. **Envoyer un test** essaie l'adresse tout de suite.",
+            text: "**Paramètres → Webhooks sortants** liste les adresses que Disblock appelle quand quelque chose arrive au bot : un déploiement réussi ou échoué, les erreurs regroupées toutes les 5 minutes, un token refusé par Discord, la limite de DCU du mois ou une suspension. **Envoyer un test** essaie l'adresse tout de suite.",
           },
           {
             type: "p",
@@ -929,10 +929,10 @@ export const DOCS_FR: DocArticles = {
   "plans-and-billing": {
     title: "Offres, limites et facturation",
     summary:
-      "Ce que comprennent Free, Nano, Starter, Pro, Ultra et Max, ce qui compte comme une exécution, comment fonctionnent les crédits, et comment gérer un abonnement.",
+      "Ce que comprennent Free, Nano, Starter, Pro, Ultra et Max, ce qu'est un DCU, comment fonctionnent les crédits, et comment gérer un abonnement.",
     seoTitle: "Offres, limites et facturation de Disblock — Documentation",
     seoDescription:
-      "Offres de Disblock, de Free à Max : exécutions, serveurs, variables, événements et tâches planifiées, crédits, changement et résiliation.",
+      "Offres de Disblock, de Free à Max : DCU par mois, serveurs, variables, événements et tâches planifiées, crédits, changement et résiliation.",
     sections: [
       {
         id: "plans",
@@ -949,7 +949,7 @@ export const DOCS_FR: DocArticles = {
               ["Prix par mois", "0 €", "1,99 €", "3,99 €", "7,99 €", "15,99 €", "31,99 €"],
               ["Prix par an", "0 €", "20 €", "40 €", "80 €", "160 €", "320 €"],
               ["Déclencheurs", "Interactions", "Interactions", "Tous", "Tous", "Tous", "Tous"],
-              ["Exécutions par mois", "1 000", "5 000", "10 000", "25 000", "60 000", "150 000"],
+              ["DCU par mois", "1 000", "5 000", "10 000", "25 000", "60 000", "150 000"],
               ["Serveurs", "50", "100", "250", "1 000", "5 000", "25 000"],
               [
                 "Variables sauvegardées",
@@ -998,8 +998,8 @@ export const DOCS_FR: DocArticles = {
           {
             type: "list",
             items: [
-              "Chaque exécution d'un déclencheur compte pour **une exécution**, quoi qu'il fasse.",
-              "Quand un bot atteint ses exécutions mensuelles, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, ou au-delà du plafond mensuel de crédits fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly execution limit reached**.",
+              "Une exécution, chaque fois qu'un déclencheur se lance, coûte **1 DCU** (Disblock Compute Unit), quoi qu'il fasse. Chaque grande image dessinée s'y ajoute : 1 DCU au-delà de 500 000 pixels, comme 1280 × 720, et 2 au-delà de 2 millions, comme 2048 × 2048. L'éditeur d'image indique le coût de chaque taille.",
+              "Quand un bot atteint ses DCU du mois, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, ou au-delà du plafond mensuel de crédits fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly DCU limit reached**.",
               "Enregistrer un programme qui exige une offre supérieure (un déclencheur d'événement ou une planification en dessous de Starter, ou plus de variables sauvegardées que l'offre n'en garde) est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
               "Le Cloud appartient à votre compte : 20 Mo et 50 images, auxquels chaque bot payant ajoute son espace (Nano 100 Mo, Starter 500 Mo, Pro 5 Go, Ultra 20 Go, Max 50 Go). À la fin d'une offre, vos images sont gardées et restent affichées ; seuls les nouveaux imports attendent qu'il y ait de la place.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
@@ -1022,11 +1022,11 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Les crédits sont prépayés et partagés par tous les bots de votre compte. Ajoutez 5 €, 10 € ou 20 € depuis **Compte → Crédits et consommation**. Quand un bot dépasse ses exécutions mensuelles, il achète 1 000 exécutions de plus pour 0,50 €, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot s'arrête à sa limite.",
+            text: "Les crédits sont prépayés et partagés par tous les bots de votre compte. Ajoutez 5 €, 10 € ou 20 € depuis **Compte → Crédits et consommation**. Quand un bot dépasse ses DCU du mois, il en achète 1 000 de plus pour 0,50 €, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot s'arrête à sa limite.",
           },
           {
             type: "p",
-            text: "La même page affiche votre solde, chaque recharge et chaque achat, et les exécutions de chaque bot ce mois-ci.",
+            text: "La même page affiche votre solde, chaque recharge et chaque achat, et les DCU de chaque bot ce mois-ci.",
           },
           {
             type: "p",
@@ -1220,9 +1220,9 @@ export const DOCS_FR: DocArticles = {
               },
               {
                 id: "limit-reached",
-                question: "Activité affiche « monthly execution limit reached »",
+                question: "Activité affiche « monthly DCU limit reached »",
                 answer: [
-                  "Le bot a utilisé ses exécutions du mois (1 000 en Free) et soit votre compte n'a plus de [crédits](plans-and-billing#credits), soit le bot a dépensé son plafond mensuel de crédits : le message le précise alors. Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits ou relevez le plafond, ou une fois passé à une offre supérieure.",
+                  "Le bot a utilisé ses DCU du mois (1 000 en Free) et soit votre compte n'a plus de [crédits](plans-and-billing#credits), soit le bot a dépensé son plafond mensuel de crédits : le message le précise alors. Il répond de nouveau le mois suivant, tout de suite si vous ajoutez des crédits ou relevez le plafond, ou une fois passé à une offre supérieure.",
                 ],
               },
               {

@@ -425,7 +425,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         {
           question: "How much does Disblock cost?",
           answer:
-            "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Starter (€3.99 a month), Pro (€7.99), Ultra (€15.99) or Max (€31.99), chosen per bot. Prepaid credits cover extra runs.",
+            "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 DCU a month each (a command or a click uses one). Gateway events, scheduled tasks and higher limits come with Starter (€3.99 a month), Pro (€7.99), Ultra (€15.99) or Max (€31.99), chosen per bot. Prepaid credits cover extra DCU.",
         },
         {
           question: "Is this the same Disblock as the old Discord bot?",
@@ -724,7 +724,7 @@ export const LANDING_COPY: SourceCopy<LandingCopy> = {
         {
           question: "Combien coûte Disblock ?",
           answer:
-            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Starter (3,99 € par mois), Pro (7,99 €), Ultra (15,99 €) ou Max (31,99 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires.",
+            "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 DCU par mois chacun (une commande ou un clic en utilise un). Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Starter (3,99 € par mois), Pro (7,99 €), Ultra (15,99 €) ou Max (31,99 €), choisis par bot. Des crédits prépayés couvrent les DCU supplémentaires.",
         },
         {
           question: "Est-ce le même Disblock que l'ancien bot Discord ?",

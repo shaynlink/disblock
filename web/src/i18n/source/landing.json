@@ -673,8 +673,8 @@
     "note": "Filled with freeBots."
   },
   "pricing.plans.0.features.1": {
-    "en": "1,000 runs a month per bot",
-    "fr": "1 000 exécutions par mois et par bot"
+    "en": "1,000 DCU a month per bot",
+    "fr": "1 000 DCU par mois et par bot"
   },
   "pricing.plans.0.features.2": {
     "en": "Up to 50 servers per bot",
@@ -713,8 +713,8 @@
     "fr": "Plus de marge pour un bot qui répond aux commandes, boutons et menus."
   },
   "pricing.plans.1.features.0": {
-    "en": "5,000 runs a month",
-    "fr": "5 000 exécutions par mois"
+    "en": "5,000 DCU a month",
+    "fr": "5 000 DCU par mois"
   },
   "pricing.plans.1.features.1": {
     "en": "Up to 100 servers per bot",
@@ -757,8 +757,8 @@
     "fr": "Tâches planifiées et statut personnalisé"
   },
   "pricing.plans.2.features.2": {
-    "en": "10,000 runs a month, up to 250 servers",
-    "fr": "10 000 exécutions par mois, jusqu'à 250 serveurs"
+    "en": "10,000 DCU a month, up to 250 servers",
+    "fr": "10 000 DCU par mois, jusqu'à 250 serveurs"
   },
   "pricing.plans.2.features.3": {
     "en": "100 saved variables, 14 days of history",
@@ -797,8 +797,8 @@
     "fr": "Tout Starter"
   },
   "pricing.plans.3.features.1": {
-    "en": "25,000 runs a month, up to 1,000 servers",
-    "fr": "25 000 exécutions par mois, jusqu'à 1 000 serveurs"
+    "en": "25,000 DCU a month, up to 1,000 servers",
+    "fr": "25 000 DCU par mois, jusqu'à 1 000 serveurs"
   },
   "pricing.plans.3.features.2": {
     "en": "Unlimited saved variables, 30 days of history",
@@ -829,8 +829,8 @@
     "fr": "Tout Pro"
   },
   "pricing.plans.4.features.1": {
-    "en": "60,000 runs a month, up to 5,000 servers",
-    "fr": "60 000 exécutions par mois, jusqu'à 5 000 serveurs"
+    "en": "60,000 DCU a month, up to 5,000 servers",
+    "fr": "60 000 DCU par mois, jusqu'à 5 000 serveurs"
   },
   "pricing.plans.4.features.2": {
     "en": "90 days of history, every version kept",
@@ -865,8 +865,8 @@
     "fr": "Tout Ultra"
   },
   "pricing.plans.5.features.1": {
-    "en": "150,000 runs a month, up to 25,000 servers",
-    "fr": "150 000 exécutions par mois, jusqu'à 25 000 serveurs"
+    "en": "150,000 DCU a month, up to 25,000 servers",
+    "fr": "150 000 DCU par mois, jusqu'à 25 000 serveurs"
   },
   "pricing.plans.5.features.2": {
     "en": "180 days of history",
@@ -885,8 +885,8 @@
     "fr": "Crédits prépayés"
   },
   "pricing.credits.text": {
-    "en": "Top up €5, €10 or €20 for your account. When a bot passes its monthly runs, it buys 1,000 more for €0.50. Never billed after the fact: without credits, the bot waits for next month.",
-    "fr": "Rechargez 5 €, 10 € ou 20 € sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant."
+    "en": "Top up €5, €10 or €20 for your account. A run costs 1 DCU, plus 1 or 2 for each large image it draws. When a bot passes its monthly DCU, it buys 1,000 more for €0.50. Never billed after the fact: without credits, the bot waits for next month.",
+    "fr": "Rechargez 5 €, 10 € ou 20 € sur votre compte. Une exécution coûte 1 DCU, plus 1 ou 2 par grande image dessinée. Quand un bot dépasse ses DCU du mois, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant."
   },
   "pricing.compareAll": {
     "en": "Compare every limit",
@@ -949,8 +949,8 @@
     "fr": "Combien coûte Disblock ?"
   },
   "faq.items.6.answer": {
-    "en": "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 runs a month each. Gateway events, scheduled tasks and higher limits come with Starter (€3.99 a month), Pro (€7.99), Ultra (€15.99) or Max (€31.99), chosen per bot. Prepaid credits cover extra runs.",
-    "fr": "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 exécutions par mois chacun. Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Starter (3,99 € par mois), Pro (7,99 €), Ultra (15,99 €) ou Max (31,99 €), choisis par bot. Des crédits prépayés couvrent les exécutions supplémentaires."
+    "en": "Free costs nothing: 3 bots per account that answer slash commands, buttons, menus and modals, with 1,000 DCU a month each (a command or a click uses one). Gateway events, scheduled tasks and higher limits come with Starter (€3.99 a month), Pro (€7.99), Ultra (€15.99) or Max (€31.99), chosen per bot. Prepaid credits cover extra DCU.",
+    "fr": "Free ne coûte rien : 3 bots par compte qui répondent aux commandes slash, boutons, menus et modales, avec 1 000 DCU par mois chacun (une commande ou un clic en utilise un). Les événements gateway, les tâches planifiées et des limites plus hautes viennent avec Starter (3,99 € par mois), Pro (7,99 €), Ultra (15,99 €) ou Max (31,99 €), choisis par bot. Des crédits prépayés couvrent les DCU supplémentaires."
   },
   "faq.items.7.question": {
     "en": "Is this the same Disblock as the old Discord bot?",

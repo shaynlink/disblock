@@ -9,9 +9,9 @@ record which versions passed production checks.
 ### Added
 
 - Two new plans sit between Free and Pro. Nano (€1.99 a month or €20 a year)
-  gives a bot 5,000 runs a month, 100 servers and 25 saved variables, without
+  gives a bot 5,000 DCU a month, 100 servers and 25 saved variables, without
   the “Made with Disblock” footer. Starter (€3.99 a month or €40 a year) adds
-  Gateway events, scheduled tasks and a custom status, with 10,000 runs a month,
+  Gateway events, scheduled tasks and a custom status, with 10,000 DCU a month,
   250 servers, 100 saved variables and 14 days of history.
 - Each bot has an Analytics page: runs, failures and durations over up to 90
   days compared with the period before, busiest triggers, most frequent errors,
@@ -36,9 +36,14 @@ record which versions passed production checks.
 ### Changed
 
 - Pro, Ultra and Max have new prices and limits. Pro is €7.99 a month or €80 a
-  year for 25,000 runs and 1,000 servers. Ultra is €15.99 a month or €160 a year
-  for 60,000 runs and 5,000 servers. Max is €31.99 a month or €320 a year for
-  150,000 runs and 25,000 servers. Saved variables stay unlimited on all three.
+  year for 25,000 DCU and 1,000 servers. Ultra is €15.99 a month or €160 a year
+  for 60,000 DCU and 5,000 servers. Max is €31.99 a month or €320 a year for
+  150,000 DCU and 25,000 servers. Saved variables stay unlimited on all three.
+- Plans, credits and usage now count DCU (Disblock Compute Units) instead of
+  runs. A run still costs 1 DCU, whatever it does, but each image it draws above
+  500,000 pixels, such as 1280 × 720, adds 1, and each above 2 million adds 2.
+  Welcome cards of 1024 × 400 add nothing. The image editor shows what each size
+  costs. The activity log and the analytics still count runs.
 - Event triggers, scheduled tasks and a custom status now start at Starter
   instead of Pro.
 - A referral earns its €5 of credits when the person you invited subscribes to

@@ -74,8 +74,8 @@
     "fr": "Limites mensuelles de l'offre gratuite"
   },
   "rows.3.disblock": {
-    "en": "{runs, number} runs per bot",
-    "fr": "{runs, number} exécutions par bot",
+    "en": "{runs, number} DCU per bot",
+    "fr": "{runs, number} DCU par bot",
     "note": "Filled with runs."
   },
   "rows.3.botghost": {

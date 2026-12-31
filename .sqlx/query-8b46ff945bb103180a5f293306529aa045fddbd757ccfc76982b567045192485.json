@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT credits_spent_cents FROM bot_execution_usage WHERE bot_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "credits_spent_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_execution_usage",
+            "name": "credits_spent_cents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8b46ff945bb103180a5f293306529aa045fddbd757ccfc76982b567045192485"
+}

@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "¿Dónde ocurre la conversación?",
   "tickets.faq.0.answer": "Esta plantilla es una cola: el staff ve la solicitud y contacta con el miembro. Para tener un canal por ticket, usa [Tickets dinámicos (canal automático)](templates/dynamic-tickets). La [guía de tickets](blog/discord-ticket-bot-setup) compara ambas.",
   "tickets.faq.1.question": "¿Cuántos tickets puede gestionar un bot gratuito?",
-  "tickets.faq.1.answer": "Cada comando, opción de menú y clic en un botón es una ejecución, y un bot Free tiene 1000 ejecuciones al mes. Un ticket que se abre, se reclama y se cierra gasta tres.",
+  "tickets.faq.1.answer": "Cada comando, opción de menú y clic en un botón usa 1 DCU, y un bot Free tiene 1000 al mes. Un ticket que se abre, se reclama y se cierra gasta tres.",
   "tickets.name": "Tickets de soporte",
   "tickets.fields.staffChannelId.label": "ID del canal de cola del staff",
   "tickets.fields.staffChannelId.hint": "Recibe las tarjetas de ticket con los botones Reclamar y Cerrar.",

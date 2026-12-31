@@ -17,7 +17,7 @@
   "rows.2.disblock": "Comandi slash, pulsanti, menu e moduli, senza limiti di Disblock sul numero; i trigger di eventi richiedono Starter, Pro, Ultra o Max",
   "rows.2.botghost": "3 comandi personalizzati e 3 eventi personalizzati attivi contemporaneamente, più 31 moduli già pronti",
   "rows.3.topic": "Limiti mensili del piano gratuito",
-  "rows.3.disblock": "{runs, number} esecuzioni per bot",
+  "rows.3.disblock": "{runs, number} DCU per ogni bot",
   "rows.3.botghost": "500 pulsanti e opzioni di menu, 500 salvataggi dati",
   "rows.4.topic": "Un bot gratuito che nessuno usa",
   "rows.4.disblock": "Resta online: risponde tramite interazioni HTTP e non mantiene alcuna connessione",

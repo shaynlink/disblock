@@ -570,7 +570,7 @@ describe("llms.txt", () => {
   it("holds the plans and every article in full", () => {
     const text = llmsFullTxt(SITE);
     expect(text).toContain(
-      "| Runs per month | 1,000 | 5,000 | 10,000 | 25,000 | 60,000 | 150,000 |",
+      "| DCU per month | 1,000 | 5,000 | 10,000 | 25,000 | 60,000 | 150,000 |",
     );
     for (const slug of DOC_SLUGS) {
       const article = docsIn("en")[slug];

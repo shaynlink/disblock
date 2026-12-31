@@ -8,13 +8,14 @@ site.
 ## Every language
 
 - **Never translated:** Disblock, Discord, the plan names (Free, Nano, Starter,
-  Pro, Ultra, Max), “Made with Disblock”, what is between backticks, `{placeholders}`, link targets, the
-  `[[kind:` of an inline block, Markdown, emojis, HTTP, JSON, API, URL, ID.
+  Pro, Ultra, Max), DCU (the unit the plans count, neither declined nor
+  pluralised), “Made with Disblock”, what is between backticks,
+  `{placeholders}`, link targets, the `[[kind:` of an inline block, Markdown, emojis, HTTP, JSON, API, URL, ID.
 - **Messages:** `{name}` and `{name, number}` stay as they are. In a `plural` or a `select`,
   only the text of the options is translated. A plural offers the categories of the
   language (`one`, `few`, `many`, `other`…; only `other` in Chinese, Japanese, Korean, Thai,
   Vietnamese and Indonesian), and may add `=0` or `=1`.
-- **Numbers written in a sentence,** such as “1,000 runs”, take the language's separators.
+- **Numbers written in a sentence,** such as “1,000 DCU”, take the language's separators.
 - **Quotation marks** are the language's in prose, straight `"` in code.
 - **Labels** (buttons, menu items, block names) are short and in the imperative or noun form
   the language's apps use; sentences end with the language's punctuation.

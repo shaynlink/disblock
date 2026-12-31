@@ -272,7 +272,7 @@ The body is `{"type", "timestamp", "data"}`. `data.bot` holds the bot's `id` and
 | `deployment.failed` | A version could not go online | `environment`, `version`, `reason` |
 | `runs.failed` | Runs failed | `since`, `until`, `total`, `failures` |
 | `token.rejected` | Discord began refusing the token | `environment` |
-| `quota.reached` | The month's runs and the credits, or the bot's monthly credit cap, are used up; again only if credits bought since run out too | `monthly_runs` |
+| `quota.reached` | The month's DCU and the credits, or the bot's monthly credit cap, are used up; again only if credits bought since run out too | `monthly_runs`, the DCU of the month |
 | `bot.suspended` | Disblock stopped the bot | `reason` (`rate_limit` or `admin`), `note` |
 
 `runs.failed` tells the first failure within seconds, then gathers the next ones:

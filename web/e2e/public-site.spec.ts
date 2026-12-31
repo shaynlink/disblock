@@ -44,7 +44,7 @@ test.describe("Public site", () => {
     for (const plan of ["Free", "Nano", "Starter", "Pro", "Ultra", "Max"]) {
       await expect(page.getByRole("columnheader", { name: plan, exact: true })).toBeVisible();
     }
-    await expect(page.getByRole("rowheader", { name: "Runs per month" })).toBeVisible();
+    await expect(page.getByRole("rowheader", { name: "DCU per month" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Pricing", exact: true }).first()).toHaveAttribute(
       "aria-current",
       "page",

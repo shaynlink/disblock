@@ -333,7 +333,7 @@ export const TEMPLATE_TEXT_EN: TemplateTexts = {
       {
         question: "How many tickets can a free bot handle?",
         answer:
-          "Each command, menu choice and button click is one run, and a Free bot has 1,000 runs a month. A ticket that is opened, claimed and closed uses three.",
+          "Each command, menu choice and button click uses 1 DCU, and a Free bot has 1,000 a month. A ticket that is opened, claimed and closed uses three.",
       },
     ],
   }),

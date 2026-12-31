@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash-Befehle, Buttons, Menüs und Formulare, ohne Disblock-Limit für deren Anzahl; Ereignis-Auslöser brauchen Starter, Pro, Ultra oder Max",
   "rows.2.botghost": "3 eigene Befehle und 3 eigene Ereignisse gleichzeitig aktiv, dazu 31 fertige Module",
   "rows.3.topic": "Monatliche Limits im kostenlosen Tarif",
-  "rows.3.disblock": "{runs, number} Ausführungen pro Bot",
+  "rows.3.disblock": "{runs, number} DCU pro Bot",
   "rows.3.botghost": "500 Buttons und Menüoptionen, 500 Datenspeicherungen",
   "rows.4.topic": "Ein kostenloser Bot, den niemand nutzt",
   "rows.4.disblock": "Bleibt online: Er antwortet über HTTP-Interaktionen und hält keine Verbindung",

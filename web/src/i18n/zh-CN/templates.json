@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "对话在哪里进行？",
   "tickets.faq.0.answer": "此模板是一个队列：员工看到请求后与成员联系。如需每个工单一个频道，请使用[动态工单（自动频道）](templates/dynamic-tickets)。[工单指南](blog/discord-ticket-bot-setup)对两者做了比较。",
   "tickets.faq.1.question": "免费机器人能处理多少工单？",
-  "tickets.faq.1.answer": "每条命令、每次菜单选择和每次按钮点击各计为一次运行，而免费机器人每月有 1000 次运行。一张工单从打开、认领到关闭共消耗三次。",
+  "tickets.faq.1.answer": "每条命令、每次菜单选择和每次按钮点击各消耗 1 DCU，免费机器人每月有 1000 DCU。一张工单从打开、认领到关闭共消耗三个 DCU。",
   "tickets.name": "支持工单",
   "tickets.fields.staffChannelId.label": "员工队列频道 ID",
   "tickets.fields.staffChannelId.hint": "接收带“认领”和“关闭”按钮的工单卡片。",

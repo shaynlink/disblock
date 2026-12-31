@@ -46,6 +46,9 @@ export interface CanvasCopy {
   templates: Record<TemplateId, string>;
   sizes: Record<SizePreset["id"], string>;
   customSize: string;
+  /** What a size costs, from {@link extraCanvasUnits}. */
+  includedSize: string;
+  extraUnits: (units: number) => string;
 
   toolsLabel: string;
   select: string;
@@ -220,6 +223,8 @@ export const CANVAS_COPY: SourceCopy<CanvasCopy> = {
       icon: "Icon",
     },
     customSize: "Custom size",
+    includedSize: "This size adds nothing to the 1 DCU of a run.",
+    extraUnits: message.en("Each run that draws this image costs {units} DCU more.", "units"),
 
     toolsLabel: "Tools",
     select: "Select",
@@ -449,6 +454,11 @@ export const CANVAS_COPY: SourceCopy<CanvasCopy> = {
       icon: "Icône",
     },
     customSize: "Taille libre",
+    includedSize: "Cette taille n'ajoute rien au DCU d'une exécution.",
+    extraUnits: message.fr(
+      "Chaque exécution qui dessine cette image coûte {units} DCU de plus.",
+      "units",
+    ),
 
     toolsLabel: "Outils",
     select: "Sélectionner",

@@ -35,6 +35,8 @@
   "sizes.portrait": "Hochformat",
   "sizes.icon": "Symbol",
   "customSize": "Benutzerdefinierte Größe",
+  "includedSize": "Diese Größe fügt zu der 1 DCU einer Ausführung nichts hinzu.",
+  "extraUnits(units)": "Jede Ausführung, die dieses Bild zeichnet, kostet {units} DCU mehr.",
   "toolsLabel": "Werkzeuge",
   "select": "Auswählen",
   "tools.text": "Text",

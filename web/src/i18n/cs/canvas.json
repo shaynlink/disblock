@@ -35,6 +35,8 @@
   "sizes.portrait": "Na výšku",
   "sizes.icon": "Ikona",
   "customSize": "Vlastní velikost",
+  "includedSize": "Tato velikost nepřidává nic k 1 DCU za spuštění.",
+  "extraUnits(units)": "Každé spuštění, které kreslí tento obrázek, stojí {units} DCU navíc.",
   "toolsLabel": "Nástroje",
   "select": "Vybrat",
   "tools.text": "Text",

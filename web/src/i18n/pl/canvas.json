@@ -35,6 +35,8 @@
   "sizes.portrait": "Pionowy",
   "sizes.icon": "Ikona",
   "customSize": "Własny rozmiar",
+  "includedSize": "Ten rozmiar nie dodaje nic do kosztu 1 DCU za wykonanie.",
+  "extraUnits(units)": "Każde wykonanie, które rysuje ten obraz, kosztuje o {units} DCU więcej.",
   "toolsLabel": "Narzędzia",
   "select": "Zaznacz",
   "tools.text": "Tekst",

@@ -396,7 +396,7 @@ export const TEMPLATE_TEXT_FR: TemplateTexts = {
       {
         question: "Combien de tickets un bot gratuit peut-il traiter ?",
         answer:
-          "Chaque commande, choix de menu et clic compte pour une exécution, et un bot Free en a 1 000 par mois. Un ticket ouvert, pris en charge et fermé en utilise trois.",
+          "Chaque commande, choix de menu et clic utilise 1 DCU, et un bot Free en a 1 000 par mois. Un ticket ouvert, pris en charge et fermé en utilise trois.",
       },
     ],
     fields: {

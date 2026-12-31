@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Konuşma nerede gerçekleşir?",
   "tickets.faq.0.answer": "Bu şablon bir kuyruk: personel talebi görür ve üyeyle iletişime geçer. Talep başına bir kanal için [Dinamik Talepler](templates/dynamic-tickets) şablonunu kullan. [Talep rehberi](blog/discord-ticket-bot-setup) ikisini karşılaştırır.",
   "tickets.faq.1.question": "Ücretsiz bir bot kaç talebi işleyebilir?",
-  "tickets.faq.1.answer": "Her komut, menü seçimi ve düğme tıklaması bir çalıştırmadır; ücretsiz bir bot ayda 1.000 çalıştırmaya sahiptir. Açılan, üstlenilen ve kapatılan bir talep üç çalıştırma harcar.",
+  "tickets.faq.1.answer": "Her komut, menü seçimi ve düğme tıklaması 1 DCU harcar ve ücretsiz bir botun ayda 1.000 DCU hakkı vardır. Açılan, üstlenilen ve kapatılan bir talep üç DCU harcar.",
   "tickets.name": "Destek talepleri",
   "tickets.fields.staffChannelId.label": "Personel kuyruğu kanalının ID'si",
   "tickets.fields.staffChannelId.hint": "Üstlen ve Kapat düğmeleri olan talep kartlarını alır.",

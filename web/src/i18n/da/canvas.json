@@ -35,6 +35,8 @@
   "sizes.portrait": "Portræt",
   "sizes.icon": "Ikon",
   "customSize": "Brugerdefineret størrelse",
+  "includedSize": "Denne størrelse tillægger intet ud over de 1 DCU, som en kørsel koster.",
+  "extraUnits(units)": "Hver kørsel, der tegner dette billede, koster {units} DCU mere.",
   "toolsLabel": "Værktøjer",
   "select": "Vælg",
   "tools.text": "Tekst",

@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash-komennot, painikkeet, valikot ja lomakkeet, ilman Disblockin määrärajaa; tapahtumalaukaisimet vaativat paketin Starter, Pro, Ultra tai Max",
   "rows.2.botghost": "3 mukautettua komentoa ja 3 mukautettua tapahtumaa käytössä kerrallaan, lisäksi 31 valmista moduulia",
   "rows.3.topic": "Kuukausirajat ilmaisella paketilla",
-  "rows.3.disblock": "{runs, number} suoritusta per botti",
+  "rows.3.disblock": "{runs, number} DCU per botti",
   "rows.3.botghost": "500 painiketta ja valikon vaihtoehtoa, 500 tietotallennusta",
   "rows.4.topic": "Ilmainen botti, jota kukaan ei käytä",
   "rows.4.disblock": "Pysyy verkossa: vastaa HTTP-vuorovaikutusten kautta eikä pidä yhteyttä auki",

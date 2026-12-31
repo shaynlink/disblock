@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Kde probíhá konverzace?",
   "tickets.faq.0.answer": "Tato šablona je fronta: personál vidí žádost a kontaktuje člena. Pro kanál na každý tiket použijte [Dynamické tikety](templates/dynamic-tickets). [Průvodce tikety](blog/discord-ticket-bot-setup) obě porovnává.",
   "tickets.faq.1.question": "Kolik tiketů zvládne bezplatný bot?",
-  "tickets.faq.1.answer": "Každý příkaz, volba v nabídce i kliknutí na tlačítko je jedno spuštění a bezplatný bot má 1 000 spuštění měsíčně. Tiket, který se otevře, převezme a zavře, spotřebuje tři.",
+  "tickets.faq.1.answer": "Každý příkaz, volba v nabídce i kliknutí na tlačítko spotřebuje 1 DCU a bezplatný bot má 1 000 DCU měsíčně. Tiket, který se otevře, převezme a zavře, spotřebuje tři.",
   "tickets.name": "Podpůrné tikety",
   "tickets.fields.staffChannelId.label": "ID kanálu fronty personálu",
   "tickets.fields.staffChannelId.hint": "Přijímá karty tiketů s tlačítky Převzít a Zavřít.",

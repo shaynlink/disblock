@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Hvor foregår samtalen?",
   "tickets.faq.0.answer": "Denne skabelon er en kø: staff ser anmodningen og kontakter medlemmet. Til en kanal per ticket bruges [Dynamiske tickets (automatisk kanal)](templates/dynamic-tickets). [Ticket-guiden](blog/discord-ticket-bot-setup) sammenligner de to.",
   "tickets.faq.1.question": "Hvor mange tickets kan en gratis bot håndtere?",
-  "tickets.faq.1.answer": "Hver kommando, menuvalg og knapklik er én kørsel, og en Free-bot har 1.000 kørsler om måneden. En ticket, der åbnes, overtages og lukkes, bruger tre.",
+  "tickets.faq.1.answer": "Hver kommando, menuvalg og knapklik bruger 1 DCU, og en Free-bot har 1.000 DCU om måneden. En ticket, der åbnes, overtages og lukkes, bruger tre.",
   "tickets.name": "Supporttickets",
   "tickets.fields.staffChannelId.label": "ID for staff-køkanalen",
   "tickets.fields.staffChannelId.hint": "Modtager ticketkort med knapperne Overtag og Luk.",

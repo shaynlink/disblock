@@ -35,6 +35,8 @@
   "sizes.portrait": "Портрет",
   "sizes.icon": "Значок",
   "customSize": "Довільний розмір",
+  "includedSize": "Цей розмір не додає нічого до 1 DCU запуску.",
+  "extraUnits(units)": "Кожен запуск, який малює це зображення, коштує ще {units} DCU.",
   "toolsLabel": "Інструменти",
   "select": "Вибрати",
   "tools.text": "Текст",

@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash komandos, mygtukai, meniu ir formos, be Disblock limito jų skaičiui; įvykių trigeriams reikia Starter, Pro, Ultra ar Max",
   "rows.2.botghost": "3 pasirinktinės komandos ir 3 pasirinktiniai įvykiai veikia vienu metu, plius 31 paruoštas modulis",
   "rows.3.topic": "Mėnesio limitai nemokamame plane",
-  "rows.3.disblock": "{runs, number} vykdymų vienam botui",
+  "rows.3.disblock": "{runs, number} DCU vienam botui",
   "rows.3.botghost": "500 mygtukų ir meniu parinkčių, 500 duomenų įrašymų",
   "rows.4.topic": "Nemokamas botas, kurio niekas nenaudoja",
   "rows.4.disblock": "Lieka prisijungęs: atsako per HTTP sąveikas ir nepalaiko ryšio",

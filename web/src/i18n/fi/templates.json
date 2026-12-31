@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Missä keskustelu käydään?",
   "tickets.faq.0.answer": "Tämä malli on jono: henkilökunta näkee pyynnön ja ottaa jäseneen yhteyttä. Kanavaa per tukipyyntö varten käytä [Dynaamisia tukipyyntöjä](templates/dynamic-tickets). [Tukipyyntöopas](blog/discord-ticket-bot-setup) vertaa molempia.",
   "tickets.faq.1.question": "Kuinka monta tukipyyntöä ilmainen botti pystyy käsittelemään?",
-  "tickets.faq.1.answer": "Jokainen komento, valikon valinta ja painikkeen napsautus on yksi suoritus, ja Free-botilla on 1 000 suoritusta kuukaudessa. Tukipyyntö, joka avataan, otetaan hoitoon ja suljetaan, käyttää kolme.",
+  "tickets.faq.1.answer": "Jokainen komento, valikon valinta ja painikkeen napsautus käyttää 1 DCU, ja Free-botilla on 1 000 kuukaudessa. Tukipyyntö, joka avataan, otetaan hoitoon ja suljetaan, käyttää kolme.",
   "tickets.name": "Tukipyynnöt",
   "tickets.fields.staffChannelId.label": "Henkilökunnan jonokanavan ID",
   "tickets.fields.staffChannelId.hint": "Vastaanottaa tukipyyntökortit, joissa ovat painikkeet Ota hoitoon ja Sulje.",

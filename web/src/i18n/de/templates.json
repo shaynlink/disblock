@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Wo findet das Gespräch statt?",
   "tickets.faq.0.answer": "Diese Vorlage ist eine Warteschlange: Das Team sieht die Anfrage und kontaktiert das Mitglied. Für einen Kanal pro Ticket nutze [Dynamische Tickets (automatischer Kanal)](templates/dynamic-tickets). Der [Ticket-Leitfaden](blog/discord-ticket-bot-setup) vergleicht beide.",
   "tickets.faq.1.question": "Wie viele Tickets kann ein kostenloser Bot bearbeiten?",
-  "tickets.faq.1.answer": "Jeder Befehl, jede Menüauswahl und jeder Klick auf einen Button ist eine Ausführung, und ein Free-Bot hat 1.000 Ausführungen im Monat. Ein Ticket, das geöffnet, übernommen und geschlossen wird, verbraucht drei.",
+  "tickets.faq.1.answer": "Jeder Befehl, jede Menüauswahl und jeder Klick verbraucht 1 DCU, und ein Free-Bot hat 1.000 DCU im Monat. Ein Ticket, das geöffnet, übernommen und geschlossen wird, verbraucht drei.",
   "tickets.name": "Support-Tickets",
   "tickets.fields.staffChannelId.label": "ID des Team-Kanals für die Warteschlange",
   "tickets.fields.staffChannelId.hint": "Empfängt Ticket-Karten mit den Buttons Übernehmen und Schließen.",

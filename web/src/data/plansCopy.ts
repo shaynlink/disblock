@@ -40,7 +40,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         description: "Commands, buttons, menus and modals, answered over HTTP interactions.",
         features: [
           filled.en("{freeBots} Free bots per account", { freeBots: FREE_BOTS }),
-          "1,000 runs a month per bot",
+          "1,000 DCU a month per bot",
           "Up to 50 servers per bot",
           "5 saved variables, 7 days of history",
           "Logic, cooldowns, embeds and HTTP calls",
@@ -54,7 +54,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         period: "/ bot / month, or €20 / year",
         description: "More room for a bot that answers commands, buttons and menus.",
         features: [
-          "5,000 runs a month",
+          "5,000 DCU a month",
           "Up to 100 servers per bot",
           "25 saved variables, 7 days of history",
           "No “Made with Disblock” footer",
@@ -69,7 +69,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         features: [
           "Gateway events: joins, messages, reactions, bans",
           "Scheduled tasks and a custom status",
-          "10,000 runs a month, up to 250 servers",
+          "10,000 DCU a month, up to 250 servers",
           "100 saved variables, 14 days of history",
           "No “Made with Disblock” footer",
         ],
@@ -83,7 +83,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         description: "Everything a community bot needs, events and schedules included.",
         features: [
           "Everything in Starter",
-          "25,000 runs a month, up to 1,000 servers",
+          "25,000 DCU a month, up to 1,000 servers",
           "Unlimited saved variables, 30 days of history",
         ],
         cta: "Start free, upgrade any bot",
@@ -96,7 +96,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         description: "For busy servers and bots in many communities.",
         features: [
           "Everything in Pro",
-          "60,000 runs a month, up to 5,000 servers",
+          "60,000 DCU a month, up to 5,000 servers",
           "90 days of history, every version kept",
           "Priority support",
         ],
@@ -109,7 +109,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         description: "For the largest public bots.",
         features: [
           "Everything in Ultra",
-          "150,000 runs a month, up to 25,000 servers",
+          "150,000 DCU a month, up to 25,000 servers",
           "180 days of history",
           "Priority support",
         ],
@@ -118,7 +118,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
     ],
     credits: {
       title: "Prepaid credits",
-      text: "Top up €5, €10 or €20 for your account. When a bot passes its monthly runs, it buys 1,000 more for €0.50. Never billed after the fact: without credits, the bot waits for next month.",
+      text: "Top up €5, €10 or €20 for your account. A run costs 1 DCU, plus 1 or 2 for each large image it draws. When a bot passes its monthly DCU, it buys 1,000 more for €0.50. Never billed after the fact: without credits, the bot waits for next month.",
     },
     compareAll: "Compare every limit",
   },
@@ -135,7 +135,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         description: "Commandes, boutons, menus et modales, via les interactions HTTP.",
         features: [
           filled.fr("{freeBots} bots Free par compte", { freeBots: FREE_BOTS }),
-          "1 000 exécutions par mois et par bot",
+          "1 000 DCU par mois et par bot",
           "Jusqu'à 50 serveurs par bot",
           "5 variables sauvegardées, 7 jours d'historique",
           "Logique, cooldowns, embeds et appels HTTP",
@@ -149,7 +149,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         period: "/ bot / mois, ou 20 € / an",
         description: "Plus de marge pour un bot qui répond aux commandes, boutons et menus.",
         features: [
-          "5 000 exécutions par mois",
+          "5 000 DCU par mois",
           "Jusqu'à 100 serveurs par bot",
           "25 variables sauvegardées, 7 jours d'historique",
           "Sans pied « Made with Disblock »",
@@ -164,7 +164,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         features: [
           "Événements gateway : arrivées, messages, réactions, bannissements",
           "Tâches planifiées et statut personnalisé",
-          "10 000 exécutions par mois, jusqu'à 250 serveurs",
+          "10 000 DCU par mois, jusqu'à 250 serveurs",
           "100 variables sauvegardées, 14 jours d'historique",
           "Sans pied « Made with Disblock »",
         ],
@@ -179,7 +179,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
           "Tout ce qu'il faut à un bot communautaire, événements et planifications compris.",
         features: [
           "Tout Starter",
-          "25 000 exécutions par mois, jusqu'à 1 000 serveurs",
+          "25 000 DCU par mois, jusqu'à 1 000 serveurs",
           "Variables sauvegardées illimitées, 30 jours d'historique",
         ],
         cta: "Démarrer gratuitement",
@@ -193,7 +193,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
           "Pour les serveurs très actifs et les bots présents dans de nombreuses communautés.",
         features: [
           "Tout Pro",
-          "60 000 exécutions par mois, jusqu'à 5 000 serveurs",
+          "60 000 DCU par mois, jusqu'à 5 000 serveurs",
           "90 jours d'historique, toutes les versions conservées",
           "Support prioritaire",
         ],
@@ -206,7 +206,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
         description: "Pour les plus grands bots publics.",
         features: [
           "Tout Ultra",
-          "150 000 exécutions par mois, jusqu'à 25 000 serveurs",
+          "150 000 DCU par mois, jusqu'à 25 000 serveurs",
           "180 jours d'historique",
           "Support prioritaire",
         ],
@@ -215,7 +215,7 @@ export const PLANS_COPY: SourceCopy<PlansCopy> = {
     ],
     credits: {
       title: "Crédits prépayés",
-      text: "Rechargez 5 €, 10 € ou 20 € sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant.",
+      text: "Rechargez 5 €, 10 € ou 20 € sur votre compte. Une exécution coûte 1 DCU, plus 1 ou 2 par grande image dessinée. Quand un bot dépasse ses DCU du mois, il en achète 1 000 de plus pour 0,50 €. Jamais facturé après coup : sans crédits, le bot attend le mois suivant.",
     },
     compareAll: "Comparer toutes les limites",
   },

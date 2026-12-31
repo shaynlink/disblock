@@ -1576,10 +1576,6 @@
     "en": "could not load saved variables",
     "fr": "impossible de charger les variables enregistrées"
   },
-  "too many executions": {
-    "en": "too many executions",
-    "fr": "trop d'exécutions"
-  },
   "could not reserve the execution quota": {
     "en": "could not reserve the execution quota",
     "fr": "impossible de réserver le quota d'exécutions"
@@ -1899,11 +1895,11 @@
     "en": "could not keep what the buttons need",
     "fr": "impossible de garder ce dont les boutons ont besoin"
   },
-  "monthly execution limit reached for this bot's plan": {
-    "en": "monthly execution limit reached for this bot's plan"
+  "monthly DCU limit reached for this bot's plan": {
+    "en": "monthly DCU limit reached for this bot's plan"
   },
-  "monthly execution limit reached: this bot spent the monthly credit cap you set": {
-    "en": "monthly execution limit reached: this bot spent the monthly credit cap you set"
+  "monthly DCU limit reached: this bot spent the monthly credit cap you set": {
+    "en": "monthly DCU limit reached: this bot spent the monthly credit cap you set"
   },
   "send a Disblock token in the Authorization header": {
     "en": "send a Disblock token in the Authorization header"

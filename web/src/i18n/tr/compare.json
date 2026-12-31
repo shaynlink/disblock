@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash komutları, düğmeler, menüler ve formlar; Disblock'ta kaç tane olacağına dair bir sınır yok. Olay tetikleyicileri Starter, Pro, Ultra veya Max gerektirir",
   "rows.2.botghost": "Aynı anda çalışan 3 özel komut ve 3 özel olay, ayrıca 31 hazır modül",
   "rows.3.topic": "Ücretsiz plandaki aylık limitler",
-  "rows.3.disblock": "Bot başına {runs, number} çalıştırma",
+  "rows.3.disblock": "Bot başına {runs, number} DCU",
   "rows.3.botghost": "500 düğme ve menü seçeneği, 500 veri kaydı",
   "rows.4.topic": "Kimsenin kullanmadığı ücretsiz bot",
   "rows.4.disblock": "Çevrimiçi kalır: HTTP etkileşimleri üzerinden yanıt verir ve açık bağlantı tutmaz",

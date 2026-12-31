@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT w.balance_cents, b.monthly_credit_cap_cents,\n                  COALESCE(u.executions, 0) AS \"executions!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\"\n           FROM credit_wallets w\n           JOIN bots b ON b.owner_id = w.user_id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.id = $1",
+  "query": "SELECT w.balance_cents, b.monthly_credit_cap_cents,\n                  COALESCE(u.executions, 0) AS \"executions!\",\n                  COALESCE(u.extra_executions, 0) AS \"extra_executions!\",\n                  COALESCE(u.credits_spent_cents, 0) AS \"spent_cents!\"\n           FROM credit_wallets w\n           JOIN bots b ON b.owner_id = w.user_id\n           LEFT JOIN bot_execution_usage u\n             ON u.bot_id = b.id\n            AND u.period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date\n           WHERE b.id = $1",
   "describe": {
     "columns": [
       {
@@ -36,6 +36,12 @@
         "name": "extra_executions!",
         "type_info": "Int4",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "spent_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -47,8 +53,9 @@
       false,
       true,
       null,
+      null,
       null
     ]
   },
-  "hash": "c5cfe9957605836e59aab55966838c2efdfe5e209c01442646979198980ec9fc"
+  "hash": "a1427dac93f81aee91c2b5f8a59418236a8b7341c5a96adbcb9efb2a75e41dc4"
 }

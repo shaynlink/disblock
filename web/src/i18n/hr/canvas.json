@@ -35,6 +35,8 @@
   "sizes.portrait": "Portret",
   "sizes.icon": "Ikona",
   "customSize": "Prilagođena veličina",
+  "includedSize": "Ova veličina ne dodaje ništa na 1 DCU izvršavanja.",
+  "extraUnits(units)": "Svako izvršavanje koje nacrta ovu sliku košta {units} DCU više.",
   "toolsLabel": "Alati",
   "select": "Odabir",
   "tools.text": "Tekst",

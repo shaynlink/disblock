@@ -17,7 +17,7 @@
   "rows.2.disblock": "Lệnh slash, nút, menu và biểu mẫu, không giới hạn số lượng trên Disblock; sự kiện kích hoạt cần gói Starter, Pro, Ultra hoặc Max",
   "rows.2.botghost": "3 lệnh tùy chỉnh và 3 sự kiện tùy chỉnh chạy cùng lúc, cộng thêm 31 module dựng sẵn",
   "rows.3.topic": "Giới hạn hằng tháng của gói miễn phí",
-  "rows.3.disblock": "{runs, number} lần chạy mỗi bot",
+  "rows.3.disblock": "{runs, number} DCU mỗi bot",
   "rows.3.botghost": "500 nút và tùy chọn menu, 500 lần lưu dữ liệu",
   "rows.4.topic": "Một bot miễn phí không ai dùng",
   "rows.4.disblock": "Luôn trực tuyến: bot trả lời qua tương tác HTTP và không giữ kết nối",

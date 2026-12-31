@@ -17,7 +17,7 @@
   "rows.2.disblock": "Comenzi slash, butoane, meniuri și formulare, fără limită de număr în Disblock; declanșatorii de evenimente necesită Starter, Pro, Ultra sau Max",
   "rows.2.botghost": "3 comenzi personalizate și 3 evenimente personalizate active în același timp, plus 31 de module gata făcute",
   "rows.3.topic": "Limite lunare pe planul gratuit",
-  "rows.3.disblock": "{runs, number} execuții pe bot",
+  "rows.3.disblock": "{runs, number} DCU pe bot",
   "rows.3.botghost": "500 de butoane și opțiuni de meniu, 500 de salvări de date",
   "rows.4.topic": "Un bot gratuit pe care nu-l folosește nimeni",
   "rows.4.disblock": "Rămâne online: răspunde prin interacțiuni HTTP și nu menține nicio conexiune",

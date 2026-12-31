@@ -35,6 +35,8 @@
   "sizes.portrait": "縦長",
   "sizes.icon": "アイコン",
   "customSize": "カスタムサイズ",
+  "includedSize": "このサイズでは、実行の 1 DCU に追加分はありません。",
+  "extraUnits(units)": "この画像を描く実行は、さらに {units} DCU かかります。",
   "toolsLabel": "ツール",
   "select": "選択",
   "tools.text": "テキスト",

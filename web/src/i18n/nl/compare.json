@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash-opdrachten, knoppen, menu's en formulieren, zonder Disblock-limiet op het aantal; eventtriggers vereisen Starter, Pro, Ultra of Max",
   "rows.2.botghost": "3 eigen commando's en 3 eigen events tegelijk live, plus 31 kant-en-klare modules",
   "rows.3.topic": "Maandelijkse limieten op het gratis abonnement",
-  "rows.3.disblock": "{runs, number} uitvoeringen per bot",
+  "rows.3.disblock": "{runs, number} DCU voor elke bot",
   "rows.3.botghost": "500 knoppen en menu-opties, 500 gegevensopslagen",
   "rows.4.topic": "Een gratis bot die niemand gebruikt",
   "rows.4.disblock": "Blijft online: hij reageert via HTTP-interacties en houdt geen verbinding open",

@@ -155,7 +155,7 @@ function planLine({ plan, limits }: (typeof PLAN_GRID.plans)[number]): string {
     ...(limits.price_year_cents
       ? [`or ${formatEuros(limits.price_year_cents, LOCALE)} per year`]
       : [`up to ${PLAN_GRID.free_bots_per_account} bots per account`]),
-    `${count(limits.monthly_executions)} runs per month`,
+    `${count(limits.monthly_executions)} DCU per month (one per run, more for large generated images)`,
     `${count(limits.max_guilds)} servers`,
     `${count(limits.saved_variables)} saved variables`,
     limits.gateway ? "gateway events and scheduled tasks" : "interactions only",

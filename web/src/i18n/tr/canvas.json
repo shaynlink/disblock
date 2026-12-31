@@ -35,6 +35,8 @@
   "sizes.portrait": "Dikey",
   "sizes.icon": "Simge",
   "customSize": "Özel boyut",
+  "includedSize": "Bu boyut, bir çalıştırmanın 1 DCU maliyetine hiçbir şey eklemez.",
+  "extraUnits(units)": "Bu görseli çizen her çalıştırma {units} DCU daha fazla tutar.",
   "toolsLabel": "Araçlar",
   "select": "Seç",
   "tools.text": "Metin",

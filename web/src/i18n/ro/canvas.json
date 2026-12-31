@@ -35,6 +35,8 @@
   "sizes.portrait": "Portret",
   "sizes.icon": "Pictogramă",
   "customSize": "Dimensiune personalizată",
+  "includedSize": "Această dimensiune nu adaugă nimic la 1 DCU cât costă o execuție.",
+  "extraUnits(units)": "Fiecare execuție care desenează această imagine costă în plus {units} DCU.",
   "toolsLabel": "Instrumente",
   "select": "Selectează",
   "tools.text": "Text",

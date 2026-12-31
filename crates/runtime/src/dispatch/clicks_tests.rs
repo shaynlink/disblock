@@ -86,6 +86,31 @@ async fn executions_used(harness: &Harness) -> i32 {
         .expect("usage")
 }
 
+/// The units are reserved in two places: with the variables a program saves, and alone.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_large_canvas_takes_more_of_the_quota(db: PgPool) {
+    let harness = Harness::new(db).await;
+    let draw = json!({"type": "reply", "content": "Here", "attachments": [
+        {"filename": "photo.webp", "canvas": {"id": "photo"}}]});
+    let count = json!({"type": "set_variable", "scope": "guild", "name": "drawn",
+        "value": {"type": "number", "value": 1}});
+    let data = json!({"id": "7", "name": "draw", "type": 1, "options": []});
+    for (actions, used) in [(json!([draw]), 2), (json!([count, draw]), 4)] {
+        let program = serde_json::from_value::<Program>(json!({
+            "canvases": [{"id": "photo", "name": "Photo", "width": 1000, "height": 600}],
+            "handlers": [{
+                "trigger": {"type": "slash_command", "name": "draw", "description": "Draw"},
+                "actions": actions,
+            }],
+        }))
+        .expect("program")
+        .compile()
+        .expect("compiles");
+        on_interaction(&harness.bot, &program, interaction(2, "42", &data), None).await;
+        assert_eq!(executions_used(&harness).await, used);
+    }
+}
+
 async fn waiting(harness: &Harness) -> i64 {
     sqlx::query_scalar("SELECT count(*) FROM pending_interactions")
         .fetch_one(&harness.db)

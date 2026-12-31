@@ -83,7 +83,7 @@ amounts; the web app reads them from `GET /billing/plans`.
 | Price per year | €0 | €20 | €40 | €80 | €160 | €320 |
 | Bots | 3 Free bots per account | per bot | per bot | per bot | per bot | per bot |
 | Triggers | interactions only: slash and context-menu commands, buttons, select menus, modals | same as Free | + gateway events, scheduled tasks | same as Starter | same as Starter | same as Starter |
-| Executions per month | 1,000 | 5,000 | 10,000 | 25,000 | 60,000 | 150,000 |
+| DCU per month | 1,000 | 5,000 | 10,000 | 25,000 | 60,000 | 150,000 |
 | Servers | 50 | 100 | 250 | 1,000 | 5,000 | 25,000 |
 | Saved variables | 5 | 25 | 100 | unlimited | unlimited | unlimited |
 | Execution history kept | 7 days | 7 days | 14 days | 30 days | 90 days | 180 days |
@@ -98,9 +98,13 @@ amounts; the web app reads them from `GET /billing/plans`.
 Nano and Starter, and the amounts of Pro, Ultra and Max, were decided on
 30 December 2026.
 
+- DCU (Disblock Compute Unit): what the plans count. A run costs 1, plus 1 for
+  each canvas it draws above 500,000 pixels and 2 above 2,000,000
+  (`Execution::units`). A feed runs once per new item. The per-minute limits
+  below count runs, not DCU.
 - Credits: prepaid top-ups of €5, €10 and €20, never billed after the fact.
-  In V1 they buy extra executions only (1,000 executions = €0.50), spent when
-  a bot passes its monthly executions; storage beyond the quotas and media use
+  In V1 they buy extra DCU only (1,000 DCU = €0.50), spent when
+  a bot passes its monthly DCU; storage beyond the quotas and media use
   them after V1.
 - Credit cap: an owner can cap the credits each bot spends in a month, from €0
   to €1,000 in steps of €0.50 (decided on 27 December 2026). No cap by default:

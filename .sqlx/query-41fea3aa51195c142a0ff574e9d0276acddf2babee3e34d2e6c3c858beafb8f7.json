@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO bot_execution_usage (bot_id, period_start, executions)\n           VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 0)\n           ON CONFLICT (bot_id, period_start) DO UPDATE SET updated_at = now()\n           RETURNING executions, extra_executions,\n                     (SELECT b.monthly_credit_cap_cents FROM bots b WHERE b.id = $1) AS cap_cents",
+  "query": "INSERT INTO bot_execution_usage (bot_id, period_start, executions)\n           VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 0)\n           ON CONFLICT (bot_id, period_start) DO UPDATE SET updated_at = now()\n           RETURNING executions, extra_executions, credits_spent_cents AS spent_cents,\n                     (SELECT b.monthly_credit_cap_cents FROM bots b WHERE b.id = $1) AS cap_cents",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "spent_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bot_execution_usage",
+            "name": "credits_spent_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "cap_cents",
         "type_info": "Int8",
         "origin": "Expression"
@@ -40,8 +51,9 @@
     "nullable": [
       false,
       false,
+      false,
       null
     ]
   },
-  "hash": "bffcf655d69b43c82be5754b1813bdb9d42219fe8d9c0694195478e98358aaa1"
+  "hash": "41fea3aa51195c142a0ff574e9d0276acddf2babee3e34d2e6c3c858beafb8f7"
 }

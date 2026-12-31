@@ -35,6 +35,8 @@
   "sizes.portrait": "세로형",
   "sizes.icon": "아이콘",
   "customSize": "사용자 지정 크기",
+  "includedSize": "이 크기는 실행당 1 DCU에 아무것도 더하지 않습니다.",
+  "extraUnits(units)": "이 이미지를 그리는 실행마다 {units} DCU가 더 듭니다.",
   "toolsLabel": "도구",
   "select": "선택",
   "tools.text": "텍스트",
