@@ -1,5 +1,34 @@
 [
   {
+    "version": "0.4.0",
+    "en": {
+      "title": "Cloud storage, server insights and two new plans",
+      "summary": "Save images for each bot, inspect its Discord servers and trace failed runs. Nano and Starter join the paid plans.",
+      "changes": [
+        "Upload an image once to a bot’s private Cloud and reuse it in blocks, embeds and the image editor. Storage ranges from 20 MB on Free to 50 GB on Max.",
+        "Search the Servers page for a Discord server to check the bot’s roles, missing permissions and activity there.",
+        "Compare runs, errors and durations in Analytics. Open a run to see how long each action took and where it failed.",
+        "Nano costs €1.99 a month and removes the message footer. Starter costs €3.99 a month and adds Gateway events, scheduled tasks and custom status.",
+        "Pro, Ultra and Max now cost €7.99, €15.99 and €31.99 a month. Referrals earn €5 in credits when the person you invite subscribes to one of these plans.",
+        "Each run uses one Disblock Compute Unit (DCU). Each image drawn above 500,000 pixels adds one DCU, or two above 2 million pixels. The image editor shows the cost.",
+        "The pricing page shows the Free bot limit and Plan & usage shows when a cancelled subscription ends. New Free bots keep their bio after Discord endpoint setup."
+      ]
+    },
+    "fr": {
+      "title": "Cloud, suivi des serveurs et deux nouveaux forfaits",
+      "summary": "Gardez vos images dans le Cloud de chaque bot, consultez ses serveurs Discord et repérez les actions en échec. Découvrez aussi Nano et Starter.",
+      "changes": [
+        "Importez une image dans le Cloud privé de votre bot et réutilisez-la dans les blocs, les embeds et l’éditeur d’images. L’espace va de 20 Mo avec Free à 50 Go avec Max.",
+        "Recherchez un serveur Discord dans la page Serveurs pour vérifier les rôles du bot, les permissions manquantes et son activité sur ce serveur.",
+        "Comparez le nombre d’exécutions, les erreurs et les durées dans les statistiques. Ouvrez une exécution pour voir la durée de chaque action et repérer celle qui a échoué.",
+        "Nano supprime le pied de page des messages pour 1,99 € par mois. Starter donne accès aux événements Gateway, aux tâches planifiées et au statut personnalisé pour 3,99 € par mois.",
+        "Pro, Ultra et Max passent respectivement à 7,99 €, 15,99 € et 31,99 € par mois. Vous gagnez 5 € de crédits quand une personne que vous parrainez souscrit à l’un de ces forfaits.",
+        "Chaque exécution consomme une unité de calcul Disblock (DCU). Chaque image générée de plus de 500 000 pixels ajoute une DCU, ou deux au-delà de 2 millions de pixels. L’éditeur d’images affiche le coût.",
+        "La page des tarifs indique la limite de bots gratuits et la page du forfait affiche la date de fin après résiliation. Les nouveaux bots gratuits conservent leur bio après la configuration de l’URL des interactions Discord."
+      ]
+    }
+  },
+  {
     "version": "0.3.1",
     "en": {
       "title": "Custom status for command-only paid bots",
