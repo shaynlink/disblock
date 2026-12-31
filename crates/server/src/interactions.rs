@@ -43,7 +43,9 @@ async fn handle(
     )
     .await?;
     if interaction_kind(&body)? == InteractionType::Ping {
-        return Ok(Json(pong(&state.db, id).await?));
+        let response = pong(&state.db, id).await?;
+        state.runtime.recheck_after_portal_save(id);
+        return Ok(Json(response));
     }
     let interaction: Interaction = serde_json::from_slice(&body).map_err(|_| invalid())?;
     match interaction.kind {

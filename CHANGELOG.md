@@ -56,6 +56,9 @@ record which versions passed production checks.
 - After you cancel a subscription in the billing portal, the bot's Plan & usage
   page says that its plan ends with the paid period. It showed the plan as
   active, without a word about the cancellation.
+- A new Free bot keeps "Made by Disblock" in its bio. Saving the Interactions
+  Endpoint URL in the Discord Developer Portal erased the line, which only came
+  back with the hourly check. The bio is now checked again seconds after.
 - The daily backup of the production database works: it had never succeeded.
   Encrypted backups are stored in Cloudflare R2, where they cannot be deleted or
   overwritten for 35 days, and for a year for the first one of each month. The
