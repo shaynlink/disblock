@@ -8,72 +8,26 @@ record which versions passed production checks.
 
 ### Added
 
-- Two new plans sit between Free and Pro. Nano (€1.99 a month or €20 a year)
-  gives a bot 5,000 DCU a month, 100 servers and 25 saved variables, without
-  the “Made with Disblock” footer. Starter (€3.99 a month or €40 a year) adds
-  Gateway events, scheduled tasks and a custom status, with 10,000 DCU a month,
-  250 servers, 100 saved variables and 14 days of history.
-- Each bot has an Analytics page: runs, failures and durations over up to 90
-  days compared with the period before, busiest triggers, most frequent errors,
-  slowest actions and the bot's counters, within the history its plan keeps.
-- Its log shows what the log, trace and duration blocks write, next to failed
-  runs. Each run has a trace of its actions with their durations and the one
-  that failed, recorded from this version on. Monitoring shows the connection,
-  the last run and failure, waiting tasks and deployments.
-- A Cloud page on each bot, for its images: import, find, rename and delete
-  them, and pick them in the image fields of the blocks, the Embed Builder and
-  the image editor. They are reduced to 2048 pixels and encoded in WebP by the browser
-  (JPEG or PNG where it cannot), then uploaded straight to private storage
-  (Cloudflare R2) with a signed URL valid for minutes. The server checks their
-  real type, weight and dimensions, refuses SVG and removes their metadata; a
-  file a bot imports twice is stored once. Bots send them as files with their
-  messages, and only their own. Deleting an image tells whether the bot shows
-  it. Each bot has the space of its plan: 20 MB (Free), 100 MB (Nano), 500 MB
-  (Starter), 5 GB (Pro), 20 GB (Ultra) or 50 GB (Max). The account export links
-  to them, and deleting the bot or the account erases them (`media`,
-  `media_deletions`, `R2_*` settings).
 - An admin can set the plan of a bot without a payment, up or down, from the
   account's page in the admin app, and give it back its subscription's plan.
   Each change is in the audit log. The bot's Plan & usage page says that the
   Disblock team set the plan (`bot_plan_overrides`).
 
-### Changed
-
-- Pro, Ultra and Max have new prices and limits. Pro is €7.99 a month or €80 a
-  year for 25,000 DCU and 1,000 servers. Ultra is €15.99 a month or €160 a year
-  for 60,000 DCU and 5,000 servers. Max is €31.99 a month or €320 a year for
-  150,000 DCU and 25,000 servers. Saved variables stay unlimited on all three.
-- Plans, credits and usage now count DCU (Disblock Compute Units) instead of
-  runs. A run still costs 1 DCU, whatever it does, but each image it draws above
-  500,000 pixels, such as 1280 × 720, adds 1, and each above 2 million adds 2.
-  Welcome cards of 1024 × 400 add nothing. The image editor shows what each size
-  costs. The activity log and the analytics still count runs.
-- Event triggers, scheduled tasks and a custom status now start at Starter
-  instead of Pro.
-- A referral earns its €5 of credits when the person you invited subscribes to
-  Pro, Ultra or Max.
-
-### Fixed
-
-- The Free plan card always shows how many free bots an account can have. In 29
-  languages, the pricing page could show `{freeBots}` instead of the number.
-- After you cancel a subscription in the billing portal, the bot's Plan & usage
-  page says that its plan ends with the paid period. It showed the plan as
-  active, without a word about the cancellation.
-- The daily backup of the production database works: it had never succeeded.
-  Encrypted backups are stored in Cloudflare R2, where they cannot be deleted or
-  overwritten for 35 days, and for a year for the first one of each month. The
-  restore drill checks what it restores, then erases it.
-
-- Each bot has a Servers page that lists every Discord server it is in, with
-  member and online counts, search and sorting. Open a server to see its owner,
-  creation date, the day the bot joined, channels, roles and boosts.
-- A server's card also shows the bot's roles and permissions there, warns when
-  a permission the program needs may be missing, and counts the bot's runs in
-  that server: total, failures, average duration, last run and top triggers.
-  Runs are counted per server from this version on.
-
 <!-- releases:start -->
+
+## [0.4.0]
+
+### Cloud storage, server insights and two new plans
+
+Save images for each bot, inspect its Discord servers and trace failed runs. Nano and Starter join the paid plans.
+
+- Upload an image once to a bot’s private Cloud and reuse it in blocks, embeds and the image editor. Storage ranges from 20 MB on Free to 50 GB on Max.
+- Search the Servers page for a Discord server to check the bot’s roles, missing permissions and activity there.
+- Compare runs, errors and durations in Analytics. Open a run to see how long each action took and where it failed.
+- Nano costs €1.99 a month and removes the message footer. Starter costs €3.99 a month and adds Gateway events, scheduled tasks and custom status.
+- Pro, Ultra and Max now cost €7.99, €15.99 and €31.99 a month. Referrals earn €5 in credits when the person you invite subscribes to one of these plans.
+- Each run uses one Disblock Compute Unit (DCU). Each image drawn above 500,000 pixels adds one DCU, or two above 2 million pixels. The image editor shows the cost.
+- The pricing page shows the Free bot limit and Plan & usage shows when a cancelled subscription ends. New Free bots keep their bio after Discord endpoint setup.
 
 ## [0.3.1]
 

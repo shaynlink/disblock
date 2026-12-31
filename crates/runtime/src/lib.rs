@@ -536,6 +536,10 @@ pub struct BotMemberResource {
     pub username: String,
 }
 
+/// How long the Developer Portal gets to save an application: Discord checks
+/// the Interactions Endpoint URL first, and saves once Disblock has answered.
+const PORTAL_SAVE_DELAY: Duration = Duration::from_secs(10);
+
 /// The Disblock icon of the watermark, served with the web app. Discord only
 /// fetches public HTTPS images, so a local app gets the text without icon.
 fn watermark_icon(public_url: &str) -> Option<Arc<str>> {
@@ -1341,6 +1345,37 @@ impl Runtime {
             if let Err(error) = self.refresh_server_count(&context).await {
                 tracing::warn!(bot = %context.id, %error, "could not refresh the server count");
             }
+        }
+    }
+
+    /// Check an environment again once the Developer Portal has saved its
+    /// application. Saving the Interactions Endpoint URL also sends the
+    /// description the page was opened with, which erases the "Made by
+    /// Disblock" line written when the bot was added.
+    pub fn recheck_after_portal_save(&self, id: Uuid) {
+        // The wait must not hold the runtime, hence the execution log, during
+        // a shutdown.
+        let inner = Arc::downgrade(&self.inner);
+        tokio::spawn(async move {
+            tokio::time::sleep(PORTAL_SAVE_DELAY).await;
+            if let Some(inner) = inner.upgrade() {
+                Self { inner }.recheck(id).await;
+            }
+        });
+    }
+
+    async fn recheck(&self, id: Uuid) {
+        let context = self
+            .inner
+            .bots
+            .lock()
+            .await
+            .get(&id)
+            .map(|running| Arc::clone(&running.context));
+        if let Some(context) = context
+            && let Err(error) = self.refresh_server_count(&context).await
+        {
+            tracing::warn!(environment = %id, %error, "could not check the bot after its endpoint was saved");
         }
     }
 
@@ -2710,6 +2745,7 @@ mod tests {
             None,
         )
         .expect("runtime");
+        runtime.recheck_after_portal_save(Uuid::nil());
         runtime.shutdown().await;
         drop(runtime);
         tokio::time::timeout(Duration::from_secs(1), writer)
@@ -2949,6 +2985,57 @@ mod tests {
                 .is_err()
             );
         }
+    }
+
+    /// The Developer Portal saves the description it was opened with, so the
+    /// line written when the bot was added is gone.
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn credits_a_free_bot_again_after_the_portal_erased_its_bio(db: PgPool) {
+        let harness = test_support::Harness::new(db.clone()).await;
+        harness.discord_answers(
+            "GET /applications/@me",
+            200,
+            serde_json::json!({
+                "id": "1", "name": "bot", "description": "", "icon": null,
+                "bot_public": true, "bot_require_code_grant": false, "verify_key": "key",
+            }),
+        );
+        harness.bot.watermark.store(true, Ordering::Relaxed);
+        let id = harness.bot.environment_id;
+        let program: Program =
+            serde_json::from_value(serde_json::json!({"handlers": []})).expect("program");
+        let (program, _) = watch::channel(Arc::new(program.compile().expect("compiles")));
+        let (log, _writer) = ExecutionLog::spawn(db.clone());
+        let runtime = Runtime::new(
+            db,
+            TokenCipher::new(&[7; 32]),
+            log,
+            "http://localhost",
+            None,
+        )
+        .expect("runtime");
+        runtime.inner.bots.lock().await.insert(
+            id,
+            RunningBot {
+                context: Arc::new(harness.bot),
+                program,
+                gateway: None,
+            },
+        );
+
+        runtime.recheck(id).await;
+
+        let written: Vec<_> = test_support::sent(&harness.requests)
+            .iter()
+            .filter(|(request, _)| request.starts_with("PATCH /applications/@me"))
+            .map(|(_, body)| body.clone())
+            .collect();
+        assert_eq!(
+            written,
+            [serde_json::json!({
+                "description": "Made by Disblock · https://disblock.org/"
+            })]
+        );
     }
 
     #[sqlx::test(migrations = "../../migrations")]
