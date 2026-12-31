@@ -35,6 +35,8 @@
   "sizes.portrait": "Pystykuva",
   "sizes.icon": "Kuvake",
   "customSize": "Mukautettu koko",
+  "includedSize": "Tämä koko ei lisää mitään suorituksen hintaan, joka on 1 DCU.",
+  "extraUnits(units)": "Jokainen suoritus, joka piirtää tämän kuvan, maksaa {units} DCU enemmän.",
   "toolsLabel": "Työkalut",
   "select": "Valitse",
   "tools.text": "Teksti",

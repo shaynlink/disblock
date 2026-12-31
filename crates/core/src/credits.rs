@@ -67,6 +67,7 @@ pub enum Purchase {
 struct Usage {
     executions: i32,
     extra_executions: i32,
+    spent_cents: i64,
     cap_cents: Option<i64>,
 }
 
@@ -81,14 +82,8 @@ impl Usage {
     /// Whether the bot may spend `cents` more this month.
     fn may_spend(&self, cents: i64) -> bool {
         self.cap_cents
-            .is_none_or(|cap| spent_cents(self.extra_executions) + cents <= cap)
+            .is_none_or(|cap| self.spent_cents + cents <= cap)
     }
-}
-
-/// The credits a bot spent on `extra_executions`, in euro cents.
-#[must_use]
-pub fn spent_cents(extra_executions: i32) -> i64 {
-    i64::from(extra_executions) / i64::from(CREDIT_BLOCK_EXECUTIONS) * CREDIT_BLOCK_CENTS
 }
 
 /// Buy, from its owner's credits, the blocks of executions `bot_id` needs to
@@ -105,7 +100,8 @@ pub async fn buy_executions(
     let Some(before) = sqlx::query!(
         r#"SELECT w.balance_cents, b.monthly_credit_cap_cents,
                   COALESCE(u.executions, 0) AS "executions!",
-                  COALESCE(u.extra_executions, 0) AS "extra_executions!"
+                  COALESCE(u.extra_executions, 0) AS "extra_executions!",
+                  COALESCE(u.credits_spent_cents, 0) AS "spent_cents!"
            FROM credit_wallets w
            JOIN bots b ON b.owner_id = w.user_id
            LEFT JOIN bot_execution_usage u
@@ -122,6 +118,7 @@ pub async fn buy_executions(
     let usage = Usage {
         executions: before.executions,
         extra_executions: before.extra_executions,
+        spent_cents: before.spent_cents,
         cap_cents: before.monthly_credit_cap_cents,
     };
     if usage.shortfall(count, monthly) <= 0 {
@@ -142,7 +139,7 @@ pub async fn buy_executions(
         r#"INSERT INTO bot_execution_usage (bot_id, period_start, executions)
            VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 0)
            ON CONFLICT (bot_id, period_start) DO UPDATE SET updated_at = now()
-           RETURNING executions, extra_executions,
+           RETURNING executions, extra_executions, credits_spent_cents AS spent_cents,
                      (SELECT b.monthly_credit_cap_cents FROM bots b WHERE b.id = $1) AS cap_cents"#,
         bot_id,
     )
@@ -190,10 +187,12 @@ pub async fn buy_executions(
     .await?;
     sqlx::query!(
         "UPDATE bot_execution_usage
-         SET extra_executions = extra_executions + $2, updated_at = now()
+         SET extra_executions = extra_executions + $2,
+             credits_spent_cents = credits_spent_cents + $3, updated_at = now()
          WHERE bot_id = $1 AND period_start = date_trunc('month', now() AT TIME ZONE 'UTC')::date",
         bot_id,
         executions,
+        cost,
     )
     .execute(&mut *transaction)
     .await?;
@@ -321,7 +320,7 @@ mod tests {
     use sqlx::PgPool;
     use uuid::Uuid;
 
-    use super::{Purchase, buy_executions, spent_cents, top_up, wallet};
+    use super::{Purchase, buy_executions, top_up, wallet};
 
     async fn bot(db: &PgPool) -> (Uuid, Uuid) {
         let (owner, bot) = (Uuid::new_v4(), Uuid::new_v4());
@@ -361,6 +360,16 @@ mod tests {
     async fn extra_executions(db: &PgPool, bot: Uuid) -> i32 {
         sqlx::query_scalar!(
             "SELECT extra_executions FROM bot_execution_usage WHERE bot_id = $1",
+            bot,
+        )
+        .fetch_one(db)
+        .await
+        .expect("usage")
+    }
+
+    async fn spent_cents(db: &PgPool, bot: Uuid) -> i64 {
+        sqlx::query_scalar!(
+            "SELECT credits_spent_cents FROM bot_execution_usage WHERE bot_id = $1",
             bot,
         )
         .fetch_one(db)
@@ -502,7 +511,7 @@ mod tests {
                 .expect("cap spent"),
             Purchase::CapReached
         );
-        assert_eq!(spent_cents(extra_executions(&db, bot).await), 100);
+        assert_eq!(spent_cents(&db, bot).await, 100);
 
         // Raising the cap lets the bot buy again; removing it leaves the wallet.
         cap(&db, bot, Some(150)).await;

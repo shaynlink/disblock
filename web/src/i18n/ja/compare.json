@@ -17,7 +17,7 @@
   "rows.2.disblock": "スラッシュコマンド、ボタン、メニュー、フォーム。数に Disblock の上限はありません。イベントトリガーはStarter、Pro、Ultra、Maxが必要です",
   "rows.2.botghost": "カスタムコマンド 3 件とカスタムイベント 3 件を同時に稼働でき、既製のモジュールが 31 種類あります",
   "rows.3.topic": "無料プランの月間上限",
-  "rows.3.disblock": "ボットごとに {runs, number} 回の実行",
+  "rows.3.disblock": "ボットごとに {runs, number} DCU",
   "rows.3.botghost": "ボタンとメニュー項目 500 件、データ保存 500 回",
   "rows.4.topic": "誰も使わない無料ボット",
   "rows.4.disblock": "オンラインのまま: HTTP インタラクションで応答し、接続を保持しません",

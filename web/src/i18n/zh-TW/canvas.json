@@ -35,6 +35,8 @@
   "sizes.portrait": "直式",
   "sizes.icon": "圖示",
   "customSize": "自訂尺寸",
+  "includedSize": "此尺寸不會增加一次執行的 1 DCU。",
+  "extraUnits(units)": "每次繪製此圖片的執行會額外消耗 {units} DCU。",
   "toolsLabel": "工具",
   "select": "選取",
   "tools.text": "文字",

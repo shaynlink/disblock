@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Hvor foregår samtalen?",
   "tickets.faq.0.answer": "Denne malen er en kø: staffen ser forespørselen og kontakter medlemmet. For en kanal per ticket, bruk [Dynamiske tickets](templates/dynamic-tickets). [Ticket-guiden](blog/discord-ticket-bot-setup) sammenligner begge.",
   "tickets.faq.1.question": "Hvor mange tickets kan en gratis bot håndtere?",
-  "tickets.faq.1.answer": "Hver kommando, menyvalg og knappeklikk er én kjøring, og en gratis bot har 1 000 kjøringer i måneden. Et ticket som åpnes, tas på seg og lukkes bruker tre.",
+  "tickets.faq.1.answer": "Hver kommando, hvert menyvalg og hvert knappeklikk bruker 1 DCU, og en gratis bot har 1 000 DCU i måneden. Et ticket som åpnes, tas på seg og lukkes bruker tre.",
   "tickets.name": "Supportbilletter",
   "tickets.fields.staffChannelId.label": "ID for staff-kanalen",
   "tickets.fields.staffChannelId.hint": "Mottar ticket-kort med knappene Ta på deg og Lukk.",

@@ -17,7 +17,7 @@
   "rows.2.disblock": "斜杠命令、按钮、菜单和表单，数量不受 Disblock 限制；事件触发器需要 Starter、Pro、Ultra 或 Max",
   "rows.2.botghost": "同时运行 3 个自定义命令和 3 个自定义事件，另有 31 个现成模块",
   "rows.3.topic": "免费方案的每月限额",
-  "rows.3.disblock": "每个机器人 {runs, number} 次运行",
+  "rows.3.disblock": "每个机器人 {runs, number} DCU",
   "rows.3.botghost": "500 个按钮和菜单选项，500 次数据保存",
   "rows.4.topic": "没有人使用的免费机器人",
   "rows.4.disblock": "保持在线：通过 HTTP 交互响应，不保持连接",

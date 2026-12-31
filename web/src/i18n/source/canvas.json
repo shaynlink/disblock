@@ -143,6 +143,14 @@
     "en": "Custom size",
     "fr": "Taille libre"
   },
+  "includedSize": {
+    "en": "This size adds nothing to the 1 DCU of a run.",
+    "fr": "Cette taille n'ajoute rien au DCU d'une exécution."
+  },
+  "extraUnits(units)": {
+    "en": "Each run that draws this image costs {units} DCU more.",
+    "fr": "Chaque exécution qui dessine cette image coûte {units} DCU de plus."
+  },
   "toolsLabel": {
     "en": "Tools",
     "fr": "Outils"

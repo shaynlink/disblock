@@ -284,6 +284,17 @@ impl MessagePayload {
         images
     }
 
+    /// The compute units its canvases add to a run.
+    fn extra_units(&self) -> i32 {
+        self.attachments
+            .iter()
+            .map(|attachment| match &attachment.content {
+                AttachmentContent::Canvas(call) => call.canvas.extra_units(),
+                AttachmentContent::Text(_) => 0,
+            })
+            .sum()
+    }
+
     /// Whether it is sent with files: its own, or images of the Cloud.
     #[must_use]
     pub fn has_files(&self) -> bool {
@@ -1080,6 +1091,24 @@ pub enum Effect {
 }
 
 impl Effect {
+    /// The compute units it adds to those of its run.
+    fn extra_units(&self) -> i32 {
+        match self {
+            Self::Reply { message, .. }
+            | Self::Confirm { message, .. }
+            | Self::FollowupInteraction { message, .. }
+            | Self::SendMessage { message, .. }
+            | Self::SendTemporaryMessage { message, .. }
+            | Self::UpdateMessage { message, .. }
+            | Self::EditOriginalInteractionResponse { message, .. }
+            | Self::EditMessage { message, .. }
+            | Self::ExecuteWebhook { message, .. } => message.extra_units(),
+            Self::MeasureDuration { effects, .. } => effects.iter().map(Self::extra_units).sum(),
+            // The other effects that hold some cannot send a message.
+            _ => 0,
+        }
+    }
+
     /// The `type` of the action it comes from, as programs write it.
     #[must_use]
     pub const fn name(&self) -> &'static str {
@@ -1320,6 +1349,15 @@ pub struct Execution {
     pub warnings: Vec<WarningWrite>,
     /// Why the run stopped early, after `effects`.
     pub error: Option<RunError>,
+}
+
+impl Execution {
+    /// The compute units it takes from the bot's monthly quota: one, and more
+    /// for the large canvases it draws.
+    #[must_use]
+    pub fn units(&self) -> i32 {
+        1 + self.effects.iter().map(Effect::extra_units).sum::<i32>()
+    }
 }
 
 /// A choice offered while a member types in an option.

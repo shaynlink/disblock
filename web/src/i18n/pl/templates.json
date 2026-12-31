@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Gdzie odbywa się rozmowa?",
   "tickets.faq.0.answer": "Ten szablon to kolejka: personel widzi zgłoszenie i kontaktuje się z członkiem. Dla kanału na każde zgłoszenie użyj [Dynamiczne zgłoszenia](templates/dynamic-tickets). [Przewodnik o zgłoszeniach](blog/discord-ticket-bot-setup) porównuje oba.",
   "tickets.faq.1.question": "Ile zgłoszeń może obsłużyć darmowy bot?",
-  "tickets.faq.1.answer": "Każde polecenie, wybór z menu i kliknięcie przycisku to jedno wykonanie, a darmowy bot ma 1000 wykonań miesięcznie. Zgłoszenie, które zostanie otwarte, przejęte i zamknięte, zużywa trzy.",
+  "tickets.faq.1.answer": "Każde polecenie, wybór z menu i kliknięcie przycisku kosztuje 1 DCU, a darmowy bot ma 1000 DCU miesięcznie. Zgłoszenie, które zostanie otwarte, przejęte i zamknięte, zużywa trzy.",
   "tickets.name": "Zgłoszenia wsparcia",
   "tickets.fields.staffChannelId.label": "ID kanału kolejki personelu",
   "tickets.fields.staffChannelId.hint": "Otrzymuje karty zgłoszeń z przyciskami Przejmij i Zamknij.",

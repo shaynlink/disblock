@@ -17,7 +17,7 @@
   "rows.2.disblock": "Comandos de barra, botões, menus e formulários, sem limite de quantidade no Disblock; gatilhos de eventos exigem Starter, Pro, Ultra ou Max",
   "rows.2.botghost": "3 comandos personalizados e 3 eventos personalizados ativos ao mesmo tempo, além de 31 módulos prontos",
   "rows.3.topic": "Limites mensais no plano gratuito",
-  "rows.3.disblock": "{runs, number} execuções por bot",
+  "rows.3.disblock": "{runs, number} DCU por bot",
   "rows.3.botghost": "500 botões e opções de menu, 500 salvamentos de dados",
   "rows.4.topic": "Um bot gratuito que ninguém usa",
   "rows.4.disblock": "Continua online: responde por interações HTTP e não mantém conexão",

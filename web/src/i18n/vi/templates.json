@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Cuộc trò chuyện diễn ra ở đâu?",
   "tickets.faq.0.answer": "Mẫu này là một hàng chờ: nhân viên thấy yêu cầu và liên hệ thành viên. Để có một kênh cho mỗi ticket, dùng [Ticket động](templates/dynamic-tickets). [Hướng dẫn về ticket](blog/discord-ticket-bot-setup) so sánh cả hai.",
   "tickets.faq.1.question": "Một bot miễn phí xử lý được bao nhiêu ticket?",
-  "tickets.faq.1.answer": "Mỗi lệnh, lựa chọn menu và lần nhấp nút là một lượt chạy, và bot Free có 1.000 lượt chạy mỗi tháng. Một ticket được mở, nhận và đóng sẽ dùng ba lượt.",
+  "tickets.faq.1.answer": "Mỗi lệnh, lựa chọn menu và lần nhấp nút dùng 1 DCU, và bot Free có 1.000 DCU mỗi tháng. Một ticket được mở, nhận và đóng sẽ dùng ba DCU.",
   "tickets.name": "Ticket hỗ trợ",
   "tickets.fields.staffChannelId.label": "ID kênh hàng chờ của nhân viên",
   "tickets.fields.staffChannelId.hint": "Nhận các thẻ ticket với nút Nhận và Đóng.",

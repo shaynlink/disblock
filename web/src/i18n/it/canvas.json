@@ -35,6 +35,8 @@
   "sizes.portrait": "Ritratto",
   "sizes.icon": "Icona",
   "customSize": "Dimensione personalizzata",
+  "includedSize": "Questa dimensione non aggiunge nulla al costo di 1 DCU di un’esecuzione.",
+  "extraUnits(units)": "Ogni esecuzione che disegna questa immagine costa {units} DCU in più.",
   "toolsLabel": "Strumenti",
   "select": "Seleziona",
   "tools.text": "Testo",

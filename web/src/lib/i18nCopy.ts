@@ -1381,14 +1381,14 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       plansDescription:
         "Each bot has its own plan. Prices include tax; Stripe shows the renewal terms before you pay.",
       usageTitle: "This month",
-      runsUsed: message.en("{used} of {limit} runs", "used", "limit"),
+      runsUsed: message.en("{used} of {limit} DCU", "used", "limit"),
       extraRuns: message.en("including {extra} bought with credits", "extra"),
       serversTitle: "Servers",
       servers: message.en("{count} of {limit} servers", "count", "limit"),
       serversUnlimited: message.en("{count} servers", "count"),
       serversUnknown: "Server count not checked yet",
       creditsHint:
-        "Past its monthly runs, a bot spends your account's credits, 1,000 runs at a time. Without credits, or once it spent its cap, it pauses until next month.",
+        "A run costs 1 DCU, plus 1 or 2 for each large image it draws. Past its monthly DCU, a bot spends your account's credits, 1,000 DCU at a time. Without credits, or once it spent its cap, it pauses until next month.",
       openCredits: "Credits and usage",
       creditCap: {
         title: "Monthly credit cap",
@@ -1397,7 +1397,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         spentWithoutCap: (spent) => `${spent} in credits spent this month, no cap`,
         spentOfCap: (spent, cap) => `${spent} of ${cap} in credits spent this month`,
         reached:
-          "This bot is stopped: it used its runs, and buying more would pass its cap. Raise the cap to start it again now, or wait for next month.",
+          "This bot is stopped: it used its DCU, and buying more would pass its cap. Raise the cap to start it again now, or wait for next month.",
         label: "Cap in euros",
         placeholder: "No cap",
         hint: (max, step) =>
@@ -1410,7 +1410,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         "Payment received. The new plan applies as soon as Stripe confirms it, usually within a few seconds.",
       checkoutCancelled: "Checkout cancelled: nothing was charged.",
       features: {
-        runs: message.en("{count} runs a month", "count"),
+        runs: message.en("{count} DCU a month", "count"),
         servers: message.en("Up to {count} servers", "count"),
         unlimitedServers: "Unlimited servers",
         variables: message.en("{count} saved variables", "count"),
@@ -1547,8 +1547,8 @@ export const APP_COPY: SourceCopy<AppCopy> = {
           hint: "Discord no longer accepts the bot's token.",
         },
         "quota.reached": {
-          label: "Run limit reached",
-          hint: "The bot used all its runs this month, and its credits.",
+          label: "DCU limit reached",
+          hint: "The bot used all its DCU this month, and its credits.",
         },
         "bot.suspended": {
           label: "Bot suspended",
@@ -1621,11 +1621,11 @@ export const APP_COPY: SourceCopy<AppCopy> = {
     accountBilling: {
       title: "Credits and usage",
       description:
-        "Prepaid credits shared by all your bots, and each bot's plan and runs this month.",
+        "Prepaid credits shared by all your bots, and each bot's plan and DCU this month.",
       open: "Credits and usage",
       balanceTitle: "Credits",
       balanceDescription: message.en(
-        "Spent only when a bot passes its monthly runs: {runs} runs for {price}. Never billed after the fact.",
+        "Spent only when a bot passes its monthly DCU: {runs} DCU for {price}. Never billed after the fact.",
         "runs",
         "price",
       ),
@@ -1636,10 +1636,10 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       ledgerReferralReward: "Referral reward",
       ledgerPromo: "Promo code",
       ledgerAdminAdjustment: "Credit adjustment",
-      ledgerExecutions: message.en("{runs} runs for {bot}", "runs", "bot"),
+      ledgerExecutions: message.en("{runs} DCU for {bot}", "runs", "bot"),
       deletedBot: "a deleted bot",
       botsTitle: "Bots this month",
-      botsDescription: "Runs used against each bot's plan, credits included.",
+      botsDescription: "DCU used against each bot's plan, credits included.",
       botsEmpty: "No bots yet.",
       botRuns: message.en("{used} / {limit}", "used", "limit"),
       creditsSuccess:
@@ -2496,7 +2496,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         checkRunning: "Start it",
         checkRunningAction: "Start",
         usageTitle: "This month",
-        runsThisMonth: "Runs",
+        runsThisMonth: "DCU",
         servers: "Servers",
         plan: "Plan",
         changePlan: "Change plan",
@@ -2866,14 +2866,14 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       plansDescription:
         "Chaque bot a sa propre offre. Prix TTC ; Stripe affiche les conditions de renouvellement avant le paiement.",
       usageTitle: "Ce mois-ci",
-      runsUsed: message.fr("{used} exécutions sur {limit}", "used", "limit"),
-      extraRuns: message.fr("dont {extra} achetées avec des crédits", "extra"),
+      runsUsed: message.fr("{used} DCU sur {limit}", "used", "limit"),
+      extraRuns: message.fr("dont {extra} achetés avec des crédits", "extra"),
       serversTitle: "Serveurs",
       servers: message.fr("{count} serveurs sur {limit}", "count", "limit"),
       serversUnlimited: message.fr("{count} serveurs", "count"),
       serversUnknown: "Nombre de serveurs pas encore vérifié",
       creditsHint:
-        "Au-delà de ses exécutions mensuelles, un bot utilise les crédits de votre compte, par tranches de 1 000. Sans crédits, ou une fois son plafond dépensé, il s'arrête jusqu'au mois suivant.",
+        "Une exécution coûte 1 DCU, plus 1 ou 2 par grande image dessinée. Au-delà de ses DCU du mois, un bot utilise les crédits de votre compte, par tranches de 1 000 DCU. Sans crédits, ou une fois son plafond dépensé, il s'arrête jusqu'au mois suivant.",
       openCredits: "Crédits et consommation",
       creditCap: {
         title: "Plafond mensuel de crédits",
@@ -2882,7 +2882,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         spentWithoutCap: (spent) => `${spent} de crédits dépensés ce mois-ci, sans plafond`,
         spentOfCap: (spent, cap) => `${spent} de crédits dépensés ce mois-ci sur ${cap}`,
         reached:
-          "Ce bot est arrêté : il a utilisé ses exécutions, et en acheter d'autres dépasserait son plafond. Relevez le plafond pour le relancer tout de suite, ou attendez le mois suivant.",
+          "Ce bot est arrêté : il a utilisé ses DCU, et en acheter d'autres dépasserait son plafond. Relevez le plafond pour le relancer tout de suite, ou attendez le mois suivant.",
         label: "Plafond en euros",
         placeholder: "Aucun plafond",
         hint: (max, step) =>
@@ -2895,7 +2895,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         "Paiement reçu. La nouvelle offre s'applique dès que Stripe la confirme, en général en quelques secondes.",
       checkoutCancelled: "Paiement annulé : rien n'a été débité.",
       features: {
-        runs: message.fr("{count} exécutions par mois", "count"),
+        runs: message.fr("{count} DCU par mois", "count"),
         servers: message.fr("Jusqu'à {count} serveurs", "count"),
         unlimitedServers: "Serveurs illimités",
         variables: message.fr("{count} variables enregistrées", "count"),
@@ -3035,8 +3035,8 @@ export const APP_COPY: SourceCopy<AppCopy> = {
           hint: "Discord n'accepte plus le token du bot.",
         },
         "quota.reached": {
-          label: "Limite d'exécutions atteinte",
-          hint: "Le bot a utilisé toutes ses exécutions du mois, et ses crédits.",
+          label: "Limite de DCU atteinte",
+          hint: "Le bot a utilisé tous ses DCU du mois, et ses crédits.",
         },
         "bot.suspended": {
           label: "Bot suspendu",
@@ -3112,11 +3112,11 @@ export const APP_COPY: SourceCopy<AppCopy> = {
     accountBilling: {
       title: "Crédits et consommation",
       description:
-        "Des crédits prépayés partagés par tous vos bots, et l'offre et les exécutions de chaque bot ce mois-ci.",
+        "Des crédits prépayés partagés par tous vos bots, et l'offre et les DCU de chaque bot ce mois-ci.",
       open: "Crédits et consommation",
       balanceTitle: "Crédits",
       balanceDescription: message.fr(
-        "Utilisés seulement quand un bot dépasse ses exécutions mensuelles : {runs} exécutions pour {price}. Jamais facturés après coup.",
+        "Utilisés seulement quand un bot dépasse ses DCU du mois : {runs} DCU pour {price}. Jamais facturés après coup.",
         "runs",
         "price",
       ),
@@ -3127,10 +3127,10 @@ export const APP_COPY: SourceCopy<AppCopy> = {
       ledgerReferralReward: "Récompense parrainage",
       ledgerPromo: "Code promo",
       ledgerAdminAdjustment: "Ajustement de crédits",
-      ledgerExecutions: message.fr("{runs} exécutions pour {bot}", "runs", "bot"),
+      ledgerExecutions: message.fr("{runs} DCU pour {bot}", "runs", "bot"),
       deletedBot: "un bot supprimé",
       botsTitle: "Bots ce mois-ci",
-      botsDescription: "Exécutions utilisées par rapport à l'offre de chaque bot, crédits compris.",
+      botsDescription: "DCU utilisés par rapport à l'offre de chaque bot, crédits compris.",
       botsEmpty: "Aucun bot pour l'instant.",
       botRuns: message.fr("{used} / {limit}", "used", "limit"),
       creditsSuccess:
@@ -4020,7 +4020,7 @@ export const APP_COPY: SourceCopy<AppCopy> = {
         checkRunning: "Le démarrer",
         checkRunningAction: "Démarrer",
         usageTitle: "Ce mois-ci",
-        runsThisMonth: "Exécutions",
+        runsThisMonth: "DCU",
         servers: "Serveurs",
         plan: "Offre",
         changePlan: "Changer d'offre",

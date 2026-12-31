@@ -185,9 +185,8 @@ async fn plan_executions(
         .map_err(|refusal| refusal.bilingual())
     } else {
         let executions = planner(&SavedVariables::default(), &mut ThreadRandom);
-        let count = i32::try_from(executions.len())
-            .map_err(|_| Bilingual::new("too many executions", "trop d'exécutions"))?;
-        super::quota::reserve_many(&bot.db, bot.id, count)
+        let units = executions.iter().map(Execution::units).sum();
+        super::quota::reserve_many(&bot.db, bot.id, units)
             .await
             .map_err(|error| {
                 tracing::error!(bot = %bot.id, %error, "failed to reserve execution quota");

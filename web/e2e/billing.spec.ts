@@ -19,7 +19,7 @@ test.describe("Plans and credits (mock mode)", () => {
       })
       .click();
     await expect(plans.getByText("€7.99", { exact: true })).toBeVisible();
-    await expect(plans.getByText("150,000 runs a month")).toBeVisible();
+    await expect(plans.getByText("150,000 DCU a month")).toBeVisible();
     await expect(
       plans.getByRole("button", { name: "Change in billing portal" }).first(),
     ).toBeVisible();
@@ -28,7 +28,7 @@ test.describe("Plans and credits (mock mode)", () => {
     await expect(page).toHaveURL(/\/account\/billing/);
     await expect(page.getByText("€4.50", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add €20" })).toBeVisible();
-    await expect(page.getByText("1,000 runs for Disblock Demo Bot")).toBeVisible();
+    await expect(page.getByText("1,000 DCU for Disblock Demo Bot")).toBeVisible();
 
     errors.assertClean();
   });

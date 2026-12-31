@@ -772,7 +772,7 @@ export const DOCS_EN: DocArticles = {
             items: [
               "**Missing Permissions** or **403**: the bot lacks a permission in that channel, or its role is below the role it manages. See [permissions](discord-setup#permissions).",
               "**Unknown Channel / Role / Message**: an ID in a block points to something deleted, or in another server.",
-              "**monthly execution limit reached**: the bot used its runs for the month. See [plans](plans-and-billing#limits).",
+              "**monthly DCU limit reached**: the bot used its DCU for the month. See [plans](plans-and-billing#limits).",
             ],
           },
         ],
@@ -783,7 +783,7 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "**Settings → Outgoing webhooks** lists addresses Disblock calls when something happens to the bot: a deployment that succeeded or failed, errors gathered every 5 minutes, a token Discord refuses, the monthly run limit, or a suspension. **Send a test** tries the address right away.",
+            text: "**Settings → Outgoing webhooks** lists addresses Disblock calls when something happens to the bot: a deployment that succeeded or failed, errors gathered every 5 minutes, a token Discord refuses, the monthly DCU limit, or a suspension. **Send a test** tries the address right away.",
           },
           {
             type: "p",
@@ -915,10 +915,10 @@ export const DOCS_EN: DocArticles = {
   "plans-and-billing": {
     title: "Plans, limits and billing",
     summary:
-      "What Free, Nano, Starter, Pro, Ultra and Max include, what counts as a run, how credits work, and how to manage a subscription.",
+      "What Free, Nano, Starter, Pro, Ultra and Max include, what a DCU is, how credits work, and how to manage a subscription.",
     seoTitle: "Disblock plans, limits and billing — Docs",
     seoDescription:
-      "Compare Disblock's plans, from Free to Max: runs per month, servers, variables, events and schedules; credits; upgrade, change or cancel.",
+      "Compare Disblock's plans, from Free to Max: DCU per month, servers, variables, events and schedules; credits; upgrade, change or cancel.",
     sections: [
       {
         id: "plans",
@@ -935,7 +935,7 @@ export const DOCS_EN: DocArticles = {
               ["Price per month", "€0", "€1.99", "€3.99", "€7.99", "€15.99", "€31.99"],
               ["Price per year", "€0", "€20", "€40", "€80", "€160", "€320"],
               ["Triggers", "Interactions", "Interactions", "All", "All", "All", "All"],
-              ["Runs per month", "1,000", "5,000", "10,000", "25,000", "60,000", "150,000"],
+              ["DCU per month", "1,000", "5,000", "10,000", "25,000", "60,000", "150,000"],
               ["Servers", "50", "100", "250", "1,000", "5,000", "25,000"],
               ["Saved variables", "5", "25", "100", "Unlimited", "Unlimited", "Unlimited"],
               [
@@ -968,8 +968,8 @@ export const DOCS_EN: DocArticles = {
           {
             type: "list",
             items: [
-              "Each time a trigger runs counts as **one run**, whatever it does.",
-              "When a bot reaches its monthly runs, it spends your account's [credits](plans-and-billing#credits). Without credits, or past the monthly credit cap you set on the bot, new runs are refused until the next month, and the Activity log shows **monthly execution limit reached**.",
+              "A run, each time a trigger fires, costs **1 DCU** (Disblock Compute Unit), whatever it does. Each large image it draws adds to it: 1 DCU above 500,000 pixels, such as 1280 × 720, and 2 above 2 million, such as 2048 × 2048. The image editor shows what each size costs.",
+              "When a bot reaches its monthly DCU, it spends your account's [credits](plans-and-billing#credits). Without credits, or past the monthly credit cap you set on the bot, new runs are refused until the next month, and the Activity log shows **monthly DCU limit reached**.",
               "Saving a program that needs a higher plan (an event trigger or a schedule below Starter, or more saved variables than the plan keeps) is refused: the editor selects the block and offers **Upgrade this bot**.",
               "The Cloud belongs to your account: 20 MB and 50 images, to which each bot on a paid plan adds its own space (Nano 100 MB, Starter 500 MB, Pro 5 GB, Ultra 20 GB, Max 50 GB). When a plan ends, your images are kept and still shown; only new imports wait until there is room.",
               "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",
@@ -992,11 +992,11 @@ export const DOCS_EN: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Credits are prepaid and shared by all the bots of your account. Add €5, €10 or €20 from **Account → Credits and usage**. When a bot passes its monthly runs, it buys 1,000 more runs for €0.50, as many times as needed. Nothing is billed after the fact: with no credits left, the bot stops at its limit.",
+            text: "Credits are prepaid and shared by all the bots of your account. Add €5, €10 or €20 from **Account → Credits and usage**. When a bot passes its monthly DCU, it buys 1,000 more for €0.50, as many times as needed. Nothing is billed after the fact: with no credits left, the bot stops at its limit.",
           },
           {
             type: "p",
-            text: "The same page shows your balance, every top-up and purchase, and each bot's runs this month.",
+            text: "The same page shows your balance, every top-up and purchase, and each bot's DCU this month.",
           },
           {
             type: "p",
@@ -1189,9 +1189,9 @@ export const DOCS_EN: DocArticles = {
               },
               {
                 id: "limit-reached",
-                question: 'Activity shows "monthly execution limit reached"',
+                question: 'Activity shows "monthly DCU limit reached"',
                 answer: [
-                  "The bot used its runs for the month (1,000 on Free) and either your account has no [credits](plans-and-billing#credits) left, or the bot spent its monthly credit cap: the message then says so. It answers again next month, right away once you add credits or raise the cap, or once it is on a higher plan.",
+                  "The bot used its DCU for the month (1,000 on Free) and either your account has no [credits](plans-and-billing#credits) left, or the bot spent its monthly credit cap: the message then says so. It answers again next month, right away once you add credits or raise the cap, or once it is on a higher plan.",
                 ],
               },
               {

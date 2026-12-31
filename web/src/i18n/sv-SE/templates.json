@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Var sker samtalet?",
   "tickets.faq.0.answer": "Den här mallen är en kö: personalen ser förfrågan och kontaktar medlemmen. För en kanal per ärende använder du [Dynamiska ärenden](templates/dynamic-tickets). [Guiden om ärenden](blog/discord-ticket-bot-setup) jämför de två.",
   "tickets.faq.1.question": "Hur många ärenden kan en gratis bot hantera?",
-  "tickets.faq.1.answer": "Varje kommando, menyval och knappklick är en körning, och en gratis bot har 1 000 körningar i månaden. Ett ärende som öppnas, tas över och stängs använder tre.",
+  "tickets.faq.1.answer": "Varje kommando, menyval och knappklick använder 1 DCU, och en gratis bot har 1 000 DCU i månaden. Ett ärende som öppnas, tas över och stängs använder tre.",
   "tickets.name": "Supportärenden",
   "tickets.fields.staffChannelId.label": "ID för personalkön",
   "tickets.fields.staffChannelId.hint": "Tar emot ärendekort med knapparna Ta över och Stäng.",

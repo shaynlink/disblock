@@ -260,7 +260,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Chaque bot Free dispose de **5 variables sauvegardées** et de **1 000 exécutions par mois**, ce qui suffit pour un système complet par commandes (`xp` et `level` par membre). L'offre Starter (3,99 €/mois) passe à **10 000 exécutions par mois** et **100 variables sauvegardées**, et active les déclencheurs gateway comme [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand un message est posté]].",
+            text: "Chaque bot Free dispose de **5 variables sauvegardées** et de **1 000 DCU par mois** (une commande ou un clic en utilise un), ce qui suffit pour un système complet par commandes (`xp` et `level` par membre). L'offre Starter (3,99 €/mois) passe à **10 000 DCU par mois** et **100 variables sauvegardées**, et active les déclencheurs gateway comme [[trigger:quand la réaction … est ajoutée]] et [[trigger:quand un message est posté]].",
           },
           {
             type: "callout",
@@ -395,7 +395,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
           },
           {
             type: "p",
-            text: "C'est pourquoi un bot Disblock Free offre **1 000 exécutions par mois** sur jusqu'à **50 serveurs** sans jamais se mettre en veille. Consultez [Intents, permissions et interactions HTTP](discord-setup), [Déclencheurs](triggers) et le modèle gratuit [Commandes de modération](templates/moderation-commands) pour voir des commandes slash avec vérification de rôle.",
+            text: "C'est pourquoi un bot Disblock Free offre **1 000 DCU par mois** (une commande ou un clic en utilise un) sur jusqu'à **50 serveurs** sans jamais se mettre en veille. Consultez [Intents, permissions et interactions HTTP](discord-setup), [Déclencheurs](triggers) et le modèle gratuit [Commandes de modération](templates/moderation-commands) pour voir des commandes slash avec vérification de rôle.",
           },
         ],
       },
@@ -498,11 +498,11 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Disblock évite de facturer du temps d'inactivité gateway aux petits bots. Chaque compte inclut **3 bots Free** (0 €, 1 000 exécutions par mois, 50 serveurs, 5 variables sauvegardées, 7 jours d'historique). Lorsqu'un bot a besoin d'événements gateway, de tâches planifiées ou d'un statut personnalisé, vous ne passez que ce bot en **Starter (3,99 €/mois ou 40 €/an)** avec 10 000 exécutions et 250 serveurs.",
+            text: "Disblock évite de facturer du temps d'inactivité gateway aux petits bots. Chaque compte inclut **3 bots Free** (0 €, 1 000 DCU par mois, un par commande ou clic, 50 serveurs, 5 variables sauvegardées, 7 jours d'historique). Lorsqu'un bot a besoin d'événements gateway, de tâches planifiées ou d'un statut personnalisé, vous ne passez que ce bot en **Starter (3,99 €/mois ou 40 €/an)** avec 10 000 DCU et 250 serveurs.",
           },
           {
             type: "p",
-            text: "Les communautés très actives peuvent passer un bot en **Pro (7,99 €/mois ou 80 €/an, 25 000 exécutions)**, **Ultra (15,99 €/mois ou 160 €/an, 60 000 exécutions)** ou **Max (31,99 €/mois ou 320 €/an, 150 000 exécutions)**. Des crédits prépayés (**5 €, 10 € ou 20 €** ; **0,50 € par 1 000 exécutions**) couvrent les pics sans facturation surprise. Voir [Tarifs Disblock](pricing), [Offres, limites et facturation](plans-and-billing) et [Disblock vs BotGhost](compare/botghost).",
+            text: "Les communautés très actives peuvent passer un bot en **Pro (7,99 €/mois ou 80 €/an, 25 000 DCU)**, **Ultra (15,99 €/mois ou 160 €/an, 60 000 DCU)** ou **Max (31,99 €/mois ou 320 €/an, 150 000 DCU)**. Des crédits prépayés (**5 €, 10 € ou 20 €** ; **0,50 € par 1 000 DCU**) couvrent les pics sans facturation surprise. Voir [Tarifs Disblock](pricing), [Offres, limites et facturation](plans-and-billing) et [Disblock vs BotGhost](compare/botghost).",
           },
         ],
       },
@@ -626,9 +626,9 @@ export const BLOG_POSTS_FR: BlogArticles = {
               },
               {
                 id: "disblock-credits",
-                question: "Que faire si un bot dépasse 1 000 ou 25 000 exécutions par mois ?",
+                question: "Que faire si un bot dépasse 1 000 ou 25 000 DCU par mois ?",
                 answer: [
-                  "Vous pouvez recharger des crédits prépayés (5 €, 10 € ou 20 €) partagés sur votre compte à 0,50 € les 1 000 exécutions supplémentaires, ou passer le bot en Ultra (15,99 €/mois) ou Max (31,99 €/mois).",
+                  "Vous pouvez recharger des crédits prépayés (5 €, 10 € ou 20 €) partagés sur votre compte à 0,50 € les 1 000 DCU supplémentaires, ou passer le bot en Ultra (15,99 €/mois) ou Max (31,99 €/mois).",
                 ],
               },
             ],
@@ -867,7 +867,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 id: "tickets-on-free",
                 question: "Combien de tickets un bot Free peut-il traiter par mois ?",
                 answer: [
-                  "Un bot Free inclut 1 000 exécutions par mois : chaque commande, sélection de menu ou clic de bouton compte pour une exécution. Au-delà, ajoutez 5 € de crédits prépayés (0,50 € par 1 000 exécutions) ou passez ce bot en Nano (1,99 €/mois, 5 000 exécutions).",
+                  "Un bot Free inclut 1 000 DCU par mois : chaque commande, sélection de menu ou clic de bouton en utilise un. Au-delà, ajoutez 5 € de crédits prépayés (0,50 € par 1 000 DCU) ou passez ce bot en Nano (1,99 €/mois, 5 000 DCU).",
                 ],
               },
               {
@@ -905,7 +905,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
         blocks: [
           {
             type: "p",
-            text: "Pour créer un bot Discord sans coder, créez une application dans le portail développeur Discord, connectez son token à un outil no-code comme Disblock, assemblez une commande en blocs, enregistrez, puis invitez le bot sur votre serveur. Disblock l'héberge ensuite : un bot Free (0 €) répond aux commandes slash, aux boutons et aux menus jour et nuit, avec 1 000 exécutions par mois.",
+            text: "Pour créer un bot Discord sans coder, créez une application dans le portail développeur Discord, connectez son token à un outil no-code comme Disblock, assemblez une commande en blocs, enregistrez, puis invitez le bot sur votre serveur. Disblock l'héberge ensuite : un bot Free (0 €) répond aux commandes slash, aux boutons et aux menus jour et nuit, avec 1 000 DCU par mois (une commande ou un clic en utilise un).",
           },
         ],
       },
@@ -1026,7 +1026,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 id: "really-free",
                 question: "Peut-on créer un bot Discord gratuitement ?",
                 answer: [
-                  "Oui. Créer l'application chez Discord ne coûte rien, et Disblock héberge jusqu'à 3 bots Free par compte, avec 1 000 exécutions par mois chacun. Un bot Free affiche une petite mention « Made with Disblock ».",
+                  "Oui. Créer l'application chez Discord ne coûte rien, et Disblock héberge jusqu'à 3 bots Free par compte, avec 1 000 DCU par mois chacun (une commande ou un clic en utilise un). Un bot Free affiche une petite mention « Made with Disblock ».",
                 ],
               },
               {
@@ -1202,7 +1202,7 @@ export const BLOG_POSTS_FR: BlogArticles = {
                 id: "is-it-free",
                 question: "Un bot Discord en blocs est-il gratuit ?",
                 answer: [
-                  "Avec Disblock, oui, pour les commandes, les boutons et les menus : jusqu'à 3 bots Free par compte, avec 1 000 exécutions par mois chacun. Avec Scratch For Discord, l'éditeur est gratuit, et vous fournissez l'ordinateur ou le serveur où tourne le bot.",
+                  "Avec Disblock, oui, pour les commandes, les boutons et les menus : jusqu'à 3 bots Free par compte, avec 1 000 DCU par mois chacun (une commande ou un clic en utilise un). Avec Scratch For Discord, l'éditeur est gratuit, et vous fournissez l'ordinateur ou le serveur où tourne le bot.",
                 ],
               },
             ],

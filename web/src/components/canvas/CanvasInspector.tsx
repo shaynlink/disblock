@@ -26,6 +26,7 @@ import {
   type BotCanvas,
   BOUNDS,
   type CanvasElement,
+  extraCanvasUnits,
   MAX_CANVAS_SIDE,
   MIN_CANVAS_SIDE,
   type Shape,
@@ -556,6 +557,7 @@ export function CanvasInspector({
   for (const size of SIZE_PRESETS) {
     sizes[size.id] = `${copy.sizes[size.id]} (${size.width} × ${size.height})`;
   }
+  const units = extraCanvasUnits(canvas);
   const resize = (nextWidth: number, nextHeight: number) =>
     onChange(resizeCanvas(canvas, nextWidth, nextHeight, isScaling), "size");
   const sides = [
@@ -591,6 +593,9 @@ export function CanvasInspector({
             </label>
           ))}
         </div>
+        <p className="text-[11px] leading-4 text-ink-muted">
+          {units === 0 ? copy.includedSize : copy.extraUnits(units)}
+        </p>
         <Switch label={copy.scaleContent} checked={isScaling} onChange={onScalingChange}>
           {copy.scaleContent}
         </Switch>

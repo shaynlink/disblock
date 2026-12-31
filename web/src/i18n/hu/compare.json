@@ -17,7 +17,7 @@
   "rows.2.disblock": "Perjeles parancsok, gombok, menük és űrlapok, a számukra nincs Disblock-korlát; az eseménytriggerekhez Starter, Pro, Ultra vagy Max csomag kell",
   "rows.2.botghost": "3 egyéni parancs és 3 egyéni esemény egyszerre élesben, plusz 31 kész modul",
   "rows.3.topic": "Havi korlátok az ingyenes csomagban",
-  "rows.3.disblock": "{runs, number} futtatás botonként",
+  "rows.3.disblock": "{runs, number} DCU botonként",
   "rows.3.botghost": "500 gomb és menüopció, 500 adatmentés",
   "rows.4.topic": "Egy ingyenes bot, amelyet senki sem használ",
   "rows.4.disblock": "Végig online marad: HTTP-interakciókon keresztül válaszol, és nincs nyitott kapcsolata",

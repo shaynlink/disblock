@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash příkazy, tlačítka, menu a formuláře, bez limitu na Disblocku; spouštěče událostí vyžadují Starter, Pro, Ultra nebo Max",
   "rows.2.botghost": "3 vlastní příkazy a 3 vlastní události běžící najednou, plus 31 hotových modulů",
   "rows.3.topic": "Měsíční limity bezplatného tarifu",
-  "rows.3.disblock": "{runs, number} běhů na bota",
+  "rows.3.disblock": "{runs, number} DCU na bota",
   "rows.3.botghost": "500 tlačítek a položek menu, 500 uložení dat",
   "rows.4.topic": "Bezplatný bot, který nikdo nepoužívá",
   "rows.4.disblock": "Zůstává online: odpovídá přes HTTP interakce a nedrží žádné připojení",

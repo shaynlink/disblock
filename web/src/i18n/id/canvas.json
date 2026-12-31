@@ -35,6 +35,8 @@
   "sizes.portrait": "Potret",
   "sizes.icon": "Ikon",
   "customSize": "Ukuran khusus",
+  "includedSize": "Ukuran ini tidak menambah apa pun pada 1 DCU sebuah eksekusi.",
+  "extraUnits(units)": "Setiap eksekusi yang menggambar gambar ini menghabiskan {units} DCU lagi.",
   "toolsLabel": "Alat",
   "select": "Pilih",
   "tools.text": "Teks",

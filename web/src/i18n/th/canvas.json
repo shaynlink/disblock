@@ -35,6 +35,8 @@
   "sizes.portrait": "แนวตั้ง",
   "sizes.icon": "ไอคอน",
   "customSize": "ขนาดกำหนดเอง",
+  "includedSize": "ขนาดนี้ไม่เพิ่มอะไรให้ 1 DCU ของการรัน",
+  "extraUnits(units)": "การรันที่วาดรูปภาพนี้จะมีค่าเพิ่มอีก {units} DCU",
   "toolsLabel": "เครื่องมือ",
   "select": "เลือก",
   "tools.text": "ข้อความ",

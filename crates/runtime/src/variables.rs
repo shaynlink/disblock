@@ -187,9 +187,8 @@ pub async fn plan_and_save(
     saved.warnings =
         query_warnings(&mut *transaction, environment_id, context.guild_id, members).await?;
     let mut executions = plan(&saved);
-    let count =
-        i32::try_from(executions.len()).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
-    if let Err(refusal) = quota::reserve(&mut transaction, bot_id, count).await? {
+    let units = executions.iter().map(Execution::units).sum();
+    if let Err(refusal) = quota::reserve(&mut transaction, bot_id, units).await? {
         // Keeps that the limit was reached, and that it was told.
         transaction.commit().await?;
         return Ok(Err(refusal));

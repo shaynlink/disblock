@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Hol zajlik a beszélgetés?",
   "tickets.faq.0.answer": "Ez a sablon egy sor: a staff látja a kérést, és felveszi a kapcsolatot a taggal. Hibajegyenként külön csatornához használd a [Dinamikus hibajegyek (automatikus csatorna)](templates/dynamic-tickets) sablont. A [hibajegy-útmutató](blog/discord-ticket-bot-setup) mindkettőt összeveti.",
   "tickets.faq.1.question": "Hány hibajegyet kezel egy ingyenes bot?",
-  "tickets.faq.1.answer": "Minden parancs, menüválasztás és gombkattintás egy futtatás, egy Free bot pedig havi 1 000 futtatást kap. Egy hibajegy, amelyet megnyitnak, átvesznek és lezárnak, háromat használ.",
+  "tickets.faq.1.answer": "Minden parancs, menüválasztás és gombkattintás 1 DCU, egy Free bot pedig havi 1 000 DCU keretet kap. Egy hibajegy, amelyet megnyitnak, átvesznek és lezárnak, háromat használ.",
   "tickets.name": "Támogatási hibajegyek",
   "tickets.fields.staffChannelId.label": "A staff-várólista csatornájának azonosítója",
   "tickets.fields.staffChannelId.hint": "A hibajegy-kártyákat kapja az Átvétel és Bezárás gombokkal.",

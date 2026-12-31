@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "会話はどこで行われますか？",
   "tickets.faq.0.answer": "このテンプレートは待ち行列です。スタッフがリクエストを見て、メンバーに連絡します。チケットごとにチャンネルを作るには[ダイナミックチケット（自動チャンネル）](templates/dynamic-tickets)を使ってください。[チケットのガイド](blog/discord-ticket-bot-setup)で両者を比較しています。",
   "tickets.faq.1.question": "無料のボットはチケットをいくつ扱えますか？",
-  "tickets.faq.1.answer": "コマンド、メニューの選択、ボタンのクリックはそれぞれ 1 回の実行で、無料のボットは月に 1,000 回実行できます。チケットを開いて、担当し、クローズすると 3 回分を使います。",
+  "tickets.faq.1.answer": "コマンド、メニューの選択、ボタンのクリックはそれぞれ 1 DCU を使用し、無料のボットは月間 1,000 DCU を使えます。チケットを開いて、担当し、クローズすると三つ分の DCU を使います。",
   "tickets.name": "サポートチケット",
   "tickets.fields.staffChannelId.label": "スタッフ待ち行列チャンネルの ID",
   "tickets.fields.staffChannelId.hint": "「担当」と「クローズ」ボタンが付いたチケットカードを受け取ります。",

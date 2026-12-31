@@ -35,6 +35,8 @@
   "sizes.portrait": "Dọc",
   "sizes.icon": "Biểu tượng",
   "customSize": "Kích thước tùy chọn",
+  "includedSize": "Kích thước này không thêm gì vào 1 DCU của một lượt chạy.",
+  "extraUnits(units)": "Mỗi lượt chạy vẽ hình này tốn thêm {units} DCU.",
   "toolsLabel": "Công cụ",
   "select": "Chọn",
   "tools.text": "Ảnh",

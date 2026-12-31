@@ -35,6 +35,8 @@
   "sizes.portrait": "Портрет",
   "sizes.icon": "Значок",
   "customSize": "Произвольный размер",
+  "includedSize": "Этот размер ничего не добавляет к 1 DCU запуска.",
+  "extraUnits(units)": "Каждый запуск, при котором рисуется это изображение, стоит ещё {units} DCU.",
   "toolsLabel": "Инструменты",
   "select": "Выбрать",
   "tools.text": "Текст",

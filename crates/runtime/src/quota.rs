@@ -1,4 +1,5 @@
-//! Atomic, per-bot execution reservations.
+//! Atomic, per-bot reservations of the monthly quota, in compute units: one per
+//! run, and more for those that draw large canvases (`Execution::units`).
 
 use sqlx::{Connection as _, PgConnection, PgExecutor, PgPool};
 use thiserror::Error;
@@ -9,28 +10,28 @@ use disblock_core::events;
 use disblock_core::plans::Plan;
 use disblock_program::French;
 
-/// Why a bot over its monthly executions may not run.
+/// Why a bot over its monthly quota may not run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum Refusal {
-    #[error("monthly execution limit reached for this bot's plan")]
+    #[error("monthly DCU limit reached for this bot's plan")]
     Quota,
-    #[error("monthly execution limit reached: this bot spent the monthly credit cap you set")]
+    #[error("monthly DCU limit reached: this bot spent the monthly credit cap you set")]
     CreditCap,
 }
 
 impl French for Refusal {
     fn french(&self) -> String {
         match self {
-            Self::Quota => "limite mensuelle d'exécutions de l'offre de ce bot atteinte",
+            Self::Quota => "limite mensuelle de DCU de l'offre de ce bot atteinte",
             Self::CreditCap => {
-                "limite mensuelle d'exécutions atteinte : ce bot a dépensé le plafond mensuel de crédits que vous avez fixé"
+                "limite mensuelle de DCU atteinte : ce bot a dépensé le plafond mensuel de crédits que vous avez fixé"
             }
         }
         .to_owned()
     }
 }
 
-/// Reserve `count` executions in the bot's current month. The limit is the
+/// Reserve `count` compute units in the bot's current month. The limit is the
 /// monthly executions of the bot's plan plus those bought with credits. Past
 /// it, the owner's credits buy more when they cover the run and the bot's
 /// monthly credit cap allows it; otherwise the run is refused.

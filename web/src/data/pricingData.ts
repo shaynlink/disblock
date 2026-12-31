@@ -136,7 +136,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
     seo: {
       title: "Disblock pricing — Free Discord bots, Nano from €1.99",
       description:
-        "Compare Disblock's plans, from Free to Max: price per bot, runs per month, servers, saved variables, event triggers, history and prepaid credits.",
+        "Compare Disblock's plans, from Free to Max: price per bot, DCU per month, servers, saved variables, event triggers, history and prepaid credits.",
     },
     breadcrumb: "Pricing",
     hero: {
@@ -157,7 +157,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         { label: "Price per year", value: "priceYear" },
         { label: "Commands, buttons, menus and modals", value: "interactions" },
         { label: "Event triggers and scheduled tasks", value: "gateway" },
-        { label: "Runs per month", value: "runs" },
+        { label: "DCU per month", value: "runs" },
         { label: "Servers", value: "servers" },
         { label: "Saved variables", value: "variables" },
         { label: "Execution history", value: "history" },
@@ -182,17 +182,17 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         community: "Community",
       },
       footnote:
-        "A run is one trigger firing, whatever it does. Yearly prices are two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
+        "A DCU (Disblock Compute Unit) is one run: a trigger firing, whatever it does. Each image the bot draws above 500,000 pixels adds 1 DCU, and 2 above 2 million. Yearly prices are two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
     },
     credits: {
       heading: "Prepaid credits",
       text: filled.en(
-        "Top up {amounts} for your account. When a bot passes its monthly runs, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.",
+        "Top up {amounts} for your account. When a bot passes its monthly DCU, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.",
         creditValues,
       ),
       exampleTitle: "Example",
       example: filled.en(
-        "A Pro bot that needs {needed, number} runs in a month uses its {included, number} runs, then buys 2 blocks of {block, number}: {cost} from your credits.",
+        "A Pro bot that needs {needed, number} DCU in a month uses its {included, number} DCU, then buys 2 blocks of {block, number}: {cost} from your credits.",
         creditValues,
       ),
     },
@@ -200,9 +200,9 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
       heading: "Pricing questions",
       items: [
         {
-          question: "What happens when a bot reaches its monthly runs?",
+          question: "What happens when a bot reaches its monthly DCU?",
           answer:
-            "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, or once the bot spent the monthly cap you set for it, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
+            "It spends your account's prepaid credits, 1,000 DCU at a time. With no credits left, or once the bot spent the monthly cap you set for it, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
         },
         {
           question: "Is the price per bot or per account?",
@@ -242,7 +242,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
     seo: {
       title: "Tarifs Disblock — Bots Discord gratuits, Nano dès 1,99 €",
       description:
-        "Comparez les offres Free, Nano, Starter, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables, événements et crédits prépayés.",
+        "Comparez les offres Free, Nano, Starter, Pro, Ultra et Max de Disblock : prix par bot, DCU par mois, serveurs, variables, événements et crédits prépayés.",
     },
     breadcrumb: "Tarifs",
     hero: {
@@ -263,7 +263,7 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         { label: "Prix par an", value: "priceYear" },
         { label: "Commandes, boutons, menus et modales", value: "interactions" },
         { label: "Déclencheurs d'événements et tâches planifiées", value: "gateway" },
-        { label: "Exécutions par mois", value: "runs" },
+        { label: "DCU par mois", value: "runs" },
         { label: "Serveurs", value: "servers" },
         { label: "Variables enregistrées", value: "variables" },
         { label: "Historique des exécutions", value: "history" },
@@ -288,17 +288,17 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
         community: "Communauté",
       },
       footnote:
-        "Une exécution correspond à un déclencheur qui se lance, quoi qu'il fasse. Les prix annuels offrent deux mois. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement.",
+        "Un DCU (Disblock Compute Unit) correspond à une exécution : un déclencheur qui se lance, quoi qu'il fasse. Chaque image de plus de 500 000 pixels que le bot dessine ajoute 1 DCU, et 2 au-delà de 2 millions. Les prix annuels offrent deux mois. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement.",
     },
     credits: {
       heading: "Crédits prépayés",
       text: filled.fr(
-        "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.",
+        "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses DCU du mois, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.",
         creditValues,
       ),
       exampleTitle: "Exemple",
       example: filled.fr(
-        "Un bot Pro qui a besoin de {needed, number} exécutions dans le mois utilise ses {included, number} exécutions, puis achète 2 tranches de {block, number} : {cost} pris sur vos crédits.",
+        "Un bot Pro qui a besoin de {needed, number} DCU dans le mois utilise ses {included, number} DCU, puis achète 2 tranches de {block, number} : {cost} pris sur vos crédits.",
         creditValues,
       ),
     },
@@ -306,9 +306,9 @@ export const PRICING_COPY: SourceCopy<PricingCopy> = {
       heading: "Questions sur les tarifs",
       items: [
         {
-          question: "Que se passe-t-il quand un bot atteint ses exécutions mensuelles ?",
+          question: "Que se passe-t-il quand un bot atteint ses DCU du mois ?",
           answer:
-            "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, ou une fois dépensé le plafond mensuel que vous avez fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup.",
+            "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 DCU. Sans crédits, ou une fois dépensé le plafond mensuel que vous avez fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup.",
         },
         {
           question: "Le prix est-il par bot ou par compte ?",

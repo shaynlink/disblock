@@ -5070,6 +5070,62 @@ fn gives_a_canvas_its_arguments() {
     assert_eq!(text, "Well done Ada");
 }
 
+#[test]
+fn counts_the_units_of_large_canvases_wherever_they_are_sent() {
+    let units = |actions: serde_json::Value| {
+        let canvas = |id: &str, width: u32, height: u32| serde_json::json!({"id": id, "name": id, "width": width, "height": height});
+        let compiled = program(
+            &serde_json::json!({
+                "canvases": [canvas("card", 1024, 400), canvas("photo", 1280, 720), canvas("poster", 2048, 2048)],
+                "handlers": [{
+                    "trigger": {"type": "slash_command", "name": "draw", "description": "Draw"},
+                    "actions": actions,
+                }],
+            })
+            .to_string(),
+        );
+        let execution = run_slash(
+            &compiled,
+            "draw",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(execution.error, None);
+        execution.units()
+    };
+    let send = |kind: &str, canvases: &[&str]| {
+        let attachments: Vec<_> = canvases
+            .iter()
+            .enumerate()
+            .map(|(index, id)| serde_json::json!({"filename": format!("{index}.webp"), "canvas": {"id": id}}))
+            .collect();
+        serde_json::json!({"type": kind, "content": "Here", "attachments": attachments})
+    };
+    assert_eq!(
+        units(serde_json::json!([{"type": "reply", "content": "Hi"}])),
+        1
+    );
+    assert_eq!(
+        units(serde_json::json!([send("reply", &["card", "card"])])),
+        1
+    );
+    assert_eq!(units(serde_json::json!([send("reply", &["photo"])])), 2);
+    assert_eq!(
+        units(serde_json::json!([send(
+            "reply",
+            &["card", "photo", "poster"]
+        )])),
+        4
+    );
+    assert_eq!(
+        units(serde_json::json!([
+            {"type": "reply", "content": "Hi"},
+            {"type": "measure_duration", "label": "draw", "actions": [send("followup_interaction", &["poster"])]},
+        ])),
+        3
+    );
+}
+
 /// A program whose `/loop` runs `body` inside `depth` loops of 25 turns.
 fn nested_loops(depth: usize, body: &str) -> CompiledProgram {
     let mut actions = body.to_owned();

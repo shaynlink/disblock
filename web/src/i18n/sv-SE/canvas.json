@@ -35,6 +35,8 @@
   "sizes.portrait": "Porträtt",
   "sizes.icon": "Ikon",
   "customSize": "Egen storlek",
+  "includedSize": "Den här storleken lägger inget till de 1 DCU som en körning kostar.",
+  "extraUnits(units)": "Varje körning som ritar den här bilden kostar {units} DCU extra.",
   "toolsLabel": "Verktyg",
   "select": "Markera",
   "tools.text": "Text",

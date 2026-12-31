@@ -52,7 +52,8 @@ changes only when test is promoted.
   top triggers; blocks can also count custom metrics and DM the owner on
   failure.
 - **Plans**: Free, Nano, Starter, Pro, Ultra and Max per bot, with prepaid credits once a
-  bot passes its monthly runs (see [docs/v1-blueprint.md](docs/v1-blueprint.md#3-decisions-single-source-of-truth)).
+  bot passes its monthly DCU, the unit the plans count: one per run, and more for
+  large generated images (see [docs/v1-blueprint.md](docs/v1-blueprint.md#3-decisions-single-source-of-truth)).
 - **API access**: other applications connect to an account through OAuth 2.1,
   and scripts use personal tokens. Both are limited to the permissions and bots
   the account chooses, and revoked from its page. The public API reads bots,

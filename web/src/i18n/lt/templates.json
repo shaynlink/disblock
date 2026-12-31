@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Kur vyksta pokalbis?",
   "tickets.faq.0.answer": "Šis šablonas – tai eilė: personalas mato užklausą ir susisiekia su nariu. Kanalui kiekvienam tiketui naudokite [Dinamiškos pagalbos užklausos (automatinis kanalas)](templates/dynamic-tickets). [Tiketų vadove](blog/discord-ticket-bot-setup) abu palyginti.",
   "tickets.faq.1.question": "Kiek tiketų gali apdoroti nemokamas botas?",
-  "tickets.faq.1.answer": "Kiekviena komanda, meniu pasirinkimas ir mygtuko paspaudimas yra vienas vykdymas, o nemokamas botas turi 1 000 vykdymų per mėnesį. Tiketas, kuris atidaromas, perimamas ir uždaromas, naudoja tris.",
+  "tickets.faq.1.answer": "Kiekviena komanda, meniu pasirinkimas ir mygtuko paspaudimas naudoja 1 DCU, o nemokamas botas turi 1 000 DCU per mėnesį. Tiketas, kuris atidaromas, perimamas ir uždaromas, naudoja tris.",
   "tickets.name": "Pagalbos užklausos",
   "tickets.fields.staffChannelId.label": "Personalo eilės kanalo ID",
   "tickets.fields.staffChannelId.hint": "Gauna tiketų korteles su Perimti ir Uždaryti mygtukais.",

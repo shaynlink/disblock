@@ -20,6 +20,19 @@ export const MAX_CANVAS_TEXT_LENGTH = 1_000;
 export const MAX_CANVAS_PATH_POINTS = 500;
 /** Canvases in one message. */
 export const MAX_MESSAGE_CANVASES = 4;
+/** The largest canvas, in pixels, that a run draws without costing more. */
+const INCLUDED_CANVAS_PIXELS = 500_000;
+/** The largest canvas, in pixels, that costs a single DCU more. */
+const LARGE_CANVAS_PIXELS = 2_000_000;
+
+/** The DCU that drawing a canvas of this size adds to a run, as the runtime counts them. */
+export function extraCanvasUnits({ width, height }: { width: number; height: number }): number {
+  const pixels = width * height;
+  if (pixels <= INCLUDED_CANVAS_PIXELS) {
+    return 0;
+  }
+  return pixels <= LARGE_CANVAS_PIXELS ? 1 : 2;
+}
 /** Path points are positions in their frame: from 0 to this, on both axes. */
 export const PATH_SCALE = 1_000;
 

@@ -128,7 +128,7 @@ export const COMPARE_COPY: SourceCopy<CompareCopy> = {
       {
         id: "monthlyLimits",
         topic: "Monthly limits on the free plan",
-        disblock: filled.en("{runs, number} runs per bot", { runs: free.monthly_executions }),
+        disblock: filled.en("{runs, number} DCU per bot", { runs: free.monthly_executions }),
         botghost: "500 buttons and menu options, 500 data saves",
       },
       {
@@ -249,7 +249,7 @@ export const COMPARE_COPY: SourceCopy<CompareCopy> = {
       {
         id: "monthlyLimits",
         topic: "Limites mensuelles de l'offre gratuite",
-        disblock: filled.fr("{runs, number} exécutions par bot", { runs: free.monthly_executions }),
+        disblock: filled.fr("{runs, number} DCU par bot", { runs: free.monthly_executions }),
         botghost: "500 boutons et options de menu, 500 enregistrements de données",
       },
       {

@@ -17,7 +17,7 @@
   "rows.2.disblock": "Slash-kommandon, knappar, menyer och formulär, utan någon gräns i Disblock för hur många; händelseutlösare kräver Starter, Pro, Ultra eller Max",
   "rows.2.botghost": "3 egna kommandon och 3 egna händelser igång samtidigt, plus 31 färdiga moduler",
   "rows.3.topic": "Månatliga gränser i gratisabonnemanget",
-  "rows.3.disblock": "{runs, number} körningar per bot",
+  "rows.3.disblock": "{runs, number} DCU för varje bot",
   "rows.3.botghost": "500 knappar och menyalternativ, 500 datasparningar",
   "rows.4.topic": "En gratisbot som ingen använder",
   "rows.4.disblock": "Förblir online: den svarar via HTTP-interaktioner och håller ingen anslutning",

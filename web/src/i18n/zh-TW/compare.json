@@ -17,7 +17,7 @@
   "rows.2.disblock": "斜線指令、按鈕、選單與表單，數量不受 Disblock 限制；事件觸發器需要 Starter、Pro、Ultra 或 Max",
   "rows.2.botghost": "同時運行 3 個自訂指令與 3 個自訂事件，另有 31 個現成模組",
   "rows.3.topic": "免費方案的每月限額",
-  "rows.3.disblock": "每個機器人 {runs, number} 次執行",
+  "rows.3.disblock": "每個機器人 {runs, number} DCU",
   "rows.3.botghost": "500 個按鈕與選單選項，500 次資料儲存",
   "rows.4.topic": "沒有人使用的免費機器人",
   "rows.4.disblock": "保持上線：透過 HTTP 互動回應，不保持連線",

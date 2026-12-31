@@ -36,7 +36,7 @@
   "terms.seoTitle": "服務條款與銷售條款 — Disblock",
   "terms.seoDescription": "規範你使用 Disblock 視覺化 Discord 機器人製作工具及 24/7 測試版代管服務的條款。",
   "terms.title": "服務條款與銷售條款",
-  "terms.updatedLabel": "測試版聲明 — 最後更新：2026 年 12 月 28 日",
+  "terms.updatedLabel": "測試版聲明 — 最後更新：2026 年 12 月 31 日",
   "terms.intro": "登入 Disblock 並連接 Discord 機器人，即表示你同意以下涵蓋測試版服務的條款。",
   "terms.sections.0.heading": "一、服務範圍與測試版狀態",
   "terms.sections.0.paragraphs.0": "Disblock 目前以測試版形式提供。每個機器人均使用一種方案：Free（每個帳號最多 3 個 Free 機器人，僅限互動功能），或付費方案 Nano、Starter、Pro、Ultra 或 Max。各方案的限額列於價格頁面與說明文件中，並由本服務執行。功能、限額與價格在正式商業推出前可能會有變動。",
@@ -50,7 +50,7 @@
   "terms.sections.3.paragraphs.0": "我們致力於全天候 24/7 不間斷運行，但測試版代管按「現狀」提供，不附帶正式的服務水準協議（SLA）。對於違反本條款或威脅平台穩定性的機器人或帳號，我們可能予以暫停；你可隨時中斷連線並移除你的機器人。",
   "terms.sections.4.heading": "五、付費方案、點數、價格與取消",
   "terms.sections.4.paragraphs.0": "Nano、Starter、Pro、Ultra 與 Max 以機器人為單位，透過 Stripe Checkout 按月或按年銷售。適用的價格、稅金、續約週期與付款條款會在你下單前以及 Stripe 客戶入口網站中顯示。變更方案、管理及取消訂閱可在該機器人的「帳單」頁面進行；已取消的訂閱將持續有效至已付費期間結束。",
-  "terms.sections.4.paragraphs.1": "Free 方案的機器人會在其發送的每則訊息中最後一個嵌入的頁尾，加上附有 Disblock 圖示的「Made with Disblock」，除非該嵌入自己有頁尾；在每則以版面積木製作的訊息中，則會在末尾加上一行不含圖示的小字。其他訊息不會變更。Disblock 還會在機器人的 Discord 應用程式描述中加入「Made by Disblock」及指向 disblock.org 的連結（Discord 會將其顯示為機器人簡介），並將其設為機器人狀態。只要機器人的訂閱有效，Pro、Ultra 與 Max 便會移除這些提及。",
-  "terms.sections.4.paragraphs.2": "點數是為你的帳號透過 Stripe Checkout 購買的 €5、€10 或 €20 預付儲值。僅當你的某個機器人超出每月執行次數時才會消耗，每次以 1,000 次為單位，價格以價格頁面所示為準。絕不會事後計費：沒有點數時，機器人將在達到上限後停止運行，直至下個月。",
+  "terms.sections.4.paragraphs.1": "Free 方案的機器人會在其發送的每則訊息中最後一個嵌入的頁尾，加上附有 Disblock 圖示的「Made with Disblock」，除非該嵌入自己有頁尾；在每則以版面積木製作的訊息中，則會在末尾加上一行不含圖示的小字。其他訊息不會變更。Disblock 還會在機器人的 Discord 應用程式描述中加入「Made by Disblock」及指向 disblock.org 的連結（Discord 會將其顯示為機器人簡介），並將其設為機器人狀態。只要機器人的訂閱有效，Nano、Starter、Pro、Ultra 與 Max 便會移除這些提及。",
+  "terms.sections.4.paragraphs.2": "點數是為你的帳號透過 Stripe Checkout 購買的 €5、€10 或 €20 預付儲值。僅當你的某個機器人超出其方案當月包含的 DCU 時才會消耗，每次以 1,000 DCU 為單位，價格以價格頁面所示為準。絕不會事後計費：沒有點數時，機器人將在達到上限後停止運行，直至下個月。",
   "terms.sections.4.paragraphs.3": "包括適用情況下之撤回權在內的消費者權利，不受本條款限制。"
 }

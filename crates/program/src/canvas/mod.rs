@@ -38,6 +38,11 @@ pub const MAX_CANVAS_TEXT_LEN: usize = 1_000;
 pub const MAX_CANVAS_PATH_POINTS: usize = 500;
 /// Canvases in one message.
 pub const MAX_MESSAGE_CANVASES: usize = 4;
+/// The largest canvas, in pixels, that a run draws without costing more. It
+/// covers the usual welcome cards.
+const INCLUDED_CANVAS_PIXELS: u32 = 500_000;
+/// The largest canvas, in pixels, that costs a single unit more.
+const LARGE_CANVAS_PIXELS: u32 = 2_000_000;
 /// Blocks name the file of a canvas as if it always had this format. The bot
 /// renames it when it saves the canvas in another one.
 pub const CANVAS_EXTENSION: &str = ".webp";
@@ -103,6 +108,22 @@ pub struct Canvas {
     /// From the one at the back to the one in front.
     #[serde(default)]
     pub elements: Vec<CanvasElement>,
+}
+
+impl Canvas {
+    /// The compute units that drawing and sending it adds to a run. Only its
+    /// size counts, so that the owner of the bot knows it beforehand.
+    #[must_use]
+    pub const fn extra_units(&self) -> i32 {
+        let pixels = self.width.saturating_mul(self.height);
+        if pixels <= INCLUDED_CANVAS_PIXELS {
+            0
+        } else if pixels <= LARGE_CANVAS_PIXELS {
+            1
+        } else {
+            2
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

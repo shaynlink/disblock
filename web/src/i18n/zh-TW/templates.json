@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "對話在哪裡進行？",
   "tickets.faq.0.answer": "此範本是一個佇列：員工看到請求後與成員聯絡。若要每張客服單一個頻道，請使用[動態工單（自動頻道）](templates/dynamic-tickets)。[客服單指南](blog/discord-ticket-bot-setup)比較了兩者。",
   "tickets.faq.1.question": "免費機器人能處理多少客服單？",
-  "tickets.faq.1.answer": "每個指令、每次選單選擇與每次按鈕點擊各計為一次執行，免費機器人每月有 1000 次執行。一張客服單從開啟、認領到關閉，會用掉三次。",
+  "tickets.faq.1.answer": "每個指令、每次選單選擇與每次按鈕點擊各消耗 1 DCU，免費機器人每月有 1000 DCU。一張客服單從開啟、認領到關閉，會消耗三個 DCU。",
   "tickets.name": "支援工單",
   "tickets.fields.staffChannelId.label": "員工佇列頻道 ID",
   "tickets.fields.staffChannelId.hint": "接收附有「認領」與「關閉」按鈕的客服單卡片。",

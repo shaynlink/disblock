@@ -4,8 +4,8 @@
     "fr": "Tarifs Disblock — Bots Discord gratuits, Nano dès 1,99 €"
   },
   "seo.description": {
-    "en": "Compare Disblock's plans, from Free to Max: price per bot, runs per month, servers, saved variables, event triggers, history and prepaid credits.",
-    "fr": "Comparez les offres Free, Nano, Starter, Pro, Ultra et Max de Disblock : prix par bot, exécutions par mois, serveurs, variables, événements et crédits prépayés."
+    "en": "Compare Disblock's plans, from Free to Max: price per bot, DCU per month, servers, saved variables, event triggers, history and prepaid credits.",
+    "fr": "Comparez les offres Free, Nano, Starter, Pro, Ultra et Max de Disblock : prix par bot, DCU par mois, serveurs, variables, événements et crédits prépayés."
   },
   "breadcrumb": {
     "en": "Pricing",
@@ -57,8 +57,8 @@
     "fr": "Déclencheurs d'événements et tâches planifiées"
   },
   "table.rows.4.label": {
-    "en": "Runs per month",
-    "fr": "Exécutions par mois"
+    "en": "DCU per month",
+    "fr": "DCU par mois"
   },
   "table.rows.5.label": {
     "en": "Servers",
@@ -141,16 +141,16 @@
     "fr": "Communauté"
   },
   "table.footnote": {
-    "en": "A run is one trigger firing, whatever it does. Yearly prices are two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
-    "fr": "Une exécution correspond à un déclencheur qui se lance, quoi qu'il fasse. Les prix annuels offrent deux mois. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement."
+    "en": "A DCU (Disblock Compute Unit) is one run: a trigger firing, whatever it does. Each image the bot draws above 500,000 pixels adds 1 DCU, and 2 above 2 million. Yearly prices are two months free. The amount and renewal terms are confirmed by Stripe before you pay.",
+    "fr": "Un DCU (Disblock Compute Unit) correspond à une exécution : un déclencheur qui se lance, quoi qu'il fasse. Chaque image de plus de 500 000 pixels que le bot dessine ajoute 1 DCU, et 2 au-delà de 2 millions. Les prix annuels offrent deux mois. Le montant et les conditions de renouvellement sont confirmés par Stripe avant le paiement."
   },
   "credits.heading": {
     "en": "Prepaid credits",
     "fr": "Crédits prépayés"
   },
   "credits.text": {
-    "en": "Top up {amounts} for your account. When a bot passes its monthly runs, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.",
-    "fr": "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses exécutions mensuelles, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.",
+    "en": "Top up {amounts} for your account. When a bot passes its monthly DCU, it buys {block, number} more for {price}, as many times as needed. Nothing is billed after the fact: without credits, the bot waits for next month. You can cap what each bot spends in a month.",
+    "fr": "Rechargez {amounts} sur votre compte. Quand un bot dépasse ses DCU du mois, il en achète {block, number} de plus pour {price}, autant de fois que nécessaire. Rien n'est facturé après coup : sans crédits, le bot attend le mois suivant. Vous pouvez plafonner ce que chaque bot dépense par mois.",
     "note": "Filled with amounts, block, price, needed, included, cost."
   },
   "credits.exampleTitle": {
@@ -158,8 +158,8 @@
     "fr": "Exemple"
   },
   "credits.example": {
-    "en": "A Pro bot that needs {needed, number} runs in a month uses its {included, number} runs, then buys 2 blocks of {block, number}: {cost} from your credits.",
-    "fr": "Un bot Pro qui a besoin de {needed, number} exécutions dans le mois utilise ses {included, number} exécutions, puis achète 2 tranches de {block, number} : {cost} pris sur vos crédits.",
+    "en": "A Pro bot that needs {needed, number} DCU in a month uses its {included, number} DCU, then buys 2 blocks of {block, number}: {cost} from your credits.",
+    "fr": "Un bot Pro qui a besoin de {needed, number} DCU dans le mois utilise ses {included, number} DCU, puis achète 2 tranches de {block, number} : {cost} pris sur vos crédits.",
     "note": "Filled with amounts, block, price, needed, included, cost."
   },
   "faq.heading": {
@@ -167,12 +167,12 @@
     "fr": "Questions sur les tarifs"
   },
   "faq.items.0.question": {
-    "en": "What happens when a bot reaches its monthly runs?",
-    "fr": "Que se passe-t-il quand un bot atteint ses exécutions mensuelles ?"
+    "en": "What happens when a bot reaches its monthly DCU?",
+    "fr": "Que se passe-t-il quand un bot atteint ses DCU du mois ?"
   },
   "faq.items.0.answer": {
-    "en": "It spends your account's prepaid credits, 1,000 runs at a time. With no credits left, or once the bot spent the monthly cap you set for it, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
-    "fr": "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 exécutions. Sans crédits, ou une fois dépensé le plafond mensuel que vous avez fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup."
+    "en": "It spends your account's prepaid credits, 1,000 DCU at a time. With no credits left, or once the bot spent the monthly cap you set for it, new runs are refused until the 1st of next month and the Activity log says why. You are never billed after the fact.",
+    "fr": "Il utilise les crédits prépayés de votre compte, par tranches de 1 000 DCU. Sans crédits, ou une fois dépensé le plafond mensuel que vous avez fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au 1er du mois suivant et le journal d'activité indique pourquoi. Rien n'est jamais facturé après coup."
   },
   "faq.items.1.question": {
     "en": "Is the price per bot or per account?",

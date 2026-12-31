@@ -189,3 +189,29 @@ fn shows_only_the_images_of_the_cloud_the_program_names() {
         "https://example.com/a.png"
     );
 }
+
+/// The image editor shows the same costs: `web/src/canvas/canvas.test.ts` reads this fixture too.
+#[test]
+fn costs_more_units_only_when_large() {
+    #[derive(Deserialize)]
+    struct Case {
+        width: u32,
+        height: u32,
+        units: i32,
+    }
+    let cases: Vec<Case> =
+        serde_json::from_str(include_str!("../../fixtures/canvas_units.json")).expect("cases");
+    for Case {
+        width,
+        height,
+        units,
+    } in cases
+    {
+        let canvas = Canvas {
+            width,
+            height,
+            ..canvas(bar())
+        };
+        assert_eq!(canvas.extra_units(), units, "{width} × {height}");
+    }
+}

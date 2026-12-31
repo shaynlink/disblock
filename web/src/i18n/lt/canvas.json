@@ -35,6 +35,8 @@
   "sizes.portrait": "Portretas",
   "sizes.icon": "Piktograma",
   "customSize": "Pasirinktinis dydis",
+  "includedSize": "Šis dydis nieko nepridedo prie vykdymo kainos – 1 DCU.",
+  "extraUnits(units)": "Kiekvienas vykdymas, kuris piešia šį paveikslėlį, kainuoja {units} DCU daugiau.",
   "toolsLabel": "Įrankiai",
   "select": "Pasirinkti",
   "tools.text": "Tekstas",

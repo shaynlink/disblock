@@ -35,6 +35,8 @@
   "sizes.portrait": "Портрет",
   "sizes.icon": "Икона",
   "customSize": "Потребителски размер",
+  "includedSize": "Този размер не добавя нищо към 1 DCU на изпълнение.",
+  "extraUnits(units)": "Всяко изпълнение, което рисува това изображение, струва още {units} DCU.",
   "toolsLabel": "Инструменти",
   "select": "Избор",
   "tools.text": "Текст",

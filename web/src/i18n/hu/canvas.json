@@ -35,6 +35,8 @@
   "sizes.portrait": "Álló",
   "sizes.icon": "Ikon",
   "customSize": "Egyéni méret",
+  "includedSize": "Ez a méret nem ad hozzá semmit a futtatás 1 DCU költségéhez.",
+  "extraUnits(units)": "Minden olyan futtatás, amely ezt a képet rajzolja, {units} DCU költséggel többe kerül.",
   "toolsLabel": "Eszközök",
   "select": "Kiválasztás",
   "tools.text": "Szöveg",

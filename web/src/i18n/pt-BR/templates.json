@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Onde acontece a conversa?",
   "tickets.faq.0.answer": "Este modelo é uma fila: a equipe vê o pedido e contata o membro. Para um canal por ticket, use [Tickets dinâmicos](templates/dynamic-tickets). O [guia de tickets](blog/discord-ticket-bot-setup) compara os dois.",
   "tickets.faq.1.question": "Quantos tickets um bot gratuito consegue atender?",
-  "tickets.faq.1.answer": "Cada comando, escolha de menu e clique em botão é uma execução, e um bot Free tem 1.000 execuções por mês. Um ticket que é aberto, assumido e fechado usa três.",
+  "tickets.faq.1.answer": "Cada comando, escolha de menu e clique em botão usa 1 DCU, e um bot Free tem 1.000 por mês. Um ticket que é aberto, assumido e fechado usa três.",
   "tickets.name": "Tickets de suporte",
   "tickets.fields.staffChannelId.label": "ID do canal da fila da equipe",
   "tickets.fields.staffChannelId.hint": "Recebe os cartões de ticket com os botões Assumir e Fechar.",

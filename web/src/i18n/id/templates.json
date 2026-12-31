@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Di mana percakapan terjadi?",
   "tickets.faq.0.answer": "Templat ini berupa antrean: staf melihat permintaan dan menghubungi anggota. Untuk satu saluran per tiket, gunakan [Tiket dinamis (saluran otomatis)](templates/dynamic-tickets). [Panduan tiket](blog/discord-ticket-bot-setup) membandingkan keduanya.",
   "tickets.faq.1.question": "Berapa tiket yang bisa ditangani bot gratis?",
-  "tickets.faq.1.answer": "Setiap perintah, pilihan menu, dan klik tombol adalah satu eksekusi, dan bot Free memiliki 1.000 eksekusi per bulan. Satu tiket yang dibuka, diklaim, dan ditutup memakai tiga.",
+  "tickets.faq.1.answer": "Setiap perintah, pilihan menu, dan klik tombol memakai 1 DCU, dan bot Free memiliki 1.000 DCU per bulan. Satu tiket yang dibuka, diklaim, dan ditutup memakai tiga.",
   "tickets.name": "Tiket Dukungan",
   "tickets.fields.staffChannelId.label": "ID saluran antrean staf",
   "tickets.fields.staffChannelId.hint": "Menerima kartu tiket dengan tombol Klaim dan Tutup.",

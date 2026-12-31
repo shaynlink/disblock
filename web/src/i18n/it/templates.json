@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Dove avviene la conversazione?",
   "tickets.faq.0.answer": "Questo modello è una coda: lo staff vede la richiesta e contatta il membro. Per un canale per ticket, usa [Ticket dinamici (canale automatico)](templates/dynamic-tickets). La [guida ai ticket](blog/discord-ticket-bot-setup) confronta i due.",
   "tickets.faq.1.question": "Quanti ticket può gestire un bot gratuito?",
-  "tickets.faq.1.answer": "Ogni comando, scelta di menu e clic su un pulsante è un'esecuzione, e un bot Free ne ha 1.000 al mese. Un ticket aperto, preso in carico e chiuso ne usa tre.",
+  "tickets.faq.1.answer": "Ogni comando, scelta di menu e clic su un pulsante usa 1 DCU, e un bot Free ne ha 1.000 al mese. Un ticket aperto, preso in carico e chiuso ne usa tre.",
   "tickets.name": "Ticket di supporto",
   "tickets.fields.staffChannelId.label": "ID del canale della coda dello staff",
   "tickets.fields.staffChannelId.hint": "Riceve le schede dei ticket con i pulsanti Prendi in carico e Chiudi.",

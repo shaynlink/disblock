@@ -35,6 +35,8 @@
   "sizes.portrait": "Portret",
   "sizes.icon": "Icoon",
   "customSize": "Aangepast formaat",
+  "includedSize": "Deze grootte voegt niets toe aan de 1 DCU van een uitvoering.",
+  "extraUnits(units)": "Elke uitvoering die deze afbeelding tekent, kost {units} DCU extra.",
   "toolsLabel": "Gereedschap",
   "select": "Selecteren",
   "tools.text": "Tekst",

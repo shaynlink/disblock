@@ -207,7 +207,7 @@
   "tickets.faq.0.question": "Gdje se odvija razgovor?",
   "tickets.faq.0.answer": "Ovaj predložak je red čekanja: osoblje vidi zahtjev i kontaktira člana. Za kanal po tiketu koristite [Dinamički tiketi (automatski kanal)](templates/dynamic-tickets). [Vodič za tikete](blog/discord-ticket-bot-setup) uspoređuje oba.",
   "tickets.faq.1.question": "Koliko tiketa besplatni bot može obraditi?",
-  "tickets.faq.1.answer": "Svaka naredba, izbor u izborniku i klik na gumb jedno je izvršavanje, a besplatni bot ima 1.000 izvršavanja mjesečno. Tiket koji se otvori, preuzme i zatvori troši tri.",
+  "tickets.faq.1.answer": "Svaka naredba, odabir u izborniku i klik na gumb troši 1 DCU, a besplatni bot ima 1.000 DCU mjesečno. Tiket koji se otvori, preuzme i zatvori troši tri.",
   "tickets.name": "Support tiketi",
   "tickets.fields.staffChannelId.label": "ID kanala osoblja za red čekanja",
   "tickets.fields.staffChannelId.hint": "Prima kartice tiketa s gumbima Preuzmi i Zatvori.",

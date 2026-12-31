@@ -87,7 +87,7 @@ describe("plan hints", () => {
 
   it("lists what each plan includes", () => {
     const free = planFeatures(status("free").limits, APP_COPY.en, "en");
-    expect(free).toContain("1,000 runs a month");
+    expect(free).toContain("1,000 DCU a month");
     expect(free).toContain("Interactions: commands, buttons, menus, modals");
     expect(free).toContain("Up to 50 servers");
     expect(free).not.toContain("Custom status and activity");

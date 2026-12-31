@@ -163,7 +163,7 @@ struct BillingStatus {
     cancel_at_period_end: bool,
     executions_this_month: i32,
     extra_executions: i32,
-    /// What `extra_executions` cost.
+    /// What the bot spent in credits this month.
     credits_spent_cents: i64,
     /// The most credits this bot may spend in a month; `None` sets no cap.
     monthly_credit_cap_cents: Option<i64>,
@@ -258,7 +258,8 @@ async fn load_status(
                   s.status AS "status?", s.plan AS "plan?",
                   COALESCE(s.cancel_at_period_end, false) AS "cancel_at_period_end!",
                   COALESCE(u.executions, 0) AS "executions!",
-                  COALESCE(u.extra_executions, 0) AS "extra_executions!"
+                  COALESCE(u.extra_executions, 0) AS "extra_executions!",
+                  COALESCE(u.credits_spent_cents, 0) AS "credits_spent_cents!"
            FROM bots b
            LEFT JOIN bot_subscriptions s ON s.bot_id = b.id
            LEFT JOIN bot_execution_usage u
@@ -284,7 +285,7 @@ async fn load_status(
             cancel_at_period_end: row.cancel_at_period_end,
             executions_this_month: row.executions,
             extra_executions: row.extra_executions,
-            credits_spent_cents: credits::spent_cents(row.extra_executions),
+            credits_spent_cents: row.credits_spent_cents,
             monthly_credit_cap_cents: row.monthly_credit_cap_cents,
             approximate_guild_count: row.approximate_guild_count,
             gateway_grace_until: row.gateway_grace_until,
@@ -1462,8 +1463,9 @@ mod status_tests {
     async fn the_owner_sets_and_removes_the_credit_cap(db: PgPool) {
         let (owner, bot) = bot(&db).await;
         sqlx::query!(
-            "INSERT INTO bot_execution_usage (bot_id, period_start, executions, extra_executions)
-             VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 2500, 2000)",
+            "INSERT INTO bot_execution_usage
+                 (bot_id, period_start, executions, extra_executions, credits_spent_cents)
+             VALUES ($1, date_trunc('month', now() AT TIME ZONE 'UTC')::date, 2500, 2000, 100)",
             bot,
         )
         .execute(&db)

@@ -17,7 +17,7 @@
   "rows.2.disblock": "Perintah slash, tombol, menu, dan formulir, tanpa batas jumlah dari Disblock; pemicu event membutuhkan Starter, Pro, Ultra, atau Max",
   "rows.2.botghost": "3 perintah kustom dan 3 event kustom aktif sekaligus, ditambah 31 modul siap pakai",
   "rows.3.topic": "Batas bulanan di paket gratis",
-  "rows.3.disblock": "{runs, number} eksekusi per bot",
+  "rows.3.disblock": "{runs, number} DCU tiap bot",
   "rows.3.botghost": "500 tombol dan opsi menu, 500 penyimpanan data",
   "rows.4.topic": "Bot gratis yang tidak dipakai siapa pun",
   "rows.4.disblock": "Tetap online: ia menjawab lewat interaksi HTTP dan tidak memegang koneksi",
