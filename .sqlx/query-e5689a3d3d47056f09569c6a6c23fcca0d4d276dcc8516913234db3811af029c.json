@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, content_type, bytes, width AS \"width!\", height AS \"height!\", created_at\n               FROM media WHERE ready_at IS NOT NULL AND owner_id = $1 AND sha256 = $2",
+  "query": "SELECT id, name, content_type, bytes, width AS \"width!\", height AS \"height!\", created_at\n               FROM media WHERE ready_at IS NOT NULL AND bot_id = $1 AND source_sha256 = $2",
   "describe": {
     "columns": [
       {
@@ -97,5 +97,5 @@
       false
     ]
   },
-  "hash": "41dd6f0f967a7440f1d8644ea6d15abe948cc43054d6516642af59acabe3c4f9"
+  "hash": "e5689a3d3d47056f09569c6a6c23fcca0d4d276dcc8516913234db3811af029c"
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT bytes FROM media WHERE id = $1 AND owner_id = $2",
+  "query": "SELECT bytes FROM media WHERE id = $1 AND bot_id = $2",
   "describe": {
     "columns": [
       {
@@ -25,5 +25,5 @@
       false
     ]
   },
-  "hash": "c9cdd986a45c3619b318318858f76aa47ff9fa8d853c16d878fea9d5ec792879"
+  "hash": "bdcbfa7c253656a9efeb8d6a0c652f25e3e9ab8cd70a6463ec619c266b200af5"
 }

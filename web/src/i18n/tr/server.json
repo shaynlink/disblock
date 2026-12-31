@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "bu görsel {MAX_SIDE} × {MAX_SIDE} pikselden büyük",
   "unknown page": "bilinmeyen sayfa",
   "the Cloud opens once your account leaves the waiting list": "Cloud, hesabın bekleme listesinden çıkınca açılır",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloud’un dolu: daha fazla alan için görsel sil veya bir botu yükselt",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "bu botun Cloud’u dolu: daha fazla alan için görsel sil veya botu yükselt",
   "the image was not uploaded, try again": "görsel yüklenmedi, tekrar dene",
   "the image is heavier than announced": "görsel bildirilenden büyük",
   "an image needs a name": "görselin bir adı olmalı",

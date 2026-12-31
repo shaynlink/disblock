@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT admitted_at IS NOT NULL AS \"admitted!\" FROM users WHERE id = $1 FOR UPDATE",
+  "query": "SELECT u.admitted_at IS NOT NULL AS \"admitted!\"\n           FROM bots b JOIN users u ON u.id = b.owner_id\n           WHERE b.id = $1 FOR NO KEY UPDATE OF b",
   "describe": {
     "columns": [
       {
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "52d5014606267f545f60befceec5666b82723d75374f8c014780bd8675c01bec"
+  "hash": "3053625ca4457343b587a9dc23e51c25ecbf8d79e44a4a507577c486973050f7"
 }

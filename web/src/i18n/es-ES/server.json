@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "esta imagen supera los {MAX_SIDE} × {MAX_SIDE} píxeles",
   "unknown page": "página desconocida",
   "the Cloud opens once your account leaves the waiting list": "el Cloud se abre cuando tu cuenta sale de la lista de espera",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "tu Cloud está lleno: elimina imágenes o mejora un bot para tener más espacio",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "el Cloud de este bot está lleno: elimina imágenes o mejora el bot para tener más espacio",
   "the image was not uploaded, try again": "la imagen no se ha subido, inténtalo de nuevo",
   "the image is heavier than announced": "la imagen pesa más de lo anunciado",
   "an image needs a name": "una imagen necesita un nombre",

@@ -2637,9 +2637,9 @@
     "en": "the Cloud opens once your account leaves the waiting list",
     "fr": "le Cloud s'ouvre quand votre compte quitte la liste d'attente"
   },
-  "your Cloud is full: delete images, or upgrade a bot to get more room": {
-    "en": "your Cloud is full: delete images, or upgrade a bot to get more room",
-    "fr": "votre Cloud est plein : supprimez des images, ou passez un bot à une offre supérieure pour avoir plus de place"
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": {
+    "en": "this bot's Cloud is full: delete images, or upgrade the bot to get more room",
+    "fr": "le Cloud de ce bot est plein : supprimez des images, ou passez le bot à une offre supérieure pour avoir plus de place"
   },
   "the image was not uploaded, try again": {
     "en": "the image was not uploaded, try again",

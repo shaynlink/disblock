@@ -4,8 +4,8 @@
     "fr": "Cloud"
   },
   "description": {
-    "en": "Import your images once, then show them in the messages of any of your bots.",
-    "fr": "Importez vos images une fois, puis montrez-les dans les messages de tous vos bots."
+    "en": "The images this bot shows. Import them once, then pick them in its messages.",
+    "fr": "Les images que ce bot montre. Importez-les une fois, puis choisissez-les dans ses messages."
   },
   "import": {
     "en": "Import images",
@@ -52,8 +52,8 @@
     "fr": "Espace utilisé"
   },
   "quotaNote": {
-    "en": "Your account's space grows with each bot on a paid plan.",
-    "fr": "L'espace de votre compte grandit avec chaque bot sur une offre payante."
+    "en": "The space depends on this bot's plan.",
+    "fr": "L'espace dépend de l'offre de ce bot."
   },
   "upgrade": {
     "en": "See plans",
@@ -88,8 +88,8 @@
     "fr": "l'envoi n'a pas abouti. Réessayez."
   },
   "problems.full": {
-    "en": "your Cloud is full. Delete images, or upgrade a bot.",
-    "fr": "votre Cloud est plein. Supprimez des images ou améliorez l'offre d'un bot."
+    "en": "this bot's Cloud is full. Delete images, or upgrade the bot.",
+    "fr": "le Cloud de ce bot est plein. Supprimez des images ou améliorez l'offre du bot."
   },
   "rename(name)": {
     "en": "Rename {name}",
@@ -124,24 +124,20 @@
     "fr": "« {name} » sera supprimée définitivement."
   },
   "checkingUses": {
-    "en": "Checking which bots show it…",
-    "fr": "Recherche des bots qui la montrent…"
+    "en": "Checking whether the bot shows it…",
+    "fr": "Vérification : le bot la montre-t-il ?"
   },
   "notUsed": {
-    "en": "None of your bots shows it.",
-    "fr": "Aucun de vos bots ne la montre."
-  },
-  "used": {
-    "en": "These bots show it. Their messages will be sent without it:",
-    "fr": "Ces bots la montrent. Leurs messages partiront sans elle :"
+    "en": "The bot does not show it.",
+    "fr": "Le bot ne la montre pas."
   },
   "usedLive": {
-    "en": "live",
-    "fr": "en ligne"
+    "en": "The bot shows it now. Its messages will be sent without it.",
+    "fr": "Le bot la montre actuellement. Ses messages partiront sans elle."
   },
   "usedDraft": {
-    "en": "in the editor",
-    "fr": "dans l'éditeur"
+    "en": "Blocks in the editor show it. Choose another image for them before you deploy.",
+    "fr": "Des blocs de l'éditeur la montrent. Choisissez-leur une autre image avant de déployer."
   },
   "confirmDelete": {
     "en": "Delete",
@@ -160,8 +156,8 @@
     "fr": "Retirer l'image"
   },
   "missing": {
-    "en": "Deleted image",
-    "fr": "Image supprimée"
+    "en": "Missing image",
+    "fr": "Image introuvable"
   },
   "pick(name)": {
     "en": "Use {name}",

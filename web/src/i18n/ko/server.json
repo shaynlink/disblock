@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "이 이미지는 {MAX_SIDE} × {MAX_SIDE}픽셀보다 큽니다",
   "unknown page": "알 수 없는 페이지",
   "the Cloud opens once your account leaves the waiting list": "계정이 대기자 명단에서 벗어나면 Cloud가 열립니다",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloud가 가득 찼습니다. 이미지를 삭제하거나 봇을 업그레이드해 공간을 늘리세요",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "이 봇의 Cloud가 가득 찼습니다. 이미지를 삭제하거나 봇을 업그레이드해 공간을 늘리세요",
   "the image was not uploaded, try again": "이미지가 업로드되지 않았습니다. 다시 시도하세요",
   "the image is heavier than announced": "이미지가 알려진 용량보다 큽니다",
   "an image needs a name": "이미지에는 이름이 필요합니다",

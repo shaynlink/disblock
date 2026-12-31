@@ -1,7 +1,7 @@
 import type { PlanLimits } from "../api.ts";
 import type { FaqItem } from "./landingData.ts";
 import { LOCALE_META, type Locale } from "../i18n/locales.ts";
-import { cloudSpace, formatCount, formatEuros } from "../lib/plan.ts";
+import { formatBytes, formatCount, formatEuros } from "../lib/plan.ts";
 import { PLAN_GRID } from "./planGrid.ts";
 import { filled, message, type SourceCopy } from "../i18n/catalog.ts";
 
@@ -81,7 +81,7 @@ export function pricingValue(
     case "versions":
       return limits.versions === null ? words.allVersions : words.lastVersions(limits.versions);
     case "cloud":
-      return cloudSpace(limits, locale);
+      return formatBytes(limits.cloud.bytes, locale);
     case "presence":
       return limits.presence ? words.included : "—";
     case "watermark":

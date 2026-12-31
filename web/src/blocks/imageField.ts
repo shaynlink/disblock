@@ -1,4 +1,4 @@
-/** The address of an image: on the web, or one of the account's Cloud shown by its name. */
+/** The address of an image: on the web, or one of the bot's Cloud shown by its name. */
 import * as Blockly from "blockly";
 import { type Pair, pairText } from "../i18n/catalog.ts";
 import type { Locale } from "../i18n/locales.ts";
@@ -8,7 +8,15 @@ import { openFieldSession } from "./fieldSessions.ts";
 import { FieldTypedText, type FieldTypedTextConfig } from "./typedFields.ts";
 
 const UNNAMED = { en: "Cloud image", fr: "image du Cloud" } as const satisfies Pair;
-const MISSING = { en: "deleted image", fr: "image supprimée" } as const satisfies Pair;
+const MISSING = { en: "missing image", fr: "image introuvable" } as const satisfies Pair;
+
+/** The bot whose blocks are edited: one at a time. */
+let cloudBot: string | null = null;
+
+/** Sets whose Cloud the images of the blocks come from. */
+export function setBlocksCloud(botId: string): void {
+  cloudBot = botId;
+}
 
 interface FieldImageConfig extends FieldTypedTextConfig {
   locale?: Locale;
@@ -40,15 +48,15 @@ export class FieldImage extends FieldTypedText {
     if (id === null) {
       return null;
     }
-    const name = knownMediaName(id);
+    const name = cloudBot === null ? undefined : knownMediaName(cloudBot, id);
     return name ?? pairText(name === null ? MISSING : UNNAMED, this.locale);
   }
 
   protected override render_(): void {
     super.render_();
     const id = mediaId(String(this.getValue() ?? ""));
-    if (id !== null && knownMediaName(id) === undefined) {
-      loadMediaName(id).then(
+    if (cloudBot !== null && id !== null && knownMediaName(cloudBot, id) === undefined) {
+      loadMediaName(cloudBot, id).then(
         () => {
           if (this.getSourceBlock() && !this.getSourceBlock()?.isDisposed()) {
             this.forceRerender();

@@ -1036,8 +1036,8 @@
     "fr": "Les images de votre Cloud"
   },
   "messages-and-placeholders.sections.4.blocks.0.text": {
-    "en": "Open **Cloud** in the sidebar to import your images once and show them in the messages of any of your bots. PNG, JPEG, WebP and the other formats your browser reads are accepted, except SVG; they are reduced to 2048 pixels, and an animated image keeps its first frame only.",
-    "fr": "Ouvrez **Cloud** dans la barre latérale pour importer vos images une seule fois et les afficher dans les messages de tous vos bots. Les formats PNG, JPEG, WebP et les autres que lit votre navigateur sont acceptés, sauf le SVG ; elles sont réduites à 2048 pixels, et une image animée ne garde que sa première image."
+    "en": "Open a bot, then **Cloud** in the sidebar, to import the images it shows in its messages. Each bot has its own. PNG, JPEG, WebP and the other formats your browser reads are accepted, except SVG; they are reduced to 2048 pixels, and an animated image keeps its first frame only.",
+    "fr": "Ouvrez un bot, puis **Cloud** dans la barre latérale, pour importer les images qu'il affiche dans ses messages. Chaque bot a les siennes. Les formats PNG, JPEG, WebP et les autres que lit votre navigateur sont acceptés, sauf le SVG ; elles sont réduites à 2048 pixels, et une image animée ne garde que sa première image."
   },
   "messages-and-placeholders.sections.4.blocks.1.items.0": {
     "en": "In an embed's image, thumbnail, author or footer icon, click the field, then **Choose from my Cloud**. The Embed Builder and the image editor have the same button.",
@@ -1612,24 +1612,24 @@
     "fr": "20 Mo"
   },
   "plans-and-billing.sections.0.blocks.1.rows.8.2": {
-    "en": "+ 100 MB",
-    "fr": "+ 100 Mo"
+    "en": "100 MB",
+    "fr": "100 Mo"
   },
   "plans-and-billing.sections.0.blocks.1.rows.8.3": {
-    "en": "+ 500 MB",
-    "fr": "+ 500 Mo"
+    "en": "500 MB",
+    "fr": "500 Mo"
   },
   "plans-and-billing.sections.0.blocks.1.rows.8.4": {
-    "en": "+ 5 GB",
-    "fr": "+ 5 Go"
+    "en": "5 GB",
+    "fr": "5 Go"
   },
   "plans-and-billing.sections.0.blocks.1.rows.8.5": {
-    "en": "+ 20 GB",
-    "fr": "+ 20 Go"
+    "en": "20 GB",
+    "fr": "20 Go"
   },
   "plans-and-billing.sections.0.blocks.1.rows.8.6": {
-    "en": "+ 50 GB",
-    "fr": "+ 50 Go"
+    "en": "50 GB",
+    "fr": "50 Go"
   },
   "plans-and-billing.sections.0.blocks.1.rows.9.0": {
     "en": "Custom status",
@@ -1696,8 +1696,8 @@
     "fr": "Enregistrer un programme qui exige une offre supérieure (un déclencheur d'événement ou une planification en dessous de Starter, ou plus de variables sauvegardées que l'offre n'en garde) est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**."
   },
   "plans-and-billing.sections.1.blocks.0.items.3": {
-    "en": "The Cloud belongs to your account: 20 MB and 50 images, to which each bot on a paid plan adds its own space (Nano 100 MB, Starter 500 MB, Pro 5 GB, Ultra 20 GB, Max 50 GB). When a plan ends, your images are kept and still shown; only new imports wait until there is room.",
-    "fr": "Le Cloud appartient à votre compte : 20 Mo et 50 images, auxquels chaque bot payant ajoute son espace (Nano 100 Mo, Starter 500 Mo, Pro 5 Go, Ultra 20 Go, Max 50 Go). À la fin d'une offre, vos images sont gardées et restent affichées ; seuls les nouveaux imports attendent qu'il y ait de la place."
+    "en": "Each bot has its own Cloud, whose space depends on its plan (Free 20 MB, Nano 100 MB, Starter 500 MB, Pro 5 GB, Ultra 20 GB, Max 50 GB). When a plan ends, your images are kept and still shown; only new imports wait until there is room.",
+    "fr": "Chaque bot a son propre Cloud, dont l'espace dépend de son offre (Free 20 Mo, Nano 100 Mo, Starter 500 Mo, Pro 5 Go, Ultra 20 Go, Max 50 Go). À la fin d'une offre, vos images sont gardées et restent affichées ; seuls les nouveaux imports attendent qu'il y ait de la place."
   },
   "plans-and-billing.sections.1.blocks.0.items.4": {
     "en": "A bot in more servers than its plan allows answers commands with a notice and ignores events until it is upgraded or leaves servers. The count is refreshed every hour.",

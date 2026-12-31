@@ -6,6 +6,7 @@ import type { DrawnCanvas } from "../canvas/resolve.ts";
 import type { Locale } from "../i18n/locales.ts";
 import { DISCORD_MESSAGE_COPY, type DiscordMessageCopy } from "../discord/discordMessageCopy.ts";
 import { isLayoutComponent } from "../discord/layout.ts";
+import { useCloudBot } from "../lib/cloudBot.ts";
 import { imageSource } from "../lib/media.ts";
 import { cn } from "../lib/styles.ts";
 import type {
@@ -71,7 +72,8 @@ function embedColour(value: string | undefined): string | undefined {
  * it. A path on this site is the Disblock icon of the watermark.
  */
 function EmbedIcon({ url }: { url: string | undefined }) {
-  const src = url === WATERMARK_ICON_PATH ? url : imageSource(url);
+  const cloudBot = useCloudBot();
+  const src = url === WATERMARK_ICON_PATH ? url : imageSource(url, cloudBot);
   return src ? (
     <img
       src={src}
@@ -111,8 +113,9 @@ function EmbedPreview({
   copy: DiscordMessageCopy;
   locale: Locale;
 }) {
-  const thumbnailUrl = imageSource(embed.thumbnail_url);
-  const imageUrl = image ? undefined : imageSource(embed.image_url);
+  const cloudBot = useCloudBot();
+  const thumbnailUrl = imageSource(embed.thumbnail_url, cloudBot);
+  const imageUrl = image ? undefined : imageSource(embed.image_url, cloudBot);
   const colour = embedColour(embed.color);
 
   return (
@@ -330,7 +333,7 @@ function LayoutImage({
   copy: DiscordMessageCopy;
   className: string;
 }) {
-  const url = imageSource(image.url);
+  const url = imageSource(image.url, useCloudBot());
   const drawn = url ? (
     <img
       src={url}

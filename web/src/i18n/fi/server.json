@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "tämä kuva on suurempi kuin {MAX_SIDE} × {MAX_SIDE} pikseliä",
   "unknown page": "tuntematon sivu",
   "the Cloud opens once your account leaves the waiting list": "Cloud avautuu, kun tilisi pääsee pois odotuslistalta",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloudisi on täynnä: poista kuvia tai päivitä botti saadaksesi lisää tilaa",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "tämän botin Cloud on täynnä: poista kuvia tai päivitä botti saadaksesi lisää tilaa",
   "the image was not uploaded, try again": "kuvaa ei lähetetty, yritä uudelleen",
   "the image is heavier than announced": "kuva on ilmoitettua suurempi",
   "an image needs a name": "kuva tarvitsee nimen",

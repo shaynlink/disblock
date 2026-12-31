@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "šis paveikslėlis didesnis nei {MAX_SIDE} × {MAX_SIDE} pikselių",
   "unknown page": "nežinomas puslapis",
   "the Cloud opens once your account leaves the waiting list": "„Cloud“ atsivers, kai jūsų paskyra paliks laukiančiųjų sąrašą",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "jūsų „Cloud“ pilnas: ištrinkite paveikslėlių arba atnaujinkite boto planą, kad gautumėte daugiau vietos",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "šio boto „Cloud“ pilnas: ištrinkite paveikslėlių arba atnaujinkite boto planą, kad gautumėte daugiau vietos",
   "the image was not uploaded, try again": "paveikslėlis neįkeltas, bandykite dar kartą",
   "the image is heavier than announced": "paveikslėlis didesnis, nei nurodyta",
   "an image needs a name": "paveikslėliui reikia pavadinimo",

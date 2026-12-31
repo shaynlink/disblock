@@ -539,20 +539,18 @@ async fn sends_the_images_of_the_cloud_with_the_message(db: sqlx::PgPool) {
     let (storage, objects) = test_support::object_storage().await;
     let bot = test_support::bot_with_environments(&db).await.bot;
     let [image, gone] = [uuid::Uuid::new_v4(), uuid::Uuid::new_v4()];
-    let owner = sqlx::query_scalar!(
-        "INSERT INTO media (id, owner_id, name, content_type, bytes, width, height, sha256,
+    sqlx::query!(
+        "INSERT INTO media (id, bot_id, name, content_type, bytes, width, height, sha256,
                             source_sha256, ready_at)
-         SELECT $1, owner_id, 'photo', 'image/png', 10, 8, 8, sha256(''), sha256(''), now()
-         FROM bots WHERE id = $2
-         RETURNING owner_id",
+         VALUES ($1, $2, 'photo', 'image/png', 10, 8, 8, sha256(''), sha256(''), now())",
         image,
         bot,
     )
-    .fetch_one(&db)
+    .execute(&db)
     .await
     .expect("image");
     let file = test_support::png(8, 8, 200);
-    objects.put(&media_key(owner, image), file.clone());
+    objects.put(&media_key(bot, image), file.clone());
     let pictures = Pictures::new(reqwest::Client::new(), db, Some(storage));
 
     let shown = format!("media:{image}");

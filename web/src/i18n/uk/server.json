@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "це зображення більше за {MAX_SIDE} × {MAX_SIDE} пікселів",
   "unknown page": "невідома сторінка",
   "the Cloud opens once your account leaves the waiting list": "Cloud відкриється, коли ваш акаунт вийде з листа очікування",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "ваш Cloud заповнений: видаліть зображення або підвищте тариф бота, щоб отримати більше місця",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloud цього бота заповнений: видаліть зображення або підвищте тариф бота, щоб отримати більше місця",
   "the image was not uploaded, try again": "зображення не завантажено, спробуйте знову",
   "the image is heavier than announced": "зображення більше, ніж було заявлено",
   "an image needs a name": "зображенню потрібна назва",

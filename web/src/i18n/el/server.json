@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "αυτή η εικόνα είναι μεγαλύτερη από {MAX_SIDE} × {MAX_SIDE} pixel",
   "unknown page": "άγνωστη σελίδα",
   "the Cloud opens once your account leaves the waiting list": "το Cloud ανοίγει μόλις ο λογαριασμός σας βγει από τη λίστα αναμονής",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "το Cloud σας είναι γεμάτο: διαγράψτε εικόνες ή αναβαθμίστε ένα bot για περισσότερο χώρο",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "το Cloud αυτού του bot είναι γεμάτο: διαγράψτε εικόνες ή αναβαθμίστε το bot για περισσότερο χώρο",
   "the image was not uploaded, try again": "η εικόνα δεν μεταφορτώθηκε, δοκιμάστε ξανά",
   "the image is heavier than announced": "η εικόνα είναι μεγαλύτερη από όσο δηλώθηκε",
   "an image needs a name": "μια εικόνα χρειάζεται όνομα",

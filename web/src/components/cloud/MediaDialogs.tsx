@@ -1,9 +1,8 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { api } from "../../api.ts";
-import type { Media, MediaUse } from "../../lib/media.ts";
+import type { Media, MediaUses } from "../../lib/media.ts";
 import { forgetMedia, rememberMedia } from "../../lib/mediaNames.ts";
 import { useI18n } from "../../lib/useI18n.ts";
-import { Tag } from "../Tag.tsx";
 import { Button, Dialog, Input, Notice } from "../ui.tsx";
 import { cloudCopy } from "./copy.ts";
 
@@ -12,10 +11,12 @@ const MAX_NAME_LENGTH = 100;
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function RenameMediaDialog({
+  botId,
   media,
   onClose,
   onRenamed,
 }: {
+  botId: string;
   media: Media;
   onClose: () => void;
   onRenamed: (media: Media) => void;
@@ -31,8 +32,8 @@ export function RenameMediaDialog({
     event.preventDefault();
     setBusy(true);
     try {
-      const saved = await api.renameMedia(media.id, name.trim());
-      rememberMedia(saved);
+      const saved = await api.renameMedia(botId, media.id, name.trim());
+      rememberMedia(botId, saved);
       onRenamed(saved);
     } catch (failure) {
       setError(messageOf(failure));
@@ -71,38 +72,41 @@ export function RenameMediaDialog({
   );
 }
 
-/** Says which bots show an image before it is deleted. */
+/** Says whether the bot shows an image before it is deleted. */
 export function DeleteMediaDialog({
+  botId,
   media,
   onClose,
   onDeleted,
 }: {
+  botId: string;
   media: Media;
   onClose: () => void;
   onDeleted: () => void;
 }) {
   const { locale } = useI18n();
   const copy = cloudCopy(locale);
-  const [uses, setUses] = useState<MediaUse[] | null>(null);
+  const [uses, setUses] = useState<MediaUses | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isShown = uses !== null && (uses.live || uses.drafted);
 
   useEffect(() => {
     let isActive = true;
     api
-      .mediaUses(media.id)
+      .mediaUses(botId, media.id)
       .then((found) => isActive && setUses(found))
       .catch((failure: unknown) => isActive && setError(messageOf(failure)));
     return () => {
       isActive = false;
     };
-  }, [media.id]);
+  }, [botId, media.id]);
 
   const remove = async () => {
     setBusy(true);
     try {
-      await api.deleteMedia(media.id);
-      forgetMedia(media.id);
+      await api.deleteMedia(botId, media.id);
+      forgetMedia(botId, media.id);
       onDeleted();
     } catch (failure) {
       setError(messageOf(failure));
@@ -132,20 +136,8 @@ export function DeleteMediaDialog({
       }
     >
       {uses === null && !error && <p className="text-sm text-ink-muted">{copy.checkingUses}</p>}
-      {uses?.length === 0 && <p className="text-sm text-ink-muted">{copy.notUsed}</p>}
-      {uses && uses.length > 0 && (
-        <Notice tone="warning">
-          <p>{copy.used}</p>
-          <ul className="mt-1.5 grid gap-1">
-            {uses.map((use) => (
-              <li key={use.bot_id} className="flex items-center gap-2 font-medium">
-                <span className="truncate">{use.bot_name}</span>
-                <Tag tone="outline">{use.live ? copy.usedLive : copy.usedDraft}</Tag>
-              </li>
-            ))}
-          </ul>
-        </Notice>
-      )}
+      {uses && !isShown && <p className="text-sm text-ink-muted">{copy.notUsed}</p>}
+      {isShown && <Notice tone="warning">{uses.live ? copy.usedLive : copy.usedDraft}</Notice>}
       {error && <Notice tone="danger">{error}</Notice>}
     </Dialog>
   );

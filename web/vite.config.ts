@@ -455,7 +455,7 @@ function mockStoragePlugin(): Plugin {
     configureServer({ middlewares }) {
       middlewares.use((request, response, next) => {
         const { pathname } = new URL(request.url ?? "/", "http://localhost");
-        const stored = /^\/api\/media\/([0-9a-f-]{36})\/file$/.exec(pathname);
+        const stored = /^\/api\/bots\/[^/]+\/media\/([0-9a-f-]{36})\/file$/.exec(pathname);
         const file = stored && files.get(stored[1]);
         if (request.method === "GET" && file) {
           response.setHeader("Content-Type", file.type);

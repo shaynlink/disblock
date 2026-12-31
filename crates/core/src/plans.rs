@@ -34,7 +34,7 @@ pub enum Plan {
     Max,
 }
 
-/// What the images of an account can take in its Cloud.
+/// What the images of a bot can take in its Cloud.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct CloudQuota {
     pub bytes: i64,
@@ -48,26 +48,6 @@ impl CloudQuota {
             files,
         }
     }
-
-    /// The quota of `owner_id`. Plans are per bot but the Cloud belongs to the
-    /// account: it has the Free quota, and each paid bot adds its plan's.
-    pub async fn load(db: impl sqlx::PgExecutor<'_>, owner_id: Uuid) -> Result<Self, sqlx::Error> {
-        let plans = sqlx::query_scalar!(
-            "SELECT s.plan FROM bot_subscriptions s JOIN bots b ON b.id = s.bot_id
-             WHERE b.owner_id = $1 AND s.status IN ('active', 'trialing')",
-            owner_id,
-        )
-        .fetch_all(db)
-        .await?;
-        Ok(plans
-            .iter()
-            .filter_map(|plan| Plan::from_subscription(plan))
-            .map(|plan| plan.limits().cloud)
-            .fold(Plan::Free.limits().cloud, |total, added| Self {
-                bytes: total.bytes + added.bytes,
-                files: total.files + added.files,
-            }))
-    }
 }
 
 /// What a plan costs and allows. `None` means unlimited.
@@ -80,7 +60,6 @@ pub struct Limits {
     pub saved_variables: Option<usize>,
     pub history_days: i32,
     pub versions: Option<i64>,
-    /// What every account has on Free, and what each paid bot adds to it.
     pub cloud: CloudQuota,
     /// Gateway events and scheduled tasks.
     pub gateway: bool,
@@ -288,7 +267,7 @@ pub struct BotPlan {
 impl BotPlan {
     /// The plan of a bot, restricted to `owner_id`'s bots when given.
     pub async fn load(
-        db: &PgPool,
+        db: impl sqlx::PgExecutor<'_>,
         bot_id: Uuid,
         owner_id: Option<Uuid>,
     ) -> Result<Option<Self>, sqlx::Error> {

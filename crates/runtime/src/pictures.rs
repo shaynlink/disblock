@@ -1,5 +1,5 @@
-//! Where bots get the images they show: addresses on the web, and the Cloud
-//! of their owner.
+//! Where bots get the images they show: addresses on the web, and their
+//! Cloud.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -41,8 +41,8 @@ impl Pictures {
     }
 
     /// The images of the Cloud among `addresses`, by id. One that is gone,
-    /// that belongs to someone else than the owner of `bot_id` or that cannot
-    /// be read is left out: a welcome matters more than its picture.
+    /// that belongs to another bot than `bot_id` or that cannot be read is
+    /// left out: a welcome matters more than its picture.
     pub async fn load_cloud<'a>(
         &self,
         bot_id: Uuid,
@@ -56,9 +56,8 @@ impl Pictures {
         };
         // Asked each time, even for an image in the cache: it may be deleted.
         let owned = sqlx::query!(
-            "SELECT m.id, m.owner_id, m.content_type
-             FROM media m JOIN bots b ON b.owner_id = m.owner_id
-             WHERE b.id = $1 AND m.id = ANY($2) AND m.ready_at IS NOT NULL",
+            "SELECT id, content_type FROM media
+             WHERE bot_id = $1 AND id = ANY($2) AND ready_at IS NOT NULL",
             bot_id,
             &ids,
         )
@@ -83,7 +82,7 @@ impl Pictures {
             }
             let storage = storage.clone();
             loads.spawn(async move {
-                let key = media_key(media.owner_id, media.id);
+                let key = media_key(bot_id, media.id);
                 (media.id, extension, storage.get(&key, MAX_FILE_BYTES).await)
             });
         }
@@ -192,25 +191,32 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
-    async fn shows_a_bot_only_the_images_of_its_owner(db: PgPool) {
+    async fn shows_a_bot_only_its_own_images(db: PgPool) {
         let (storage, objects) = test_support::object_storage().await;
         let bot = test_support::bot_with_environments(&db).await.bot;
         let other = test_support::bot_with_environments(&db).await.bot;
+        // Not even another bot of the same account sees them.
+        sqlx::query!(
+            "UPDATE bots SET owner_id = (SELECT owner_id FROM bots WHERE id = $1) WHERE id = $2",
+            bot,
+            other,
+        )
+        .execute(&db)
+        .await
+        .expect("owner");
         let image = Uuid::new_v4();
-        let owner = sqlx::query_scalar!(
-            "INSERT INTO media (id, owner_id, name, content_type, bytes, width, height, sha256,
+        sqlx::query!(
+            "INSERT INTO media (id, bot_id, name, content_type, bytes, width, height, sha256,
                                 source_sha256, ready_at)
-             SELECT $1, owner_id, 'photo', 'image/png', 10, 8, 8, sha256(''), sha256(''), now()
-             FROM bots WHERE id = $2
-             RETURNING owner_id",
+             VALUES ($1, $2, 'photo', 'image/png', 10, 8, 8, sha256(''), sha256(''), now())",
             image,
             bot,
         )
-        .fetch_one(&db)
+        .execute(&db)
         .await
         .expect("image");
         let file = test_support::png(8, 8, 1);
-        objects.put(&media_key(owner, image), file.clone());
+        objects.put(&media_key(bot, image), file.clone());
 
         let pictures = Pictures::new(reqwest::Client::new(), db.clone(), Some(storage));
         let address = format!("media:{image}");
@@ -231,7 +237,7 @@ mod tests {
         assert!(shown(other).await.is_empty());
 
         // It is now kept in memory, until it is deleted.
-        objects.put(&media_key(owner, image), Vec::new());
+        objects.put(&media_key(bot, image), Vec::new());
         assert_eq!(*shown(bot).await[&image].bytes, file);
         sqlx::query!("DELETE FROM media")
             .execute(&db)

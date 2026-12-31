@@ -1,5 +1,6 @@
 import { Image as ImageIcon, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useCloudBot } from "../../lib/cloudBot.ts";
 import { mediaAddress } from "../../lib/media.ts";
 import { knownMediaName, loadMediaName } from "../../lib/mediaNames.ts";
 import { useUser } from "../../lib/session.ts";
@@ -8,7 +9,7 @@ import { Button, Dialog } from "../ui.tsx";
 import { cloudCopy } from "./copy.ts";
 import { MediaLibrary } from "./MediaLibrary.tsx";
 
-/** Picks an image of the Cloud, or imports one. Gives its `media:<id>` address. */
+/** Picks an image of the bot's Cloud, or imports one. Gives its `media:<id>` address. */
 export function MediaPickerDialog({
   onClose,
   onPick,
@@ -17,11 +18,15 @@ export function MediaPickerDialog({
   onPick: (address: string) => void;
 }) {
   const { locale } = useI18n();
+  const botId = useCloudBot();
+  if (botId === null) {
+    return null;
+  }
   return (
     // The editors have shortcuts of their own, on the whole page.
     <div className="contents" onKeyDown={(event) => event.stopPropagation()}>
       <Dialog open size="xl" title={cloudCopy(locale).chooseTitle} onClose={onClose}>
-        <MediaLibrary onPick={(media) => onPick(mediaAddress(media.id))} />
+        <MediaLibrary botId={botId} onPick={(media) => onPick(mediaAddress(media.id))} />
       </Dialog>
     </div>
   );
@@ -39,12 +44,17 @@ export function ChosenMedia({
 }) {
   const { locale } = useI18n();
   const copy = cloudCopy(locale);
+  const botId = useCloudBot();
   const [found, setFound] = useState<{ id: string; name: string | null }>();
-  const name = found?.id === id ? found.name : knownMediaName(id);
+  const known = botId === null ? undefined : knownMediaName(botId, id);
+  const name = found?.id === id ? found.name : known;
 
   useEffect(() => {
+    if (botId === null) {
+      return;
+    }
     let isCurrent = true;
-    loadMediaName(id).then(
+    loadMediaName(botId, id).then(
       (loaded) => {
         if (isCurrent) {
           setFound({ id, name: loaded });
@@ -56,7 +66,7 @@ export function ChosenMedia({
     return () => {
       isCurrent = false;
     };
-  }, [id]);
+  }, [botId, id]);
 
   return (
     <div
@@ -94,8 +104,9 @@ export function MediaPickerButton({
   const { locale } = useI18n();
   const copy = cloudCopy(locale);
   const user = useUser();
+  const botId = useCloudBot();
   const [isOpen, setOpen] = useState(false);
-  if (!user?.cloud) {
+  if (!user?.cloud || botId === null) {
     return null;
   }
   return (

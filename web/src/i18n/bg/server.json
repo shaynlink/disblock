@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "това изображение е по-голямо от {MAX_SIDE} × {MAX_SIDE} пиксела",
   "unknown page": "непозната страница",
   "the Cloud opens once your account leaves the waiting list": "Cloud се отваря, щом акаунтът ви излезе от списъка на чакащите",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "вашият Cloud е пълен: изтрийте изображения или надградете бот, за да получите повече място",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloud на този бот е пълен: изтрийте изображения или надградете бота, за да получите повече място",
   "the image was not uploaded, try again": "изображението не беше качено, опитайте отново",
   "the image is heavier than announced": "изображението е по-голямо от обявеното",
   "an image needs a name": "изображението трябва да има име",

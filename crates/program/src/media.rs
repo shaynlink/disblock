@@ -1,4 +1,4 @@
-//! Images of the owner's Cloud. A program names them `media:<id>`, never by an
+//! Images of the bot's Cloud. A program names them `media:<id>`, never by an
 //! address: whoever sends the message looks them up, and checks their owner.
 
 use std::collections::BTreeSet;

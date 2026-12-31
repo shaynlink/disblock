@@ -4,6 +4,7 @@ import type { Frame } from "../../canvas/edit.ts";
 import { BASELINE, fitText, FONT_FAMILIES, LINE_HEIGHT, textWidth } from "../../canvas/layout.ts";
 import { arcPath, pointsPath } from "../../canvas/paths.ts";
 import { type DrawnCanvas, isCanvasImage } from "../../canvas/resolve.ts";
+import { useCloudBot } from "../../lib/cloudBot.ts";
 import { imageSource } from "../../lib/media.ts";
 import { useCanvasFonts } from "./useCanvasFonts.ts";
 
@@ -177,6 +178,7 @@ function ImageShape({
   stroke,
   clipId,
 }: PartProps<"image"> & { clipId: string }) {
+  const cloudBot = useCloudBot();
   const url = shape.url.trim();
   const [failed, setFailed] = useState<string | null>(null);
   const missing = !isCanvasImage(url) || failed === url;
@@ -197,7 +199,7 @@ function ImageShape({
           <g clipPath={`url(#${clipId})`}>
             <image
               {...frame}
-              href={imageSource(url)}
+              href={imageSource(url, cloudBot)}
               preserveAspectRatio={`xMidYMid ${shape.fit === "cover" ? "slice" : "meet"}`}
               onError={() => setFailed(url)}
             />

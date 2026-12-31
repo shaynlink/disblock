@@ -191,8 +191,9 @@ Notes on the runtime:
   them and uploads to `incoming/` in R2 with a signed URL, valid for 5 minutes
   and for that size and type only. The server then reads the file, checks its
   real type, weight and dimensions, copies only the parts that draw the
-  picture (no metadata survives) and only then stores it. Programs name an image by its id (`media:<id>`), and a bot reads
-  only the images of its owner, within the memory budget of drawn images.
+  picture (no metadata survives) and only then stores it. Programs name an
+  image by its id (`media:<id>`), and a bot reads only its own images, within
+  the memory budget of drawn images.
 - Incoming webhooks answer only on `WEBHOOK_URL`, a host that never receives
   the app's session cookie, and their responses, written by bot programs, are
   sandboxed (`Content-Security-Policy: sandbox`, `nosniff`, no `Set-Cookie`).

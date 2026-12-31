@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "gambar ini lebih besar dari {MAX_SIDE} × {MAX_SIDE} piksel",
   "unknown page": "halaman tidak dikenal",
   "the Cloud opens once your account leaves the waiting list": "Cloud terbuka setelah akunmu keluar dari daftar tunggu",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloud-mu penuh: hapus gambar, atau tingkatkan sebuah bot untuk mendapat lebih banyak ruang",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloud bot ini penuh: hapus gambar, atau tingkatkan bot ini untuk mendapat lebih banyak ruang",
   "the image was not uploaded, try again": "gambar belum terunggah, coba lagi",
   "the image is heavier than announced": "gambar lebih besar dari yang diumumkan",
   "an image needs a name": "gambar memerlukan nama",

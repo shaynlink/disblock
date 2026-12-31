@@ -143,7 +143,7 @@ fn bucket(method: &Method, path: &str) -> Bucket {
     {
         return Bucket::PublicApi;
     }
-    if method == Method::GET && path.starts_with("/api/media/") && path.ends_with("/file") {
+    if method == Method::GET && path.contains("/media/") && path.ends_with("/file") {
         return Bucket::Images;
     }
     let sensitive = matches!(
@@ -254,8 +254,11 @@ mod tests {
             assert_eq!(bucket(&Method::POST, path), expected, "{path}");
         }
         assert_eq!(bucket(&Method::GET, "/api/bots"), Bucket::General);
-        assert_eq!(bucket(&Method::GET, "/api/media/42/file"), Bucket::Images);
-        assert_eq!(bucket(&Method::POST, "/api/media"), Bucket::General);
+        assert_eq!(
+            bucket(&Method::GET, "/api/bots/1/media/42/file"),
+            Bucket::Images
+        );
+        assert_eq!(bucket(&Method::POST, "/api/bots/1/media"), Bucket::General);
         assert_eq!(
             bucket(&Method::PUT, "/api/bots/42/program"),
             Bucket::Sensitive

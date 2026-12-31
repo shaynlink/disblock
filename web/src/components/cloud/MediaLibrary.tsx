@@ -2,7 +2,6 @@ import { CloudUpload, ImageOff, Loader2, Pencil, Search, Trash2 } from "lucide-r
 import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../../api.ts";
-import { publicRoutePath } from "../../data/publicRoutes.ts";
 import { type CloudUsage, type Media, mediaFileUrl } from "../../lib/media.ts";
 import { importImage, ImportError } from "../../lib/mediaImport.ts";
 import { rememberMedia } from "../../lib/mediaNames.ts";
@@ -26,7 +25,7 @@ interface Found {
   next: string | null;
 }
 
-function Usage({ usage }: { usage: CloudUsage }) {
+function Usage({ botId, usage }: { botId: string; usage: CloudUsage }) {
   const { locale } = useI18n();
   const copy = cloudCopy(locale);
   const share = Math.min(100, (usage.bytes / usage.quota.bytes) * 100);
@@ -56,7 +55,7 @@ function Usage({ usage }: { usage: CloudUsage }) {
       </div>
       <p className="mt-1.5 text-xs text-ink-muted">
         {copy.quotaNote}{" "}
-        <Link to={publicRoutePath(locale, "pricing")} className="underline hover:text-ink">
+        <Link to={`/bots/${botId}/billing`} className="underline hover:text-ink">
           {copy.upgrade}
         </Link>
       </p>
@@ -69,10 +68,10 @@ function carriesFiles({ dataTransfer }: DragEvent): boolean {
   return dataTransfer.types.some((type) => type === "Files");
 }
 
-function Thumbnail({ media }: { media: Media }) {
+function Thumbnail({ botId, media }: { botId: string; media: Media }) {
   return (
     <img
-      src={mediaFileUrl(media.id)}
+      src={mediaFileUrl(botId, media.id)}
       alt=""
       loading="lazy"
       className={cn("aspect-[4/3] w-full object-contain", CHEQUERS)}
@@ -81,10 +80,16 @@ function Thumbnail({ media }: { media: Media }) {
 }
 
 /**
- * The images of the account: found by name, imported, and either picked (`onPick`) or renamed
+ * The images of a bot: found by name, imported, and either picked (`onPick`) or renamed
  * and deleted.
  */
-export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
+export function MediaLibrary({
+  botId,
+  onPick,
+}: {
+  botId: string;
+  onPick?: (media: Media) => void;
+}) {
   const { locale } = useI18n();
   const copy = cloudCopy(locale);
   const picker = useRef<HTMLInputElement>(null);
@@ -105,8 +110,8 @@ export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
       latest.current += 1;
       const request = latest.current;
       try {
-        const page = await api.mediaPage(search);
-        page.items.forEach(rememberMedia);
+        const page = await api.mediaPage(botId, search);
+        page.items.forEach((media) => rememberMedia(botId, media));
         // A search typed since then answers instead.
         if (request === latest.current) {
           setFound({ query: search, items: page.items, next: page.next });
@@ -119,7 +124,7 @@ export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
         }
       }
     },
-    [setFound],
+    [botId, setFound],
   );
 
   const search = query.trim();
@@ -140,8 +145,8 @@ export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
     const request = latest.current;
     setLoadingMore(true);
     try {
-      const page = await api.mediaPage(found.query, found.next);
-      page.items.forEach(rememberMedia);
+      const page = await api.mediaPage(botId, found.query, found.next);
+      page.items.forEach((media) => rememberMedia(botId, media));
       if (request === latest.current) {
         setFound({ ...found, items: [...found.items, ...page.items], next: page.next });
       }
@@ -166,8 +171,8 @@ export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
       setProgress({ done: index + 1, total: files.length });
       try {
         // oxlint-disable-next-line no-await-in-loop -- see above
-        last = await importImage(file);
-        rememberMedia(last);
+        last = await importImage(botId, file);
+        rememberMedia(botId, last);
       } catch (error) {
         const reason =
           error instanceof ImportError
@@ -254,7 +259,7 @@ export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
           </div>
           <p className="mt-2 text-xs text-ink-muted">{copy.dropHint}</p>
         </div>
-        {usage && <Usage usage={usage} />}
+        {usage && <Usage botId={botId} usage={usage} />}
       </div>
 
       {problems.length > 0 && (
@@ -311,14 +316,14 @@ export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
                   onClick={() => onPick(media)}
                   className="block w-full cursor-pointer text-left hover:bg-surface-3"
                 >
-                  <Thumbnail media={media} />
+                  <Thumbnail botId={botId} media={media} />
                   <span className="block truncate px-2.5 py-2 text-[13px] font-medium">
                     {media.name}
                   </span>
                 </button>
               ) : (
                 <>
-                  <Thumbnail media={media} />
+                  <Thumbnail botId={botId} media={media} />
                   <div className="flex items-center gap-1 py-1.5 pr-1.5 pl-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-medium" title={media.name}>
@@ -366,6 +371,7 @@ export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
 
       {renamed && (
         <RenameMediaDialog
+          botId={botId}
           media={renamed}
           onClose={() => setRenamed(null)}
           onRenamed={(media) => {
@@ -382,6 +388,7 @@ export function MediaLibrary({ onPick }: { onPick?: (media: Media) => void }) {
       )}
       {deleted && (
         <DeleteMediaDialog
+          botId={botId}
           media={deleted}
           onClose={() => setDeleted(null)}
           onDeleted={() => {

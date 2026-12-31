@@ -4,7 +4,7 @@ import { DISBLOCK_BOT_PERMISSIONS, inviteUrl as discordInviteUrl } from "./disco
 import { readStoredLocale } from "./lib/uiLocale.ts";
 import { sayIn } from "./lib/say.ts";
 import type { RemoteDraftState } from "./lib/drafts.ts";
-import type { CloudQuota, Media, MediaPage, MediaUse } from "./lib/media.ts";
+import type { CloudQuota, Media, MediaPage, MediaUses } from "./lib/media.ts";
 import type {
   AnalyticsRange,
   AppConnection,
@@ -581,18 +581,25 @@ export const api = {
     request<{ url: string }>("POST", "/billing/credits", { amount_cents: amountCents }),
   billingPortal: () => request<{ url: string }>("POST", "/billing/portal"),
   referral: () => request<AccountReferral>("GET", "/account/referral"),
-  mediaPage: (search: string, after: string | null = null) =>
+  mediaPage: (botId: string, search: string, after: string | null = null) =>
     request<MediaPage>(
       "GET",
-      `/media?${new URLSearchParams({ q: search, ...(after ? { after } : {}) }).toString()}`,
+      `/bots/${botId}/media?${new URLSearchParams({ q: search, ...(after ? { after } : {}) }).toString()}`,
     ),
-  media: (id: string) => request<Media>("GET", `/media/${id}`),
-  beginMediaUpload: (upload: MediaUploadRequest) =>
-    request<{ media: Media } | { upload: { id: string; url: string } }>("POST", "/media", upload),
-  completeMediaUpload: (id: string) => request<Media>("POST", `/media/${id}/complete`),
-  renameMedia: (id: string, name: string) => request<Media>("PATCH", `/media/${id}`, { name }),
-  mediaUses: (id: string) => request<MediaUse[]>("GET", `/media/${id}/uses`),
-  deleteMedia: (id: string) => request<void>("DELETE", `/media/${id}`),
+  media: (botId: string, id: string) => request<Media>("GET", `/bots/${botId}/media/${id}`),
+  beginMediaUpload: (botId: string, upload: MediaUploadRequest) =>
+    request<{ media: Media } | { upload: { id: string; url: string } }>(
+      "POST",
+      `/bots/${botId}/media`,
+      upload,
+    ),
+  completeMediaUpload: (botId: string, id: string) =>
+    request<Media>("POST", `/bots/${botId}/media/${id}/complete`),
+  renameMedia: (botId: string, id: string, name: string) =>
+    request<Media>("PATCH", `/bots/${botId}/media/${id}`, { name }),
+  mediaUses: (botId: string, id: string) =>
+    request<MediaUses>("GET", `/bots/${botId}/media/${id}/uses`),
+  deleteMedia: (botId: string, id: string) => request<void>("DELETE", `/bots/${botId}/media/${id}`),
   redeemPromo: (code: string) => request<PromoRedeemResult>("POST", "/account/promo", { code }),
   personalTokens: () => request<PersonalToken[]>("GET", "/account/tokens"),
   createPersonalToken: (token: NewPersonalToken) =>

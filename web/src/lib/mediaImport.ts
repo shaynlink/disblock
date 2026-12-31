@@ -1,5 +1,5 @@
 /**
- * Imports a picture in the Cloud: the browser reduces it, encodes it, and sends it straight to
+ * Imports a picture in the Cloud of a bot: the browser reduces it, encodes it, and sends it straight to
  * the storage. The server then checks what it got (`crates/server/src/media`).
  */
 import { ApiError, api } from "../api.ts";
@@ -150,13 +150,13 @@ function refusedAs(problems: Readonly<Record<number, ImportProblem>>) {
 }
 
 /** Throws an `ImportError`, or what the server answered when it is nothing expected. */
-export async function importImage(file: File): Promise<Media> {
+export async function importImage(botId: string, file: File): Promise<Media> {
   if (file.size > MAX_SOURCE_BYTES) {
     throw new ImportError("tooHeavy");
   }
   const [image, source] = await Promise.all([reduce(file), sha256(file)]);
   const begun = await api
-    .beginMediaUpload({
+    .beginMediaUpload(botId, {
       name: nameOf(file.name),
       content_type: image.type,
       bytes: image.size,
@@ -168,6 +168,6 @@ export async function importImage(file: File): Promise<Media> {
   }
   await send(begun.upload.url, image);
   return api
-    .completeMediaUpload(begun.upload.id)
+    .completeMediaUpload(botId, begun.upload.id)
     .catch(refusedAs({ 400: "notAnImage", 409: "upload" }));
 }

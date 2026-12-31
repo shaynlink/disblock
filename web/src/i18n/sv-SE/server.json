@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "den här bilden är större än {MAX_SIDE} × {MAX_SIDE} pixlar",
   "unknown page": "okänd sida",
   "the Cloud opens once your account leaves the waiting list": "Cloud öppnas när ditt konto lämnar väntelistan",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "din Cloud är full: radera bilder eller uppgradera en bott för att få mer plats",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "den här bottens Cloud är full: radera bilder eller uppgradera botten för att få mer plats",
   "the image was not uploaded, try again": "bilden laddades inte upp, försök igen",
   "the image is heavier than announced": "bilden är större än vad som angavs",
   "an image needs a name": "en bild behöver ett namn",

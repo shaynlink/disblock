@@ -743,7 +743,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "यह इमेज {MAX_SIDE} × {MAX_SIDE} पिक्सेल से बड़ी है",
   "unknown page": "अज्ञात पेज",
   "the Cloud opens once your account leaves the waiting list": "आपका अकाउंट प्रतीक्षा सूची से निकलने पर Cloud खुलता है",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "आपका Cloud भर गया है: इमेज हटाएं, या ज़्यादा जगह पाने के लिए किसी बॉट को अपग्रेड करें",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "इस बॉट का Cloud भर गया है: इमेज हटाएं, या ज़्यादा जगह पाने के लिए बॉट को अपग्रेड करें",
   "the image was not uploaded, try again": "इमेज अपलोड नहीं हुई, फिर से कोशिश करें",
   "the image is heavier than announced": "इमेज बताए गए साइज़ से बड़ी है",
   "an image needs a name": "इमेज को नाम चाहिए",
