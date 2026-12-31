@@ -119,12 +119,6 @@ export function formatBytes(bytes: number, locale: Locale): string {
   }).format(amount);
 }
 
-/** The images a plan's bot lets its account keep, as the plan cards and the pricing page say. */
-export function cloudSpace({ cloud, price_month_cents }: PlanLimits, locale: Locale): string {
-  const space = formatBytes(cloud.bytes, locale);
-  return price_month_cents === 0 ? space : `+ ${space}`;
-}
-
 /** What a plan includes, as the plan cards list it. */
 export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: Locale): string[] {
   const features = copy.billing.features;
@@ -142,7 +136,7 @@ export function planFeatures(limits: PlanLimits, copy: AppCopy, locale: Locale):
     limits.versions == null
       ? features.unlimitedVersions
       : features.versions(count(limits.versions)),
-    features.cloud(cloudSpace(limits, locale)),
+    features.cloud(formatBytes(limits.cloud.bytes, locale)),
     ...(limits.presence ? [features.presence] : []),
     ...(limits.watermark ? [] : [features.noWatermark]),
     limits.outgoing_webhooks === 1

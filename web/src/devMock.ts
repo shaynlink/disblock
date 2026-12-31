@@ -10,7 +10,7 @@ import type {
   PromoRedeemResult,
 } from "./api.ts";
 import { ApiError, PLANS } from "./api.ts";
-import { type Media, mediaAddress, type MediaPage, type MediaUse } from "./lib/media.ts";
+import { type Media, mediaAddress, type MediaPage, type MediaUses } from "./lib/media.ts";
 import { computeUsageStatsFromEntries } from "./blocks/activity.ts";
 import { PLAN_GRID, gridLimits } from "./data/planGrid.ts";
 import { starterWorkspace } from "./blocks/blocks.ts";
@@ -596,10 +596,10 @@ export function createDevMockHandler(
   const cloud = new Map<string, Media>();
   const awaited = new Map<string, MediaUploadRequest>();
   const sources = new Map<string, string>();
-  /** The Cloud. The dev server keeps the files themselves (`mockStoragePlugin`). */
+  /** The bot's Cloud. The dev server keeps the files themselves (`mockStoragePlugin`). */
   const mockCloud = (method: string, path: string, body: unknown): unknown => {
     const url = new URL(path, "http://mock");
-    const [, , id, action] = url.pathname.split("/");
+    const [, , , , id, action] = url.pathname.split("/");
     if (!id && method === "GET") {
       const search = (url.searchParams.get("q") ?? "").toLowerCase();
       const items = [...cloud.values()].toReversed();
@@ -648,7 +648,7 @@ export function createDevMockHandler(
       const isUsed = JSON.stringify([bot.workspace, mockDraft.read()]).includes(
         mediaAddress(media.id),
       );
-      const uses: MediaUse[] = isUsed ? [{ bot_id: bot.id, bot_name: bot.name, live: false }] : [];
+      const uses: MediaUses = { live: false, drafted: isUsed };
       return uses;
     }
     if (method === "PATCH") {
@@ -1248,7 +1248,7 @@ export function createDevMockHandler(
       if (method === "DELETE" && path === `/bots/${bot.id}`) {
         return undefined as T;
       }
-      if (path === "/media" || path.startsWith("/media/") || path.startsWith("/media?")) {
+      if (/^\/bots\/[^/]+\/media(?:[/?]|$)/.test(path)) {
         const answer = mockCloud(method, path, body);
         if (answer !== undefined) {
           return answer as T;

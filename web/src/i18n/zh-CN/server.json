@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "此图片超过 {MAX_SIDE} × {MAX_SIDE} 像素",
   "unknown page": "未知页面",
   "the Cloud opens once your account leaves the waiting list": "你的账户离开等待名单后，Cloud 就会开放",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "你的 Cloud 已满：请删除图片，或升级机器人以获得更多空间",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "此机器人的 Cloud 已满：请删除图片，或升级机器人以获得更多空间",
   "the image was not uploaded, try again": "图片没有上传，请重试",
   "the image is heavier than announced": "图片比声明的更大",
   "an image needs a name": "图片需要一个名称",

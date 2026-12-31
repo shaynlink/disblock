@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "DELETE FROM media WHERE owner_id = $1 AND source_sha256 = $2 AND ready_at IS NULL",
+  "query": "DELETE FROM media WHERE bot_id = $1 AND source_sha256 = $2 AND ready_at IS NULL",
   "describe": {
     "columns": [],
     "parameters": {
@@ -11,5 +11,5 @@
     },
     "nullable": []
   },
-  "hash": "aaeb8d889e19b13fc597ca012bec7a483354f0eb2183c5405cf72f733546b393"
+  "hash": "d0af14c536dd9e1c31b23cbe318b1f1da9bf6518a0719a10ddba4497eb001f6a"
 }

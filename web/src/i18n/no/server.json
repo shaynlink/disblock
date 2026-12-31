@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "dette bildet er større enn {MAX_SIDE} × {MAX_SIDE} piksler",
   "unknown page": "ukjent side",
   "the Cloud opens once your account leaves the waiting list": "Cloud åpnes når kontoen din er ute av ventelisten",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloud er full: slett bilder, eller oppgrader en bot for å få mer plass",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloud for denne boten er full: slett bilder, eller oppgrader boten for å få mer plass",
   "the image was not uploaded, try again": "bildet ble ikke lastet opp, prøv igjen",
   "the image is heavier than announced": "bildet er større enn oppgitt",
   "an image needs a name": "et bilde trenger et navn",

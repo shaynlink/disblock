@@ -40,10 +40,16 @@ async function picture(page: Page, colour: string): Promise<Buffer> {
 
 const jpeg = (name: string, buffer: Buffer) => ({ name, mimeType: "image/jpeg", buffer });
 
-test("images are imported, found, renamed and deleted", async ({ page }) => {
+test("a bot's images are imported, found, renamed and deleted", async ({ page }) => {
   const errors = watchPageErrors(page);
   const uploads = await watchUploads(page);
-  await page.goto("/cloud?mock=1");
+  // The Cloud is one of the bot's pages, not of the account's.
+  await page.goto("/?mock=1");
+  await expect(page.getByRole("link", { name: "Account", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Cloud", exact: true })).toHaveCount(0);
+  await page.goto(`/bots/${DEMO_BOT_ID}?mock=1`);
+  await page.getByRole("link", { name: "Cloud", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/bots/${DEMO_BOT_ID}/cloud`));
   await expect(page.getByText("No image yet")).toBeVisible();
 
   const files = page.getByTestId("cloud-files");
@@ -94,7 +100,7 @@ test("images are imported, found, renamed and deleted", async ({ page }) => {
 
   await page.getByRole("button", { name: "Delete Summer" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete this image?" });
-  await expect(dialog).toContainText("None of your bots shows it.");
+  await expect(dialog).toContainText("The bot does not show it.");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No image is named “summ”.")).toBeVisible();
   await page.getByRole("searchbox", { name: "Search for an image" }).clear();
@@ -167,7 +173,7 @@ test("an image of the Cloud is shown by an embed and a drawn image", async ({ pa
   const address = await page.evaluate<string>(`${BLOCKLY}.then((blockly) =>
     blockly.getMainWorkspace().getBlockById("image").getFieldValue("URL"))`);
   expect(address).toMatch(/^media:[0-9a-f-]{36}$/);
-  const source = `/api/media/${address.slice("media:".length)}/file`;
+  const source = `/api/bots/${DEMO_BOT_ID}/media/${address.slice("media:".length)}/file`;
   await expect(page.locator(".blocklyWorkspace").getByText("Beach").first()).toBeVisible();
   const shown = page.locator(`aside img[src="${source}"], article img[src="${source}"]`);
   await expect(shown).toHaveCount(1);

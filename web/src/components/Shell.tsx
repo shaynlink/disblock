@@ -125,6 +125,9 @@ function Sidebar({
         { to: `/bots/${botId}/environments`, label: copy.nav.environments, icon: <Rocket /> },
         { to: `/bots/${botId}/activity`, label: copy.nav.activity, icon: <Activity /> },
         { to: `/bots/${botId}/analytics`, label: copy.nav.analytics, icon: <ChartLine /> },
+        ...(user.cloud
+          ? [{ to: `/bots/${botId}/cloud`, label: copy.nav.cloud, icon: <Images /> }]
+          : []),
         { to: `/bots/${botId}/servers`, label: copy.nav.servers, icon: <Server /> },
         { to: `/bots/${botId}/settings`, label: copy.nav.settings, icon: <Settings /> },
         { to: `/bots/${botId}/billing`, label: copy.nav.billing, icon: <CreditCard /> },
@@ -140,7 +143,6 @@ function Sidebar({
   ];
   const workspaceItems: NavItem[] = [
     { to: "/", label: copy.nav.bots, icon: <Bot />, end: true },
-    ...(user.cloud ? [{ to: "/cloud", label: copy.nav.cloud, icon: <Images /> }] : []),
     { to: "/account", label: copy.nav.account, icon: <UserRound /> },
   ];
 
@@ -299,7 +301,6 @@ function ShellInner({ user, onLogout }: { user: User; onLogout: () => void }) {
   const { copy } = useI18n();
   const isBotRoute = Boolean(useMatch("/bots/:id/*"));
   const isEditor = Boolean(useMatch("/bots/:id/blocks"));
-  const isCloud = Boolean(useMatch("/cloud"));
   const [crumbs, setCrumbs] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [sidebarBot, setSidebarBot] = useState<HTMLElement | null>(null);
@@ -312,9 +313,9 @@ function ShellInner({ user, onLogout }: { user: User; onLogout: () => void }) {
 
   useEffect(() => {
     if (!isBotRoute) {
-      document.title = isCloud ? `${copy.nav.cloud} — Disblock` : copy.nav.yourBotsTitle;
+      document.title = copy.nav.yourBotsTitle;
     }
-  }, [copy.nav, isBotRoute, isCloud]);
+  }, [copy.nav, isBotRoute]);
 
   return (
     <UserContext.Provider value={user}>

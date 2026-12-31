@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "hình ảnh này lớn hơn {MAX_SIDE} × {MAX_SIDE} pixel",
   "unknown page": "trang không xác định",
   "the Cloud opens once your account leaves the waiting list": "Cloud sẽ mở khi tài khoản của bạn ra khỏi danh sách chờ",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloud của bạn đã đầy: hãy xóa bớt hình ảnh hoặc nâng cấp một bot để có thêm chỗ",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloud của bot này đã đầy: hãy xóa bớt hình ảnh hoặc nâng cấp bot để có thêm chỗ",
   "the image was not uploaded, try again": "hình ảnh chưa được tải lên, hãy thử lại",
   "the image is heavier than announced": "hình ảnh nặng hơn mức đã báo",
   "an image needs a name": "hình ảnh cần có tên",

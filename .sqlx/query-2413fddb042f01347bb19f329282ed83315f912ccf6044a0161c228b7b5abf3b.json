@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO media (id, bot_id, name, content_type, bytes, width, height, sha256,\n                            source_sha256, ready_at)\n         VALUES ($1, $2, 'photo', 'image/png', 10, 8, 8, sha256(''), sha256(''), now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2413fddb042f01347bb19f329282ed83315f912ccf6044a0161c228b7b5abf3b"
+}

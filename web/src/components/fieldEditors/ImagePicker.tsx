@@ -1,6 +1,7 @@
 import { Image as ImageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ImageSession } from "../../blocks/fieldSessions.ts";
+import { useCloudBot } from "../../lib/cloudBot.ts";
 import { imageSource } from "../../lib/media.ts";
 import { useUser } from "../../lib/session.ts";
 import { useI18n } from "../../lib/useI18n.ts";
@@ -24,7 +25,7 @@ export function ImagePicker({
   const { input } = session;
   const [value, setValue] = useState(input.value);
   const [failed, setFailed] = useState<string | null>(null);
-  const source = imageSource(value);
+  const source = imageSource(value, useCloudBot());
 
   useEffect(() => {
     const onInput = () => setValue(input.value);

@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "รูปภาพนี้ใหญ่กว่า {MAX_SIDE} × {MAX_SIDE} พิกเซล",
   "unknown page": "ไม่รู้จักหน้านี้",
   "the Cloud opens once your account leaves the waiting list": "Cloud จะเปิดให้ใช้เมื่อบัญชีของคุณออกจากรายชื่อรอคิว",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloud ของคุณเต็มแล้ว: ลบรูปภาพ หรืออัปเกรดบอทเพื่อเพิ่มพื้นที่",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloud ของบอทนี้เต็มแล้ว: ลบรูปภาพ หรืออัปเกรดบอทเพื่อเพิ่มพื้นที่",
   "the image was not uploaded, try again": "รูปภาพยังไม่ได้อัปโหลด ลองอีกครั้ง",
   "the image is heavier than announced": "รูปภาพใหญ่กว่าที่แจ้งไว้",
   "an image needs a name": "รูปภาพต้องมีชื่อ",

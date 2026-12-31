@@ -61,6 +61,7 @@ import {
   sanitizeName,
   starterWorkspace,
 } from "../blocks/blocks.ts";
+import { setBlocksCloud } from "../blocks/imageField.ts";
 import { RENDERER_NAME } from "../blocks/connections.ts";
 import { appendBlock, loadProgram, redrawProgram } from "../blocks/slotFields.ts";
 import { buildToolbox } from "../blocks/toolbox.ts";
@@ -565,6 +566,7 @@ export function Editor({
       return;
     }
     registerBlocks(injectionLocale.current);
+    setBlocksCloud(bot.id);
     // Stored preferences arrive from LiliaDB once it is open, see the effect below.
     const editor = Blockly.inject(element, {
       toolbox: buildToolbox(injectionLocale.current),

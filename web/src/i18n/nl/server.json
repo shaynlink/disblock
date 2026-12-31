@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "deze afbeelding is groter dan {MAX_SIDE} × {MAX_SIDE} pixels",
   "unknown page": "onbekende pagina",
   "the Cloud opens once your account leaves the waiting list": "de Cloud gaat open zodra je account van de wachtlijst af is",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "je Cloud is vol: verwijder afbeeldingen of upgrade een bot voor meer ruimte",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "de Cloud van deze bot is vol: verwijder afbeeldingen of upgrade de bot voor meer ruimte",
   "the image was not uploaded, try again": "de afbeelding is niet geüpload, probeer het opnieuw",
   "the image is heavier than announced": "de afbeelding is groter dan aangekondigd",
   "an image needs a name": "een afbeelding heeft een naam nodig",

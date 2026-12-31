@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "ova je slika veća od {MAX_SIDE} × {MAX_SIDE} piksela",
   "unknown page": "nepoznata stranica",
   "the Cloud opens once your account leaves the waiting list": "Cloud se otvara kad vaš račun napusti listu čekanja",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "vaš je Cloud pun: izbrišite slike ili nadogradite bota za više prostora",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloud ovog bota je pun: izbrišite slike ili nadogradite bota za više prostora",
   "the image was not uploaded, try again": "slika nije prenesena, pokušajte ponovno",
   "the image is heavier than announced": "slika je veća nego što je najavljeno",
   "an image needs a name": "slika treba naziv",

@@ -32,7 +32,6 @@ export interface CloudCopy {
   deleteText: (name: string) => string;
   checkingUses: string;
   notUsed: string;
-  used: string;
   usedLive: string;
   usedDraft: string;
   confirmDelete: string;
@@ -48,7 +47,7 @@ export interface CloudCopy {
 export const CLOUD_COPY: SourceCopy<CloudCopy> = {
   en: {
     title: "Cloud",
-    description: "Import your images once, then show them in the messages of any of your bots.",
+    description: "The images this bot shows. Import them once, then pick them in its messages.",
     import: "Import images",
     importing: message.en("Importing {done} of {total}…", "done", "total"),
     dropHint: "Or drop them here. They are reduced to 2048 pixels and stay private to you.",
@@ -60,7 +59,7 @@ export const CLOUD_COPY: SourceCopy<CloudCopy> = {
     usage: message.en("{used} of {quota}", "used", "quota"),
     files: message.en("{count} of {quota} images", "count", "quota"),
     usageLabel: "Space used",
-    quotaNote: "Your account's space grows with each bot on a paid plan.",
+    quotaNote: "The space depends on this bot's plan.",
     upgrade: "See plans",
     couldNotLoad: "Your images could not be loaded.",
     retry: "Try again",
@@ -70,7 +69,7 @@ export const CLOUD_COPY: SourceCopy<CloudCopy> = {
       tooHeavy: "this file is heavier than 50 MB.",
       encoding: "your browser could not prepare this image.",
       upload: "the upload did not finish. Try again.",
-      full: "your Cloud is full. Delete images, or upgrade a bot.",
+      full: "this bot's Cloud is full. Delete images, or upgrade the bot.",
     },
     rename: message.en("Rename {name}", "name"),
     renameTitle: "Rename the image",
@@ -80,16 +79,15 @@ export const CLOUD_COPY: SourceCopy<CloudCopy> = {
     delete: message.en("Delete {name}", "name"),
     deleteTitle: "Delete this image?",
     deleteText: message.en("“{name}” will be deleted for good.", "name"),
-    checkingUses: "Checking which bots show it…",
-    notUsed: "None of your bots shows it.",
-    used: "These bots show it. Their messages will be sent without it:",
-    usedLive: "live",
-    usedDraft: "in the editor",
+    checkingUses: "Checking whether the bot shows it…",
+    notUsed: "The bot does not show it.",
+    usedLive: "The bot shows it now. Its messages will be sent without it.",
+    usedDraft: "Blocks in the editor show it. Choose another image for them before you deploy.",
     confirmDelete: "Delete",
     choose: "Choose from my Cloud",
     chooseTitle: "Choose an image",
     remove: "Remove the image",
-    missing: "Deleted image",
+    missing: "Missing image",
     pick: message.en("Use {name}", "name"),
     fieldHint: "Or type an address starting with https://.",
     fieldLabel: "Image address",
@@ -97,7 +95,7 @@ export const CLOUD_COPY: SourceCopy<CloudCopy> = {
   fr: {
     title: "Cloud",
     description:
-      "Importez vos images une fois, puis montrez-les dans les messages de tous vos bots.",
+      "Les images que ce bot montre. Importez-les une fois, puis choisissez-les dans ses messages.",
     import: "Importer des images",
     importing: message.fr("Import de {done} sur {total}…", "done", "total"),
     dropHint: "Ou déposez-les ici. Elles sont réduites à 2048 pixels et restent privées.",
@@ -109,7 +107,7 @@ export const CLOUD_COPY: SourceCopy<CloudCopy> = {
     usage: message.fr("{used} sur {quota}", "used", "quota"),
     files: message.fr("{count} images sur {quota}", "count", "quota"),
     usageLabel: "Espace utilisé",
-    quotaNote: "L'espace de votre compte grandit avec chaque bot sur une offre payante.",
+    quotaNote: "L'espace dépend de l'offre de ce bot.",
     upgrade: "Voir les offres",
     couldNotLoad: "Vos images n'ont pas pu être chargées.",
     retry: "Réessayer",
@@ -119,7 +117,7 @@ export const CLOUD_COPY: SourceCopy<CloudCopy> = {
       tooHeavy: "ce fichier pèse plus de 50 Mo.",
       encoding: "votre navigateur n'a pas pu préparer cette image.",
       upload: "l'envoi n'a pas abouti. Réessayez.",
-      full: "votre Cloud est plein. Supprimez des images ou améliorez l'offre d'un bot.",
+      full: "le Cloud de ce bot est plein. Supprimez des images ou améliorez l'offre du bot.",
     },
     rename: message.fr("Renommer {name}", "name"),
     renameTitle: "Renommer l'image",
@@ -129,16 +127,16 @@ export const CLOUD_COPY: SourceCopy<CloudCopy> = {
     delete: message.fr("Supprimer {name}", "name"),
     deleteTitle: "Supprimer cette image ?",
     deleteText: message.fr("« {name} » sera supprimée définitivement.", "name"),
-    checkingUses: "Recherche des bots qui la montrent…",
-    notUsed: "Aucun de vos bots ne la montre.",
-    used: "Ces bots la montrent. Leurs messages partiront sans elle :",
-    usedLive: "en ligne",
-    usedDraft: "dans l'éditeur",
+    checkingUses: "Vérification : le bot la montre-t-il ?",
+    notUsed: "Le bot ne la montre pas.",
+    usedLive: "Le bot la montre actuellement. Ses messages partiront sans elle.",
+    usedDraft:
+      "Des blocs de l'éditeur la montrent. Choisissez-leur une autre image avant de déployer.",
     confirmDelete: "Supprimer",
     choose: "Choisir dans mon Cloud",
     chooseTitle: "Choisir une image",
     remove: "Retirer l'image",
-    missing: "Image supprimée",
+    missing: "Image introuvable",
     pick: message.fr("Utiliser {name}", "name"),
     fieldHint: "Ou tapez une adresse qui commence par https://.",
     fieldLabel: "Adresse de l'image",

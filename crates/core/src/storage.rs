@@ -65,8 +65,8 @@ pub fn incoming_key(id: Uuid) -> String {
 
 /// Where a checked image stays. No address to write to it is ever given.
 /// The `queue_media_deletion` trigger builds the same keys.
-pub fn media_key(owner_id: Uuid, id: Uuid) -> String {
-    format!("media/{owner_id}/{id}")
+pub fn media_key(bot_id: Uuid, id: Uuid) -> String {
+    format!("media/{bot_id}/{id}")
 }
 
 #[derive(Clone)]

@@ -44,8 +44,8 @@ V1 is the version that can be sold and promoted publicly:
 
 Out of V1: other platforms (Telegram, Facebook, IFTTT), SQL storage, files
 other than images, teams, the template marketplace, the hosting move. They
-stay in ROADMAP.md. The image editor and the Cloud (images imported once and
-shown by any bot of the account) joined V1 on 17 December 2026.
+stay in ROADMAP.md. The image editor and the Cloud (images
+imported once for a bot and shown by its messages) joined V1 on 17 December 2026.
 
 ## 2. Rules for every agent
 
@@ -90,7 +90,7 @@ amounts; the web app reads them from `GET /billing/plans`.
 | Version history | last 10 | last 20 | last 30 | last 50 | unlimited | unlimited |
 | Public API, requests per minute for the account's best plan | 60 | 60 | 90 | 120 | 300 | 600 |
 | Outgoing webhooks | 1 | 1 | 2 | 3 | 10 | 25 |
-| Cloud images, per account | 20 MB, 50 images | + 100 MB, 200 images per bot | + 500 MB, 1,000 images per bot | + 5 GB, 10,000 images per bot | + 20 GB, 40,000 images per bot | + 50 GB, 100,000 images per bot |
+| Cloud images | 20 MB, 50 images | 100 MB, 200 images | 500 MB, 1,000 images | 5 GB, 10,000 images | 20 GB, 40,000 images | 50 GB, 100,000 images |
 | Bot presence (status) | no | no | yes | yes | yes | yes |
 | Embed footer watermark | yes | removed | removed | removed | removed | removed |
 | Support | community | community | community | community | priority | priority |
@@ -109,9 +109,9 @@ Nano and Starter, and the amounts of Pro, Ultra and Max, were decided on
 - Credit cap: an owner can cap the credits each bot spends in a month, from €0
   to €1,000 in steps of €0.50 (decided on 27 December 2026). No cap by default:
   only the account's balance limits the bot.
-- Cloud: the space belongs to the account, not to a bot. Every account has the
-  Free space, and each bot on a paid plan adds its own. Sizes are decimal
-  (1 GB = 1,000,000,000 bytes). One image is at most 4 MiB and 2048 pixels a
+- Cloud: each bot has its own images, in the space of its plan (decided on
+  31 December 2026): an image two bots show is imported in both. Sizes are
+  decimal (1 GB = 1,000,000,000 bytes). One image is at most 4 MiB and 2048 pixels a
   side, after the browser reduced it. When a plan ends nothing is deleted:
   images are still shown, and imports wait until there is room.
 - Free bots never sleep: a bot that only handles interactions holds no

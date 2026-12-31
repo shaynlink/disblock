@@ -17,10 +17,12 @@ describe("images of the Cloud", () => {
   });
 
   it("are read from the API, and the others from the web", () => {
-    expect(imageSource(`media:${ID}`)).toBe(`/api/media/${ID}/file`);
-    expect(imageSource("https://example.com/a.png")).toBe("https://example.com/a.png");
+    expect(imageSource(`media:${ID}`, "42")).toBe(`/api/bots/42/media/${ID}/file`);
+    // A page that shows no bot has no Cloud.
+    expect(imageSource(`media:${ID}`, null)).toBeUndefined();
+    expect(imageSource("https://example.com/a.png", null)).toBe("https://example.com/a.png");
     for (const none of [undefined, "", "media:nope", "javascript:alert(1)", "data:image/png,a"]) {
-      expect(imageSource(none)).toBeUndefined();
+      expect(imageSource(none, "42")).toBeUndefined();
     }
   });
 

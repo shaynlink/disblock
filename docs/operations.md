@@ -257,7 +257,7 @@ Billing"); staging uses test-mode prices with the same amounts.
 ## Cloud images
 
 Images that users import are in a private Cloudflare R2 bucket, one per
-environment; their names, sizes and owners are in Postgres (`media`). Setup:
+environment; their names, sizes and bots are in Postgres (`media`). Setup:
 
 1. Create the bucket, without public access, and an R2 API token with "Object
    Read & Write" on that bucket only.
@@ -282,7 +282,7 @@ environment; their names, sizes and owners are in Postgres (`media`). Setup:
    web build adds it to the security policy, without which browsers refuse to
    upload. `scripts/configure-secrets.sh production --only storage` does both.
 
-Deleting an image, or an account, queues its files in `media_deletions`. A task
+Deleting an image, a bot or an account queues its files in `media_deletions`. A task
 empties the queue every hour and retries what failed, so this count stays
 near zero:
 

@@ -668,7 +668,7 @@ export const DOCS_FR: DocArticles = {
         blocks: [
           {
             type: "p",
-            text: "Ouvrez **Cloud** dans la barre latérale pour importer vos images une seule fois et les afficher dans les messages de tous vos bots. Les formats PNG, JPEG, WebP et les autres que lit votre navigateur sont acceptés, sauf le SVG ; elles sont réduites à 2048 pixels, et une image animée ne garde que sa première image.",
+            text: "Ouvrez un bot, puis **Cloud** dans la barre latérale, pour importer les images qu'il affiche dans ses messages. Chaque bot a les siennes. Les formats PNG, JPEG, WebP et les autres que lit votre navigateur sont acceptés, sauf le SVG ; elles sont réduites à 2048 pixels, et une image animée ne garde que sa première image.",
           },
           {
             type: "list",
@@ -978,7 +978,7 @@ export const DOCS_FR: DocArticles = {
                 "Toutes",
                 "Toutes",
               ],
-              ["Images Cloud", "20 Mo", "+ 100 Mo", "+ 500 Mo", "+ 5 Go", "+ 20 Go", "+ 50 Go"],
+              ["Images Cloud", "20 Mo", "100 Mo", "500 Mo", "5 Go", "20 Go", "50 Go"],
               ["Statut personnalisé", "—", "—", "Inclus", "Inclus", "Inclus", "Inclus"],
               ["Pied « Made with Disblock »", "Oui", "—", "—", "—", "—", "—"],
               ["Webhooks sortants", "1", "1", "2", "3", "10", "25"],
@@ -1001,7 +1001,7 @@ export const DOCS_FR: DocArticles = {
               "Une exécution, chaque fois qu'un déclencheur se lance, coûte **1 DCU** (Disblock Compute Unit), quoi qu'il fasse. Chaque grande image dessinée s'y ajoute : 1 DCU au-delà de 500 000 pixels, comme 1280 × 720, et 2 au-delà de 2 millions, comme 2048 × 2048. L'éditeur d'image indique le coût de chaque taille.",
               "Quand un bot atteint ses DCU du mois, il utilise les [crédits](plans-and-billing#credits) de votre compte. Sans crédits, ou au-delà du plafond mensuel de crédits fixé pour ce bot, les nouvelles exécutions sont refusées jusqu'au mois suivant, et le journal d'activité affiche **monthly DCU limit reached**.",
               "Enregistrer un programme qui exige une offre supérieure (un déclencheur d'événement ou une planification en dessous de Starter, ou plus de variables sauvegardées que l'offre n'en garde) est refusé : l'éditeur sélectionne le bloc et propose de **passer ce bot à une offre payante**.",
-              "Le Cloud appartient à votre compte : 20 Mo et 50 images, auxquels chaque bot payant ajoute son espace (Nano 100 Mo, Starter 500 Mo, Pro 5 Go, Ultra 20 Go, Max 50 Go). À la fin d'une offre, vos images sont gardées et restent affichées ; seuls les nouveaux imports attendent qu'il y ait de la place.",
+              "Chaque bot a son propre Cloud, dont l'espace dépend de son offre (Free 20 Mo, Nano 100 Mo, Starter 500 Mo, Pro 5 Go, Ultra 20 Go, Max 50 Go). À la fin d'une offre, vos images sont gardées et restent affichées ; seuls les nouveaux imports attendent qu'il y ait de la place.",
               "Un bot présent sur plus de serveurs que son offre n'en autorise répond aux commandes par un avertissement et ignore les événements tant qu'il n'est pas passé à une offre supérieure ou n'a pas quitté de serveurs. Le nombre est mis à jour toutes les heures.",
               "Les bots créés avant les offres gardent leurs déclencheurs d'événements en Free pendant 30 jours ; la vue d'ensemble du bot affiche la date.",
               "Un bot Free ajoute **Made with Disblock** en pied du dernier embed de chaque message, sauf si vous donnez un pied à cet embed, et en petite dernière ligne d'un message fait avec des blocs de mise en page ; les messages en texte simple ne changent pas. L'aperçu et le simulateur de l'éditeur l'affichent.",

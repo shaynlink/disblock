@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "această imagine depășește {MAX_SIDE} × {MAX_SIDE} pixeli",
   "unknown page": "pagină necunoscută",
   "the Cloud opens once your account leaves the waiting list": "Cloudul se deschide după ce contul tău iese de pe lista de așteptare",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloudul tău este plin: șterge imagini sau fă upgrade la un bot ca să ai mai mult loc",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloudul acestui bot este plin: șterge imagini sau fă upgrade la bot ca să ai mai mult loc",
   "the image was not uploaded, try again": "imaginea nu a fost încărcată, încearcă din nou",
   "the image is heavier than announced": "imaginea este mai mare decât s-a anunțat",
   "an image needs a name": "o imagine are nevoie de un nume",

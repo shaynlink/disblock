@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "tento obrázek je větší než {MAX_SIDE} × {MAX_SIDE} pixelů",
   "unknown page": "neznámá stránka",
   "the Cloud opens once your account leaves the waiting list": "Cloud se otevře, až váš účet opustí čekací listinu",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "váš Cloud je plný: smažte obrázky, nebo povyšte některého bota a získejte více místa",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "Cloud tohoto bota je plný: smažte obrázky, nebo bota povyšte a získejte více místa",
   "the image was not uploaded, try again": "obrázek se nenahrál, zkuste to znovu",
   "the image is heavier than announced": "obrázek je větší, než bylo ohlášeno",
   "an image needs a name": "obrázek potřebuje název",

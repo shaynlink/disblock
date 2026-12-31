@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "ez a kép nagyobb, mint {MAX_SIDE} × {MAX_SIDE} képpont",
   "unknown page": "ismeretlen oldal",
   "the Cloud opens once your account leaves the waiting list": "a Cloud akkor nyílik meg, amikor a fiókod lekerül a várólistáról",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "a Cloudod megtelt: törölj képeket, vagy válts nagyobb csomagra egy botnál, hogy több helyed legyen",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "ennek a botnak a Cloudja megtelt: törölj képeket, vagy válts nagyobb csomagra a botnál, hogy több helyed legyen",
   "the image was not uploaded, try again": "a kép nem töltődött fel, próbáld újra",
   "the image is heavier than announced": "a kép nagyobb a bejelentettnél",
   "an image needs a name": "a képnek névre van szüksége",

@@ -479,6 +479,10 @@
     "en": "Cloud image",
     "fr": "image du Cloud"
   },
+  "missing image": {
+    "en": "missing image",
+    "fr": "image introuvable"
+  },
   "Options of a command": {
     "en": "Options of a command",
     "fr": "Options d'une commande"

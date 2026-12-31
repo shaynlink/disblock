@@ -3,7 +3,7 @@
  * them (`crates/program/src/media.rs`); browsers load them through the API.
  */
 
-/** An image of the account's Cloud. */
+/** An image of a bot's Cloud. */
 export interface Media {
   id: string;
   name: string;
@@ -30,12 +30,12 @@ export interface MediaPage {
   usage: CloudUsage;
 }
 
-/** A bot that shows an image. */
-export interface MediaUse {
-  bot_id: string;
-  bot_name: string;
-  /** In a program that runs, and not only in the editor. */
+/** Where the bot shows an image. */
+export interface MediaUses {
+  /** In a program that runs. */
   live: boolean;
+  /** In the blocks of the editor. */
+  drafted: boolean;
 }
 
 const MEDIA_ADDRESS = /^media:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
@@ -49,15 +49,15 @@ export function mediaId(address: string): string | null {
   return MEDIA_ADDRESS.exec(address.trim())?.[1] ?? null;
 }
 
-export function mediaFileUrl(id: string): string {
-  return `/api/media/${id}/file`;
+export function mediaFileUrl(botId: string, id: string): string {
+  return `/api/bots/${botId}/media/${id}/file`;
 }
 
-/** Where a browser finds an image: on the web, or in the Cloud. */
-export function imageSource(address: string | undefined): string | undefined {
+/** Where a browser finds an image: on the web, or in the Cloud of `botId`. */
+export function imageSource(address: string | undefined, botId: string | null): string | undefined {
   const id = address && mediaId(address);
   if (id) {
-    return mediaFileUrl(id);
+    return botId === null ? undefined : mediaFileUrl(botId, id);
   }
   try {
     const url = new URL(address ?? "");

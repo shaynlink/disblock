@@ -742,7 +742,7 @@
   "this image is larger than {MAX_SIDE} × {MAX_SIDE} pixels": "この画像は {MAX_SIDE} × {MAX_SIDE} ピクセルを超えています",
   "unknown page": "不明なページ",
   "the Cloud opens once your account leaves the waiting list": "アカウントが待機リストから外れると、Cloud を使えるようになります",
-  "your Cloud is full: delete images, or upgrade a bot to get more room": "Cloud がいっぱいです。画像を削除するか、ボットをアップグレードして容量を増やしてください",
+  "this bot's Cloud is full: delete images, or upgrade the bot to get more room": "このボットの Cloud がいっぱいです。画像を削除するか、ボットをアップグレードして容量を増やしてください",
   "the image was not uploaded, try again": "画像がアップロードされませんでした。もう一度お試しください",
   "the image is heavier than announced": "画像が申告されたサイズより大きいです",
   "an image needs a name": "画像には名前が必要です",

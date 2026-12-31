@@ -450,7 +450,7 @@ async fn api_access(db: &PgPool, user_id: Uuid) -> Result<Value, sqlx::Error> {
     .await
 }
 
-/// The images of the Cloud: what they are, and where to download each file.
+/// The images of each bot's Cloud: what they are, and where to download each file.
 async fn write_media(
     db: &PgPool,
     storage: Option<&ObjectStorage>,
@@ -461,13 +461,13 @@ async fn write_media(
     let mut first = true;
     loop {
         let page = sqlx::query!(
-            r#"SELECT m.id, m.created_at, m.content_type, jsonb_build_object(
-                 'id', m.id, 'name', m.name, 'content_type', m.content_type, 'bytes', m.bytes,
+            r#"SELECT m.id, m.bot_id, m.created_at, m.content_type, jsonb_build_object(
+                 'id', m.id, 'bot_id', m.bot_id, 'name', m.name, 'content_type', m.content_type, 'bytes', m.bytes,
                  'width', m.width, 'height', m.height, 'sha256', encode(m.sha256, 'hex'),
                  'created_at', m.created_at
                ) AS "row!: Json<Map<String, Value>>"
-               FROM media m
-               WHERE m.owner_id = $1 AND m.ready_at IS NOT NULL
+               FROM media m JOIN bots b ON b.id = m.bot_id
+               WHERE b.owner_id = $1 AND m.ready_at IS NOT NULL
                  AND (m.created_at, m.id) > ($2, $3)
                ORDER BY m.created_at, m.id
                LIMIT $4"#,
@@ -482,8 +482,9 @@ async fn write_media(
         let last = page.last().map(|last| (last.created_at, last.id));
         for image in page {
             let mut row = image.row.0;
-            let url = storage
-                .map(|storage| media::export_url(storage, user_id, image.id, &image.content_type));
+            let url = storage.map(|storage| {
+                media::export_url(storage, image.bot_id, image.id, &image.content_type)
+            });
             row.insert("download_url".to_owned(), url.into());
             write_item(out, &mut first, &Value::Object(row)).await?;
         }
@@ -660,10 +661,10 @@ mod tests {
         .await;
 
         sqlx::query!(
-            "INSERT INTO media (id, owner_id, name, content_type, bytes, width, height, sha256,
+            "INSERT INTO media (id, bot_id, name, content_type, bytes, width, height, sha256,
                                 source_sha256, ready_at)
-             VALUES ($1, $1, 'cat', 'image/webp', 10, 8, 9, sha256(''), sha256(''), now()),
-                    ($2, $1, 'awaited', 'image/webp', 10, NULL, NULL, NULL, sha256('b'), NULL)",
+             VALUES ($1, $2, 'cat', 'image/webp', 10, 8, 9, sha256(''), sha256(''), now()),
+                    ($2, $2, 'awaited', 'image/webp', 10, NULL, NULL, NULL, sha256('b'), NULL)",
             user,
             quiet,
         )
@@ -733,12 +734,13 @@ mod tests {
         let media = document["media"].as_array().expect("media");
         assert_eq!(media.len(), 1);
         assert_eq!(media[0]["name"], "cat");
+        assert_eq!(media[0]["bot_id"], quiet.to_string());
         assert_eq!(
             (&media[0]["width"], &media[0]["height"]),
             (&8.into(), &9.into())
         );
         let url = media[0]["download_url"].as_str().expect("an address");
-        assert!(url.contains(&format!("/images/media/{user}/{user}?")));
+        assert!(url.contains(&format!("/images/media/{quiet}/{user}?")));
         assert!(url.contains("X-Amz-Expires=604800"));
     }
 

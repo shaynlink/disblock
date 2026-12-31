@@ -1,9 +1,9 @@
-//! The Cloud: the images an account keeps for its bots.
+//! The Cloud of a bot: the images it shows in its messages.
 //!
 //! A browser uploads straight to the object storage, at an address signed for
 //! one file. The server then reads that file once, checks it, and stores its
 //! own clean copy where no browser can write. Programs name an image by its
-//! id; addresses are only signed for its owner to look at it.
+//! id; addresses are only signed for the bot's owner to look at it.
 
 mod inspect;
 
@@ -14,7 +14,7 @@ use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router, routing};
 use disblock_core::error::ApiError;
-use disblock_core::plans::CloudQuota;
+use disblock_core::plans::{BotPlan, CloudQuota, Plan};
 use disblock_core::storage::{
     MAX_FILE_BYTES, ObjectStorage, StorageError, incoming_key, media_key,
 };
@@ -43,14 +43,20 @@ const SWEEP_PAGE: i64 = 100;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/media", routing::get(list).post(begin_upload))
         .route(
-            "/media/{id}",
+            "/bots/{bot_id}/media",
+            routing::get(list).post(begin_upload),
+        )
+        .route(
+            "/bots/{bot_id}/media/{id}",
             routing::get(get).patch(rename).delete(delete),
         )
-        .route("/media/{id}/complete", routing::post(complete_upload))
-        .route("/media/{id}/file", routing::get(file))
-        .route("/media/{id}/uses", routing::get(uses))
+        .route(
+            "/bots/{bot_id}/media/{id}/complete",
+            routing::post(complete_upload),
+        )
+        .route("/bots/{bot_id}/media/{id}/file", routing::get(file))
+        .route("/bots/{bot_id}/media/{id}/uses", routing::get(uses))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -81,6 +87,19 @@ fn storage(state: &AppState) -> Result<&ObjectStorage, ApiError> {
     state.storage.as_ref().ok_or(ApiError::CloudUnavailable)
 }
 
+/// Refuses the Cloud of a bot that is not the user's.
+async fn check_owner(db: &PgPool, user: &CurrentUser, bot_id: Uuid) -> Result<(), ApiError> {
+    sqlx::query_scalar!(
+        "SELECT id FROM bots WHERE id = $1 AND owner_id = $2",
+        bot_id,
+        user.id,
+    )
+    .fetch_optional(db)
+    .await?
+    .map(drop)
+    .ok_or(ApiError::NotFound)
+}
+
 #[derive(Debug, Serialize)]
 struct Usage {
     bytes: i64,
@@ -90,18 +109,22 @@ struct Usage {
 
 impl Usage {
     /// Uploads that are awaited count: several at once cannot pass the quota.
-    async fn load(db: &mut sqlx::PgConnection, owner_id: Uuid) -> Result<Self, sqlx::Error> {
+    async fn load(db: &mut sqlx::PgConnection, bot_id: Uuid) -> Result<Self, sqlx::Error> {
         let used = sqlx::query!(
             r#"SELECT COALESCE(sum(bytes), 0)::bigint AS "bytes!", count(*) AS "files!"
-               FROM media WHERE owner_id = $1"#,
-            owner_id,
+               FROM media WHERE bot_id = $1"#,
+            bot_id,
         )
         .fetch_one(&mut *db)
         .await?;
         Ok(Self {
             bytes: used.bytes,
             files: used.files,
-            quota: CloudQuota::load(db, owner_id).await?,
+            quota: BotPlan::load(db, bot_id, None)
+                .await?
+                .map_or(Plan::Free, |bot| bot.plan)
+                .limits()
+                .cloud,
         })
     }
 
@@ -144,9 +167,11 @@ fn read_cursor(cursor: &str) -> Option<(OffsetDateTime, Uuid)> {
 async fn list(
     State(state): State<AppState>,
     user: CurrentUser,
+    Path(bot_id): Path<Uuid>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<MediaPage>, ApiError> {
     storage(&state)?;
+    check_owner(&state.db, &user, bot_id).await?;
     let after = query
         .after
         .as_deref()
@@ -156,23 +181,23 @@ async fn list(
             })
         })
         .transpose()?;
-    list_page(&state.db, user.id, &query.q, after)
+    list_page(&state.db, bot_id, &query.q, after)
         .await
         .map(Json)
 }
 
 async fn list_page(
     db: &PgPool,
-    owner_id: Uuid,
+    bot_id: Uuid,
     search: &str,
     after: Option<(OffsetDateTime, Uuid)>,
 ) -> Result<MediaPage, ApiError> {
     let (after_time, after_id) = after.unzip();
     let mut items = media_query!(
-        "owner_id = $1 AND strpos(lower(name), lower($2)) > 0
+        "bot_id = $1 AND strpos(lower(name), lower($2)) > 0
            AND ($3::timestamptz IS NULL OR (created_at, id) < ($3, $4::uuid))
          ORDER BY created_at DESC, id DESC LIMIT $5",
-        owner_id,
+        bot_id,
         search.trim(),
         after_time,
         after_id,
@@ -185,7 +210,7 @@ async fn list_page(
         items.truncate(page);
         items.last().map(cursor)
     });
-    let usage = Usage::load(&mut *db.acquire().await?, owner_id).await?;
+    let usage = Usage::load(&mut *db.acquire().await?, bot_id).await?;
     Ok(MediaPage {
         items,
         next: next.flatten(),
@@ -196,16 +221,17 @@ async fn list_page(
 async fn get(
     State(state): State<AppState>,
     user: CurrentUser,
-    Path(id): Path<Uuid>,
+    Path((bot_id, id)): Path<(Uuid, Uuid)>,
 ) -> Result<Json<Media>, ApiError> {
-    find(&state.db, user.id, id)
+    check_owner(&state.db, &user, bot_id).await?;
+    find(&state.db, bot_id, id)
         .await?
         .map(Json)
         .ok_or(ApiError::NotFound)
 }
 
-async fn find(db: &PgPool, owner_id: Uuid, id: Uuid) -> Result<Option<Media>, sqlx::Error> {
-    media_query!("owner_id = $1 AND id = $2", owner_id, id)
+async fn find(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<Option<Media>, sqlx::Error> {
+    media_query!("bot_id = $1 AND id = $2", bot_id, id)
         .fetch_optional(db)
         .await
 }
@@ -216,7 +242,7 @@ struct BeginUpload {
     content_type: String,
     bytes: i64,
     /// Of the file the owner picked, in hexadecimal. It only says whether
-    /// this account already has it: the stored file is hashed by the server.
+    /// this bot already has it: the stored file is hashed by the server.
     source_sha256: String,
 }
 
@@ -231,10 +257,12 @@ enum BegunUpload {
 async fn begin_upload(
     State(state): State<AppState>,
     user: CurrentUser,
+    Path(bot_id): Path<Uuid>,
     Json(body): Json<BeginUpload>,
 ) -> Result<Json<BegunUpload>, ApiError> {
     let storage = storage(&state)?;
-    let reserved = match reserve(&state.db, user.id, &body).await? {
+    check_owner(&state.db, &user, bot_id).await?;
+    let reserved = match reserve(&state.db, bot_id, &body).await? {
         Reserved::Known(media) => return Ok(Json(BegunUpload::Media(media))),
         Reserved::Awaited(id) => id,
     };
@@ -256,8 +284,8 @@ enum Reserved {
     Awaited(Uuid),
 }
 
-/// Holds room for a file in its owner's quota.
-async fn reserve(db: &PgPool, owner_id: Uuid, body: &BeginUpload) -> Result<Reserved, ApiError> {
+/// Holds room for a file in the quota of a bot.
+async fn reserve(db: &PgPool, bot_id: Uuid, body: &BeginUpload) -> Result<Reserved, ApiError> {
     let refused = |en: &str, fr: &str| Err(ApiError::BadRequest(Bilingual::new(en, fr)));
     if !CONTENT_TYPES.contains(&body.content_type.as_str()) {
         return refused(
@@ -282,20 +310,23 @@ async fn reserve(db: &PgPool, owner_id: Uuid, body: &BeginUpload) -> Result<Rese
     };
 
     let mut tx = db.begin().await?;
-    // One upload of an account at a time gets past this point.
+    // One upload of a bot at a time gets past this point.
     let admitted = sqlx::query_scalar!(
-        r#"SELECT admitted_at IS NOT NULL AS "admitted!" FROM users WHERE id = $1 FOR UPDATE"#,
-        owner_id,
+        r#"SELECT u.admitted_at IS NOT NULL AS "admitted!"
+           FROM bots b JOIN users u ON u.id = b.owner_id
+           WHERE b.id = $1 FOR NO KEY UPDATE OF b"#,
+        bot_id,
     )
-    .fetch_one(&mut *tx)
-    .await?;
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(ApiError::NotFound)?;
     if !admitted {
         return Err(ApiError::Forbidden(Bilingual::new(
             "the Cloud opens once your account leaves the waiting list",
             "le Cloud s'ouvre quand votre compte quitte la liste d'attente",
         )));
     }
-    let known = media_query!("owner_id = $1 AND source_sha256 = $2", owner_id, source)
+    let known = media_query!("bot_id = $1 AND source_sha256 = $2", bot_id, source)
         .fetch_optional(&mut *tx)
         .await?;
     if let Some(media) = known {
@@ -303,27 +334,24 @@ async fn reserve(db: &PgPool, owner_id: Uuid, body: &BeginUpload) -> Result<Rese
     }
     // The same file again, after an upload that failed.
     sqlx::query!(
-        "DELETE FROM media WHERE owner_id = $1 AND source_sha256 = $2 AND ready_at IS NULL",
-        owner_id,
+        "DELETE FROM media WHERE bot_id = $1 AND source_sha256 = $2 AND ready_at IS NULL",
+        bot_id,
         source,
     )
     .execute(&mut *tx)
     .await?;
-    if !Usage::load(&mut tx, owner_id)
-        .await?
-        .has_room_for(body.bytes)
-    {
+    if !Usage::load(&mut tx, bot_id).await?.has_room_for(body.bytes) {
         return Err(ApiError::Conflict(Bilingual::new(
-            "your Cloud is full: delete images, or upgrade a bot to get more room",
-            "votre Cloud est plein : supprimez des images, ou passez un bot à une offre supérieure pour avoir plus de place",
+            "this bot's Cloud is full: delete images, or upgrade the bot to get more room",
+            "le Cloud de ce bot est plein : supprimez des images, ou passez le bot à une offre supérieure pour avoir plus de place",
         )));
     }
     let id = Uuid::new_v4();
     sqlx::query!(
-        "INSERT INTO media (id, owner_id, name, content_type, bytes, source_sha256)
+        "INSERT INTO media (id, bot_id, name, content_type, bytes, source_sha256)
          VALUES ($1, $2, $3, $4, $5, $6)",
         id,
-        owner_id,
+        bot_id,
         clean_name(&body.name).unwrap_or_else(|| "image".to_owned()),
         body.content_type,
         body.bytes,
@@ -352,9 +380,10 @@ fn clean_name(name: &str) -> Option<String> {
 async fn complete_upload(
     State(state): State<AppState>,
     user: CurrentUser,
-    Path(id): Path<Uuid>,
+    Path((bot_id, id)): Path<(Uuid, Uuid)>,
 ) -> Result<Json<Media>, ApiError> {
-    complete(&state.db, storage(&state)?, user.id, id)
+    check_owner(&state.db, &user, bot_id).await?;
+    complete(&state.db, storage(&state)?, bot_id, id)
         .await
         .map(Json)
 }
@@ -363,16 +392,16 @@ async fn complete_upload(
 async fn complete(
     db: &PgPool,
     storage: &ObjectStorage,
-    owner_id: Uuid,
+    bot_id: Uuid,
     id: Uuid,
 ) -> Result<Media, ApiError> {
-    if let Some(media) = find(db, owner_id, id).await? {
+    if let Some(media) = find(db, bot_id, id).await? {
         return Ok(media);
     }
     let announced = sqlx::query_scalar!(
-        "SELECT bytes FROM media WHERE id = $1 AND owner_id = $2",
+        "SELECT bytes FROM media WHERE id = $1 AND bot_id = $2",
         id,
-        owner_id,
+        bot_id,
     )
     .fetch_optional(db)
     .await?
@@ -412,12 +441,12 @@ async fn complete(
     };
     drop(file);
     let digest = Sha256::digest(&image.bytes).to_vec();
-    if let Some(media) = find_stored(db, owner_id, &digest).await? {
+    if let Some(media) = find_stored(db, bot_id, &digest).await? {
         forget(db, id).await?;
         return Ok(media);
     }
 
-    let key = media_key(owner_id, id);
+    let key = media_key(bot_id, id);
     let bytes = i64::try_from(image.bytes.len()).unwrap_or(i64::MAX);
     storage.put(&key, image.content_type, image.bytes).await?;
     let stored = sqlx::query_as!(
@@ -425,11 +454,11 @@ async fn complete(
         r#"UPDATE media
            SET content_type = $3, bytes = $4, width = $5, height = $6, sha256 = $7,
                ready_at = now()
-           WHERE id = $1 AND owner_id = $2 AND ready_at IS NULL
+           WHERE id = $1 AND bot_id = $2 AND ready_at IS NULL
            RETURNING id, name, content_type, bytes, width AS "width!", height AS "height!",
                      created_at"#,
         id,
-        owner_id,
+        bot_id,
         image.content_type,
         bytes,
         i32::try_from(image.width).unwrap_or(i32::MAX),
@@ -451,7 +480,7 @@ async fn complete(
             Ok(media)
         }
         // Completed twice at once, or deleted meanwhile.
-        Ok(None) => match find(db, owner_id, id).await? {
+        Ok(None) => match find(db, bot_id, id).await? {
             Some(media) => Ok(media),
             None => {
                 sqlx::query!(
@@ -467,7 +496,7 @@ async fn complete(
         // The same image, uploaded twice at once.
         Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
             forget(db, id).await?;
-            find_stored(db, owner_id, &digest)
+            find_stored(db, bot_id, &digest)
                 .await?
                 .ok_or(ApiError::NotFound)
         }
@@ -477,10 +506,10 @@ async fn complete(
 
 async fn find_stored(
     db: &PgPool,
-    owner_id: Uuid,
+    bot_id: Uuid,
     digest: &[u8],
 ) -> Result<Option<Media>, sqlx::Error> {
-    media_query!("owner_id = $1 AND sha256 = $2", owner_id, digest)
+    media_query!("bot_id = $1 AND sha256 = $2", bot_id, digest)
         .fetch_optional(db)
         .await
 }
@@ -501,9 +530,10 @@ struct Rename {
 async fn rename(
     State(state): State<AppState>,
     user: CurrentUser,
-    Path(id): Path<Uuid>,
+    Path((bot_id, id)): Path<(Uuid, Uuid)>,
     Json(body): Json<Rename>,
 ) -> Result<Json<Media>, ApiError> {
+    check_owner(&state.db, &user, bot_id).await?;
     let name = clean_name(&body.name).ok_or_else(|| {
         ApiError::BadRequest(Bilingual::new(
             "an image needs a name",
@@ -511,26 +541,30 @@ async fn rename(
         ))
     })?;
     sqlx::query!(
-        "UPDATE media SET name = $3 WHERE id = $1 AND owner_id = $2",
+        "UPDATE media SET name = $3 WHERE id = $1 AND bot_id = $2",
         id,
-        user.id,
+        bot_id,
         name,
     )
     .execute(&state.db)
     .await?;
-    get(State(state), user, Path(id)).await
+    find(&state.db, bot_id, id)
+        .await?
+        .map(Json)
+        .ok_or(ApiError::NotFound)
 }
 
-/// Deletes an image. Bots that show it send their messages without it.
+/// Deletes an image. The bot sends the messages that show it without it.
 async fn delete(
     State(state): State<AppState>,
     user: CurrentUser,
-    Path(id): Path<Uuid>,
+    Path((bot_id, id)): Path<(Uuid, Uuid)>,
 ) -> Result<StatusCode, ApiError> {
+    check_owner(&state.db, &user, bot_id).await?;
     let deleted = sqlx::query!(
-        "DELETE FROM media WHERE id = $1 AND owner_id = $2",
+        "DELETE FROM media WHERE id = $1 AND bot_id = $2",
         id,
-        user.id,
+        bot_id,
     )
     .execute(&state.db)
     .await?;
@@ -544,13 +578,14 @@ async fn delete(
 async fn file(
     State(state): State<AppState>,
     user: CurrentUser,
-    Path(id): Path<Uuid>,
+    Path((bot_id, id)): Path<(Uuid, Uuid)>,
 ) -> Result<Response, ApiError> {
     let storage = storage(&state)?;
-    find(&state.db, user.id, id)
+    check_owner(&state.db, &user, bot_id).await?;
+    find(&state.db, bot_id, id)
         .await?
         .ok_or(ApiError::NotFound)?;
-    let url = storage.read_url(&media_key(user.id, id), READ_LIFETIME, None);
+    let url = storage.read_url(&media_key(bot_id, id), READ_LIFETIME, None);
     let location = HeaderValue::from_str(url.as_str())
         .map_err(|_| ApiError::Storage("the signed address is not a header".to_owned()))?;
     Ok((
@@ -563,49 +598,44 @@ async fn file(
         .into_response())
 }
 
-/// A bot that shows an image.
+/// Where a bot shows an image.
 #[derive(Debug, PartialEq, Eq, Serialize)]
-struct MediaUse {
-    bot_id: Uuid,
-    bot_name: String,
-    /// In a program that runs, and not only in a draft.
+struct MediaUses {
+    /// In a program that runs.
     live: bool,
+    /// In the blocks of the editor.
+    drafted: bool,
 }
 
 async fn uses(
     State(state): State<AppState>,
     user: CurrentUser,
-    Path(id): Path<Uuid>,
-) -> Result<Json<Vec<MediaUse>>, ApiError> {
-    find_uses(&state.db, user.id, id).await.map(Json)
+    Path((bot_id, id)): Path<(Uuid, Uuid)>,
+) -> Result<Json<MediaUses>, ApiError> {
+    check_owner(&state.db, &user, bot_id).await?;
+    find_uses(&state.db, bot_id, id).await.map(Json)
 }
 
-async fn find_uses(db: &PgPool, owner_id: Uuid, id: Uuid) -> Result<Vec<MediaUse>, ApiError> {
+async fn find_uses(db: &PgPool, bot_id: Uuid, id: Uuid) -> Result<MediaUses, ApiError> {
     // An id is found as text: programs and workspaces can hold it anywhere.
-    let uses = sqlx::query_as!(
-        MediaUse,
-        r#"SELECT found.id AS bot_id, found.name AS bot_name, found.live AS "live!"
-           FROM (
-             SELECT b.id, b.name, b.created_at,
-                    EXISTS (
-                      SELECT 1 FROM bot_environments e
-                      JOIN bot_versions v ON v.id = e.deployed_version_id
-                      WHERE e.bot_id = b.id AND strpos(v.program::text, $2) > 0
-                    ) AS live,
-                    strpos(b.workspace::text, $2) > 0 OR EXISTS (
-                      SELECT 1 FROM bot_drafts d
-                      WHERE d.bot_id = b.id AND strpos(d.workspace::text, $2) > 0
-                    ) AS drafted
-             FROM bots b WHERE b.owner_id = $1
-           ) found
-           WHERE found.live OR found.drafted
-           ORDER BY found.created_at"#,
-        owner_id,
+    sqlx::query_as!(
+        MediaUses,
+        r#"SELECT EXISTS (
+                    SELECT 1 FROM bot_environments e
+                    JOIN bot_versions v ON v.id = e.deployed_version_id
+                    WHERE e.bot_id = b.id AND strpos(v.program::text, $2) > 0
+                  ) AS "live!",
+                  (strpos(b.workspace::text, $2) > 0 OR EXISTS (
+                    SELECT 1 FROM bot_drafts d
+                    WHERE d.bot_id = b.id AND strpos(d.workspace::text, $2) > 0
+                  )) AS "drafted!"
+           FROM bots b WHERE b.id = $1"#,
+        bot_id,
         format!("{}{id}", disblock_program::MEDIA_SCHEME),
     )
-    .fetch_all(db)
-    .await?;
-    Ok(uses)
+    .fetch_optional(db)
+    .await?
+    .ok_or(ApiError::NotFound)
 }
 
 /// Drops the uploads that never came, then deletes from the storage the files
@@ -649,12 +679,12 @@ pub enum SweepError {
 
 /// The address to download an image from the account export. It outlives the
 /// reading of the document, as long as a signed address can.
-pub fn export_url(storage: &ObjectStorage, owner_id: Uuid, id: Uuid, content_type: &str) -> String {
+pub fn export_url(storage: &ObjectStorage, bot_id: Uuid, id: Uuid, content_type: &str) -> String {
     const EXPORT_LIFETIME: Duration = Duration::from_hours(7 * 24);
     let extension = content_type.strip_prefix("image/").unwrap_or("image");
     storage
         .read_url(
-            &media_key(owner_id, id),
+            &media_key(bot_id, id),
             EXPORT_LIFETIME,
             Some(&format!("{id}.{extension}")),
         )

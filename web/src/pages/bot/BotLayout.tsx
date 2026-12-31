@@ -5,6 +5,7 @@ import { ApiError, type BillingStatus, api } from "../../api.ts";
 import { TopBar } from "../../components/AppChrome.tsx";
 import { BotSwitcher } from "../../components/BotSwitcher.tsx";
 import { Button, Notice, StatusBadge } from "../../components/ui.tsx";
+import { CloudBotContext } from "../../lib/cloudBot.ts";
 import { savedText } from "../../lib/say.ts";
 import { appButtonClass } from "../../lib/styles.ts";
 import { useI18n } from "../../lib/useI18n.ts";
@@ -204,6 +205,7 @@ export function BotLayout() {
     activity: copy.nav.activity,
     analytics: copy.nav.analytics,
     environments: copy.nav.environments,
+    cloud: copy.nav.cloud,
     servers: copy.nav.servers,
     billing: copy.nav.billing,
     settings: copy.nav.settings,
@@ -325,7 +327,9 @@ export function BotLayout() {
             )}
           </div>
         )}
-        <Outlet context={outlet} />
+        <CloudBotContext.Provider value={bot.id}>
+          <Outlet context={outlet} />
+        </CloudBotContext.Provider>
       </div>
     </>
   );
