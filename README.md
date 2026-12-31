@@ -399,7 +399,9 @@ migrations. Drop the database with the worktree:
 
 Migrations are append-only: never edit or renumber one that is on `main`, and
 give a new one a version after `main`'s latest. CI enforces both with
-`scripts/check-migrations.sh`, which you can run before pushing.
+`scripts/check-migrations.sh`, which you can run before pushing. The one
+exception: when two merged pull requests used the same version, the migration
+merged second moves, unchanged, to a later one.
 
 ## Deploy
 
