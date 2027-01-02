@@ -477,6 +477,22 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
     "Lit les entités HTML : &lt; devient < et &#39; devient une apostrophe. Les balises restent telles quelles.",
   value_escape_html:
     "Écrit &, <, > et les guillemets en entités HTML, pour qu'une page affiche le texte tel quel.",
+  value_text_case:
+    "Écrit un texte comme le nom d'une clé ou d'un salon, sans accents : My first key donne myFirstKey, my_first_key ou my-first-key.",
+  value_slug:
+    "Écrit un texte comme la fin d'une adresse web : lettres minuscules et chiffres sans accents, avec - entre les mots.",
+  value_remove_accents:
+    "Écrit é comme e et ç comme c, pour comparer ou chercher des textes. Les autres alphabets restent tels quels.",
+  value_text_between:
+    "Le texte après le premier début, jusqu'à la fin qui suit. Laissez le début ou la fin vide pour commencer ou finir avec le texte. Vide si l'un des deux n'est pas trouvé.",
+  value_url_part:
+    "Lit une partie d'une adresse web. La fin du chemin est ce qui suit son dernier /. Vide si le texte n'est pas une adresse http ou https.",
+  value_url_parameter:
+    "Lit ce qui suit ?nom= ou &nom= dans une adresse web. Vide si l'adresse ne l'a pas.",
+  value_text_hash:
+    "Donne toujours le même code court pour le même texte. Ne gardez pas de mots de passe ainsi : MD5, SHA-1 et CRC32 servent seulement à vérifier qu'un texte n'a pas changé.",
+  value_text_hmac:
+    "Signe un texte avec une clé, pour les services qui demandent une signature HMAC. La clé ne peut pas être un secret du bot : toute personne qui peut ouvrir ses blocs peut la lire.",
   value_text_encode:
     "Écrit les octets d'un texte dans une base : Hi donne 4869 en base 16. Lit jusqu'à 4 096 caractères.",
   value_text_decode:

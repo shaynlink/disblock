@@ -421,6 +421,8 @@
   "invalid Base64 text": "neteisingas Base64 tekstas",
   "this text is not valid in the chosen base": "šis tekstas netinkamas pasirinktu pagrindu",
   "the base of a number must be between 2 and 36": "skaičiaus pagrindas turi būti nuo 2 iki 36",
+  "a signature needs a key": "parašui reikia rakto",
+  "the key of a signature cannot be a secret of the bot": "parašo raktas negali būti boto paslaptis",
   "invalid regular expression": "neteisingas reguliarusis posakis",
   "invalid Unix timestamp": "neteisinga Unix laiko žyma",
   "UTC offset must be between -840 and 840 minutes": "UTC poslinkis turi būti nuo –840 iki 840 minučių",

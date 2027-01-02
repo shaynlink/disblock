@@ -421,6 +421,8 @@
   "invalid Base64 text": "невалиден Base64 текст",
   "this text is not valid in the chosen base": "този текст не е валиден за избраната основа",
   "the base of a number must be between 2 and 36": "основата на число трябва да е между 2 и 36",
+  "a signature needs a key": "подписът изисква ключ",
+  "the key of a signature cannot be a secret of the bot": "ключът на подпис не може да е тайна на бота",
   "invalid regular expression": "невалиден регулярен израз",
   "invalid Unix timestamp": "невалиден Unix времеви печат",
   "UTC offset must be between -840 and 840 minutes": "UTC отместването трябва да е между -840 и 840 минути",

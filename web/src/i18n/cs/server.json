@@ -421,6 +421,8 @@
   "invalid Base64 text": "neplatný text Base64",
   "this text is not valid in the chosen base": "tento text není ve zvoleném základu platný",
   "the base of a number must be between 2 and 36": "základ čísla musí být mezi 2 a 36",
+  "a signature needs a key": "podpis potřebuje klíč",
+  "the key of a signature cannot be a secret of the bot": "klíč podpisu nemůže být tajný údaj bota",
   "invalid regular expression": "neplatný regulární výraz",
   "invalid Unix timestamp": "neplatné časové razítko Unix",
   "UTC offset must be between -840 and 840 minutes": "Posun UTC musí být mezi -840 a 840 minutami",

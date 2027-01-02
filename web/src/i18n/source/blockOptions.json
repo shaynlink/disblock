@@ -139,6 +139,54 @@
     "en": "stickers",
     "fr": "autocollants"
   },
+  "MD5": {
+    "en": "MD5",
+    "fr": "MD5"
+  },
+  "SHA-1": {
+    "en": "SHA-1",
+    "fr": "SHA-1"
+  },
+  "SHA-256": {
+    "en": "SHA-256",
+    "fr": "SHA-256"
+  },
+  "SHA-512": {
+    "en": "SHA-512",
+    "fr": "SHA-512"
+  },
+  "CRC32": {
+    "en": "CRC32",
+    "fr": "CRC32"
+  },
+  "hexadecimal": {
+    "en": "hexadecimal",
+    "fr": "hexadécimal"
+  },
+  "camelCase": {
+    "en": "camelCase",
+    "fr": "camelCase"
+  },
+  "snake_case": {
+    "en": "snake_case",
+    "fr": "snake_case"
+  },
+  "kebab-case": {
+    "en": "kebab-case",
+    "fr": "kebab-case"
+  },
+  "domain": {
+    "en": "domain",
+    "fr": "domaine"
+  },
+  "path": {
+    "en": "path",
+    "fr": "chemin"
+  },
+  "end of the path": {
+    "en": "end of the path",
+    "fr": "fin du chemin"
+  },
   "base 2": {
     "en": "base 2",
     "fr": "base 2"

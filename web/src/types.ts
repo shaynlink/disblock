@@ -252,7 +252,18 @@ export type TextTransformOp =
   | "markdown_to_html"
   | "strip_html"
   | "decode_html"
-  | "escape_html";
+  | "escape_html"
+  | "slug"
+  | "remove_accents"
+  | "camel_case"
+  | "snake_case"
+  | "kebab_case";
+
+export type HashAlgorithm = "md5" | "sha1" | "sha256" | "sha512" | "crc32";
+export type HmacAlgorithm = "sha256" | "sha512";
+/** How the bytes of a signature are written. */
+export type SignatureEncoding = "hex" | "base64";
+export type UrlPart = "domain" | "path" | "last_segment";
 
 /** How the bytes of a text are written as digits or letters. */
 export type TextBase =
@@ -993,6 +1004,17 @@ export type Expr =
   | { type: "text_replace_many"; text: Expr; replacements: { from: Expr; to: Expr }[] }
   | { type: "text_encode"; base: TextBase; value: Expr }
   | { type: "text_decode"; base: TextBase; value: Expr }
+  | { type: "text_hash"; algorithm: HashAlgorithm; value: Expr }
+  | {
+      type: "text_hmac";
+      algorithm: HmacAlgorithm;
+      encoding: SignatureEncoding;
+      value: Expr;
+      key: Expr;
+    }
+  | { type: "text_between"; text: Expr; start: Expr; end: Expr }
+  | { type: "url_part"; part: UrlPart; value: Expr }
+  | { type: "url_parameter"; value: Expr; name: Expr }
   | { type: "number_base"; value: Expr; from: Expr; to: Expr }
   | { type: "text_substring"; text: Expr; start: Expr; length: Expr }
   | { type: "text_char_at"; text: Expr; index: Expr }

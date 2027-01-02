@@ -1449,6 +1449,12 @@
   "the base of a number must be between 2 and 36": {
     "en": "the base of a number must be between 2 and 36"
   },
+  "a signature needs a key": {
+    "en": "a signature needs a key"
+  },
+  "the key of a signature cannot be a secret of the bot": {
+    "en": "the key of a signature cannot be a secret of the bot"
+  },
   "invalid regular expression": {
     "en": "invalid regular expression"
   },

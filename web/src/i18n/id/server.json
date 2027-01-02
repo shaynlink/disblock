@@ -421,6 +421,8 @@
   "invalid Base64 text": "teks Base64 tidak valid",
   "this text is not valid in the chosen base": "teks ini tidak valid dalam basis yang dipilih",
   "the base of a number must be between 2 and 36": "basis suatu angka harus antara 2 dan 36",
+  "a signature needs a key": "tanda tangan memerlukan kunci",
+  "the key of a signature cannot be a secret of the bot": "kunci tanda tangan tidak bisa berupa rahasia bot",
   "invalid regular expression": "ekspresi reguler tidak valid",
   "invalid Unix timestamp": "timestamp Unix tidak valid",
   "UTC offset must be between -840 and 840 minutes": "offset UTC harus antara -840 dan 840 menit",

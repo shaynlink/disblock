@@ -421,6 +421,8 @@
   "invalid Base64 text": "잘못된 Base64 텍스트입니다",
   "this text is not valid in the chosen base": "이 텍스트는 선택한 진법에서 올바르지 않습니다",
   "the base of a number must be between 2 and 36": "숫자의 진법은 2에서 36 사이여야 합니다",
+  "a signature needs a key": "서명에는 키가 필요합니다",
+  "the key of a signature cannot be a secret of the bot": "서명의 키는 봇의 시크릿일 수 없습니다",
   "invalid regular expression": "잘못된 정규식입니다",
   "invalid Unix timestamp": "잘못된 Unix 타임스탬프입니다",
   "UTC offset must be between -840 and 840 minutes": "UTC 오프셋은 -840분에서 840분 사이여야 합니다",

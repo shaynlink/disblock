@@ -281,11 +281,23 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
             "value_text_truncate",
             "value_text_pad",
             "value_text_repeat",
+            "value_text_case",
+            "value_slug",
+            "value_remove_accents",
           ],
         },
         {
           name: { en: "Find in a text", fr: "Chercher dans un texte" },
-          blocks: ["value_text_substring", "value_text_char_at", "value_text_index_of"],
+          blocks: [
+            "value_text_substring",
+            "value_text_char_at",
+            "value_text_index_of",
+            "value_text_between",
+          ],
+        },
+        {
+          name: { en: "Web addresses", fr: "Adresses web" },
+          blocks: ["value_url_part", "value_url_parameter"],
         },
         {
           name: { en: "HTML and Markdown", fr: "HTML et Markdown" },
@@ -300,6 +312,10 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         {
           name: { en: "Encode and decode", fr: "Encoder et décoder" },
           blocks: ["value_text_encode", "value_text_decode"],
+        },
+        {
+          name: { en: "Hash and sign", fr: "Empreintes et signatures" },
+          blocks: ["value_text_hash", "value_text_hmac"],
         },
         {
           name: { en: "Regular expressions", fr: "Expressions régulières" },

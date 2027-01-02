@@ -42,6 +42,10 @@ impl French for RunError {
             Self::InvalidNumberBase => {
                 "la base d'un nombre doit être entre 2 et 36".to_owned()
             }
+            Self::EmptySignatureKey => "une signature demande une clé".to_owned(),
+            Self::SecretSignatureKey => {
+                "la clé d'une signature ne peut pas être un secret du bot".to_owned()
+            }
             Self::InvalidRegex => "expression régulière non valide".to_owned(),
             Self::InvalidTimestamp => "date Unix non valide".to_owned(),
             Self::InvalidUtcOffset => {

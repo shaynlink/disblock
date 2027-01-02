@@ -421,6 +421,8 @@
   "invalid Base64 text": "geçersiz Base64 metni",
   "this text is not valid in the chosen base": "bu metin seçilen tabanda geçerli değil",
   "the base of a number must be between 2 and 36": "bir sayının tabanı 2 ile 36 arasında olmalıdır",
+  "a signature needs a key": "bir imza için anahtar gerekir",
+  "the key of a signature cannot be a secret of the bot": "bir imzanın anahtarı, botun bir gizli değeri olamaz",
   "invalid regular expression": "geçersiz normal ifade",
   "invalid Unix timestamp": "geçersiz Unix zaman damgası",
   "UTC offset must be between -840 and 840 minutes": "UTC farkı -840 ile 840 dakika arasında olmalıdır",

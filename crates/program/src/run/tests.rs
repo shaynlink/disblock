@@ -5725,3 +5725,60 @@ fn replaces_in_texts_as_long_as_an_embed_shows() {
         );
     }
 }
+
+#[test]
+fn hashes_and_reads_text_with_one_block_each() {
+    let run = |expr: &str| {
+        let compiled = program(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"read","description":"Read"}},"actions":[
+                {{"type":"set_variable","scope":"local","name":"out","value":{expr}}},
+                {{"type":"reply","content":"{{var:out}}"}}
+            ]}}]}}"#
+        ));
+        let execution = run_slash(
+            &compiled,
+            "read",
+            context(&[], &[]),
+            &SavedVariables::default(),
+        );
+        (execution.effects, execution.error)
+    };
+    for (expr, expected) in [
+        (
+            r#"{"type":"text_hash","algorithm":"crc32","value":{"type":"text","value":"Hi"}}"#,
+            "4d170e0e",
+        ),
+        (
+            r#"{"type":"text_op","op":"slug","value":{"type":"text","value":"Été 2027 !"}}"#,
+            "ete-2027",
+        ),
+        (
+            r#"{"type":"text_between","text":{"type":"text","value":"<b>{user.name}</b>"},"start":{"type":"text","value":"<b>"},"end":{"type":"text","value":"</b>"}}"#,
+            "ada",
+        ),
+        (
+            r#"{"type":"url_part","part":"last_segment","value":{"type":"text","value":"https://example.org/blog/v0-4-0"}}"#,
+            "v0-4-0",
+        ),
+        (
+            r#"{"type":"url_parameter","value":{"type":"text","value":"https://example.org/?page=2"},"name":{"type":"text","value":"page"}}"#,
+            "2",
+        ),
+    ] {
+        let (effects, error) = run(expr);
+        assert_eq!(error, None, "{expr}");
+        assert_eq!(
+            effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text(expected),
+                ephemeral: false,
+            }],
+            "{expr}"
+        );
+    }
+    let (effects, error) = run(
+        r#"{"type":"text_hmac","algorithm":"sha256","encoding":"hex","value":{"type":"text","value":"a"},"key":{"type":"text","value":"{secret:api_key}"}}"#,
+    );
+    assert!(effects.is_empty());
+    assert!(error.is_some());
+}

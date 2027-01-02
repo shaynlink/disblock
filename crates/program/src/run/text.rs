@@ -56,6 +56,18 @@ pub(super) fn replace_many(
     out
 }
 
+/// The text between the first `start` and the next `end`, or nothing when one is missing. An empty
+/// `start` is the beginning of the text, an empty `end` its end.
+pub(super) fn between<'a>(text: &'a str, start: &str, end: &str) -> &'a str {
+    let Some((_, rest)) = text.split_once(start) else {
+        return "";
+    };
+    if end.is_empty() {
+        return rest;
+    }
+    rest.split_once(end).map_or("", |(found, _)| found)
+}
+
 pub(super) fn url_encode(value: &str) -> String {
     let mut out = String::new();
     for byte in value.bytes() {

@@ -421,6 +421,8 @@
   "invalid Base64 text": "अमान्य Base64 टेक्स्ट",
   "this text is not valid in the chosen base": "यह टेक्स्ट चुने गए बेस में मान्य नहीं है",
   "the base of a number must be between 2 and 36": "संख्या का बेस 2 और 36 के बीच होना चाहिए",
+  "a signature needs a key": "सिग्नेचर के लिए कुंजी चाहिए",
+  "the key of a signature cannot be a secret of the bot": "सिग्नेचर की कुंजी बॉट का सीक्रेट नहीं हो सकती",
   "invalid regular expression": "अमान्य रेगुलर एक्सप्रेशन",
   "invalid Unix timestamp": "अमान्य Unix टाइमस्टैम्प",
   "UTC offset must be between -840 and 840 minutes": "UTC ऑफ़सेट -840 से 840 मिनट के बीच होना चाहिए",

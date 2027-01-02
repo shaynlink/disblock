@@ -37,6 +37,7 @@ use crate::template::{
 };
 use crate::value::Value;
 
+use self::addresses::{url_parameter, url_part};
 use self::dates::{
     date_boundary, date_boundary_in_timezone, date_part, date_part_in_timezone, date_unit_seconds,
     format_timestamp, format_timestamp_at_offset, format_timestamp_in_timezone,
@@ -44,11 +45,13 @@ use self::dates::{
     timestamp_style_code, timestamp_value, validate_timestamp,
 };
 use self::encoding::{convert_base, decode_text, encode_text};
+use self::hashing::{hash_text, sign_text};
 use self::html::{decode_html, escape_html, html_to_markdown, markdown_to_html, strip_html};
+use self::naming::{camel_case, kebab_case, remove_accents, slug, snake_case};
 use self::text::{
-    capitalize, escape_markdown, escape_mentions, is_email, is_http_url, is_raw_snowflake_id,
-    parse_snowflake_or_mention, redact_server_templates, replace_many, sanitize_text,
-    strip_markdown, strip_mentions, title_case, url_decode, url_encode,
+    between, capitalize, escape_markdown, escape_mentions, is_email, is_http_url,
+    is_raw_snowflake_id, parse_snowflake_or_mention, redact_server_templates, replace_many,
+    sanitize_text, strip_markdown, strip_mentions, title_case, url_decode, url_encode,
 };
 use self::values::{
     compare, decimal, format_number, generate_uuid_v4, item_matches, join_list, json_path, math,
@@ -56,11 +59,14 @@ use self::values::{
     scoreboard, split_list, stringify_csv, value_length, value_type_name, variable_name,
 };
 
+mod addresses;
 mod dates;
 mod encoding;
 mod entities;
 mod french;
+mod hashing;
 mod html;
+mod naming;
 
 pub(crate) use self::dates::is_known_timezone;
 mod render;
@@ -1260,6 +1266,10 @@ pub enum RunError {
     InvalidEncoding,
     #[error("the base of a number must be between 2 and 36")]
     InvalidNumberBase,
+    #[error("a signature needs a key")]
+    EmptySignatureKey,
+    #[error("the key of a signature cannot be a secret of the bot")]
+    SecretSignatureKey,
     #[error("invalid regular expression")]
     InvalidRegex,
     #[error("invalid Unix timestamp")]
@@ -3873,6 +3883,11 @@ impl<'a, R: Random> Runner<'a, R> {
                     TextTransformOp::StripHtml => Value::Text(strip_html(&rendered)),
                     TextTransformOp::DecodeHtml => Value::Text(decode_html(&rendered)),
                     TextTransformOp::EscapeHtml => Value::Text(escape_html(&rendered)),
+                    TextTransformOp::Slug => Value::Text(slug(&rendered)),
+                    TextTransformOp::RemoveAccents => Value::Text(remove_accents(&rendered)),
+                    TextTransformOp::CamelCase => Value::Text(camel_case(&rendered)),
+                    TextTransformOp::SnakeCase => Value::Text(snake_case(&rendered)),
+                    TextTransformOp::KebabCase => Value::Text(kebab_case(&rendered)),
                 }
             }
             Calc::TextReplace(text, from, to) => {
@@ -3915,6 +3930,33 @@ impl<'a, R: Random> Runner<'a, R> {
             }
             Calc::TextDecode(base, value) => {
                 Value::Text(decode_text(*base, &self.eval(value)?.to_string())?)
+            }
+            Calc::TextHash(algorithm, value) => {
+                Value::Text(hash_text(*algorithm, &self.eval(value)?.to_string()))
+            }
+            Calc::TextHmac {
+                algorithm,
+                encoding,
+                value,
+                key,
+            } => {
+                let value = self.eval(value)?.to_string();
+                let key = self.eval(key)?.to_string();
+                Value::Text(sign_text(*algorithm, *encoding, &value, &key)?)
+            }
+            Calc::TextBetween { text, start, end } => {
+                let text = self.eval(text)?.to_string();
+                let start = self.eval(start)?.to_string();
+                let end = self.eval(end)?.to_string();
+                Value::Text(between(&text, &start, &end).to_owned())
+            }
+            Calc::UrlPart(part, value) => {
+                Value::Text(url_part(*part, &self.eval(value)?.to_string()))
+            }
+            Calc::UrlParameter(value, name) => {
+                let value = self.eval(value)?.to_string();
+                let name = self.eval(name)?.to_string();
+                Value::Text(url_parameter(&value, &name))
             }
             Calc::NumberBase { value, from, to } => {
                 let value = self.eval(value)?.to_string();

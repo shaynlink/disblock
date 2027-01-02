@@ -421,6 +421,8 @@
   "invalid Base64 text": "ungültiger Base64-Text",
   "this text is not valid in the chosen base": "dieser Text ist in der gewählten Basis ungültig",
   "the base of a number must be between 2 and 36": "die Basis einer Zahl muss zwischen 2 und 36 liegen",
+  "a signature needs a key": "eine Signatur braucht einen Schlüssel",
+  "the key of a signature cannot be a secret of the bot": "der Schlüssel einer Signatur kann kein Geheimnis des Bots sein",
   "invalid regular expression": "ungültiger regulärer Ausdruck",
   "invalid Unix timestamp": "ungültiger Unix-Zeitstempel",
   "UTC offset must be between -840 and 840 minutes": "der UTC-Versatz muss zwischen -840 und 840 Minuten liegen",

@@ -421,6 +421,8 @@
   "invalid Base64 text": "ongeldige Base64-tekst",
   "this text is not valid in the chosen base": "deze tekst is niet geldig in het gekozen grondtal",
   "the base of a number must be between 2 and 36": "het grondtal van een getal moet tussen 2 en 36 liggen",
+  "a signature needs a key": "een handtekening heeft een sleutel nodig",
+  "the key of a signature cannot be a secret of the bot": "de sleutel van een handtekening kan geen geheim van de bot zijn",
   "invalid regular expression": "ongeldige reguliere expressie",
   "invalid Unix timestamp": "ongeldige Unix-tijdstempel",
   "UTC offset must be between -840 and 840 minutes": "UTC-offset moet tussen -840 en 840 minuten liggen",

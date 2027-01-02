@@ -403,10 +403,14 @@ export class TextVariables {
   }
 }
 
+/** Blocks that read each letter of a text: they would take a secret's name for its value. */
+const READS_LETTERS = new Set(["value_text_hash", "value_text_hmac"]);
+
 /** Secrets are only filled in HTTP requests. A value in no block yet may go into one. */
 function secretProblem(block: Blockly.Block): TokenProblem | null {
   let holder: Blockly.Block | null = block;
   while (holder?.outputConnection) {
+    if (READS_LETTERS.has(holder.type)) return { kind: "secret" };
     holder = holder.getParent();
   }
   return !holder || holder.type.startsWith("flow_http_") ? null : { kind: "secret" };

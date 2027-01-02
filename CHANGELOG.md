@@ -20,6 +20,11 @@ record which versions passed production checks.
   the order of its lines. Others turn HTML into Discord Markdown and back, strip
   tags, decode and escape HTML entities, encode and decode text in base 2, 8,
   10, 16, 32, 58 and 64, and convert whole numbers between bases 2 and 36.
+- Eight more text blocks: hash a text (MD5, SHA-1, SHA-256, SHA-512, CRC32),
+  sign it with HMAC, write it as a slug, without accents or as a camelCase,
+  snake_case or kebab-case name, find the text between two others, and read the
+  domain, path, last segment or a parameter of a web address. The key of a
+  signature cannot be a secret of the bot, which only HTTP requests receive.
 
 ### Changed
 

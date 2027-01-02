@@ -1788,6 +1788,41 @@
       "trigger": false
     },
     {
+      "type": "value_text_case",
+      "category": "text",
+      "label": {
+        "en": "write … in camelCase",
+        "fr": "écrire … en camelCase"
+      },
+      "choices": {
+        "OP": "camelCase"
+      },
+      "description": "Writes a text as the name of a key or of a channel, without accents: My first key is myFirstKey, my_first_key or my-first-key.",
+      "trigger": false
+    },
+    {
+      "type": "value_slug",
+      "category": "text",
+      "label": {
+        "en": "slug of …",
+        "fr": "slug de …"
+      },
+      "choices": {},
+      "description": "Writes a text as the end of a web address: lowercase letters and digits without accents, with - between words.",
+      "trigger": false
+    },
+    {
+      "type": "value_remove_accents",
+      "category": "text",
+      "label": {
+        "en": "… without accents",
+        "fr": "… sans accents"
+      },
+      "choices": {},
+      "description": "Writes é as e and ç as c, to compare or search texts. Other alphabets stay as they are.",
+      "trigger": false
+    },
+    {
       "type": "value_text_substring",
       "category": "text",
       "label": {
@@ -1818,6 +1853,41 @@
       },
       "choices": {},
       "description": "Returns the zero-based character index, or -1 when the text is absent.",
+      "trigger": false
+    },
+    {
+      "type": "value_text_between",
+      "category": "text",
+      "label": {
+        "en": "in … text between … and …",
+        "fr": "dans … texte entre … et …"
+      },
+      "choices": {},
+      "description": "The text after the first start, up to the next end. Leave the start or the end empty to begin or finish with the text. Empty when one is not found.",
+      "trigger": false
+    },
+    {
+      "type": "value_url_part",
+      "category": "text",
+      "label": {
+        "en": "domain of web address …",
+        "fr": "domaine de l'adresse web …"
+      },
+      "choices": {
+        "PART": "domain"
+      },
+      "description": "Reads a part of a web address. The end of the path is what follows its last /. Empty when the text is not an http or https address.",
+      "trigger": false
+    },
+    {
+      "type": "value_url_parameter",
+      "category": "text",
+      "label": {
+        "en": "parameter … of web address …",
+        "fr": "paramètre … de l'adresse web …"
+      },
+      "choices": {},
+      "description": "Reads what follows ?name= or &name= in a web address. Empty when the address does not have it.",
       "trigger": false
     },
     {
@@ -1899,6 +1969,33 @@
         "BASE": "base 2"
       },
       "description": "Reads a text back from a base: 4869 in base 16 is Hi. Fails when it is not valid in this base.",
+      "trigger": false
+    },
+    {
+      "type": "value_text_hash",
+      "category": "text",
+      "label": {
+        "en": "MD5 hash of …",
+        "fr": "empreinte MD5 de …"
+      },
+      "choices": {
+        "ALGORITHM": "MD5"
+      },
+      "description": "Gives the same short code each time for the same text. Do not keep passwords this way: MD5, SHA-1 and CRC32 only check that a text has not changed.",
+      "trigger": false
+    },
+    {
+      "type": "value_text_hmac",
+      "category": "text",
+      "label": {
+        "en": "HMAC SHA-256 signature of … with key … in hexadecimal",
+        "fr": "signature HMAC SHA-256 de … avec la clé … en hexadécimal"
+      },
+      "choices": {
+        "ALGORITHM": "SHA-256",
+        "ENCODING": "hexadecimal"
+      },
+      "description": "Signs a text with a key, for services that ask for an HMAC signature. The key cannot be a secret of the bot: anyone who can open its blocks can read it.",
       "trigger": false
     },
     {
