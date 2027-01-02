@@ -1,12 +1,13 @@
 /**
- * The list, object and switch blocks: a row of slots the user grows and shrinks with the block's
- * own + and − buttons. The number of slots is saved with the block.
+ * The list, object, switch and "replace all" blocks: a row of slots the user grows and shrinks
+ * with the block's own + and − buttons. The number of slots is saved with the block.
  */
 import * as Blockly from "blockly";
 import {
   COLLECTIONS,
   LIST_ITEMS_MUTATOR,
   OBJECT_ENTRIES_MUTATOR,
+  REPLACEMENTS_MUTATOR,
   sizeOf,
   SWITCH_CASES_MUTATOR,
 } from "./collectionSlots.ts";
@@ -28,7 +29,7 @@ const REMOVE_ICON = icon("M6 10h8");
 
 /** One click on + or −: a single step to undo. */
 function change(block: CollectionBlock, by: 1 | -1): void {
-  const { slot, first, min, max } = COLLECTIONS[block.type];
+  const { slot, pair, takes, first, min, max } = COLLECTIONS[block.type];
   const size = block.size_ + by;
   if (block.isInFlyout || !block.isEditable() || size < min || size > max) {
     return;
@@ -50,9 +51,11 @@ function change(block: CollectionBlock, by: 1 | -1): void {
       ),
     );
     if (by > 0) {
-      block
-        .getInput(`${slot}${size - 1 + first}`)
-        ?.connection?.setShadowState(slotDefault("Any")?.shadow ?? null);
+      for (const name of pair ? [slot, pair] : [slot]) {
+        block
+          .getInput(`${name}${size - 1 + first}`)
+          ?.connection?.setShadowState(slotDefault(takes ?? "Any")?.shadow ?? null);
+      }
     }
   } finally {
     if (!group) {
@@ -66,6 +69,7 @@ const AFTER_SLOTS: Readonly<Record<string, string | null>> = {
   [LIST_ITEMS_MUTATOR]: null,
   [OBJECT_ENTRIES_MUTATOR]: null,
   [SWITCH_CASES_MUTATOR]: "DEFAULT",
+  [REPLACEMENTS_MUTATOR]: null,
 };
 
 const mixin = (mutator: string) => ({
@@ -80,21 +84,31 @@ const mixin = (mutator: string) => ({
   },
 
   resize_(this: CollectionBlock, size: number): void {
-    const { slot, key, branch, first } = COLLECTIONS[this.type];
+    const { slot, pair, key, branch, first } = COLLECTIONS[this.type];
     while (this.size_ > size) {
       this.size_ -= 1;
       this.removeInput(`${slot}${this.size_ + first}`);
       if (branch) {
         this.removeInput(`${branch}${this.size_ + first}`);
       }
+      if (pair) {
+        this.removeInput(`${pair}${this.size_ + first}`);
+        this.removeInput(`ROW${this.size_ + first}`);
+      }
     }
     while (this.size_ < size) {
+      if (pair) {
+        this.appendEndRowInput(`ROW${this.size_ + first}`);
+      }
       const input = this.appendValueInput(`${slot}${this.size_ + first}`);
       if (branch) {
         input.appendField(say("if it is", "si c'est"));
         this.appendStatementInput(`${branch}${this.size_ + first}`)
           .setCheck("action")
           .appendField(say("then", "alors"));
+      }
+      if (pair) {
+        this.appendValueInput(`${pair}${this.size_ + first}`).appendField("→");
       }
       if (key) {
         input

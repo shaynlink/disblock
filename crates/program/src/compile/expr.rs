@@ -1,12 +1,13 @@
 //! Type checking of expressions into `Calc`.
 
-use crate::model::{Expr, Scope};
+use crate::model::{Expr, Scope, TextReplacement};
 use crate::template::MAX_MESSAGE_LEN;
 
 use super::messages::check_component_id;
 use super::parse::parse_id;
 use super::{
-    Calc, Checker, MAX_EXPR_DEPTH, MAX_RANDOM_CHOICE_ITEMS, StepError, TriggerKind, check_separator,
+    Calc, Checker, MAX_EXPR_DEPTH, MAX_RANDOM_CHOICE_ITEMS, MAX_TEXT_REPLACEMENTS, StepError,
+    TriggerKind, check_separator,
 };
 
 impl Checker<'_> {
@@ -380,6 +381,35 @@ impl Checker<'_> {
                 self.boxed(1, from, next)?,
                 self.boxed(2, to, next)?,
             ),
+            Expr::TextReplaceMany { text, replacements } => {
+                if !(1..=MAX_TEXT_REPLACEMENTS).contains(&replacements.len()) {
+                    return Err(StepError::InvalidReplacements);
+                }
+                Calc::TextReplaceMany(
+                    self.boxed(0, text, next)?,
+                    replacements
+                        .iter()
+                        .enumerate()
+                        .map(|(index, TextReplacement { from, to })| {
+                            Ok((
+                                *self.boxed(1 + 2 * index, from, next)?,
+                                *self.boxed(2 + 2 * index, to, next)?,
+                            ))
+                        })
+                        .collect::<Result<_, StepError>>()?,
+                )
+            }
+            Expr::TextEncode { base, value } => {
+                Calc::TextEncode(*base, self.boxed(0, value, next)?)
+            }
+            Expr::TextDecode { base, value } => {
+                Calc::TextDecode(*base, self.boxed(0, value, next)?)
+            }
+            Expr::NumberBase { value, from, to } => Calc::NumberBase {
+                value: self.boxed(0, value, next)?,
+                from: self.boxed(1, from, next)?,
+                to: self.boxed(2, to, next)?,
+            },
             Expr::TextSubstring {
                 text,
                 start,

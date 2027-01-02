@@ -139,6 +139,38 @@
     "en": "stickers",
     "fr": "autocollants"
   },
+  "base 2": {
+    "en": "base 2",
+    "fr": "base 2"
+  },
+  "base 8": {
+    "en": "base 8",
+    "fr": "base 8"
+  },
+  "base 10": {
+    "en": "base 10",
+    "fr": "base 10"
+  },
+  "base 16": {
+    "en": "base 16",
+    "fr": "base 16"
+  },
+  "base 32": {
+    "en": "base 32",
+    "fr": "base 32"
+  },
+  "base 58": {
+    "en": "base 58",
+    "fr": "base 58"
+  },
+  "base 64": {
+    "en": "base 64",
+    "fr": "base 64"
+  },
+  "base 64 for web addresses": {
+    "en": "base 64 for web addresses",
+    "fr": "base 64 pour adresse web"
+  },
   "every day": {
     "en": "every day",
     "fr": "tous les jours"

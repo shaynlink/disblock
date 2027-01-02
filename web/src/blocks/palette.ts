@@ -277,6 +277,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
           blocks: [
             "value_text_replace",
             "value_text_replace_first",
+            "value_text_replace_many",
             "value_text_truncate",
             "value_text_pad",
             "value_text_repeat",
@@ -285,6 +286,20 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         {
           name: { en: "Find in a text", fr: "Chercher dans un texte" },
           blocks: ["value_text_substring", "value_text_char_at", "value_text_index_of"],
+        },
+        {
+          name: { en: "HTML and Markdown", fr: "HTML et Markdown" },
+          blocks: [
+            "value_html_to_markdown",
+            "value_markdown_to_html",
+            "value_strip_html",
+            "value_decode_html",
+            "value_escape_html",
+          ],
+        },
+        {
+          name: { en: "Encode and decode", fr: "Encoder et décoder" },
+          blocks: ["value_text_encode", "value_text_decode"],
         },
         {
           name: { en: "Regular expressions", fr: "Expressions régulières" },
@@ -324,7 +339,7 @@ export const PALETTE: readonly (readonly PaletteCategory[])[] = [
         },
         {
           name: { en: "Between text and number", fr: "Entre texte et nombre" },
-          blocks: ["value_parse_number", "value_format_number"],
+          blocks: ["value_parse_number", "value_format_number", "value_number_base"],
         },
       ],
     },

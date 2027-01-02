@@ -1742,6 +1742,17 @@
       "trigger": false
     },
     {
+      "type": "value_text_replace_many",
+      "category": "text",
+      "label": {
+        "en": "in … replace all",
+        "fr": "dans … remplacer tout"
+      },
+      "choices": {},
+      "description": "Replaces several texts at once, each with the one after its arrow. Use + and − to add or remove a line. Everything is replaced in one pass, so the order of the lines changes nothing.",
+      "trigger": false
+    },
+    {
       "type": "value_text_truncate",
       "category": "text",
       "label": {
@@ -1807,6 +1818,87 @@
       },
       "choices": {},
       "description": "Returns the zero-based character index, or -1 when the text is absent.",
+      "trigger": false
+    },
+    {
+      "type": "value_html_to_markdown",
+      "category": "text",
+      "label": {
+        "en": "turn HTML … into Markdown",
+        "fr": "convertir le HTML … en Markdown"
+      },
+      "choices": {},
+      "description": "Turns HTML into Discord Markdown: paragraphs, titles, lists, links, bold, italics, quotes and code. Entities such as &quot; are read too.",
+      "trigger": false
+    },
+    {
+      "type": "value_markdown_to_html",
+      "category": "text",
+      "label": {
+        "en": "turn Markdown … into HTML",
+        "fr": "convertir le Markdown … en HTML"
+      },
+      "choices": {},
+      "description": "Turns Discord Markdown into HTML. The rest of the text is escaped. Reads up to 4,096 characters.",
+      "trigger": false
+    },
+    {
+      "type": "value_strip_html",
+      "category": "text",
+      "label": {
+        "en": "text of HTML … without tags",
+        "fr": "texte du HTML … sans les balises"
+      },
+      "choices": {},
+      "description": "Keeps the text of HTML, without its tags. Each paragraph, list item and row gets its own line.",
+      "trigger": false
+    },
+    {
+      "type": "value_decode_html",
+      "category": "text",
+      "label": {
+        "en": "decode HTML entities in …",
+        "fr": "décoder les entités HTML de …"
+      },
+      "choices": {},
+      "description": "Reads HTML entities: &lt; becomes < and &#39; becomes an apostrophe. Tags stay as they are.",
+      "trigger": false
+    },
+    {
+      "type": "value_escape_html",
+      "category": "text",
+      "label": {
+        "en": "escape HTML in …",
+        "fr": "échapper le HTML de …"
+      },
+      "choices": {},
+      "description": "Writes &, <, > and quotes as HTML entities, so that a page shows the text as it is.",
+      "trigger": false
+    },
+    {
+      "type": "value_text_encode",
+      "category": "text",
+      "label": {
+        "en": "encode … in base 2",
+        "fr": "encoder … en base 2"
+      },
+      "choices": {
+        "BASE": "base 2"
+      },
+      "description": "Writes the bytes of a text in a base: Hi is 4869 in base 16. Reads up to 4,096 characters.",
+      "trigger": false
+    },
+    {
+      "type": "value_text_decode",
+      "category": "text",
+      "label": {
+        "en": "decode … from base 2",
+        "fr": "décoder … depuis la base 2"
+      },
+      "choices": {
+        "BASE": "base 2"
+      },
+      "description": "Reads a text back from a base: 4869 in base 16 is Hi. Fails when it is not valid in this base.",
       "trigger": false
     },
     {
@@ -2013,6 +2105,17 @@
       },
       "choices": {},
       "description": "Formats with comma grouping and 0 to 6 decimal places.",
+      "trigger": false
+    },
+    {
+      "type": "value_number_base",
+      "category": "numbers",
+      "label": {
+        "en": "convert number … from base … to base …",
+        "fr": "convertir le nombre … de la base … vers la base …"
+      },
+      "choices": {},
+      "description": "Writes a whole number in another base, from 2 to 36: 255 in base 10 is FF in base 16. Fails when a digit does not exist in the first base.",
       "trigger": false
     },
     {

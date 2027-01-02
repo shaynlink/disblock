@@ -1,4 +1,17 @@
 /** Text, numbers, lists, dates and other values. */
+import { REPLACEMENTS_MUTATOR } from "../collectionSlots.ts";
+
+const TEXT_BASE_OPTIONS = [
+  ["base 2", "base2"],
+  ["base 8", "base8"],
+  ["base 10", "base10"],
+  ["base 16", "base16"],
+  ["base 32", "base32"],
+  ["base 58", "base58"],
+  ["base 64", "base64"],
+  ["base 64 for web addresses", "base64_url"],
+];
+
 export const valueBlocks = [
   {
     type: "value_text_op",
@@ -52,6 +65,76 @@ export const valueBlocks = [
     ],
     inputsInline: true,
     tooltip: "Replaces only the first occurrence of a substring.",
+  },
+  {
+    type: "value_text_replace_many",
+    args0: [{ type: "input_value", name: "TEXT" }],
+    inputsInline: true,
+    mutator: REPLACEMENTS_MUTATOR,
+    tooltip:
+      "Replaces several texts at once, each with the one after its arrow. Use + and − to add or remove a line. Everything is replaced in one pass, so the order of the lines changes nothing.",
+  },
+  {
+    type: "value_html_to_markdown",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Turns HTML into Discord Markdown: paragraphs, titles, lists, links, bold, italics, quotes and code. Entities such as &quot; are read too.",
+  },
+  {
+    type: "value_markdown_to_html",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Turns Discord Markdown into HTML. The rest of the text is escaped. Reads up to 4,096 characters.",
+  },
+  {
+    type: "value_strip_html",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Keeps the text of HTML, without its tags. Each paragraph, list item and row gets its own line.",
+  },
+  {
+    type: "value_decode_html",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Reads HTML entities: &lt; becomes < and &#39; becomes an apostrophe. Tags stay as they are.",
+  },
+  {
+    type: "value_escape_html",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip: "Writes &, <, > and quotes as HTML entities, so that a page shows the text as it is.",
+  },
+  {
+    type: "value_text_encode",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "BASE",
+        options: TEXT_BASE_OPTIONS,
+      },
+      { type: "input_value", name: "VALUE" },
+    ],
+    inputsInline: true,
+    tooltip:
+      "Writes the bytes of a text in a base: Hi is 4869 in base 16. Reads up to 4,096 characters.",
+  },
+  {
+    type: "value_text_decode",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "BASE",
+        options: TEXT_BASE_OPTIONS,
+      },
+      { type: "input_value", name: "VALUE" },
+    ],
+    inputsInline: true,
+    tooltip:
+      "Reads a text back from a base: 4869 in base 16 is Hi. Fails when it is not valid in this base.",
   },
   {
     type: "value_text_substring",
@@ -129,6 +212,17 @@ export const valueBlocks = [
     inputsInline: true,
     tooltip:
       "Parses text, a boolean, or a number into an exact decimal. Whole number drops the fractional part.",
+  },
+  {
+    type: "value_number_base",
+    args0: [
+      { type: "input_value", name: "VALUE" },
+      { type: "input_value", name: "FROM" },
+      { type: "input_value", name: "TO" },
+    ],
+    inputsInline: true,
+    tooltip:
+      "Writes a whole number in another base, from 2 to 36: 255 in base 10 is FF in base 16. Fails when a digit does not exist in the first base.",
   },
   {
     type: "value_format_number",

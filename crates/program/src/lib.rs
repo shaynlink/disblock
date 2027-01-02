@@ -51,8 +51,8 @@ pub use model::{
     MessageTransferKind, ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind,
     PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit,
     ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
-    TextInputStyle, TextTransformOp, TimestampStyle, Transport, Trigger, VoiceModAction,
-    WarningFormat, WebhookSignatureAlgorithm, Weekday,
+    TextBase, TextInputStyle, TextReplacement, TextTransformOp, TimestampStyle, Transport, Trigger,
+    VoiceModAction, WarningFormat, WebhookSignatureAlgorithm, Weekday,
 };
 pub use resume::PausedRun;
 pub use run::{

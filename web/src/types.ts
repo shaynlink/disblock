@@ -247,7 +247,23 @@ export type TextTransformOp =
   | "strip_mentions"
   | "strip_markdown"
   | "sanitize_text"
-  | "truncate_discord_message";
+  | "truncate_discord_message"
+  | "html_to_markdown"
+  | "markdown_to_html"
+  | "strip_html"
+  | "decode_html"
+  | "escape_html";
+
+/** How the bytes of a text are written as digits or letters. */
+export type TextBase =
+  | "base2"
+  | "base8"
+  | "base10"
+  | "base16"
+  | "base32"
+  | "base58"
+  | "base64"
+  | "base64_url";
 
 export type TimestampStyle =
   | "relative"
@@ -974,6 +990,10 @@ export type Expr =
   | { type: "text_op"; op: TextTransformOp; value: Expr }
   | { type: "text_replace"; text: Expr; from: Expr; to: Expr }
   | { type: "text_replace_first"; text: Expr; from: Expr; to: Expr }
+  | { type: "text_replace_many"; text: Expr; replacements: { from: Expr; to: Expr }[] }
+  | { type: "text_encode"; base: TextBase; value: Expr }
+  | { type: "text_decode"; base: TextBase; value: Expr }
+  | { type: "number_base"; value: Expr; from: Expr; to: Expr }
   | { type: "text_substring"; text: Expr; start: Expr; length: Expr }
   | { type: "text_char_at"; text: Expr; index: Expr }
   | { type: "text_index_of"; text: Expr; search: Expr }

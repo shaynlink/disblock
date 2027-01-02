@@ -1,10 +1,11 @@
 /** Pure simulator inputs. Reading or publishing a feed never makes a network request here. */
+import { SimulationError } from "./simulationError.ts";
 import { say } from "./wording.ts";
 
 export const SAMPLE_FEED =
   '<rss version="2.0"><channel><title>Disblock</title><item><title>Disblock v0.1.0</title><link>https://disblock.org/blog/release-0-1-0/</link></item></channel></rss>';
 
-export class FeedError extends Error {}
+export class FeedError extends SimulationError {}
 
 function root(xml: string) {
   if (new TextEncoder().encode(xml).length > 524288 || /<!DOCTYPE/i.test(xml))

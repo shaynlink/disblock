@@ -16,6 +16,15 @@ record which versions passed production checks.
   account's page in the admin app, and give it back its subscription's plan.
   Each change is in the audit log. The bot's Plan & usage page says that the
   Disblock team set the plan (`bot_plan_overrides`).
+- Nine text blocks. "Replace all" changes up to 30 texts in one pass, whatever
+  the order of its lines. Others turn HTML into Discord Markdown and back, strip
+  tags, decode and escape HTML entities, encode and decode text in base 2, 8,
+  10, 16, 32, 58 and 64, and convert whole numbers between bases 2 and 36.
+
+### Changed
+
+- The blocks that replace text return up to 4,096 characters instead of 2,000,
+  the length of an embed's description.
 
 <!-- releases:start -->
 

@@ -27,7 +27,7 @@ import type {
 import { isLayoutComponent } from "../discord/layout.ts";
 import { blockArgs, blockStructures } from "./blocks.ts";
 import { CANVAS_BLOCK, canvasSlotInput, MAX_COLLECTION_SIZE } from "./collectionSlots.ts";
-import { balanced, numberExpr, TIMEOUT_UNITS } from "./generate.ts";
+import { balanced, numberExpr, TEXT_OP_BLOCKS, TIMEOUT_UNITS } from "./generate.ts";
 import { type BlockTranslations, type TextPart } from "./translations.ts";
 import { typedNumber } from "./typedValue.ts";
 import { slotType } from "./valueTypes.ts";
@@ -222,6 +222,22 @@ function objectState(expr: Expr): BlockState | null {
     : null;
 }
 
+function replacementsState(expr: Extract<Expr, { type: "text_replace_many" }>): BlockState {
+  const type = "value_text_replace_many";
+  const slots = expr.replacements.flatMap(({ from, to }, index) => [
+    [`FROM${index}`, from] as const,
+    [`TO${index}`, to] as const,
+  ]);
+  return {
+    ...withParts(
+      fill(type, expr),
+      {},
+      Object.fromEntries(slots.map(([name, value]) => [name, slotState(type, name, value)])),
+    ),
+    extraState: { size: expr.replacements.length },
+  };
+}
+
 /** Whether two values are written the same, whatever the order of their entries. */
 function sameTree(left: unknown, right: unknown): boolean {
   if (left === right) {
@@ -332,9 +348,16 @@ const EXPR_STATES: ExprStates = {
   member_is_timed_out: block("logic_member_is_timed_out"),
   user_account_age: block("value_user_account_age"),
   member_join_age: block("value_member_join_age"),
-  text_op: block("value_text_op"),
+  text_op: (expr) => {
+    const own = [...TEXT_OP_BLOCKS].find(([, op]) => op === expr.op);
+    return fill(own ? own[0] : "value_text_op", expr);
+  },
   text_replace: block("value_text_replace"),
   text_replace_first: block("value_text_replace_first"),
+  text_replace_many: replacementsState,
+  text_encode: block("value_text_encode"),
+  text_decode: block("value_text_decode"),
+  number_base: block("value_number_base"),
   text_substring: block("value_text_substring"),
   text_char_at: block("value_text_char_at"),
   text_index_of: block("value_text_index_of"),

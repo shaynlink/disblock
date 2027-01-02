@@ -1639,6 +1639,38 @@
     "en": "in {TEXT} replace the first {FROM} with {TO}",
     "fr": "dans {TEXT} remplacer le premier {FROM} par {TO}"
   },
+  "value_text_replace_many.0": {
+    "en": "in {TEXT} replace all",
+    "fr": "dans {TEXT} remplacer tout"
+  },
+  "value_html_to_markdown.0": {
+    "en": "turn HTML {VALUE} into Markdown",
+    "fr": "convertir le HTML {VALUE} en Markdown"
+  },
+  "value_markdown_to_html.0": {
+    "en": "turn Markdown {VALUE} into HTML",
+    "fr": "convertir le Markdown {VALUE} en HTML"
+  },
+  "value_strip_html.0": {
+    "en": "text of HTML {VALUE} without tags",
+    "fr": "texte du HTML {VALUE} sans les balises"
+  },
+  "value_decode_html.0": {
+    "en": "decode HTML entities in {VALUE}",
+    "fr": "décoder les entités HTML de {VALUE}"
+  },
+  "value_escape_html.0": {
+    "en": "escape HTML in {VALUE}",
+    "fr": "échapper le HTML de {VALUE}"
+  },
+  "value_text_encode.0": {
+    "en": "encode {VALUE} in {BASE}",
+    "fr": "encoder {VALUE} en {BASE}"
+  },
+  "value_text_decode.0": {
+    "en": "decode {VALUE} from {BASE}",
+    "fr": "décoder {VALUE} depuis la {BASE}"
+  },
   "value_text_substring.0": {
     "en": "part of {TEXT} from index {START} length {LENGTH}",
     "fr": "extrait de {TEXT} à partir de l'indice {START} longueur {LENGTH}"
@@ -1666,6 +1698,10 @@
   "value_parse_number.0": {
     "en": "convert {VALUE} to a number (whole {INTEGER})",
     "fr": "convertir {VALUE} en nombre (entier {INTEGER})"
+  },
+  "value_number_base.0": {
+    "en": "convert number {VALUE} from base {FROM} to base {TO}",
+    "fr": "convertir le nombre {VALUE} de la base {FROM} vers la base {TO}"
   },
   "value_format_number.0": {
     "en": "write number {VALUE} with {DECIMALS} decimals",

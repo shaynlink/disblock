@@ -3,7 +3,7 @@
   "seo.description": "Disblock är ett gratis verktyg för Discord-bottar utan kod eller med lite kod. Bygg logiken med block i Scratch-stil och vi hostar boten dygnet runt.",
   "seo.ogImageAlt": "Gratis Discord-botbyggare utan kod med visuella block i Scratch-stil",
   "category": "Discord-botbyggare utan kod",
-  "features.0": "Visuell editor med 357 block, i webbläsaren",
+  "features.0": "Visuell editor med 366 block, i webbläsaren",
   "features.1": "Hosting ingår, dygnet runt, utan någon server att hyra",
   "features.2": "Slash-kommandon, knappar, valmenyer och formulär i alla abonnemang",
   "features.3": "Gateway-händelser och schemalagda uppgifter på Starter, Pro, Ultra och Max",

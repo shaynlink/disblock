@@ -38,6 +38,10 @@ impl French for RunError {
             Self::InvalidNumericOperation => "opération numérique non valide".to_owned(),
             Self::InvalidJson => "valeur JSON non valide".to_owned(),
             Self::InvalidBase64 => "texte Base64 non valide".to_owned(),
+            Self::InvalidEncoding => "ce texte n'est pas valide dans la base choisie".to_owned(),
+            Self::InvalidNumberBase => {
+                "la base d'un nombre doit être entre 2 et 36".to_owned()
+            }
             Self::InvalidRegex => "expression régulière non valide".to_owned(),
             Self::InvalidTimestamp => "date Unix non valide".to_owned(),
             Self::InvalidUtcOffset => {

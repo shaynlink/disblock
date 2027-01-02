@@ -43,10 +43,12 @@ use self::dates::{
     parse_iso_timestamp, timestamp_from_parts, timestamp_from_parts_in_timezone,
     timestamp_style_code, timestamp_value, validate_timestamp,
 };
+use self::encoding::{convert_base, decode_text, encode_text};
+use self::html::{decode_html, escape_html, html_to_markdown, markdown_to_html, strip_html};
 use self::text::{
     capitalize, escape_markdown, escape_mentions, is_email, is_http_url, is_raw_snowflake_id,
-    parse_snowflake_or_mention, redact_server_templates, sanitize_text, strip_markdown,
-    strip_mentions, title_case, url_decode, url_encode,
+    parse_snowflake_or_mention, redact_server_templates, replace_many, sanitize_text,
+    strip_markdown, strip_mentions, title_case, url_decode, url_encode,
 };
 use self::values::{
     compare, decimal, format_number, generate_uuid_v4, item_matches, join_list, json_path, math,
@@ -55,7 +57,10 @@ use self::values::{
 };
 
 mod dates;
+mod encoding;
+mod entities;
 mod french;
+mod html;
 
 pub(crate) use self::dates::is_known_timezone;
 mod render;
@@ -73,6 +78,8 @@ const ASSERTION_FAILED: &str = "Assertion failed";
 /// What an "error" block without its own message throws.
 const THROWN: &str = "Error thrown by flow";
 const MAX_EFFECTS: usize = 50;
+/// What a block that replaces text returns at most: the longest text an embed shows.
+const MAX_REPLACED_LEN: usize = MAX_EMBED_DESCRIPTION_LEN;
 /// Total waiting in one run. Discord accepts answers to a slash command for
 /// 15 minutes.
 const MAX_TOTAL_WAIT_SECONDS: u32 = 2 * MAX_WAIT_SECONDS;
@@ -1249,6 +1256,10 @@ pub enum RunError {
     InvalidJson,
     #[error("invalid Base64 text")]
     InvalidBase64,
+    #[error("this text is not valid in the chosen base")]
+    InvalidEncoding,
+    #[error("the base of a number must be between 2 and 36")]
+    InvalidNumberBase,
     #[error("invalid regular expression")]
     InvalidRegex,
     #[error("invalid Unix timestamp")]
@@ -3755,7 +3766,7 @@ impl<'a, R: Random> Runner<'a, R> {
                 let regex = Regex::new(&pattern).map_err(|_| RunError::InvalidRegex)?;
                 Value::Text(truncate_chars(
                     &regex.replace_all(&text, replacement.as_str()),
-                    MAX_MESSAGE_LEN,
+                    MAX_REPLACED_LEN,
                 ))
             }
             Calc::RegexNamedGroup(text, pattern, group) => {
@@ -3857,6 +3868,11 @@ impl<'a, R: Random> Runner<'a, R> {
                     TextTransformOp::TruncateDiscordMessage => {
                         Value::Text(truncate_chars(&rendered, MAX_MESSAGE_LEN))
                     }
+                    TextTransformOp::HtmlToMarkdown => Value::Text(html_to_markdown(&rendered)),
+                    TextTransformOp::MarkdownToHtml => Value::Text(markdown_to_html(&rendered)),
+                    TextTransformOp::StripHtml => Value::Text(strip_html(&rendered)),
+                    TextTransformOp::DecodeHtml => Value::Text(decode_html(&rendered)),
+                    TextTransformOp::EscapeHtml => Value::Text(escape_html(&rendered)),
                 }
             }
             Calc::TextReplace(text, from, to) => {
@@ -3868,7 +3884,7 @@ impl<'a, R: Random> Runner<'a, R> {
                 } else {
                     source.replace(&needle, &replacement)
                 };
-                Value::Text(truncate_chars(&out, MAX_MESSAGE_LEN))
+                Value::Text(truncate_chars(&out, MAX_REPLACED_LEN))
             }
             Calc::TextReplaceFirst(text, from, to) => {
                 let source = self.eval(text)?.to_string();
@@ -3879,7 +3895,32 @@ impl<'a, R: Random> Runner<'a, R> {
                 } else {
                     source.replacen(&needle, &replacement, 1)
                 };
-                Value::Text(truncate_chars(&out, MAX_MESSAGE_LEN))
+                Value::Text(truncate_chars(&out, MAX_REPLACED_LEN))
+            }
+            Calc::TextReplaceMany(text, replacements) => {
+                let source = self.eval(text)?.to_string();
+                let replacements = replacements
+                    .iter()
+                    .map(|(from, to)| {
+                        Ok((self.eval(from)?.to_string(), self.eval(to)?.to_string()))
+                    })
+                    .collect::<Result<Vec<_>, RunError>>()?;
+                Value::Text(truncate_chars(
+                    &replace_many(&source, &replacements, MAX_REPLACED_LEN),
+                    MAX_REPLACED_LEN,
+                ))
+            }
+            Calc::TextEncode(base, value) => {
+                Value::Text(encode_text(*base, &self.eval(value)?.to_string()))
+            }
+            Calc::TextDecode(base, value) => {
+                Value::Text(decode_text(*base, &self.eval(value)?.to_string())?)
+            }
+            Calc::NumberBase { value, from, to } => {
+                let value = self.eval(value)?.to_string();
+                let from = number(&self.eval(from)?)?;
+                let to = number(&self.eval(to)?)?;
+                Value::Text(convert_base(&value, from, to)?)
             }
             Calc::TextSubstring(text, start, length) => {
                 let text = self.eval(text)?.to_string();
@@ -4601,5 +4642,7 @@ impl<'a, R: Random> Runner<'a, R> {
     }
 }
 
+#[cfg(test)]
+mod conversion_tests;
 #[cfg(test)]
 mod tests;

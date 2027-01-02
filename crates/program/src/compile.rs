@@ -69,6 +69,7 @@ const MAX_STEPS: usize = 100;
 const MAX_NESTING: usize = 8;
 /// Nesting of values inside values.
 const MAX_EXPR_DEPTH: usize = 16;
+const MAX_TEXT_REPLACEMENTS: usize = 30;
 const MAX_PATTERN_LEN: usize = 200;
 const MAX_NAME_LEN: usize = 32;
 const MAX_DESCRIPTION_LEN: usize = 100;
@@ -575,6 +576,8 @@ pub enum StepError {
     InvalidTemporaryMessageExpiry,
     #[error("a switch needs 1 to 10 cases")]
     InvalidSwitchCases,
+    #[error("a block that replaces all needs 1 to {MAX_TEXT_REPLACEMENTS} replacements")]
+    InvalidReplacements,
     #[error("timeouts must last 1 to {MAX_TIMEOUT_SECONDS} seconds")]
     InvalidTimeout,
     #[error("values can be nested at most {MAX_EXPR_DEPTH} times")]
@@ -4304,6 +4307,10 @@ mod discord_limits_fixture {
             (
                 "MAX_RANDOM_CHOICE_ITEMS",
                 u64::try_from(MAX_RANDOM_CHOICE_ITEMS).expect("a positive limit"),
+            ),
+            (
+                "MAX_TEXT_REPLACEMENTS",
+                u64::try_from(MAX_TEXT_REPLACEMENTS).expect("a positive limit"),
             ),
             (
                 "MAX_REPEAT_COUNT",

@@ -1718,6 +1718,39 @@ pub enum TextTransformOp {
     StripMarkdown,
     SanitizeText,
     TruncateDiscordMessage,
+    /// Turn HTML into Discord Markdown.
+    HtmlToMarkdown,
+    /// Turn Discord Markdown into HTML.
+    MarkdownToHtml,
+    /// Keep the text of HTML, without its tags.
+    StripHtml,
+    /// Read HTML entities, such as `&lt;` or `&#39;`.
+    DecodeHtml,
+    /// Write `&`, `<`, `>` and quotes as HTML entities.
+    EscapeHtml,
+}
+
+/// How the bytes of a text are written as digits or letters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TextBase {
+    Base2,
+    Base8,
+    Base10,
+    Base16,
+    Base32,
+    Base58,
+    Base64,
+    /// Base 64 with `-` and `_`, and no `=`, as web addresses take it.
+    Base64Url,
+}
+
+/// One of the replacements made by [`Expr::TextReplaceMany`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TextReplacement {
+    pub from: Expr,
+    pub to: Expr,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -2060,6 +2093,28 @@ pub enum Expr {
     },
     TextReplaceFirst {
         text: Box<Expr>,
+        from: Box<Expr>,
+        to: Box<Expr>,
+    },
+    /// Make up to 30 replacements in one pass: what a replacement wrote is not replaced again, and
+    /// the longest `from` wins where several match.
+    TextReplaceMany {
+        text: Box<Expr>,
+        replacements: Vec<TextReplacement>,
+    },
+    /// Write the UTF-8 bytes of a text in a base.
+    TextEncode {
+        base: TextBase,
+        value: Box<Expr>,
+    },
+    /// Read a text back from a base.
+    TextDecode {
+        base: TextBase,
+        value: Box<Expr>,
+    },
+    /// Write a whole number given in base `from` in base `to`. Bases go from 2 to 36.
+    NumberBase {
+        value: Box<Expr>,
         from: Box<Expr>,
         to: Box<Expr>,
     },
