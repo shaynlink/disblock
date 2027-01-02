@@ -1,4 +1,238 @@
 {
+  "0.5.0": {
+    "id": {
+      "title": "17 blok teks baru dan opsi menghapus bot uji",
+      "summary": "Bersihkan umpan RSS, baca URL, dan tanda tangani permintaan API di editor.",
+      "changes": [
+        "Ganti hingga 30 teks sekaligus, ubah HTML ke Markdown Discord, konversi basis bilangan, ambil parameter URL, dan buat hash atau tanda tangan HMAC.",
+        "Kini Anda dapat menghapus bot uji di halaman penerapan. Setelah dikonfirmasi, perubahan yang disimpan langsung masuk ke produksi."
+      ]
+    },
+    "da": {
+      "title": "17 nye tekstblokke og mulighed for at fjerne testbotten",
+      "summary": "Ryd op i RSS-feeds, læs URL’er og signér API-kald i editoren.",
+      "changes": [
+        "Erstat op til 30 tekststrenge på én gang, konvertér HTML til Discord-Markdown, skift talsystem, udtræk URL-parametre og generér hashværdier eller HMAC-signaturer.",
+        "Du kan nu fjerne testbotten under Udrulninger. Når du har bekræftet, går fremtidige ændringer direkte i produktion, når du gemmer."
+      ]
+    },
+    "de": {
+      "title": "17 neue Textblöcke und eine Option zum Entfernen des Testbots",
+      "summary": "Bereinige RSS-Feeds, lies URLs aus und signiere API-Anfragen direkt im Editor.",
+      "changes": [
+        "Ersetze bis zu 30 Zeichenfolgen auf einmal, wandle HTML in Discord-Markdown um, wechsle das Zahlensystem, lies URL-Parameter aus und erstelle Hashes oder HMAC-Signaturen.",
+        "Du kannst den Testbot jetzt unter Bereitstellungen entfernen. Nach der Bestätigung geht jede weitere Speicherung direkt in Produktion."
+      ]
+    },
+    "es-ES": {
+      "title": "17 bloques de texto nuevos y una opción para quitar el bot de pruebas",
+      "summary": "Limpia fuentes RSS, analiza URL y firma solicitudes de API en el editor.",
+      "changes": [
+        "Sustituye hasta 30 cadenas de una vez, convierte HTML a Markdown de Discord, cambia de base numérica, extrae parámetros de URL y genera hashes o firmas HMAC.",
+        "Ya puedes quitar el bot de pruebas en Despliegues. Tras confirmar, los próximos cambios que guardes pasarán directamente a producción."
+      ]
+    },
+    "es-419": {
+      "title": "17 nuevos bloques de texto y una opción para eliminar el bot de prueba",
+      "summary": "Limpia feeds RSS, analiza URL y firma solicitudes de API desde el editor.",
+      "changes": [
+        "Reemplaza hasta 30 cadenas a la vez, convierte HTML a Markdown de Discord, cambia de base numérica, extrae parámetros de URL y genera hashes o firmas HMAC.",
+        "Ahora puedes eliminar el bot de prueba en Implementaciones. Cuando confirmes, los cambios que guardes irán directamente a producción."
+      ]
+    },
+    "hr": {
+      "title": "17 novih tekstnih blokova i uklanjanje testnog bota",
+      "summary": "Očistite RSS izvore, pročitajte URL-ove i potpišite API zahtjeve u uređivaču.",
+      "changes": [
+        "Zamijenite do 30 nizova odjednom, pretvorite HTML u Discord Markdown, promijenite bazu broja, izdvojite URL parametre i izradite sažetke ili HMAC potpise.",
+        "Sada možete ukloniti testnog bota na stranici za implementacije. Nakon potvrde svako sljedeće spremanje ide izravno u produkciju."
+      ]
+    },
+    "it": {
+      "title": "17 nuovi blocchi di testo e rimozione del bot di test",
+      "summary": "Pulisci i feed RSS, analizza gli URL e firma le richieste API nell’editor.",
+      "changes": [
+        "Sostituisci fino a 30 stringhe insieme, converti HTML in Markdown di Discord, cambia base numerica, estrai parametri dagli URL e genera hash o firme HMAC.",
+        "Ora puoi rimuovere il bot di test dalla pagina delle distribuzioni. Dopo la conferma, i prossimi salvataggi andranno direttamente in produzione."
+      ]
+    },
+    "lt": {
+      "title": "17 naujų teksto blokų ir galimybė pašalinti bandomąjį botą",
+      "summary": "Tvarkykite RSS srautus, skaitykite URL ir pasirašykite API užklausas redaktoriuje.",
+      "changes": [
+        "Vienu metu pakeiskite iki 30 eilučių, konvertuokite HTML į „Discord Markdown“, keiskite skaičiavimo sistemos pagrindą, išgaukite URL parametrus ir kurkite maišos reikšmes ar HMAC parašus.",
+        "Diegimų puslapyje jau galite pašalinti bandomąjį botą. Patvirtinus visi vėliau įrašyti pakeitimai iškart pateks į darbinę aplinką."
+      ]
+    },
+    "hu": {
+      "title": "17 új szövegblokk és a tesztbot eltávolítása",
+      "summary": "Tisztítsd meg az RSS-hírcsatornákat, olvass be URL-eket és írj alá API-kéréseket a szerkesztőben.",
+      "changes": [
+        "Cserélj le egyszerre akár 30 karakterláncot, alakítsd át a HTML-t Discord Markdown formátumra, válts számrendszert, nyerj ki URL-paramétereket és készíts hashértékeket vagy HMAC-aláírásokat.",
+        "Mostantól eltávolíthatod a tesztbotot a telepítések oldalán. A megerősítés után minden új mentés közvetlenül az éles környezetbe kerül."
+      ]
+    },
+    "nl": {
+      "title": "17 nieuwe tekstblokken en de optie om de testbot te verwijderen",
+      "summary": "Schoon RSS-feeds op, lees URL’s uit en onderteken API-verzoeken in de editor.",
+      "changes": [
+        "Vervang tot 30 tekenreeksen tegelijk, zet HTML om naar Discord Markdown, wissel van talstelsel, haal parameters uit URL’s en maak hashes of HMAC-handtekeningen.",
+        "Je kunt de testbot nu verwijderen op de pagina voor implementaties. Na bevestiging gaan wijzigingen die je opslaat direct naar productie."
+      ]
+    },
+    "no": {
+      "title": "17 nye tekstblokker og mulighet til å fjerne testboten",
+      "summary": "Rydd opp i RSS-strømmer, les nettadresser og signer API-kall i redigeringsverktøyet.",
+      "changes": [
+        "Erstatt opptil 30 tekststrenger samtidig, konverter HTML til Discord Markdown, bytt tallsystem, hent ut URL-parametere og lag hashverdier eller HMAC-signaturer.",
+        "Du kan nå fjerne testboten på siden for utrullinger. Etter bekreftelse går alle nye lagringer rett til produksjon."
+      ]
+    },
+    "pl": {
+      "title": "17 nowych bloków tekstowych i usuwanie bota testowego",
+      "summary": "Porządkuj kanały RSS, odczytuj adresy URL i podpisuj żądania API w edytorze.",
+      "changes": [
+        "Zamień do 30 ciągów naraz, przekształć HTML w Markdown Discorda, zmień podstawę systemu liczbowego, pobierz parametry URL i generuj skróty lub podpisy HMAC.",
+        "Na stronie wdrożeń możesz teraz usunąć bota testowego. Po potwierdzeniu kolejne zapisane zmiany trafią bezpośrednio na produkcję."
+      ]
+    },
+    "pt-BR": {
+      "title": "17 novos blocos de texto e remoção do bot de teste",
+      "summary": "Limpe feeds RSS, leia URLs e assine solicitações de API no editor.",
+      "changes": [
+        "Substitua até 30 trechos de uma vez, converta HTML em Markdown do Discord, altere a base numérica, extraia parâmetros de URLs e gere hashes ou assinaturas HMAC.",
+        "Agora você pode remover o bot de teste na página de implantações. Após a confirmação, as próximas alterações salvas irão direto para produção."
+      ]
+    },
+    "ro": {
+      "title": "17 blocuri de text noi și eliminarea botului de test",
+      "summary": "Curăță fluxurile RSS, citește adrese URL și semnează cereri API în editor.",
+      "changes": [
+        "Înlocuiește până la 30 de șiruri simultan, convertește HTML în Markdown pentru Discord, schimbă baza de numerație, extrage parametri URL și generează hashuri sau semnături HMAC.",
+        "Acum poți elimina botul de test din pagina de implementări. După confirmare, următoarele modificări salvate ajung direct în producție."
+      ]
+    },
+    "fi": {
+      "title": "17 uutta tekstilohkoa ja testibotin poistaminen",
+      "summary": "Siisti RSS-syötteitä, lue URL-osoitteita ja allekirjoita API-pyyntöjä editorissa.",
+      "changes": [
+        "Korvaa jopa 30 merkkijonoa kerralla, muunna HTML Discordin Markdowniksi, vaihda lukujärjestelmää, poimi URL-parametreja ja luo tiivisteitä tai HMAC-allekirjoituksia.",
+        "Voit nyt poistaa testibotin käyttöönottojen sivulta. Vahvistuksen jälkeen kaikki uudet tallennukset menevät suoraan tuotantoon."
+      ]
+    },
+    "sv-SE": {
+      "title": "17 nya textblock och möjlighet att ta bort testbotten",
+      "summary": "Rensa RSS-flöden, läs webbadresser och signera API-anrop i redigeraren.",
+      "changes": [
+        "Ersätt upp till 30 strängar samtidigt, konvertera HTML till Discord Markdown, byt talsystem, läs ut URL-parametrar och skapa hashvärden eller HMAC-signaturer.",
+        "Du kan nu ta bort testbotten på sidan för driftsättningar. Efter bekräftelsen går alla nya ändringar direkt till produktion när du sparar."
+      ]
+    },
+    "vi": {
+      "title": "17 khối văn bản mới và tùy chọn xóa bot thử nghiệm",
+      "summary": "Làm sạch nguồn cấp RSS, đọc URL và ký yêu cầu API trong trình chỉnh sửa.",
+      "changes": [
+        "Thay tối đa 30 chuỗi cùng lúc, chuyển HTML sang Markdown của Discord, đổi cơ số, trích xuất tham số URL và tạo giá trị băm hoặc chữ ký HMAC.",
+        "Giờ đây bạn có thể xóa bot thử nghiệm trên trang triển khai. Sau khi xác nhận, các lần lưu tiếp theo sẽ áp dụng trực tiếp cho môi trường chính thức."
+      ]
+    },
+    "tr": {
+      "title": "17 yeni metin bloğu ve test botunu kaldırma seçeneği",
+      "summary": "Düzenleyicide RSS akışlarını temizleyin, URL’leri okuyun ve API isteklerini imzalayın.",
+      "changes": [
+        "Tek seferde 30’a kadar metni değiştirin, HTML’yi Discord Markdown biçimine dönüştürün, sayı tabanını değiştirin, URL parametrelerini çıkarın ve özet değerleri veya HMAC imzaları oluşturun.",
+        "Artık dağıtımlar sayfasından test botunu kaldırabilirsiniz. Onaydan sonra kaydettiğiniz değişiklikler doğrudan canlı ortama gider."
+      ]
+    },
+    "cs": {
+      "title": "17 nových textových bloků a odebrání testovacího bota",
+      "summary": "Čistěte kanály RSS, čtěte adresy URL a podepisujte požadavky API v editoru.",
+      "changes": [
+        "Nahraďte až 30 řetězců najednou, převeďte HTML na Markdown pro Discord, změňte číselnou soustavu, získejte parametry URL a vytvářejte hashe nebo podpisy HMAC.",
+        "Na stránce nasazení teď můžete odebrat testovacího bota. Po potvrzení půjdou všechny další uložené změny přímo do produkce."
+      ]
+    },
+    "el": {
+      "title": "17 νέα μπλοκ κειμένου και αφαίρεση του δοκιμαστικού bot",
+      "summary": "Καθαρίστε ροές RSS, διαβάστε URL και υπογράψτε αιτήματα API στον επεξεργαστή.",
+      "changes": [
+        "Αντικαταστήστε έως 30 συμβολοσειρές ταυτόχρονα, μετατρέψτε HTML σε Markdown του Discord, αλλάξτε αριθμητική βάση, εξαγάγετε παραμέτρους URL και δημιουργήστε τιμές κατακερματισμού ή υπογραφές HMAC.",
+        "Τώρα μπορείτε να αφαιρέσετε το δοκιμαστικό bot από τη σελίδα αναπτύξεων. Μετά την επιβεβαίωση, κάθε νέα αποθήκευση περνά απευθείας στην παραγωγή."
+      ]
+    },
+    "bg": {
+      "title": "17 нови текстови блока и премахване на тестовия бот",
+      "summary": "Почиствайте RSS емисии, четете URL адреси и подписвайте API заявки в редактора.",
+      "changes": [
+        "Заменяйте до 30 низа наведнъж, преобразувайте HTML в Markdown за Discord, сменяйте бройната система, извличайте URL параметри и генерирайте хешове или HMAC подписи.",
+        "Вече можете да премахнете тестовия бот от страницата за внедряване. След потвърждение всяка следваща запазена промяна отива директно в продукционната среда."
+      ]
+    },
+    "ru": {
+      "title": "17 новых текстовых блоков и удаление тестового бота",
+      "summary": "Очищайте RSS-ленты, разбирайте URL и подписывайте запросы к API в редакторе.",
+      "changes": [
+        "Заменяйте до 30 строк за раз, преобразуйте HTML в Markdown для Discord, меняйте систему счисления, извлекайте параметры URL и создавайте хеши или подписи HMAC.",
+        "Теперь тестового бота можно удалить на странице развёртываний. После подтверждения все последующие сохранения сразу попадут в рабочую среду."
+      ]
+    },
+    "uk": {
+      "title": "17 нових текстових блоків і видалення тестового бота",
+      "summary": "Очищуйте RSS-стрічки, розбирайте URL та підписуйте запити до API в редакторі.",
+      "changes": [
+        "Замінюйте до 30 рядків за раз, перетворюйте HTML на Markdown для Discord, змінюйте систему числення, видобувайте параметри URL та створюйте хеші або підписи HMAC.",
+        "Тепер тестового бота можна видалити на сторінці розгортань. Після підтвердження всі наступні збережені зміни одразу потраплять у робоче середовище."
+      ]
+    },
+    "hi": {
+      "title": "17 नए टेक्स्ट ब्लॉक और टेस्ट बॉट हटाने का विकल्प",
+      "summary": "एडिटर में RSS फ़ीड साफ़ करें, URL पढ़ें और API अनुरोधों पर हस्ताक्षर करें।",
+      "changes": [
+        "एक साथ 30 तक स्ट्रिंग बदलें, HTML को Discord Markdown में बदलें, संख्या का आधार बदलें, URL पैरामीटर निकालें और हैश या HMAC हस्ताक्षर बनाएँ।",
+        "अब आप डिप्लॉयमेंट पेज से टेस्ट बॉट हटा सकते हैं। पुष्टि के बाद आप जो भी बदलाव सेव करेंगे, वे सीधे प्रोडक्शन में लागू होंगे।"
+      ]
+    },
+    "th": {
+      "title": "บล็อกข้อความใหม่ 17 บล็อกและตัวเลือกนำบอตทดสอบออก",
+      "summary": "จัดระเบียบฟีด RSS อ่าน URL และลงนามคำขอ API ในตัวแก้ไข",
+      "changes": [
+        "แทนที่ข้อความได้สูงสุด 30 รายการพร้อมกัน แปลง HTML เป็น Markdown ของ Discord เปลี่ยนฐานตัวเลข ดึงพารามิเตอร์จาก URL และสร้างแฮชหรือลายเซ็น HMAC",
+        "ตอนนี้คุณนำบอตทดสอบออกจากหน้าการปรับใช้ได้แล้ว หลังจากยืนยัน การบันทึกครั้งถัด ๆ ไปจะมีผลในระบบจริงทันที"
+      ]
+    },
+    "zh-CN": {
+      "title": "新增 17 个文本积木，支持移除测试机器人",
+      "summary": "直接在编辑器中清理 RSS 订阅内容、解析网址并为 API 请求签名。",
+      "changes": [
+        "一次最多替换 30 个字符串，将 HTML 转为 Discord Markdown，转换数字进制，提取网址参数，生成哈希值或 HMAC 签名。",
+        "现在可以在部署页面移除测试机器人。确认后，之后保存的更改将直接在生产环境生效。"
+      ]
+    },
+    "ja": {
+      "title": "テキストブロックを17個追加し、テスト用ボットの削除に対応",
+      "summary": "エディターで RSS フィードを整形し、URL を解析して API リクエストに署名できます。",
+      "changes": [
+        "最大30個の文字列の一括置換、HTML から Discord Markdown への変換、基数変換、URL パラメーターの抽出、ハッシュ値や HMAC 署名の生成ができます。",
+        "デプロイ画面からテスト用ボットを削除できるようになりました。削除を確定すると、以降の保存内容は本番環境に直接反映されます。"
+      ]
+    },
+    "zh-TW": {
+      "title": "新增 17 個文字積木，支援移除測試機器人",
+      "summary": "直接在編輯器中整理 RSS 訂閱內容、解析網址並為 API 請求簽章。",
+      "changes": [
+        "一次最多取代 30 個字串，將 HTML 轉成 Discord Markdown，轉換數字進位制，擷取網址參數，產生雜湊值或 HMAC 簽章。",
+        "現在可以在部署頁面移除測試機器人。確認後，往後儲存的變更會直接套用到正式環境。"
+      ]
+    },
+    "ko": {
+      "title": "텍스트 블록 17개 추가 및 테스트 봇 삭제 지원",
+      "summary": "편집기에서 RSS 피드를 정리하고 URL을 분석하고 API 요청에 서명하세요.",
+      "changes": [
+        "한 번에 문자열을 최대 30개까지 바꾸고 HTML을 Discord Markdown으로 변환하세요. 진법을 변환하고 URL 매개변수를 추출하고 해시나 HMAC 서명을 생성할 수도 있습니다.",
+        "이제 배포 페이지에서 테스트 봇을 삭제할 수 있습니다. 삭제를 확인하면 이후 저장하는 변경 사항이 운영 환경에 바로 적용됩니다."
+      ]
+    }
+  },
   "0.4.0": {
     "id": {
       "title": "Cloud, analitik dan paket baru",

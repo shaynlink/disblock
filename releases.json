@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.5.0",
+    "en": {
+      "title": "17 new text blocks and test bot removal",
+      "summary": "Clean up RSS feeds, read URLs and sign API requests directly in the editor.",
+      "changes": [
+        "Replace up to 30 strings in one pass, convert HTML to Discord Markdown, change number bases, extract URL parameters and generate hashes or HMAC signatures.",
+        "You can now remove the test bot from Deployments. After confirmation, future saves go straight to production."
+      ]
+    },
+    "fr": {
+      "title": "17 nouveaux blocs de texte et suppression du bot de test",
+      "summary": "Nettoyez vos flux RSS, analysez des URL et signez vos requêtes API directement dans l’éditeur.",
+      "changes": [
+        "Remplacez jusqu’à 30 chaînes en une passe, convertissez du HTML en Markdown Discord, changez de base numérique, extrayez les paramètres d’une URL et générez des empreintes ou des signatures HMAC.",
+        "Vous pouvez désormais supprimer le bot de test depuis la page Déploiements. Après confirmation, les prochaines sauvegardes passent directement en production."
+      ]
+    }
+  },
+  {
     "version": "0.4.0",
     "en": {
       "title": "Cloud storage, server insights and two new plans",
