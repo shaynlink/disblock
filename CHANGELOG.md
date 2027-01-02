@@ -33,6 +33,15 @@ record which versions passed production checks.
 
 <!-- releases:start -->
 
+## [0.5.0]
+
+### 17 new text blocks and test bot removal
+
+Clean up RSS feeds, read URLs and sign API requests directly in the editor.
+
+- Replace up to 30 strings in one pass, convert HTML to Discord Markdown, change number bases, extract URL parameters and generate hashes or HMAC signatures.
+- You can now remove the test bot from Deployments. After confirmation, future saves go straight to production.
+
 ## [0.4.0]
 
 ### Cloud storage, server insights and two new plans
