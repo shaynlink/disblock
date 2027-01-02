@@ -6,7 +6,7 @@
  * in the editor, the way Scratch's block shapes do.
  */
 
-import { isCollectionSlot } from "./collectionSlots.ts";
+import { collectionSlotType } from "./collectionSlots.ts";
 
 /** The names Blockly's connection checks use. */
 export const VALUE_TYPES = ["String", "Number", "Boolean", "Array", "Object"] as const;
@@ -96,6 +96,14 @@ export const VALUE_SIGNATURES: Readonly<Record<string, ValueSignature>> = {
   value_text_op: { output: null, slots: { VALUE: text } },
   value_text_replace: { output: text, slots: { TEXT: text, FROM: text, TO: text } },
   value_text_replace_first: { output: text, slots: { TEXT: text, FROM: text, TO: text } },
+  value_text_replace_many: { output: text, slots: { TEXT: text } },
+  value_html_to_markdown: { output: text, slots: { VALUE: text } },
+  value_markdown_to_html: { output: text, slots: { VALUE: text } },
+  value_strip_html: { output: text, slots: { VALUE: text } },
+  value_decode_html: { output: text, slots: { VALUE: text } },
+  value_escape_html: { output: text, slots: { VALUE: text } },
+  value_text_encode: { output: text, slots: { VALUE: text } },
+  value_text_decode: { output: text, slots: { VALUE: text } },
   value_text_substring: { output: text, slots: { TEXT: text, START: number, LENGTH: number } },
   value_text_char_at: { output: text, slots: { TEXT: text, INDEX: number } },
   value_text_index_of: { output: number, slots: { SEARCH: text, TEXT: text } },
@@ -124,6 +132,7 @@ export const VALUE_SIGNATURES: Readonly<Record<string, ValueSignature>> = {
     slots: { VALUE: number, FROM_MIN: number, FROM_MAX: number, TO_MIN: number, TO_MAX: number },
   },
   value_parse_number: { output: number, slots: { VALUE: any } },
+  value_number_base: { output: text, slots: { VALUE: any, FROM: number, TO: number } },
   value_format_number: { output: text, slots: { VALUE: number, DECIMALS: number } },
 
   // Dates, which are numbers: Unix timestamps in seconds
@@ -244,10 +253,7 @@ export const VALUE_SIGNATURES: Readonly<Record<string, ValueSignature>> = {
 
 /** What a slot takes, or null for an input that holds no value. */
 export function slotType(blockType: string, input: string): SlotType | null {
-  return (
-    VALUE_SIGNATURES[blockType]?.slots?.[input] ??
-    (isCollectionSlot(blockType, input) ? "Any" : null)
-  );
+  return VALUE_SIGNATURES[blockType]?.slots?.[input] ?? collectionSlotType(blockType, input);
 }
 
 /** The slot's type as a Blockly check: null lets everything in. */

@@ -48,3 +48,22 @@ export async function applyTemplateByTitle(page: Page, title: string): Promise<v
   }
   await page.getByRole("button", { name: "Use template" }).click();
 }
+
+/**
+ * Open the demo bot's editor on a draft, and wait for the block `shown` of that draft. The draft
+ * opens once the browser's local database has answered: until then, the bot's own blocks are on
+ * screen and already "Valid".
+ */
+export async function openDraft(page: Page, workspace: object, shown: string): Promise<void> {
+  await page.addInitScript(
+    (draft) => {
+      sessionStorage.setItem("disblock_dev_mock_draft", draft);
+    },
+    JSON.stringify({ workspace, base_version: 2, updated_at: new Date().toISOString() }),
+  );
+  await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
+  await expect(page.locator(`.blocklyBlockCanvas [data-id="${shown}"]`)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+}

@@ -9,7 +9,7 @@ import { collectionSlots } from "./collectionSlots.ts";
 import { showAllOptionLimits } from "./optionKinds.ts";
 import { slotDefault } from "./slotDefaults.ts";
 import { withMovedTranslations } from "./translations.ts";
-import { type SlotType, VALUE_SIGNATURES } from "./valueTypes.ts";
+import { type SlotType, slotType, VALUE_SIGNATURES } from "./valueTypes.ts";
 
 type BlockState = Blockly.serialization.blocks.State;
 type ConnectionState = Blockly.serialization.blocks.ConnectionState;
@@ -34,7 +34,7 @@ export function withSlotFields(saved: BlockState): BlockState {
     ...Object.entries(VALUE_SIGNATURES[state.type]?.slots ?? {}),
     ...collectionSlots(state.type, state.extraState).map((name): [string, SlotType] => [
       name,
-      "Any",
+      slotType(state.type, name) ?? "Any",
     ]),
   ];
   for (const [name, slot] of slots) {

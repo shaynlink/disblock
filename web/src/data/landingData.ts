@@ -27,7 +27,7 @@ export interface FaqItem {
 }
 
 /** Blocks in the editor: `landing.test.tsx` checks it against the block reference. */
-export const BLOCK_COUNT = 357;
+export const BLOCK_COUNT = 366;
 
 const TEMPLATE_COUNT = TEMPLATE_IDS.length;
 const FREE_VERSIONS = gridLimits("free").versions ?? 0;

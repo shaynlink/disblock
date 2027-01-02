@@ -313,6 +313,10 @@ function allowed(part: Record<string, unknown>): Record<string, unknown> {
   if (part.type === "decimal") {
     return { ...part, value: "12.50" };
   }
+  if (part.type === "text_replace_many" && (part.replacements as unknown[]).length === 0) {
+    const [from, to] = PLAIN_TEXTS.map((value) => ({ type: "text", value }));
+    return { ...part, replacements: [{ from, to }] };
+  }
   if (part.json_body) {
     return { ...part, body: "" };
   }

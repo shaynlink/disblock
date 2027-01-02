@@ -465,6 +465,24 @@ export const BLOCK_DESCRIPTIONS_FR: Record<string, string> = {
   logic_is_email: "Vérifie la forme d'une adresse e-mail, sans y envoyer de message.",
   logic_is_url: "Vérifie la forme d'une adresse HTTP ou HTTPS complète, sans l'appeler.",
   value_text_replace_first: "Remplace seulement la première occurrence d'un morceau de texte.",
+  value_text_replace_many:
+    "Remplace plusieurs textes à la fois, chacun par celui qui suit sa flèche. Utilisez + et − pour ajouter ou retirer une ligne. Tout est remplacé en un seul passage : l'ordre des lignes ne change rien.",
+  value_html_to_markdown:
+    "Transforme du HTML en Markdown Discord : paragraphes, titres, listes, liens, gras, italique, citations et code. Les entités comme &quot; sont lues aussi.",
+  value_markdown_to_html:
+    "Transforme du Markdown Discord en HTML. Le reste du texte est échappé. Lit jusqu'à 4 096 caractères.",
+  value_strip_html:
+    "Garde le texte d'un HTML, sans ses balises. Chaque paragraphe, élément de liste et ligne de tableau a sa propre ligne.",
+  value_decode_html:
+    "Lit les entités HTML : &lt; devient < et &#39; devient une apostrophe. Les balises restent telles quelles.",
+  value_escape_html:
+    "Écrit &, <, > et les guillemets en entités HTML, pour qu'une page affiche le texte tel quel.",
+  value_text_encode:
+    "Écrit les octets d'un texte dans une base : Hi donne 4869 en base 16. Lit jusqu'à 4 096 caractères.",
+  value_text_decode:
+    "Relit un texte écrit dans une base : 4869 en base 16 donne Hi. Échoue si le texte n'est pas valide dans cette base.",
+  value_number_base:
+    "Écrit un nombre entier dans une autre base, de 2 à 36 : 255 en base 10 donne FF en base 16. Échoue si un chiffre n'existe pas dans la première base.",
   value_text_substring:
     "Renvoie des caractères à partir d'un indice qui commence à 0, en s'arrêtant à la fin du texte.",
   value_text_char_at:

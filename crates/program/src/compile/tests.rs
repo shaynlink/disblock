@@ -3308,3 +3308,22 @@ fn layouts_show_images_of_the_cloud() {
         })
     ));
 }
+
+#[test]
+fn replace_all_takes_one_to_thirty_replacements() {
+    let compiled = |count: usize| {
+        let replacement =
+            r#"{"from":{"type":"text","value":"a"},"to":{"type":"text","value":"b"}}"#;
+        let replacements = vec![replacement; count].join(",");
+        let source = format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"r","description":"R"}},"actions":[{{"type":"set_variable","scope":"local","name":"out","value":{{"type":"text_replace_many","text":{{"type":"text","value":"a"}},"replacements":[{replacements}]}}}}]}}]}}"#
+        );
+        serde_json::from_str::<Program>(&source)
+            .expect("a program")
+            .compile()
+    };
+    assert!(compiled(0).is_err());
+    assert!(compiled(1).is_ok());
+    assert!(compiled(30).is_ok());
+    assert!(compiled(31).is_err());
+}

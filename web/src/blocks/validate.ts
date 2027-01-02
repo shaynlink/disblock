@@ -2657,10 +2657,70 @@ function validateExpr(
       );
       return;
     case "text_op":
+    case "text_encode":
+    case "text_decode":
       validateExpr(
         v,
         expr.value,
         node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      return;
+    case "text_replace_many":
+      validateExpr(
+        v,
+        expr.text,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      expr.replacements.forEach(({ from, to }, index) => {
+        for (const [slot, part] of [from, to].entries()) {
+          validateExpr(
+            v,
+            part,
+            node?.children[1 + 2 * index + slot],
+            trigger,
+            triggerLabel,
+            depth + 1,
+            blockId,
+            callBlockId,
+          );
+        }
+      });
+      return;
+    case "number_base":
+      validateExpr(
+        v,
+        expr.value,
+        node?.children[0],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.from,
+        node?.children[1],
+        trigger,
+        triggerLabel,
+        depth + 1,
+        blockId,
+        callBlockId,
+      );
+      validateExpr(
+        v,
+        expr.to,
+        node?.children[2],
         trigger,
         triggerLabel,
         depth + 1,

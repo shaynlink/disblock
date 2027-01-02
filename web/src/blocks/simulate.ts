@@ -1,6 +1,10 @@
 import { drawCanvas } from "../canvas/resolve.ts";
 import { FeedError, SAMPLE_FEED, parseFeed, parseXml, stringifyXml } from "./feeds.ts";
 import { DISCORD_LIMITS } from "../discord/discordLimits.ts";
+import { convertBase, decodeText, encodeText } from "./encoding.ts";
+import { decodeHtml, escapeHtml, htmlToMarkdown, markdownToHtml, stripHtml } from "./html.ts";
+import { SimulationError } from "./simulationError.ts";
+import { replaceMany } from "./textReplacements.ts";
 import type {
   AttachmentSpec,
   ButtonSpec,
@@ -525,6 +529,11 @@ function nativeItem(value: unknown): SimValue {
     return value;
   }
   return encodeNative(value);
+}
+
+/** What a block that replaces text returns: at most the longest text an embed shows. */
+function replaced(text: string): string {
+  return Array.from(text).slice(0, DISCORD_LIMITS.MAX_EMBED_DESCRIPTION_LEN).join("");
 }
 
 function base64Encode(value: string): string {
@@ -1110,15 +1119,16 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
       }
     }
     case "regex_replace": {
+      const source = String(evalExpr(expr.text, input, state));
       try {
-        return String(evalExpr(expr.text, input, state))
-          .replace(
+        return replaced(
+          source.replace(
             new RegExp(String(evalExpr(expr.pattern, input, state)), "gu"),
             String(evalExpr(expr.replacement, input, state)),
-          )
-          .slice(0, 2000);
+          ),
+        );
       } catch {
-        return String(evalExpr(expr.text, input, state)).slice(0, 2000);
+        return replaced(source);
       }
     }
     case "regex_named_group": {
@@ -1226,21 +1236,50 @@ function evalExpr(expr: Expr, input: SimulationInput, state: SimState): SimValue
             .trim();
         case "truncate_discord_message":
           return Array.from(text).slice(0, 2000).join("");
+        case "html_to_markdown":
+          return htmlToMarkdown(text);
+        case "markdown_to_html":
+          return markdownToHtml(text);
+        case "strip_html":
+          return stripHtml(text);
+        case "decode_html":
+          return decodeHtml(text);
+        case "escape_html":
+          return escapeHtml(text);
       }
     }
     case "text_replace": {
       const source = String(evalExpr(expr.text, input, state));
       const from = String(evalExpr(expr.from, input, state));
       const to = String(evalExpr(expr.to, input, state));
-      return from ? source.replaceAll(from, to).slice(0, 2000) : source.slice(0, 2000);
+      return replaced(from ? source.replaceAll(from, () => to) : source);
     }
     case "text_replace_first": {
       const source = String(evalExpr(expr.text, input, state));
       const from = String(evalExpr(expr.from, input, state));
-      return from
-        ? source.replace(from, String(evalExpr(expr.to, input, state))).slice(0, 2000)
-        : source.slice(0, 2000);
+      const to = String(evalExpr(expr.to, input, state));
+      return replaced(from ? source.replace(from, () => to) : source);
     }
+    case "text_replace_many":
+      return replaced(
+        replaceMany(
+          String(evalExpr(expr.text, input, state)),
+          expr.replacements.map(
+            ({ from, to }) =>
+              [String(evalExpr(from, input, state)), String(evalExpr(to, input, state))] as const,
+          ),
+        ),
+      );
+    case "text_encode":
+      return encodeText(expr.base, String(evalExpr(expr.value, input, state)));
+    case "text_decode":
+      return decodeText(expr.base, String(evalExpr(expr.value, input, state)));
+    case "number_base":
+      return convertBase(
+        String(evalExpr(expr.value, input, state)),
+        Math.trunc(asNumber(evalExpr(expr.from, input, state))),
+        Math.trunc(asNumber(evalExpr(expr.to, input, state))),
+      );
     case "text_substring": {
       const text = Array.from(String(evalExpr(expr.text, input, state)));
       const start = Math.max(0, Math.trunc(asNumber(evalExpr(expr.start, input, state))));
@@ -4770,7 +4809,7 @@ export function simulateHandler(
       ? runStatements(resumed.statements, resumed.nodes)
       : runStatements(handler.actions, map?.handlers[handlerIndex]?.actions);
   } catch (reason) {
-    if (!(reason instanceof FeedError)) throw reason;
+    if (!(reason instanceof SimulationError)) throw reason;
     error = reason.message;
   }
   if (completed) {

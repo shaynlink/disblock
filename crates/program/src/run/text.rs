@@ -27,6 +27,35 @@ pub(super) fn title_case(value: &str) -> String {
         .collect()
 }
 
+/// Makes every replacement in one pass, so that none changes what another one wrote. The longest
+/// text wins where several match, whatever their order. Stops once `max_chars` are written.
+pub(super) fn replace_many(
+    source: &str,
+    replacements: &[(String, String)],
+    max_chars: usize,
+) -> String {
+    let mut wanted: Vec<_> = replacements
+        .iter()
+        .filter(|(from, _)| !from.is_empty())
+        .collect();
+    wanted.sort_by_key(|(from, _)| std::cmp::Reverse(from.len()));
+    let mut out = String::new();
+    let mut written = 0;
+    let mut rest = source;
+    while let Some(ch) = rest.chars().next().filter(|_| written < max_chars) {
+        if let Some((from, to)) = wanted.iter().find(|(from, _)| rest.starts_with(from)) {
+            out.push_str(to);
+            written += to.chars().count();
+            rest = &rest[from.len()..];
+        } else {
+            out.push(ch);
+            written += 1;
+            rest = &rest[ch.len_utf8()..];
+        }
+    }
+    out
+}
+
 pub(super) fn url_encode(value: &str) -> String {
     let mut out = String::new();
     for byte in value.bytes() {

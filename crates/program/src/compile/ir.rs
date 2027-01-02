@@ -10,7 +10,7 @@ use crate::model::{
     DatePart, DateUnit, DiscordReadKind, EntitySelectKind, GuildChannelKind, HttpAuth, HttpMethod,
     HttpPagination, HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, NumberBinaryOp,
     NumberUnaryOp, OptionKind, PermissionTargetKind, RoleChangeAction, Scope, TargetField,
-    TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction, WarningFormat,
+    TextBase, TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction, WarningFormat,
 };
 use crate::run::EmojiRef;
 
@@ -880,6 +880,14 @@ pub(crate) enum Calc {
     TextOp(TextTransformOp, Box<Calc>),
     TextReplace(Box<Calc>, Box<Calc>, Box<Calc>),
     TextReplaceFirst(Box<Calc>, Box<Calc>, Box<Calc>),
+    TextReplaceMany(Box<Calc>, Vec<(Calc, Calc)>),
+    TextEncode(TextBase, Box<Calc>),
+    TextDecode(TextBase, Box<Calc>),
+    NumberBase {
+        value: Box<Calc>,
+        from: Box<Calc>,
+        to: Box<Calc>,
+    },
     TextSubstring(Box<Calc>, Box<Calc>, Box<Calc>),
     TextCharAt(Box<Calc>, Box<Calc>),
     TextIndexOf(Box<Calc>, Box<Calc>),

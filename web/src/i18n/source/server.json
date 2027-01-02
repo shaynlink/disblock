@@ -438,6 +438,9 @@
   "a switch needs 1 to 10 cases": {
     "en": "a switch needs 1 to 10 cases"
   },
+  "a block that replaces all needs 1 to {MAX_TEXT_REPLACEMENTS} replacements": {
+    "en": "a block that replaces all needs 1 to {MAX_TEXT_REPLACEMENTS} replacements"
+  },
   "timeouts must last 1 to {MAX_TIMEOUT_SECONDS} seconds": {
     "en": "timeouts must last 1 to {MAX_TIMEOUT_SECONDS} seconds"
   },
@@ -1439,6 +1442,12 @@
   },
   "invalid Base64 text": {
     "en": "invalid Base64 text"
+  },
+  "this text is not valid in the chosen base": {
+    "en": "this text is not valid in the chosen base"
+  },
+  "the base of a number must be between 2 and 36": {
+    "en": "the base of a number must be between 2 and 36"
   },
   "invalid regular expression": {
     "en": "invalid regular expression"

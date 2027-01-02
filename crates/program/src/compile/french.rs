@@ -349,6 +349,9 @@ impl French for StepError {
             Self::InvalidTemporaryMessageExpiry => format!(
                 "un message temporaire doit être supprimé après 1 à {MAX_TEMPORARY_MESSAGE_SECONDS} secondes"
             ),
+            Self::InvalidReplacements => format!(
+                "un bloc qui remplace tout demande 1 à {MAX_TEXT_REPLACEMENTS} remplacements"
+            ),
             Self::InvalidSwitchCases => "un bloc selon la valeur demande 1 à 10 cas".to_owned(),
             Self::InvalidTimeout => format!(
                 "une exclusion temporaire doit durer 1 à {MAX_TIMEOUT_SECONDS} secondes"

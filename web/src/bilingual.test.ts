@@ -62,6 +62,7 @@ const COVERED_ELSEWHERE: Readonly<Record<string, string>> = {
   "web/src/blocks/language/fr.ts": "its type gives it the same texts as en.ts",
   "web/src/blocks/calendar.ts": "triggerNames.ts has the French of the labels the server writes",
   "web/src/blocks/emojis.ts": "words the French search also finds an emoji with",
+  "web/src/blocks/htmlEntities.ts": "names that HTML gives to characters",
   "web/src/blocks/triggerNames.ts": "the French of the labels preview.ts and the server write",
   "web/src/blocks/wording.ts": "the French of the words of the program",
   "web/src/i18n/extract.ts": "notes for translators, who read them in English",

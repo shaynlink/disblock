@@ -61,6 +61,7 @@ import type {
   Subflow,
   TargetField,
   TextInputStyle,
+  TextBase,
   TextTransformOp,
   TimestampStyle,
   Trigger,
@@ -319,6 +320,24 @@ const TEXT_TRANSFORM_OPS: readonly TextTransformOp[] = [
   "strip_markdown",
   "sanitize_text",
   "truncate_discord_message",
+];
+/** The blocks that are one text operation each, rather than a choice of "change a text". */
+export const TEXT_OP_BLOCKS: ReadonlyMap<string, TextTransformOp> = new Map([
+  ["value_html_to_markdown", "html_to_markdown"],
+  ["value_markdown_to_html", "markdown_to_html"],
+  ["value_strip_html", "strip_html"],
+  ["value_decode_html", "decode_html"],
+  ["value_escape_html", "escape_html"],
+]);
+const TEXT_BASES: readonly TextBase[] = [
+  "base2",
+  "base8",
+  "base10",
+  "base16",
+  "base32",
+  "base58",
+  "base64",
+  "base64_url",
 ];
 const TIMESTAMP_STYLES: readonly TimestampStyle[] = [
   "relative",
@@ -1342,6 +1361,58 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
           value: inner.expr,
         },
         node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_html_to_markdown":
+    case "value_markdown_to_html":
+    case "value_strip_html":
+    case "value_decode_html":
+    case "value_escape_html": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: {
+          type: "text_op",
+          op: TEXT_OP_BLOCKS.get(block.type) ?? "html_to_markdown",
+          value: inner.expr,
+        },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_text_encode":
+    case "value_text_decode": {
+      const inner = value(block, "VALUE");
+      const base = oneOf(block, "BASE", TEXT_BASES);
+      return {
+        expr:
+          block.type === "value_text_encode"
+            ? { type: "text_encode", base, value: inner.expr }
+            : { type: "text_decode", base, value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_number_base": {
+      const source = value(block, "VALUE");
+      const from = value(block, "FROM");
+      const to = value(block, "TO");
+      return {
+        expr: { type: "number_base", value: source.expr, from: from.expr, to: to.expr },
+        node: { blockId: block.id, children: [source.node, from.node, to.node] },
+      };
+    }
+    case "value_text_replace_many": {
+      const source = value(block, "TEXT");
+      const to = slotValues(block, "TO");
+      const pairs = slotValues(block, "FROM").map((from, index) => ({ from, to: to[index] }));
+      return {
+        expr: {
+          type: "text_replace_many",
+          text: source.expr,
+          replacements: pairs.map((pair) => ({ from: pair.from.expr, to: pair.to.expr })),
+        },
+        node: {
+          blockId: block.id,
+          children: [source.node, ...pairs.flatMap((pair) => [pair.from.node, pair.to.node])],
+        },
       };
     }
     case "value_text_replace": {

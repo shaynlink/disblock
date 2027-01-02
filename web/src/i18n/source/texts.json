@@ -275,6 +275,22 @@
     "en": "Done!",
     "fr": "C'est fait !"
   },
+  "This text is not valid in the chosen base.": {
+    "en": "This text is not valid in the chosen base.",
+    "fr": "Ce texte n'est pas valide dans la base choisie."
+  },
+  "The base of a number must be between 2 and 36.": {
+    "en": "The base of a number must be between 2 and 36.",
+    "fr": "La base d'un nombre doit être entre 2 et 36."
+  },
+  "`{value}` is not a number.": {
+    "en": "`{value}` is not a number.",
+    "fr": "`{value}` n'est pas un nombre."
+  },
+  "A number got too big.": {
+    "en": "A number got too big.",
+    "fr": "Un nombre est devenu trop grand."
+  },
   "XML exceeds 512 KiB or contains a DTD.": {
     "en": "XML exceeds 512 KiB or contains a DTD.",
     "fr": "Le XML dépasse 512 Kio ou contient une DTD."
@@ -586,6 +602,14 @@
   "Find in a text": {
     "en": "Find in a text",
     "fr": "Chercher dans un texte"
+  },
+  "HTML and Markdown": {
+    "en": "HTML and Markdown",
+    "fr": "HTML et Markdown"
+  },
+  "Encode and decode": {
+    "en": "Encode and decode",
+    "fr": "Encoder et décoder"
   },
   "Regular expressions": {
     "en": "Regular expressions",

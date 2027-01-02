@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DEMO_BOT_ID, applyTemplateByTitle, watchPageErrors } from "./helpers.ts";
+import { DEMO_BOT_ID, applyTemplateByTitle, openDraft, watchPageErrors } from "./helpers.ts";
 
 test.describe("Block Editor & Settings E2E (mock mode)", () => {
   test("ignores the keydown events without a key that browser autofill sends", async ({ page }) => {
@@ -347,6 +347,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
               ACTIONS: {
                 block: {
                   type: "show_pages",
+                  id: "pages",
                   fields: { PER_PAGE: 2, TITLE: "Shop", EPHEMERAL: false },
                   inputs: {
                     LIST: { block: { type: "value_text", fields: { TEXT: "sword, shield, bow" } } },
@@ -365,14 +366,7 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
         ],
       },
     };
-    await page.addInitScript(
-      (draft) => {
-        sessionStorage.setItem("disblock_dev_mock_draft", draft);
-      },
-      JSON.stringify({ workspace, base_version: 2, updated_at: new Date().toISOString() }),
-    );
-    await page.goto(`/bots/${DEMO_BOT_ID}/blocks?mock=1`);
-    await expect(page.getByText("Valid", { exact: true })).toBeVisible();
+    await openDraft(page, workspace, "pages");
 
     await page.getByRole("tab", { name: "Simulate" }).click();
     await page.getByRole("button", { name: "Run simulation" }).click();
@@ -385,6 +379,75 @@ test.describe("Block Editor & Settings E2E (mock mode)", () => {
     await page.getByRole("button", { name: "Clear", exact: true }).click();
     await expect(sent(/^Shop cleared$/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0);
+    errors.assertClean();
+  });
+
+  test("replaces several texts in one block, whose rows + and − change", async ({ page }) => {
+    const errors = watchPageErrors(page);
+    const text = (value: string) => ({
+      shadow: { type: "value_text", fields: { TEXT: value } },
+    });
+    const workspace = {
+      blocks: {
+        languageVersion: 0,
+        blocks: [
+          {
+            type: "slash_command",
+            x: 40,
+            y: 40,
+            fields: { NAME: "clean", DESCRIPTION: "Cleans a text" },
+            inputs: {
+              ACTIONS: {
+                block: {
+                  type: "variable_set",
+                  fields: { SCOPE: "local", NAME: "clean" },
+                  inputs: {
+                    VALUE: {
+                      block: {
+                        id: "replace_all",
+                        type: "value_text_replace_many",
+                        extraState: { size: 2 },
+                        inputs: {
+                          TEXT: text("cat dog &quot;"),
+                          FROM0: text("cat"),
+                          TO0: text("dog"),
+                          FROM1: text("dog"),
+                          TO1: text("cat"),
+                        },
+                      },
+                    },
+                  },
+                  next: {
+                    block: {
+                      type: "reply",
+                      fields: { CONTENT: "{var:clean}", EPHEMERAL: false },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+    };
+    await openDraft(page, workspace, "replace_all");
+
+    const block = page.locator('.blocklyBlockCanvas [data-id="replace_all"]');
+    const buttons = block.locator("image");
+    await expect(block.getByText("→")).toHaveCount(2);
+    await buttons.last().click();
+    await expect(block.getByText("→")).toHaveCount(3);
+    await buttons.first().click();
+    await expect(block.getByText("→")).toHaveCount(2);
+
+    await page.getByRole("tab", { name: "Simulate" }).click();
+    await page.getByRole("button", { name: "Run simulation" }).click();
+    await expect(
+      page
+        .locator("span")
+        .filter({ hasText: /^dog cat &quot;$/ })
+        .first(),
+    ).toBeVisible();
     errors.assertClean();
   });
 });

@@ -5662,3 +5662,66 @@ fn rss_events_have_native_fields_and_http_actions() {
         ]
     );
 }
+
+#[test]
+fn converts_text_with_one_block_each() {
+    let compiled = program(
+        r#"{"handlers":[{"trigger":{"type":"slash_command","name":"convert","description":"Convert"},"actions":[
+            {"type":"set_variable","scope":"local","name":"page","value":{"type":"text","value":"<p>{user.name} &amp; co</p><ul><li>a</li></ul>"}},
+            {"type":"set_variable","scope":"local","name":"message","value":{"type":"text_op","op":"html_to_markdown","value":{"type":"variable","scope":"local","name":"page"}}},
+            {"type":"set_variable","scope":"local","name":"replaced","value":{"type":"text_replace_many","text":{"type":"text","value":"<p>a</p>"},"replacements":[
+                {"from":{"type":"text","value":"<p>"},"to":{"type":"text","value":""}},
+                {"from":{"type":"text","value":"</p>"},"to":{"type":"number","value":1}}
+            ]}},
+            {"type":"set_variable","scope":"local","name":"encoded","value":{"type":"text_encode","base":"base64_url","value":{"type":"text","value":"Hi"}}},
+            {"type":"set_variable","scope":"local","name":"decoded","value":{"type":"text_decode","base":"base16","value":{"type":"text","value":"4869"}}},
+            {"type":"set_variable","scope":"local","name":"number","value":{"type":"number_base","value":{"type":"number","value":255},"from":{"type":"number","value":10},"to":{"type":"number","value":16}}},
+            {"type":"reply","content":"{var:message}/{var:replaced}/{var:encoded}/{var:decoded}/{var:number}"}
+        ]}]}"#,
+    );
+    let execution = run_slash(
+        &compiled,
+        "convert",
+        context(&[], &[]),
+        &SavedVariables::default(),
+    );
+    assert_eq!(execution.error, None);
+    assert_eq!(
+        execution.effects,
+        vec![Effect::Reply {
+            message: MessagePayload::text("ada & co\n- a/a1/SGk/Hi/FF"),
+            ephemeral: false,
+        }]
+    );
+}
+
+#[test]
+fn replaces_in_texts_as_long_as_an_embed_shows() {
+    for expr in [
+        r#""type":"text_replace","from":{"type":"text","value":"a"},"to":{"type":"text","value":"b"}"#,
+        r#""type":"text_replace_first","from":{"type":"text","value":"z"},"to":{"type":"text","value":"b"}"#,
+        r#""type":"regex_replace","pattern":{"type":"text","value":"a"},"replacement":{"type":"text","value":"b"}"#,
+        r#""type":"text_replace_many","replacements":[{"from":{"type":"text","value":"a"},"to":{"type":"text","value":"b"}}]"#,
+    ] {
+        let compiled = program(&format!(
+            r#"{{"handlers":[{{"trigger":{{"type":"slash_command","name":"long","description":"Long","options":[{{"name":"text","description":"Text","kind":"string"}}]}},"actions":[
+                {{"type":"set_variable","scope":"local","name":"out","value":{{"type":"text_op","op":"length","value":{{{expr},"text":{{"type":"option","name":"text"}}}}}}}},
+                {{"type":"reply","content":"{{var:out}}"}}
+            ]}}]}}"#
+        ));
+        let execution = run_slash(
+            &compiled,
+            "long",
+            context(&[("text".to_owned(), "a".repeat(5_000))], &[]),
+            &SavedVariables::default(),
+        );
+        assert_eq!(
+            execution.effects,
+            vec![Effect::Reply {
+                message: MessagePayload::text("4096"),
+                ephemeral: false,
+            }],
+            "{expr}"
+        );
+    }
+}

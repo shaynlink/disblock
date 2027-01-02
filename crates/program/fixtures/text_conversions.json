@@ -1,0 +1,1019 @@
+{
+  "html": [
+    {
+      "name": "release note",
+      "html": "<p>Save images for each bot.</p><ul><li>Upload &quot;once&quot;</li><li>Search &amp; find</li></ul>",
+      "markdown": "Save images for each bot.\n- Upload \"once\"\n- Search & find",
+      "text": "Save images for each bot.\nUpload \"once\"\nSearch & find"
+    },
+    {
+      "name": "paragraphs",
+      "html": "<p>One</p>\n\n<p>Two<br>lines</p>",
+      "markdown": "One\n\nTwo\nlines",
+      "text": "One\n\nTwo\nlines"
+    },
+    {
+      "name": "unclosed paragraphs",
+      "html": "<p>One<p>Two",
+      "markdown": "One\n\nTwo",
+      "text": "One\n\nTwo"
+    },
+    {
+      "name": "emphasis",
+      "html": "a<b> bold </b>and <em>italic</em>, <u>under</u>, <del>gone</del>",
+      "markdown": "a **bold** and *italic*, __under__, ~~gone~~",
+      "text": "a bold and italic, under, gone"
+    },
+    {
+      "name": "nested and repeated emphasis",
+      "html": "<b>a <strong>b</strong> <i>c</i></b><b>d</b>",
+      "markdown": "**a b *c*d**",
+      "text": "a b cd"
+    },
+    {
+      "name": "emphasis without text",
+      "html": "a<b> </b><i></i>b",
+      "markdown": "a b",
+      "text": "a b"
+    },
+    {
+      "name": "emphasis never closed",
+      "html": "<p><b>a <i>b</b> c",
+      "markdown": "**a *b*** c",
+      "text": "a b c"
+    },
+    {
+      "name": "titles",
+      "html": "<h1>One</h1><p>a</p><h3>Three</h3>b<h5>Five</h5>",
+      "markdown": "# One\na\n\n### Three\nb\n\n**Five**",
+      "text": "One\na\n\nThree\nb\n\nFive"
+    },
+    {
+      "name": "empty title and item",
+      "html": "<h1></h1><ul><li></li><li>a</li></ul>",
+      "markdown": "- a",
+      "text": "a"
+    },
+    {
+      "name": "nested lists",
+      "html": "<ol><li>a<ul><li>b</li></ul></li><li><p>c</p></li></ol><p>d</p>",
+      "markdown": "1. a\n  - b\n2. c\n\nd",
+      "text": "a\nb\nc\n\nd"
+    },
+    {
+      "name": "line in a list",
+      "html": "<ul><li>a<br>b</li></ul>",
+      "markdown": "- a\n  b",
+      "text": "a\nb"
+    },
+    {
+      "name": "links",
+      "html": "<a href=\"https://disblock.org/a_(b)\">Read *this*</a> <a href='/x'>no</a> <a href=https://disblock.org>https://disblock.org</a>",
+      "markdown": "[Read \\*this\\*](https://disblock.org/a_%28b%29) no https://disblock.org",
+      "text": "Read *this* no https://disblock.org"
+    },
+    {
+      "name": "images",
+      "html": "<img src=\"https://x.org/a.png\" alt=\"A cat\"> <img src='https://x.org/b.png'> <a href=\"https://x.org\"><img alt=\"logo\" src=\"https://x.org/c.png\"></a>",
+      "markdown": "[A cat](https://x.org/a.png) https://x.org/b.png [logo](https://x.org)",
+      "text": "A cat logo"
+    },
+    {
+      "name": "code",
+      "html": "<p>Run <code>a  &lt;b&gt; *c*</code> or <code>`</code></p><pre><code class=\"hl language-rust\">let a = 1;\n  b();\n</code></pre><p>end</p>",
+      "markdown": "Run `a <b> *c*` or `` ` ``\n\n```rust\nlet a = 1;\n  b();\n```\n\nend",
+      "text": "Run a <b> *c* or `\n\nlet a = 1;\n  b();\n\nend"
+    },
+    {
+      "name": "quote",
+      "html": "<p>a</p><blockquote><p>b</p><p>c</p></blockquote><p>d</p>",
+      "markdown": "a\n\n> b\n> \n> c\n\nd",
+      "text": "a\n\nb\n\nc\n\nd"
+    },
+    {
+      "name": "table",
+      "html": "<table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>",
+      "markdown": "a | b\n1 | 2",
+      "text": "a | b\n1 | 2"
+    },
+    {
+      "name": "hidden parts",
+      "html": "<head><title>t</title></head><script>if (a<b) {}</script><style>p{}</style><!-- <p>x</p> --><!DOCTYPE html>a",
+      "markdown": "a",
+      "text": "a"
+    },
+    {
+      "name": "text that looks like tags",
+      "html": "1 < 2 > 0 <3 a<",
+      "markdown": "1 < 2 > 0 <3 a<",
+      "text": "1 < 2 > 0 <3 a<"
+    },
+    {
+      "name": "tag never closed",
+      "html": "a <b x=\"1",
+      "markdown": "a <b x=\"1",
+      "text": "a <b x=\"1"
+    },
+    {
+      "name": "quotes in attributes",
+      "html": "<p title=\"a > b\">c</p>",
+      "markdown": "c",
+      "text": "c"
+    },
+    {
+      "name": "Markdown signs in the text",
+      "html": "<p># 2*3 a_b _c_ ~~d~~ ||e|| \\o/</p>",
+      "markdown": "\\# 2\\*3 a_b \\_c\\_ \\~\\~d\\~\\~ \\|\\|e\\|\\| \\\\o/",
+      "text": "# 2*3 a_b _c_ ~~d~~ ||e|| \\o/"
+    },
+    {
+      "name": "addresses, mentions and emojis",
+      "html": "https://x.org/_a_ &lt;@123&gt; &lt;:my_emoji_:1&gt;",
+      "markdown": "https://x.org/_a_ <@123> <:my_emoji_:1>",
+      "text": "https://x.org/_a_ <@123> <:my_emoji_:1>"
+    },
+    {
+      "name": "nothing",
+      "html": "",
+      "markdown": "",
+      "text": ""
+    }
+  ],
+  "markdown": [
+    {
+      "name": "paragraphs",
+      "markdown": "One\ntwo\n\nThree",
+      "html": "<p>One<br>two</p><p>Three</p>"
+    },
+    {
+      "name": "escaping",
+      "markdown": "a < b & \"c\" \\*d\\*",
+      "html": "<p>a &lt; b &amp; &quot;c&quot; *d*</p>"
+    },
+    {
+      "name": "emphasis",
+      "markdown": "**a** *b* __c__ _d_ ~~e~~ ||f||",
+      "html": "<p><strong>a</strong> <em>b</em> <u>c</u> <em>d</em> <s>e</s> <span class=\"spoiler\">f</span></p>"
+    },
+    {
+      "name": "nested emphasis",
+      "markdown": "***a*** **b *c*** *d **e***",
+      "html": "<p><strong><em>a</em></strong> <strong>b <em>c</em></strong> <em>d <strong>e</strong></em></p>"
+    },
+    {
+      "name": "signs that are no emphasis",
+      "markdown": "2 * 3 * 4 snake_case_name ** a ** ****",
+      "html": "<p>2 * 3 * 4 snake_case_name ** a ** ****</p>"
+    },
+    {
+      "name": "titles",
+      "markdown": "# One\n## Two\ntext\n-# small",
+      "html": "<h1>One</h1><h2>Two</h2><p>text</p><p><small>small</small></p>"
+    },
+    {
+      "name": "lists",
+      "markdown": "- a\n  more\n  - b\n- c\n\n3. d\n4. e",
+      "html": "<ul><li>a<br>more<ul><li>b</li></ul></li><li>c</li></ul><ol start=\"3\"><li>d</li><li>e</li></ol>"
+    },
+    {
+      "name": "quotes",
+      "markdown": "> a\n> - b\nc\n>>> d\n\ne",
+      "html": "<blockquote><p>a</p><ul><li>b</li></ul></blockquote><p>c</p><blockquote><p>d</p><p>e</p></blockquote>"
+    },
+    {
+      "name": "code",
+      "markdown": "`a <b>` `` ` `` `x\n```js\nlet a = \"**\";\n\nb\n```\nend",
+      "html": "<p><code>a &lt;b&gt;</code> <code>`</code> `x</p><pre><code class=\"language-js\">let a = &quot;**&quot;;\n\nb</code></pre><p>end</p>"
+    },
+    {
+      "name": "code on one line",
+      "markdown": "```a b```",
+      "html": "<pre><code>a b</code></pre>"
+    },
+    {
+      "name": "links",
+      "markdown": "[**a**](https://x.org/_b_) <https://x.org> https://x.org/a_b_. [c](javascript:x) [d](<https://x.org>)",
+      "html": "<p><a href=\"https://x.org/_b_\"><strong>a</strong></a> <a href=\"https://x.org\">https://x.org</a> <a href=\"https://x.org/a_b\">https://x.org/a_b</a>_. [c](javascript:x) <a href=\"https://x.org\">d</a></p>"
+    },
+    {
+      "name": "quotes in an address",
+      "markdown": "https://x.org/'onclick='a",
+      "html": "<p><a href=\"https://x.org/&#39;onclick=&#39;a\">https://x.org/&#39;onclick=&#39;a</a></p>"
+    },
+    {
+      "name": "nothing",
+      "markdown": "",
+      "html": ""
+    }
+  ],
+  "decode_html": [
+    [
+      "&lt;p&gt; &quot;a&quot; &apos;b&apos; &#39;c&#39; &amp;amp;",
+      "<p> \"a\" 'b' 'c' &amp;"
+    ],
+    [
+      "&eacute;&#xE9;&#233;&#128512;&#x80;",
+      "ééé😀€"
+    ],
+    [
+      "&unknown; & &; a&b; &#; &#x; &#0; &#xD800; &lt",
+      "&unknown; & &; a&b; &#; &#x; � � &lt"
+    ]
+  ],
+  "escape_html": [
+    [
+      "<b class=\"a\">L'été & co</b>",
+      "&lt;b class=&quot;a&quot;&gt;L&#39;été &amp; co&lt;/b&gt;"
+    ]
+  ],
+  "entities": {
+    "AElig": "Æ",
+    "Aacute": "Á",
+    "Acirc": "Â",
+    "Agrave": "À",
+    "Alpha": "Α",
+    "Aring": "Å",
+    "Atilde": "Ã",
+    "Auml": "Ä",
+    "Beta": "Β",
+    "Ccedil": "Ç",
+    "Chi": "Χ",
+    "Dagger": "‡",
+    "Delta": "Δ",
+    "ETH": "Ð",
+    "Eacute": "É",
+    "Ecirc": "Ê",
+    "Egrave": "È",
+    "Epsilon": "Ε",
+    "Eta": "Η",
+    "Euml": "Ë",
+    "Gamma": "Γ",
+    "Iacute": "Í",
+    "Icirc": "Î",
+    "Igrave": "Ì",
+    "Iota": "Ι",
+    "Iuml": "Ï",
+    "Kappa": "Κ",
+    "Lambda": "Λ",
+    "Mu": "Μ",
+    "NewLine": "\n",
+    "Ntilde": "Ñ",
+    "Nu": "Ν",
+    "OElig": "Œ",
+    "Oacute": "Ó",
+    "Ocirc": "Ô",
+    "Ograve": "Ò",
+    "Omega": "Ω",
+    "Omicron": "Ο",
+    "Oslash": "Ø",
+    "Otilde": "Õ",
+    "Ouml": "Ö",
+    "Phi": "Φ",
+    "Pi": "Π",
+    "Prime": "″",
+    "Psi": "Ψ",
+    "Rho": "Ρ",
+    "Scaron": "Š",
+    "Sigma": "Σ",
+    "THORN": "Þ",
+    "Tab": "\t",
+    "Tau": "Τ",
+    "Theta": "Θ",
+    "Uacute": "Ú",
+    "Ucirc": "Û",
+    "Ugrave": "Ù",
+    "Upsilon": "Υ",
+    "Uuml": "Ü",
+    "Xi": "Ξ",
+    "Yacute": "Ý",
+    "Yuml": "Ÿ",
+    "Zeta": "Ζ",
+    "aacute": "á",
+    "acirc": "â",
+    "acute": "´",
+    "aelig": "æ",
+    "agrave": "à",
+    "alefsym": "ℵ",
+    "alpha": "α",
+    "amp": "&",
+    "and": "∧",
+    "ang": "∠",
+    "apos": "'",
+    "aring": "å",
+    "ast": "*",
+    "asymp": "≈",
+    "atilde": "ã",
+    "auml": "ä",
+    "bdquo": "„",
+    "beta": "β",
+    "brvbar": "¦",
+    "bsol": "\\",
+    "bull": "•",
+    "bullet": "•",
+    "cap": "∩",
+    "ccedil": "ç",
+    "cedil": "¸",
+    "cent": "¢",
+    "check": "✓",
+    "chi": "χ",
+    "circ": "ˆ",
+    "clubs": "♣",
+    "colon": ":",
+    "comma": ",",
+    "commat": "@",
+    "cong": "≅",
+    "copy": "©",
+    "crarr": "↵",
+    "cross": "✗",
+    "cup": "∪",
+    "curren": "¤",
+    "dArr": "⇓",
+    "dagger": "†",
+    "darr": "↓",
+    "dash": "‐",
+    "deg": "°",
+    "delta": "δ",
+    "diams": "♦",
+    "divide": "÷",
+    "dollar": "$",
+    "eacute": "é",
+    "ecirc": "ê",
+    "egrave": "è",
+    "empty": "∅",
+    "emsp": " ",
+    "ensp": " ",
+    "epsilon": "ε",
+    "equals": "=",
+    "equiv": "≡",
+    "eta": "η",
+    "eth": "ð",
+    "euml": "ë",
+    "euro": "€",
+    "excl": "!",
+    "exist": "∃",
+    "female": "♀",
+    "fnof": "ƒ",
+    "forall": "∀",
+    "frac12": "½",
+    "frac14": "¼",
+    "frac34": "¾",
+    "frasl": "⁄",
+    "gamma": "γ",
+    "ge": "≥",
+    "grave": "`",
+    "gt": ">",
+    "hArr": "⇔",
+    "harr": "↔",
+    "hearts": "♥",
+    "hellip": "…",
+    "hyphen": "‐",
+    "iacute": "í",
+    "icirc": "î",
+    "iexcl": "¡",
+    "igrave": "ì",
+    "image": "ℑ",
+    "infin": "∞",
+    "int": "∫",
+    "iota": "ι",
+    "iquest": "¿",
+    "isin": "∈",
+    "iuml": "ï",
+    "kappa": "κ",
+    "lArr": "⇐",
+    "lambda": "λ",
+    "lang": "〈",
+    "laquo": "«",
+    "larr": "←",
+    "lbrace": "{",
+    "lbrack": "[",
+    "lceil": "⌈",
+    "ldquo": "“",
+    "le": "≤",
+    "lfloor": "⌊",
+    "lowast": "∗",
+    "lowbar": "_",
+    "loz": "◊",
+    "lpar": "(",
+    "lrm": "‎",
+    "lsaquo": "‹",
+    "lsquo": "‘",
+    "lt": "<",
+    "macr": "¯",
+    "male": "♂",
+    "mdash": "—",
+    "micro": "µ",
+    "middot": "·",
+    "minus": "−",
+    "mu": "μ",
+    "nabla": "∇",
+    "nbsp": " ",
+    "ndash": "–",
+    "ne": "≠",
+    "nearr": "↗",
+    "ni": "∋",
+    "not": "¬",
+    "notin": "∉",
+    "nsub": "⊄",
+    "ntilde": "ñ",
+    "nu": "ν",
+    "num": "#",
+    "oacute": "ó",
+    "ocirc": "ô",
+    "oelig": "œ",
+    "ograve": "ò",
+    "oline": "‾",
+    "omega": "ω",
+    "omicron": "ο",
+    "oplus": "⊕",
+    "or": "∨",
+    "ordf": "ª",
+    "ordm": "º",
+    "oslash": "ø",
+    "otilde": "õ",
+    "otimes": "⊗",
+    "ouml": "ö",
+    "para": "¶",
+    "part": "∂",
+    "percnt": "%",
+    "period": ".",
+    "permil": "‰",
+    "perp": "⊥",
+    "phi": "φ",
+    "phone": "☎",
+    "pi": "π",
+    "piv": "ϖ",
+    "plus": "+",
+    "plusmn": "±",
+    "pound": "£",
+    "prime": "′",
+    "prod": "∏",
+    "prop": "∝",
+    "psi": "ψ",
+    "quest": "?",
+    "quot": "\"",
+    "rArr": "⇒",
+    "radic": "√",
+    "rang": "〉",
+    "raquo": "»",
+    "rarr": "→",
+    "rbrace": "}",
+    "rbrack": "]",
+    "rceil": "⌉",
+    "rdquo": "”",
+    "real": "ℜ",
+    "reg": "®",
+    "rfloor": "⌋",
+    "rho": "ρ",
+    "rlm": "‏",
+    "rpar": ")",
+    "rsaquo": "›",
+    "rsquo": "’",
+    "sbquo": "‚",
+    "scaron": "š",
+    "sdot": "⋅",
+    "sect": "§",
+    "semi": ";",
+    "shy": "­",
+    "sigma": "σ",
+    "sigmaf": "ς",
+    "sim": "∼",
+    "sol": "/",
+    "spades": "♠",
+    "star": "☆",
+    "sub": "⊂",
+    "sube": "⊆",
+    "sum": "∑",
+    "sup": "⊃",
+    "sup1": "¹",
+    "sup2": "²",
+    "sup3": "³",
+    "supe": "⊇",
+    "szlig": "ß",
+    "tau": "τ",
+    "there4": "∴",
+    "theta": "θ",
+    "thetasym": "ϑ",
+    "thinsp": " ",
+    "thorn": "þ",
+    "tilde": "˜",
+    "times": "×",
+    "trade": "™",
+    "uArr": "⇑",
+    "uacute": "ú",
+    "uarr": "↑",
+    "ucirc": "û",
+    "ugrave": "ù",
+    "uml": "¨",
+    "upsih": "ϒ",
+    "upsilon": "υ",
+    "uuml": "ü",
+    "verbar": "|",
+    "vert": "|",
+    "weierp": "℘",
+    "xi": "ξ",
+    "yacute": "ý",
+    "yen": "¥",
+    "yuml": "ÿ",
+    "zeta": "ζ",
+    "zwj": "‍",
+    "zwnj": "‌"
+  },
+  "encode": [
+    [
+      "base2",
+      "Hi",
+      "01001000 01101001"
+    ],
+    [
+      "base8",
+      "Hi",
+      "110 151"
+    ],
+    [
+      "base10",
+      "Hi",
+      "72 105"
+    ],
+    [
+      "base16",
+      "Hi",
+      "4869"
+    ],
+    [
+      "base32",
+      "Hi",
+      "JBUQ===="
+    ],
+    [
+      "base58",
+      "Hi",
+      "6Wc"
+    ],
+    [
+      "base64",
+      "Hi",
+      "SGk="
+    ],
+    [
+      "base64_url",
+      "Hi",
+      "SGk"
+    ],
+    [
+      "base2",
+      "Été 😀 ok?>~",
+      "11000011 10001001 01110100 11000011 10101001 00100000 11110000 10011111 10011000 10000000 00100000 01101111 01101011 00111111 00111110 01111110"
+    ],
+    [
+      "base8",
+      "Été 😀 ok?>~",
+      "303 211 164 303 251 040 360 237 230 200 040 157 153 077 076 176"
+    ],
+    [
+      "base10",
+      "Été 😀 ok?>~",
+      "195 137 116 195 169 32 240 159 152 128 32 111 107 63 62 126"
+    ],
+    [
+      "base16",
+      "Été 😀 ok?>~",
+      "C38974C3A920F09F9880206F6B3F3E7E"
+    ],
+    [
+      "base32",
+      "Été 😀 ok?>~",
+      "YOEXJQ5JEDYJ7GEAEBXWWPZ6PY======"
+    ],
+    [
+      "base58",
+      "Été 😀 ok?>~",
+      "R9TFbKDbR9q2yBr1dm1QVj"
+    ],
+    [
+      "base64",
+      "Été 😀 ok?>~",
+      "w4l0w6kg8J+YgCBvaz8+fg=="
+    ],
+    [
+      "base64_url",
+      "Été 😀 ok?>~",
+      "w4l0w6kg8J-YgCBvaz8-fg"
+    ],
+    [
+      "base2",
+      "\u0000\u0000a",
+      "00000000 00000000 01100001"
+    ],
+    [
+      "base8",
+      "\u0000\u0000a",
+      "000 000 141"
+    ],
+    [
+      "base10",
+      "\u0000\u0000a",
+      "0 0 97"
+    ],
+    [
+      "base16",
+      "\u0000\u0000a",
+      "000061"
+    ],
+    [
+      "base32",
+      "\u0000\u0000a",
+      "AAAGC==="
+    ],
+    [
+      "base58",
+      "\u0000\u0000a",
+      "112g"
+    ],
+    [
+      "base64",
+      "\u0000\u0000a",
+      "AABh"
+    ],
+    [
+      "base64_url",
+      "\u0000\u0000a",
+      "AABh"
+    ],
+    [
+      "base2",
+      "The quick brown fox jumps over the lazy dog, twice and then again.",
+      "01010100 01101000 01100101 00100000 01110001 01110101 01101001 01100011 01101011 00100000 01100010 01110010 01101111 01110111 01101110 00100000 01100110 01101111 01111000 00100000 01101010 01110101 01101101 01110000 01110011 00100000 01101111 01110110 01100101 01110010 00100000 01110100 01101000 01100101 00100000 01101100 01100001 01111010 01111001 00100000 01100100 01101111 01100111 00101100 00100000 01110100 01110111 01101001 01100011 01100101 00100000 01100001 01101110 01100100 00100000 01110100 01101000 01100101 01101110 00100000 01100001 01100111 01100001 01101001 01101110 00101110"
+    ],
+    [
+      "base8",
+      "The quick brown fox jumps over the lazy dog, twice and then again.",
+      "124 150 145 040 161 165 151 143 153 040 142 162 157 167 156 040 146 157 170 040 152 165 155 160 163 040 157 166 145 162 040 164 150 145 040 154 141 172 171 040 144 157 147 054 040 164 167 151 143 145 040 141 156 144 040 164 150 145 156 040 141 147 141 151 156 056"
+    ],
+    [
+      "base10",
+      "The quick brown fox jumps over the lazy dog, twice and then again.",
+      "84 104 101 32 113 117 105 99 107 32 98 114 111 119 110 32 102 111 120 32 106 117 109 112 115 32 111 118 101 114 32 116 104 101 32 108 97 122 121 32 100 111 103 44 32 116 119 105 99 101 32 97 110 100 32 116 104 101 110 32 97 103 97 105 110 46"
+    ],
+    [
+      "base16",
+      "The quick brown fox jumps over the lazy dog, twice and then again.",
+      "54686520717569636B2062726F776E20666F78206A756D7073206F76657220746865206C617A7920646F672C20747769636520616E64207468656E20616761696E2E"
+    ],
+    [
+      "base32",
+      "The quick brown fox jumps over the lazy dog, twice and then again.",
+      "KRUGKIDROVUWG2ZAMJZG653OEBTG66BANJ2W24DTEBXXMZLSEB2GQZJANRQXU6JAMRXWOLBAOR3WSY3FEBQW4ZBAORUGK3RAMFTWC2LOFY======"
+    ],
+    [
+      "base58",
+      "The quick brown fox jumps over the lazy dog, twice and then again.",
+      "ZsrPDQpQDFcF77AWDqC2mh1meepC1G3DPF1CKaKtrJDGZCbxEjj4wEYpC45sYCK99X3VPKxUHjSBS64jrEsT2k44oF"
+    ],
+    [
+      "base64",
+      "The quick brown fox jumps over the lazy dog, twice and then again.",
+      "VGhlIHF1aWNrIGJyb3duIGZveCBqdW1wcyBvdmVyIHRoZSBsYXp5IGRvZywgdHdpY2UgYW5kIHRoZW4gYWdhaW4u"
+    ],
+    [
+      "base64_url",
+      "The quick brown fox jumps over the lazy dog, twice and then again.",
+      "VGhlIHF1aWNrIGJyb3duIGZveCBqdW1wcyBvdmVyIHRoZSBsYXp5IGRvZywgdHdpY2UgYW5kIHRoZW4gYWdhaW4u"
+    ],
+    [
+      "base2",
+      "",
+      ""
+    ],
+    [
+      "base8",
+      "",
+      ""
+    ],
+    [
+      "base10",
+      "",
+      ""
+    ],
+    [
+      "base16",
+      "",
+      ""
+    ],
+    [
+      "base32",
+      "",
+      ""
+    ],
+    [
+      "base58",
+      "",
+      ""
+    ],
+    [
+      "base64",
+      "",
+      ""
+    ],
+    [
+      "base64_url",
+      "",
+      ""
+    ]
+  ],
+  "decode": [
+    [
+      "base2",
+      "0100100001101001",
+      "Hi"
+    ],
+    [
+      "base2",
+      "1001000 1101001",
+      "Hi"
+    ],
+    [
+      "base16",
+      "48 69",
+      "Hi"
+    ],
+    [
+      "base16",
+      "4869\n",
+      "Hi"
+    ],
+    [
+      "base8",
+      "110151",
+      "Hi"
+    ],
+    [
+      "base32",
+      "jbuq",
+      "Hi"
+    ],
+    [
+      "base64",
+      "SGk",
+      "Hi"
+    ],
+    [
+      "base64_url",
+      "SGk=",
+      "Hi"
+    ],
+    [
+      "base64",
+      "YT4_",
+      "a>?"
+    ],
+    [
+      "base64",
+      "S G\nk=",
+      "Hi"
+    ]
+  ],
+  "invalid_encodings": [
+    [
+      "base2",
+      "012"
+    ],
+    [
+      "base2",
+      "010010000"
+    ],
+    [
+      "base10",
+      "256"
+    ],
+    [
+      "base10",
+      "a"
+    ],
+    [
+      "base16",
+      "486"
+    ],
+    [
+      "base16",
+      "FF"
+    ],
+    [
+      "base32",
+      "18"
+    ],
+    [
+      "base58",
+      "0OIl"
+    ],
+    [
+      "base64",
+      "SGk*"
+    ],
+    [
+      "base64",
+      "S"
+    ],
+    [
+      "base64",
+      "SGl"
+    ]
+  ],
+  "number_base": [
+    [
+      "255",
+      "10",
+      "16",
+      "FF"
+    ],
+    [
+      "ff",
+      "16",
+      "10",
+      "255"
+    ],
+    [
+      "0xFF",
+      "16",
+      "2",
+      "11111111"
+    ],
+    [
+      "-0b101",
+      "2",
+      "10",
+      "-5"
+    ],
+    [
+      "0o17",
+      "8",
+      "10",
+      "15"
+    ],
+    [
+      " 42 ",
+      "10",
+      "10",
+      "42"
+    ],
+    [
+      "zz",
+      "36",
+      "10",
+      "1295"
+    ],
+    [
+      "0",
+      "2",
+      "36",
+      "0"
+    ],
+    [
+      "-0",
+      "10",
+      "2",
+      "0"
+    ],
+    [
+      "000123456789012345678",
+      "10",
+      "36",
+      "XRLS1WQ49JI"
+    ],
+    [
+      "340282366920938463463374607431768211455",
+      "10",
+      "16",
+      "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+    ]
+  ],
+  "invalid_numbers": [
+    [
+      "12",
+      "2",
+      "10"
+    ],
+    [
+      "",
+      "10",
+      "2"
+    ],
+    [
+      "1.5",
+      "10",
+      "2"
+    ],
+    [
+      "0xFF",
+      "10",
+      "16"
+    ],
+    [
+      "--1",
+      "10",
+      "2"
+    ],
+    [
+      "10",
+      "1",
+      "10"
+    ],
+    [
+      "10",
+      "10",
+      "37"
+    ],
+    [
+      "340282366920938463463374607431768211456",
+      "10",
+      "16"
+    ]
+  ],
+  "replace_many": [
+    [
+      "<p>a</p>&amp;lt;",
+      [
+        [
+          "&amp;",
+          "&"
+        ],
+        [
+          "&lt;",
+          "<"
+        ],
+        [
+          "<p>",
+          ""
+        ],
+        [
+          "</p>",
+          "!"
+        ]
+      ],
+      "a!&lt;"
+    ],
+    [
+      "ab",
+      [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "b",
+          "a"
+        ]
+      ],
+      "ba"
+    ],
+    [
+      "abc",
+      [
+        [
+          "a",
+          "1"
+        ],
+        [
+          "abc",
+          "3"
+        ],
+        [
+          "ab",
+          "2"
+        ]
+      ],
+      "3"
+    ],
+    [
+      "aa",
+      [
+        [
+          "a",
+          "x"
+        ],
+        [
+          "a",
+          "y"
+        ],
+        [
+          "",
+          "z"
+        ]
+      ],
+      "xx"
+    ],
+    [
+      "é1é",
+      [
+        [
+          "é",
+          "e"
+        ],
+        [
+          "1",
+          ""
+        ]
+      ],
+      "ee"
+    ]
+  ]
+}
