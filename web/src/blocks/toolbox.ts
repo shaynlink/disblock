@@ -60,6 +60,18 @@ const startingStates = (say: Say): Readonly<Record<string, Omit<BlockState, "typ
   value_strip_html: { inputs: { VALUE: text("<p>{user.name}</p>") } },
   value_decode_html: { inputs: { VALUE: text("&lt;3") } },
   value_escape_html: { inputs: { VALUE: text("<b>") } },
+  value_text_case: { inputs: { VALUE: text("{user.name}") } },
+  value_slug: { inputs: { VALUE: text("{user.name}") } },
+  value_remove_accents: { inputs: { VALUE: text("{user.name}") } },
+  value_text_between: {
+    inputs: { TEXT: text("<b>{user.name}</b>"), START: text("<b>"), END: text("</b>") },
+  },
+  value_url_part: { inputs: { VALUE: text("https://example.com/blog/v1-0?page=2") } },
+  value_url_parameter: {
+    inputs: { NAME: text("page"), VALUE: text("https://example.com/blog/v1-0?page=2") },
+  },
+  value_text_hash: { fields: { ALGORITHM: "sha256" }, inputs: { VALUE: text("{user.id}") } },
+  value_text_hmac: { inputs: { VALUE: text("{user.id}"), KEY: text("key") } },
   value_text_encode: { fields: { BASE: "base16" }, inputs: { VALUE: text("{user.name}") } },
   value_text_decode: { fields: { BASE: "base16" }, inputs: { VALUE: text("4869") } },
   value_number_base: { inputs: { VALUE: text("255"), FROM: number(10), TO: number(16) } },

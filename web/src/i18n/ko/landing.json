@@ -3,7 +3,7 @@
   "seo.description": "Disblock은 노코드·로코드 Discord 봇을 만드는 무료 도구입니다. 스크래치 스타일의 시각적 블록으로 봇 로직을 조립한 뒤 24시간 운영할 수 있습니다.",
   "seo.ogImageAlt": "스크래치 스타일 시각적 블록을 갖춘 무료 노코드 Discord 봇 메이커",
   "category": "노코드 Discord 봇 빌더",
-  "features.0": "366개 블록을 갖춘 비주얼 편집기, 브라우저에서 실행",
+  "features.0": "374개 블록을 갖춘 비주얼 편집기, 브라우저에서 실행",
   "features.1": "호스팅 포함, 24시간 가동, 서버를 빌릴 필요 없음",
   "features.2": "슬래시 명령어, 버튼, 선택 메뉴, 양식을 모든 요금제에서 사용",
   "features.3": "Starter, Pro, Ultra, Max에서 게이트웨이 이벤트와 예약 작업",

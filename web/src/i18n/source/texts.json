@@ -463,6 +463,14 @@
     "en": "Message Content Intent is disabled in the Discord developer portal. Enable it under Bot before saving.",
     "fr": "Message Content Intent est désactivé dans le portail développeur de Discord. Activez-le dans Bot avant d'enregistrer."
   },
+  "A signature needs a key.": {
+    "en": "A signature needs a key.",
+    "fr": "Une signature demande une clé."
+  },
+  "The key of a signature cannot be a secret of the bot.": {
+    "en": "The key of a signature cannot be a secret of the bot.",
+    "fr": "La clé d'une signature ne peut pas être un secret du bot."
+  },
   "Send error": {
     "en": "Send error",
     "fr": "Envoyer une erreur"
@@ -603,6 +611,10 @@
     "en": "Find in a text",
     "fr": "Chercher dans un texte"
   },
+  "Web addresses": {
+    "en": "Web addresses",
+    "fr": "Adresses web"
+  },
   "HTML and Markdown": {
     "en": "HTML and Markdown",
     "fr": "HTML et Markdown"
@@ -610,6 +622,10 @@
   "Encode and decode": {
     "en": "Encode and decode",
     "fr": "Encoder et décoder"
+  },
+  "Hash and sign": {
+    "en": "Hash and sign",
+    "fr": "Empreintes et signatures"
   },
   "Regular expressions": {
     "en": "Regular expressions",

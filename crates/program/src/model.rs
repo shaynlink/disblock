@@ -1728,6 +1728,52 @@ pub enum TextTransformOp {
     DecodeHtml,
     /// Write `&`, `<`, `>` and quotes as HTML entities.
     EscapeHtml,
+    /// Keep lowercase letters and digits, with `-` between words.
+    Slug,
+    /// Write `é` as `e`.
+    RemoveAccents,
+    /// Write a name as `myKey`.
+    CamelCase,
+    /// Write a name as `my_key`.
+    SnakeCase,
+    /// Write a name as `my-key`.
+    KebabCase,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HashAlgorithm {
+    Md5,
+    Sha1,
+    Sha256,
+    Sha512,
+    Crc32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HmacAlgorithm {
+    Sha256,
+    Sha512,
+}
+
+/// How the bytes of a signature are written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SignatureEncoding {
+    Hex,
+    Base64,
+}
+
+/// What [`Expr::UrlPart`] reads in a web address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum UrlPart {
+    Domain,
+    /// The path as the address writes it, from its first `/`.
+    Path,
+    /// What follows the last `/` of the path, decoded.
+    LastSegment,
 }
 
 /// How the bytes of a text are written as digits or letters.
@@ -2111,6 +2157,35 @@ pub enum Expr {
     TextDecode {
         base: TextBase,
         value: Box<Expr>,
+    },
+    /// Hash the UTF-8 bytes of a text, in lowercase hexadecimal.
+    TextHash {
+        algorithm: HashAlgorithm,
+        value: Box<Expr>,
+    },
+    /// Sign a text with a key (HMAC). The key cannot be a `{secret:name}` placeholder.
+    TextHmac {
+        algorithm: HmacAlgorithm,
+        encoding: SignatureEncoding,
+        value: Box<Expr>,
+        key: Box<Expr>,
+    },
+    /// The text between the first `start` and the next `end`, or an empty text when one is missing.
+    /// An empty `start` is the beginning of the text, an empty `end` its end.
+    TextBetween {
+        text: Box<Expr>,
+        start: Box<Expr>,
+        end: Box<Expr>,
+    },
+    /// A part of a web address, or an empty text when the value is not one.
+    UrlPart {
+        part: UrlPart,
+        value: Box<Expr>,
+    },
+    /// The first value of a parameter of a web address, or an empty text.
+    UrlParameter {
+        value: Box<Expr>,
+        name: Box<Expr>,
     },
     /// Write a whole number given in base `from` in base `to`. Bases go from 2 to 36.
     NumberBase {

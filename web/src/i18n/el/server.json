@@ -421,6 +421,8 @@
   "invalid Base64 text": "μη έγκυρο κείμενο Base64",
   "this text is not valid in the chosen base": "αυτό το κείμενο δεν είναι έγκυρο στην επιλεγμένη βάση",
   "the base of a number must be between 2 and 36": "η βάση ενός αριθμού πρέπει να είναι μεταξύ 2 και 36",
+  "a signature needs a key": "μια υπογραφή χρειάζεται κλειδί",
+  "the key of a signature cannot be a secret of the bot": "το κλειδί μιας υπογραφής δεν μπορεί να είναι μυστικό του bot",
   "invalid regular expression": "μη έγκυρη τυπική έκφραση",
   "invalid Unix timestamp": "μη έγκυρη χρονική σήμανση Unix",
   "UTC offset must be between -840 and 840 minutes": "Η μετατόπιση UTC πρέπει να είναι μεταξύ -840 και 840 λεπτά",

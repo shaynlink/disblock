@@ -3,7 +3,7 @@
   "seo.description": "Disblock 是一款免费的 Discord 机器人制作工具，适用于无代码和低代码 Discord 机器人。用类似 Scratch 的可视化积木搭建机器人逻辑，然后 24/7 全天托管。",
   "seo.ogImageAlt": "支持 Scratch 风格可视化积木的免费无代码 Discord 机器人制作工具",
   "category": "无代码 Discord 机器人构建器",
-  "features.0": "可视化编辑器，内含 366 个积木，在浏览器中即可使用",
+  "features.0": "可视化编辑器，内含 374 个积木，在浏览器中即可使用",
   "features.1": "包含托管，全天候运行，无需租用服务器",
   "features.2": "所有套餐均支持斜杠命令、按钮、选择菜单和表单",
   "features.3": "Starter、Pro、Ultra 和 Max 套餐支持网关事件和定时任务",

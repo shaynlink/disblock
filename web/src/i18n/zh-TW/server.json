@@ -421,6 +421,8 @@
   "invalid Base64 text": "無效的 Base64 文字",
   "this text is not valid in the chosen base": "此文字在所選進位中無效",
   "the base of a number must be between 2 and 36": "數字的進位必須在 2 到 36 之間",
+  "a signature needs a key": "簽章需要金鑰",
+  "the key of a signature cannot be a secret of the bot": "不能使用機器人儲存的機密作為簽章的金鑰",
   "invalid regular expression": "無效的正規表示式",
   "invalid Unix timestamp": "無效的 Unix 時間戳記",
   "UTC offset must be between -840 and 840 minutes": "UTC 偏移必須在 -840 到 840 分鐘之間",

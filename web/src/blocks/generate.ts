@@ -61,6 +61,10 @@ import type {
   Subflow,
   TargetField,
   TextInputStyle,
+  HashAlgorithm,
+  HmacAlgorithm,
+  SignatureEncoding,
+  UrlPart,
   TextBase,
   TextTransformOp,
   TimestampStyle,
@@ -328,7 +332,14 @@ export const TEXT_OP_BLOCKS: ReadonlyMap<string, TextTransformOp> = new Map([
   ["value_strip_html", "strip_html"],
   ["value_decode_html", "decode_html"],
   ["value_escape_html", "escape_html"],
+  ["value_slug", "slug"],
+  ["value_remove_accents", "remove_accents"],
 ]);
+export const TEXT_CASES: readonly TextTransformOp[] = ["camel_case", "snake_case", "kebab_case"];
+const HASH_ALGORITHMS: readonly HashAlgorithm[] = ["md5", "sha1", "sha256", "sha512", "crc32"];
+const HMAC_ALGORITHMS: readonly HmacAlgorithm[] = ["sha256", "sha512"];
+const SIGNATURE_ENCODINGS: readonly SignatureEncoding[] = ["hex", "base64"];
+const URL_PARTS: readonly UrlPart[] = ["domain", "path", "last_segment"];
 const TEXT_BASES: readonly TextBase[] = [
   "base2",
   "base8",
@@ -1367,7 +1378,9 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
     case "value_markdown_to_html":
     case "value_strip_html":
     case "value_decode_html":
-    case "value_escape_html": {
+    case "value_escape_html":
+    case "value_slug":
+    case "value_remove_accents": {
       const inner = value(block, "VALUE");
       return {
         expr: {
@@ -1376,6 +1389,59 @@ function readExpr(block: Blockly.Block): { expr: Expr; node: ExprNode } {
           value: inner.expr,
         },
         node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_text_case": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "text_op", op: oneOf(block, "OP", TEXT_CASES), value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_text_hash": {
+      const inner = value(block, "VALUE");
+      const algorithm = oneOf(block, "ALGORITHM", HASH_ALGORITHMS);
+      return {
+        expr: { type: "text_hash", algorithm, value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_text_hmac": {
+      const inner = value(block, "VALUE");
+      const key = value(block, "KEY");
+      return {
+        expr: {
+          type: "text_hmac",
+          algorithm: oneOf(block, "ALGORITHM", HMAC_ALGORITHMS),
+          encoding: oneOf(block, "ENCODING", SIGNATURE_ENCODINGS),
+          value: inner.expr,
+          key: key.expr,
+        },
+        node: { blockId: block.id, children: [inner.node, key.node] },
+      };
+    }
+    case "value_text_between": {
+      const source = value(block, "TEXT");
+      const start = value(block, "START");
+      const end = value(block, "END");
+      return {
+        expr: { type: "text_between", text: source.expr, start: start.expr, end: end.expr },
+        node: { blockId: block.id, children: [source.node, start.node, end.node] },
+      };
+    }
+    case "value_url_part": {
+      const inner = value(block, "VALUE");
+      return {
+        expr: { type: "url_part", part: oneOf(block, "PART", URL_PARTS), value: inner.expr },
+        node: { blockId: block.id, children: [inner.node] },
+      };
+    }
+    case "value_url_parameter": {
+      const inner = value(block, "VALUE");
+      const name = value(block, "NAME");
+      return {
+        expr: { type: "url_parameter", value: inner.expr, name: name.expr },
+        node: { blockId: block.id, children: [inner.node, name.node] },
       };
     }
     case "value_text_encode":

@@ -421,6 +421,8 @@
   "invalid Base64 text": "ugyldig Base64-tekst",
   "this text is not valid in the chosen base": "denne tekst er ikke gyldig i den valgte base",
   "the base of a number must be between 2 and 36": "et tals base skal være mellem 2 og 36",
+  "a signature needs a key": "en signatur kræver en nøgle",
+  "the key of a signature cannot be a secret of the bot": "nøglen til en signatur kan ikke være en af bottens hemmeligheder",
   "invalid regular expression": "ugyldigt regulært udtryk",
   "invalid Unix timestamp": "ugyldigt Unix-tidsstempel",
   "UTC offset must be between -840 and 840 minutes": "UTC-forskydningen skal være mellem -840 og 840 minutter",

@@ -421,6 +421,8 @@
   "invalid Base64 text": "érvénytelen Base64 szöveg",
   "this text is not valid in the chosen base": "ez a szöveg nem érvényes a választott alapban",
   "the base of a number must be between 2 and 36": "egy szám alapjának 2 és 36 között kell lennie",
+  "a signature needs a key": "egy aláíráshoz kulcs kell",
+  "the key of a signature cannot be a secret of the bot": "egy aláírás kulcsa nem lehet a bot titka",
   "invalid regular expression": "érvénytelen reguláris kifejezés",
   "invalid Unix timestamp": "érvénytelen Unix időbélyeg",
   "UTC offset must be between -840 and 840 minutes": "Az UTC-eltolásnak -840 és 840 perc között kell lennie",

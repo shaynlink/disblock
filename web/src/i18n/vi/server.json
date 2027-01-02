@@ -421,6 +421,8 @@
   "invalid Base64 text": "văn bản Base64 không hợp lệ",
   "this text is not valid in the chosen base": "văn bản này không hợp lệ trong cơ số đã chọn",
   "the base of a number must be between 2 and 36": "cơ số của một số phải từ 2 đến 36",
+  "a signature needs a key": "chữ ký cần có khóa",
+  "the key of a signature cannot be a secret of the bot": "khóa của chữ ký không thể là bí mật của bot",
   "invalid regular expression": "biểu thức chính quy không hợp lệ",
   "invalid Unix timestamp": "dấu thời gian Unix không hợp lệ",
   "UTC offset must be between -840 and 840 minutes": "Độ lệch UTC phải nằm trong khoảng từ -840 đến 840 phút",

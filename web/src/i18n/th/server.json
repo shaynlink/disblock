@@ -421,6 +421,8 @@
   "invalid Base64 text": "ข้อความ Base64 ไม่ถูกต้อง",
   "this text is not valid in the chosen base": "ข้อความนี้ไม่ถูกต้องในฐานที่เลือก",
   "the base of a number must be between 2 and 36": "ฐานของตัวเลขต้องอยู่ระหว่าง 2 ถึง 36",
+  "a signature needs a key": "ลายเซ็นต้องมีคีย์",
+  "the key of a signature cannot be a secret of the bot": "คีย์ของลายเซ็นเป็นความลับของบอทไม่ได้",
   "invalid regular expression": "นิพจน์ทั่วไปไม่ถูกต้อง",
   "invalid Unix timestamp": "Unix timestamp ไม่ถูกต้อง",
   "UTC offset must be between -840 and 840 minutes": "ค่าชดเชย UTC ต้องอยู่ระหว่าง -840 ถึง 840 นาที",

@@ -109,6 +109,123 @@ export const valueBlocks = [
     tooltip: "Writes &, <, > and quotes as HTML entities, so that a page shows the text as it is.",
   },
   {
+    type: "value_text_case",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "OP",
+        options: [
+          ["camelCase", "camel_case"],
+          ["snake_case", "snake_case"],
+          ["kebab-case", "kebab_case"],
+        ],
+      },
+      { type: "input_value", name: "VALUE" },
+    ],
+    inputsInline: true,
+    tooltip:
+      "Writes a text as the name of a key or of a channel, without accents: My first key is myFirstKey, my_first_key or my-first-key.",
+  },
+  {
+    type: "value_slug",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Writes a text as the end of a web address: lowercase letters and digits without accents, with - between words.",
+  },
+  {
+    type: "value_remove_accents",
+    args0: [{ type: "input_value", name: "VALUE" }],
+    inputsInline: true,
+    tooltip:
+      "Writes é as e and ç as c, to compare or search texts. Other alphabets stay as they are.",
+  },
+  {
+    type: "value_text_between",
+    args0: [
+      { type: "input_value", name: "TEXT" },
+      { type: "input_value", name: "START" },
+      { type: "input_value", name: "END" },
+    ],
+    inputsInline: true,
+    tooltip:
+      "The text after the first start, up to the next end. Leave the start or the end empty to begin or finish with the text. Empty when one is not found.",
+  },
+  {
+    type: "value_url_part",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "PART",
+        options: [
+          ["domain", "domain"],
+          ["path", "path"],
+          ["end of the path", "last_segment"],
+        ],
+      },
+      { type: "input_value", name: "VALUE" },
+    ],
+    inputsInline: true,
+    tooltip:
+      "Reads a part of a web address. The end of the path is what follows its last /. Empty when the text is not an http or https address.",
+  },
+  {
+    type: "value_url_parameter",
+    args0: [
+      { type: "input_value", name: "NAME" },
+      { type: "input_value", name: "VALUE" },
+    ],
+    inputsInline: true,
+    tooltip:
+      "Reads what follows ?name= or &name= in a web address. Empty when the address does not have it.",
+  },
+  {
+    type: "value_text_hash",
+    args0: [
+      {
+        type: "field_dropdown",
+        name: "ALGORITHM",
+        options: [
+          ["MD5", "md5"],
+          ["SHA-1", "sha1"],
+          ["SHA-256", "sha256"],
+          ["SHA-512", "sha512"],
+          ["CRC32", "crc32"],
+        ],
+      },
+      { type: "input_value", name: "VALUE" },
+    ],
+    inputsInline: true,
+    tooltip:
+      "Gives the same short code each time for the same text. Do not keep passwords this way: MD5, SHA-1 and CRC32 only check that a text has not changed.",
+  },
+  {
+    type: "value_text_hmac",
+    args0: [
+      { type: "input_value", name: "VALUE" },
+      { type: "input_value", name: "KEY" },
+      {
+        type: "field_dropdown",
+        name: "ALGORITHM",
+        options: [
+          ["SHA-256", "sha256"],
+          ["SHA-512", "sha512"],
+        ],
+      },
+      {
+        type: "field_dropdown",
+        name: "ENCODING",
+        options: [
+          ["hexadecimal", "hex"],
+          ["base 64", "base64"],
+        ],
+      },
+    ],
+    inputsInline: true,
+    tooltip:
+      "Signs a text with a key, for services that ask for an HMAC signature. The key cannot be a secret of the bot: anyone who can open its blocks can read it.",
+  },
+  {
     type: "value_text_encode",
     args0: [
       {

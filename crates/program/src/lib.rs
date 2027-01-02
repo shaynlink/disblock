@@ -47,12 +47,13 @@ pub use model::{
     CommandOption, CommandOptionChoiceSpec, CommandPermission, CompareOp, ComponentRow, DateFormat,
     DatePart, DateUnit, DiscordReadKind, EmbedAuthorSpec, EmbedFieldSpec, EmbedFooterSpec,
     EmbedSpec, EntitySelectKind, Expr, ExpressionEventKind, FeedField, GuildChannelKind, Handler,
-    HttpAuth, HttpMethod, HttpPagination, HttpRetryPolicy, Localizations, MathOp,
-    MessageTransferKind, ModalInputSpec, NumberBinaryOp, NumberUnaryOp, OptionKind,
-    PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction, ScheduleUnit,
-    ScheduledEventKind, Scope, SelectOptionSpec, StageEventKind, Statement, Subflow, TargetField,
-    TextBase, TextInputStyle, TextReplacement, TextTransformOp, TimestampStyle, Transport, Trigger,
-    VoiceModAction, WarningFormat, WebhookSignatureAlgorithm, Weekday,
+    HashAlgorithm, HmacAlgorithm, HttpAuth, HttpMethod, HttpPagination, HttpRetryPolicy,
+    Localizations, MathOp, MessageTransferKind, ModalInputSpec, NumberBinaryOp, NumberUnaryOp,
+    OptionKind, PermissionTargetKind, PollAnswerSpec, PollSpec, Program, RoleChangeAction,
+    ScheduleUnit, ScheduledEventKind, Scope, SelectOptionSpec, SignatureEncoding, StageEventKind,
+    Statement, Subflow, TargetField, TextBase, TextInputStyle, TextReplacement, TextTransformOp,
+    TimestampStyle, Transport, Trigger, UrlPart, VoiceModAction, WarningFormat,
+    WebhookSignatureAlgorithm, Weekday,
 };
 pub use resume::PausedRun;
 pub use run::{

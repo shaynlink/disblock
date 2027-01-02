@@ -757,17 +757,24 @@ name = "disblock-program"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
+ "crc32fast",
  "hex",
+ "hmac",
+ "md-5",
+ "percent-encoding",
  "regex",
  "roxmltree",
  "rust_decimal",
  "schemars",
  "serde",
  "serde_json",
+ "sha1",
  "sha2",
  "thiserror 2.0.21",
  "time",
  "time-tz",
+ "unicode-normalization",
+ "url",
 ]
 
 [[package]]

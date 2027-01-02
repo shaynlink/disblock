@@ -1015,5 +1015,510 @@
       ],
       "ee"
     ]
+  ],
+  "hash": [
+    [
+      "md5",
+      "",
+      "d41d8cd98f00b204e9800998ecf8427e"
+    ],
+    [
+      "sha1",
+      "",
+      "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+    ],
+    [
+      "sha256",
+      "",
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    ],
+    [
+      "sha512",
+      "",
+      "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+    ],
+    [
+      "crc32",
+      "",
+      "00000000"
+    ],
+    [
+      "md5",
+      "Hi",
+      "c1a5298f939e87e8f962a5edfc206918"
+    ],
+    [
+      "sha1",
+      "Hi",
+      "94dd9e08c129c785f7f256e82fbe0a30e6d1ae40"
+    ],
+    [
+      "sha256",
+      "Hi",
+      "3639efcd08abb273b1619e82e78c29a7df02c1051b1820e99fc395dcaa3326b8"
+    ],
+    [
+      "sha512",
+      "Hi",
+      "45ca55ccaa72b98b86c697fdf73fd364d4815a586f76cd326f1785bb816ff7f1f88b46fb8448b19356ee788eb7d300b9392709a289428070b5810d9b5c2d440d"
+    ],
+    [
+      "crc32",
+      "Hi",
+      "4d170e0e"
+    ],
+    [
+      "md5",
+      "Été 🎉",
+      "e1a236b7fb3ab9663bd2bd3b1361cd60"
+    ],
+    [
+      "sha1",
+      "Été 🎉",
+      "914a2c2b55054e85e5aed685d05f4032132c433d"
+    ],
+    [
+      "sha256",
+      "Été 🎉",
+      "1e6f88a93703a8b946e57a7dbe7158cd645eb4d09201f32c6818e00cf4b1c0f4"
+    ],
+    [
+      "sha512",
+      "Été 🎉",
+      "7badf402d7799bc587ad846e56e586c8f927bf556e17fa04ee78358294300bf6eb4f9ba316ed0d6e4d75469d24cddc24ac8746902768880f85f1ec315e7c71c5"
+    ],
+    [
+      "crc32",
+      "Été 🎉",
+      "d18479b5"
+    ],
+    [
+      "md5",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "887f30b43b2867f4a9accceee7d16e6c"
+    ],
+    [
+      "sha1",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "e61cfffe0d9195a525fc6cf06ca2d77119c24a40"
+    ],
+    [
+      "sha256",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "c2a908d98f5df987ade41b5fce213067efbcc21ef2240212a41e54b5e7c28ae5"
+    ],
+    [
+      "sha512",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "4b11459c33f52a22ee8236782714c150a3b2c60994e9acee17fe68947a3e6789f31e7668394592da7bef827cddca88c4e6f86e4df7ed1ae6cba71f3e98faee9f"
+    ],
+    [
+      "crc32",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "599af058"
+    ]
+  ],
+  "sign": [
+    [
+      "sha256",
+      "hex",
+      "Hi",
+      "key",
+      "79072ecd38d20cb6a30171e8c509f2a897bd0f8d0982fb48d487ae6ec4f103cf"
+    ],
+    [
+      "sha256",
+      "base64",
+      "Hi",
+      "key",
+      "eQcuzTjSDLajAXHoxQnyqJe9D40JgvtI1IeubsTxA88="
+    ],
+    [
+      "sha512",
+      "hex",
+      "Hi",
+      "key",
+      "6c185d96b65d0a5817fd1d11227709a67f6fa10932bee8e9560fc5158cb083b3ece568e7651103c72ee5bbcb8f898bd840900817f948cb43105ebac66c448979"
+    ],
+    [
+      "sha512",
+      "base64",
+      "Hi",
+      "key",
+      "bBhdlrZdClgX/R0RIncJpn9voQkyvujpVg/FFYywg7Ps5WjnZREDxy7lu8uPiYvYQJAIF/lIy0MQXrrGbESJeQ=="
+    ],
+    [
+      "sha256",
+      "hex",
+      "Été 🎉",
+      "clé",
+      "0f1d94bc5b142335592a91382f437030c1ad4f2b11e841693f4ad6131a8c469e"
+    ],
+    [
+      "sha256",
+      "base64",
+      "Été 🎉",
+      "clé",
+      "Dx2UvFsUIzVZKpE4L0NwMMGtTysR6EFpP0rWExqMRp4="
+    ],
+    [
+      "sha512",
+      "hex",
+      "Été 🎉",
+      "clé",
+      "b7cf520f15dad39d4690f4f7c97900f2ed5fc00deca4053933f2e32516fe9f301c74903161c76bb14c49dc27005a1446c1bb93ebfad0b78d3774da3dc0024dbe"
+    ],
+    [
+      "sha512",
+      "base64",
+      "Été 🎉",
+      "clé",
+      "t89SDxXa051GkPT3yXkA8u1fwA3spAU5M/LjJRb+nzAcdJAxYcdrsUxJ3CcAWhRGwbuT6/rQt403dNo9wAJNvg=="
+    ],
+    [
+      "sha256",
+      "hex",
+      "",
+      "k",
+      "8bb990c40a7d61cb97597a942125025be50ac8beb74436e3735b98893a7f6620"
+    ],
+    [
+      "sha256",
+      "base64",
+      "",
+      "k",
+      "i7mQxAp9YcuXWXqUISUCW+UKyL63RDbjc1uYiTp/ZiA="
+    ],
+    [
+      "sha512",
+      "hex",
+      "",
+      "k",
+      "893ccbf5d0b335fcda6f625e4a59055a364d75a9251589428750782c116830a1af455efe1094c1901d0e8fd5beb6df64c6d5fe1c6f09be6ef47fb3987260cdd8"
+    ],
+    [
+      "sha512",
+      "base64",
+      "",
+      "k",
+      "iTzL9dCzNfzab2JeSlkFWjZNdaklFYlCh1B4LBFoMKGvRV7+EJTBkB0Oj9W+tt9kxtX+HG8Jvm70f7OYcmDN2A=="
+    ],
+    [
+      "sha256",
+      "hex",
+      "body",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "6cb632010421733d22769548c8640f1f610dcffa78ca406678b3e039f74c1aa3"
+    ],
+    [
+      "sha256",
+      "base64",
+      "body",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "bLYyAQQhcz0idpVIyGQPH2ENz/p4ykBmeLPgOfdMGqM="
+    ],
+    [
+      "sha512",
+      "hex",
+      "body",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "26df3dec55d4e8839c95efe41bf531af3c9547cae57886710036f9be0362696e0360bfb0a59212753519e5f0a0bd38b50788b1c81d0563d3c588dd9138f1e6ec"
+    ],
+    [
+      "sha512",
+      "base64",
+      "body",
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+      "Jt897FXU6IOcle/kG/UxrzyVR8rleIZxADb5vgNiaW4DYL+wpZISdTUZ5fCgvTi1B4ixyB0FY9PFiN2ROPHm7A=="
+    ]
+  ],
+  "slug": [
+    [
+      "Été 2027 !",
+      "ete-2027"
+    ],
+    [
+      "  L'été --- à Paris  ",
+      "l-ete-a-paris"
+    ],
+    [
+      "Straße & Œuvre",
+      "strasse-oeuvre"
+    ],
+    [
+      "日本語 テスト",
+      "日本語-テスト"
+    ],
+    [
+      "हिन्दी पाठ",
+      "हिन्दी-पाठ"
+    ],
+    [
+      "İstanbul",
+      "istanbul"
+    ],
+    [
+      "Release v0.4.0",
+      "release-v0-4-0"
+    ],
+    [
+      "🎉!",
+      ""
+    ],
+    [
+      "",
+      ""
+    ]
+  ],
+  "remove_accents": [
+    [
+      "Éléonore à Noël, garçon",
+      "Eleonore a Noel, garcon"
+    ],
+    [
+      "été",
+      "ete"
+    ],
+    [
+      "Łódź, Đà Nẵng, Øresund, ß",
+      "Lodz, Da Nang, Oresund, ss"
+    ],
+    [
+      "Άνθρωπος",
+      "Ανθρωπος"
+    ],
+    [
+      "ёлка й ї",
+      "елка й ї"
+    ],
+    [
+      "が 한글 हिन्दी ไทย",
+      "が 한글 हिन्दी ไทย"
+    ],
+    [
+      "plain 🎉\n",
+      "plain 🎉\n"
+    ]
+  ],
+  "case": [
+    [
+      "My first key",
+      "myFirstKey",
+      "my_first_key",
+      "my-first-key"
+    ],
+    [
+      "HTTPServer status",
+      "httpServerStatus",
+      "http_server_status",
+      "http-server-status"
+    ],
+    [
+      "already_snake-and.dot",
+      "alreadySnakeAndDot",
+      "already_snake_and_dot",
+      "already-snake-and-dot"
+    ],
+    [
+      "item2Name",
+      "item2Name",
+      "item2_name",
+      "item2-name"
+    ],
+    [
+      "Été du Bot !",
+      "eteDuBot",
+      "ete_du_bot",
+      "ete-du-bot"
+    ],
+    [
+      "ID",
+      "id",
+      "id",
+      "id"
+    ],
+    [
+      "--",
+      "",
+      "",
+      ""
+    ],
+    [
+      "",
+      "",
+      "",
+      ""
+    ]
+  ],
+  "between": [
+    [
+      "<b>one</b><b>two</b>",
+      "<b>",
+      "</b>",
+      "one"
+    ],
+    [
+      "a [b] c",
+      "[",
+      "]",
+      "b"
+    ],
+    [
+      "a|b|c",
+      "|",
+      "|",
+      "b"
+    ],
+    [
+      "key: value",
+      "key: ",
+      "",
+      "value"
+    ],
+    [
+      "name@host",
+      "",
+      "@",
+      "name"
+    ],
+    [
+      "abc",
+      "",
+      "",
+      "abc"
+    ],
+    [
+      "abc",
+      "x",
+      "c",
+      ""
+    ],
+    [
+      "abc",
+      "a",
+      "x",
+      ""
+    ],
+    [
+      "été 🎉 fin",
+      "é ",
+      " fin",
+      "🎉"
+    ],
+    [
+      "]a[b]",
+      "[",
+      "]",
+      "b"
+    ]
+  ],
+  "url_part": [
+    [
+      "domain",
+      "https://user:pw@Blog.Example.com:8443/news/%C3%A9t%C3%A9-2027/?a=1&b=x%20y+z&a=2&empty#top",
+      "blog.example.com"
+    ],
+    [
+      "path",
+      "https://user:pw@Blog.Example.com:8443/news/%C3%A9t%C3%A9-2027/?a=1&b=x%20y+z&a=2&empty#top",
+      "/news/%C3%A9t%C3%A9-2027/"
+    ],
+    [
+      "last_segment",
+      "https://user:pw@Blog.Example.com:8443/news/%C3%A9t%C3%A9-2027/?a=1&b=x%20y+z&a=2&empty#top",
+      "été-2027"
+    ],
+    [
+      "domain",
+      "http://example.org",
+      "example.org"
+    ],
+    [
+      "path",
+      "http://example.org",
+      "/"
+    ],
+    [
+      "last_segment",
+      "http://example.org",
+      ""
+    ],
+    [
+      "last_segment",
+      "https://example.org/a/b.html?x=/c",
+      "b.html"
+    ],
+    [
+      "last_segment",
+      "https://example.org/%FF%zz",
+      "�%zz"
+    ],
+    [
+      "domain",
+      "  https://example.org/a  ",
+      "example.org"
+    ],
+    [
+      "domain",
+      "https://bücher.example/",
+      "xn--bcher-kva.example"
+    ],
+    [
+      "domain",
+      "http://[::1]/",
+      "[::1]"
+    ],
+    [
+      "domain",
+      "example.org/a",
+      ""
+    ],
+    [
+      "path",
+      "mailto:a@example.org",
+      ""
+    ],
+    [
+      "domain",
+      "ftp://example.org/a",
+      ""
+    ],
+    [
+      "domain",
+      "",
+      ""
+    ]
+  ],
+  "url_parameter": [
+    [
+      "https://user:pw@Blog.Example.com:8443/news/%C3%A9t%C3%A9-2027/?a=1&b=x%20y+z&a=2&empty#top",
+      "a",
+      "1"
+    ],
+    [
+      "https://user:pw@Blog.Example.com:8443/news/%C3%A9t%C3%A9-2027/?a=1&b=x%20y+z&a=2&empty#top",
+      "b",
+      "x y z"
+    ],
+    [
+      "https://user:pw@Blog.Example.com:8443/news/%C3%A9t%C3%A9-2027/?a=1&b=x%20y+z&a=2&empty#top",
+      "empty",
+      ""
+    ],
+    [
+      "https://user:pw@Blog.Example.com:8443/news/%C3%A9t%C3%A9-2027/?a=1&b=x%20y+z&a=2&empty#top",
+      "missing",
+      ""
+    ],
+    [
+      "https://x.org/?%C3%A9=%F0%9F%8E%89",
+      "é",
+      "🎉"
+    ],
+    [
+      "not an address?a=1",
+      "a",
+      ""
+    ]
   ]
 }

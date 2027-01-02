@@ -7,10 +7,11 @@ use std::sync::Arc;
 use crate::canvas::Canvas;
 use crate::model::{
     ButtonStyle, ChannelFilter, ChannelPermissionPreset, CommandPermission, CompareOp, DateFormat,
-    DatePart, DateUnit, DiscordReadKind, EntitySelectKind, GuildChannelKind, HttpAuth, HttpMethod,
-    HttpPagination, HttpRetryPolicy, MathOp, MentionKind, MessageTransferKind, NumberBinaryOp,
-    NumberUnaryOp, OptionKind, PermissionTargetKind, RoleChangeAction, Scope, TargetField,
-    TextBase, TextInputStyle, TextTransformOp, TimestampStyle, VoiceModAction, WarningFormat,
+    DatePart, DateUnit, DiscordReadKind, EntitySelectKind, GuildChannelKind, HashAlgorithm,
+    HmacAlgorithm, HttpAuth, HttpMethod, HttpPagination, HttpRetryPolicy, MathOp, MentionKind,
+    MessageTransferKind, NumberBinaryOp, NumberUnaryOp, OptionKind, PermissionTargetKind,
+    RoleChangeAction, Scope, SignatureEncoding, TargetField, TextBase, TextInputStyle,
+    TextTransformOp, TimestampStyle, UrlPart, VoiceModAction, WarningFormat,
 };
 use crate::run::EmojiRef;
 
@@ -883,6 +884,20 @@ pub(crate) enum Calc {
     TextReplaceMany(Box<Calc>, Vec<(Calc, Calc)>),
     TextEncode(TextBase, Box<Calc>),
     TextDecode(TextBase, Box<Calc>),
+    TextHash(HashAlgorithm, Box<Calc>),
+    TextHmac {
+        algorithm: HmacAlgorithm,
+        encoding: SignatureEncoding,
+        value: Box<Calc>,
+        key: Box<Calc>,
+    },
+    TextBetween {
+        text: Box<Calc>,
+        start: Box<Calc>,
+        end: Box<Calc>,
+    },
+    UrlPart(UrlPart, Box<Calc>),
+    UrlParameter(Box<Calc>, Box<Calc>),
     NumberBase {
         value: Box<Calc>,
         from: Box<Calc>,

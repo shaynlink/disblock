@@ -421,6 +421,8 @@
   "invalid Base64 text": "virheellinen Base64-teksti",
   "this text is not valid in the chosen base": "tämä teksti ei kelpaa valitussa kannassa",
   "the base of a number must be between 2 and 36": "luvun kannan on oltava välillä 2–36",
+  "a signature needs a key": "allekirjoitus tarvitsee avaimen",
+  "the key of a signature cannot be a secret of the bot": "allekirjoituksen avain ei voi olla botin salaisuus",
   "invalid regular expression": "virheellinen säännöllinen lauseke",
   "invalid Unix timestamp": "virheellinen Unix-aikaleima",
   "UTC offset must be between -840 and 840 minutes": "UTC-siirtymän on oltava -840–840 minuuttia",

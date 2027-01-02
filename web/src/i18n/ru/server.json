@@ -421,6 +421,8 @@
   "invalid Base64 text": "недопустимый текст в Base64",
   "this text is not valid in the chosen base": "этот текст недопустим в выбранной системе",
   "the base of a number must be between 2 and 36": "основание числа должно быть от 2 до 36",
+  "a signature needs a key": "для подписи нужен ключ",
+  "the key of a signature cannot be a secret of the bot": "ключ подписи не может быть секретом бота",
   "invalid regular expression": "недопустимое регулярное выражение",
   "invalid Unix timestamp": "недопустимая Unix-метка времени",
   "UTC offset must be between -840 and 840 minutes": "смещение UTC должно быть от -840 до 840 минут",

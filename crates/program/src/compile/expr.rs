@@ -405,6 +405,29 @@ impl Checker<'_> {
             Expr::TextDecode { base, value } => {
                 Calc::TextDecode(*base, self.boxed(0, value, next)?)
             }
+            Expr::TextHash { algorithm, value } => {
+                Calc::TextHash(*algorithm, self.boxed(0, value, next)?)
+            }
+            Expr::TextHmac {
+                algorithm,
+                encoding,
+                value,
+                key,
+            } => Calc::TextHmac {
+                algorithm: *algorithm,
+                encoding: *encoding,
+                value: self.boxed(0, value, next)?,
+                key: self.boxed(1, key, next)?,
+            },
+            Expr::TextBetween { text, start, end } => Calc::TextBetween {
+                text: self.boxed(0, text, next)?,
+                start: self.boxed(1, start, next)?,
+                end: self.boxed(2, end, next)?,
+            },
+            Expr::UrlPart { part, value } => Calc::UrlPart(*part, self.boxed(0, value, next)?),
+            Expr::UrlParameter { value, name } => {
+                Calc::UrlParameter(self.boxed(0, value, next)?, self.boxed(1, name, next)?)
+            }
             Expr::NumberBase { value, from, to } => Calc::NumberBase {
                 value: self.boxed(0, value, next)?,
                 from: self.boxed(1, from, next)?,

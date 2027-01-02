@@ -286,4 +286,25 @@ describe("the variable catalogue", () => {
     const listed = new Set([...tokens, "{reaction.emoji}"]);
     expect(Object.values(CONTEXT_FIELDS).filter((token) => !listed.has(token))).toEqual([]);
   });
+
+  it("keeps secrets out of hashes and signatures, even in a request", () => {
+    const request = (value: BlockState): BlockState => ({
+      type: "flow_http_json_request",
+      fields: { URL: "https://example.com" },
+      inputs: { JSON: { block: value } },
+    });
+    const secret = { shadow: { type: "value_text", fields: { TEXT: "{secret:key}" } } };
+    expect(
+      messages(on("member_join", request({ type: "value_slug", inputs: { VALUE: secret } }))),
+    ).toEqual([]);
+    const signed: BlockState[] = [
+      { type: "value_text_hmac", inputs: { KEY: secret } },
+      { type: "value_text_hash", inputs: { VALUE: secret } },
+    ];
+    for (const value of signed) {
+      expect(messages(on("member_join", request(value)))).toEqual([
+        problems.secret("{secret:key}"),
+      ]);
+    }
+  });
 });

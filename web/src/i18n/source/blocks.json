@@ -1663,6 +1663,38 @@
     "en": "escape HTML in {VALUE}",
     "fr": "échapper le HTML de {VALUE}"
   },
+  "value_text_case.0": {
+    "en": "write {VALUE} in {OP}",
+    "fr": "écrire {VALUE} en {OP}"
+  },
+  "value_slug.0": {
+    "en": "slug of {VALUE}",
+    "fr": "slug de {VALUE}"
+  },
+  "value_remove_accents.0": {
+    "en": "{VALUE} without accents",
+    "fr": "{VALUE} sans accents"
+  },
+  "value_text_between.0": {
+    "en": "in {TEXT} text between {START} and {END}",
+    "fr": "dans {TEXT} texte entre {START} et {END}"
+  },
+  "value_url_part.0": {
+    "en": "{PART} of web address {VALUE}",
+    "fr": "{PART} de l'adresse web {VALUE}"
+  },
+  "value_url_parameter.0": {
+    "en": "parameter {NAME} of web address {VALUE}",
+    "fr": "paramètre {NAME} de l'adresse web {VALUE}"
+  },
+  "value_text_hash.0": {
+    "en": "{ALGORITHM} hash of {VALUE}",
+    "fr": "empreinte {ALGORITHM} de {VALUE}"
+  },
+  "value_text_hmac.0": {
+    "en": "HMAC {ALGORITHM} signature of {VALUE} with key {KEY} in {ENCODING}",
+    "fr": "signature HMAC {ALGORITHM} de {VALUE} avec la clé {KEY} en {ENCODING}"
+  },
   "value_text_encode.0": {
     "en": "encode {VALUE} in {BASE}",
     "fr": "encoder {VALUE} en {BASE}"

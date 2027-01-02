@@ -421,6 +421,8 @@
   "invalid Base64 text": "無効な Base64 テキストです",
   "this text is not valid in the chosen base": "このテキストは選択した基数では有効ではありません",
   "the base of a number must be between 2 and 36": "数値の基数は 2 から 36 の間でなければなりません",
+  "a signature needs a key": "署名にはキーが必要です",
+  "the key of a signature cannot be a secret of the bot": "署名のキーにボットのシークレットは使えません",
   "invalid regular expression": "無効な正規表現です",
   "invalid Unix timestamp": "無効な Unix タイムスタンプです",
   "UTC offset must be between -840 and 840 minutes": "UTC オフセットは -840 分から 840 分の間で指定してください",

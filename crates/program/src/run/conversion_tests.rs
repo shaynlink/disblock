@@ -3,11 +3,14 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+use super::addresses::{url_parameter, url_part};
 use super::encoding::{convert_base, decode_text, encode_text};
 use super::entities::ENTITIES;
+use super::hashing::{hash_text, sign_text};
 use super::html::{decode_html, escape_html, html_to_markdown, markdown_to_html, strip_html};
-use super::text::replace_many;
-use crate::model::TextBase;
+use super::naming::{camel_case, kebab_case, remove_accents, slug, snake_case};
+use super::text::{between, replace_many};
+use crate::model::{HashAlgorithm, HmacAlgorithm, SignatureEncoding, TextBase, UrlPart};
 
 type Replacements = Vec<(String, String)>;
 
@@ -39,6 +42,14 @@ struct Cases {
     number_base: Vec<(String, String, String, String)>,
     invalid_numbers: Vec<(String, String, String)>,
     replace_many: Vec<(String, Replacements, String)>,
+    hash: Vec<(HashAlgorithm, String, String)>,
+    sign: Vec<(HmacAlgorithm, SignatureEncoding, String, String, String)>,
+    slug: Vec<(String, String)>,
+    remove_accents: Vec<(String, String)>,
+    case: Vec<(String, String, String, String)>,
+    between: Vec<(String, String, String, String)>,
+    url_part: Vec<(UrlPart, String, String)>,
+    url_parameter: Vec<(String, String, String)>,
 }
 
 fn cases() -> Cases {
@@ -117,6 +128,57 @@ fn replaces_everything_in_one_pass() {
     }
     let doubled = [("a".to_owned(), "aa".to_owned())];
     assert!(replace_many(&"a".repeat(10_000), &doubled, 100).len() <= 101);
+}
+
+#[test]
+fn hashes_and_signs_text() {
+    let cases = cases();
+    for (algorithm, text, expected) in cases.hash {
+        assert_eq!(hash_text(algorithm, &text), expected, "{algorithm:?}");
+    }
+    for (algorithm, encoding, text, key, expected) in cases.sign {
+        assert_eq!(
+            sign_text(algorithm, encoding, &text, &key),
+            Ok(expected),
+            "{algorithm:?} {encoding:?}"
+        );
+    }
+    for key in ["", "{secret:api_key}", "a{secret:api_key}"] {
+        assert!(
+            sign_text(HmacAlgorithm::Sha256, SignatureEncoding::Hex, "a", key).is_err(),
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn writes_names() {
+    let cases = cases();
+    for (text, expected) in cases.slug {
+        assert_eq!(slug(&text), expected);
+    }
+    for (text, expected) in cases.remove_accents {
+        assert_eq!(remove_accents(&text), expected);
+    }
+    for (text, camel, snake, kebab) in cases.case {
+        assert_eq!(camel_case(&text), camel);
+        assert_eq!(snake_case(&text), snake);
+        assert_eq!(kebab_case(&text), kebab);
+    }
+}
+
+#[test]
+fn reads_parts_of_texts_and_addresses() {
+    let cases = cases();
+    for (text, start, end, expected) in cases.between {
+        assert_eq!(between(&text, &start, &end), expected, "{text}");
+    }
+    for (part, address, expected) in cases.url_part {
+        assert_eq!(url_part(part, &address), expected, "{part:?} {address}");
+    }
+    for (address, name, expected) in cases.url_parameter {
+        assert_eq!(url_parameter(&address, &name), expected, "{name}");
+    }
 }
 
 /// A page comes from anywhere: none may keep a run busy.
